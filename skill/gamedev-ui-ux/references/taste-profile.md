@@ -1,6 +1,6 @@
 # Calibrated Taste Profile (v5.0 — Anti-Monoculture & Game-Native Tactility)
 
-Calibrated across 20 blind Stage 1 A/B duels + 26 live blind Stage 2 rounds across 5 full packs (including the 9-round King-of-the-Hill Gauntlet in Pack 05).
+Calibrated across 20 blind Stage 1 A/B duels + 35 live blind Stage 2 rounds across 6 full packs, culminating in a **3/3 Championship Crown / 6–0 undefeated sweep** by `v5.0` over `v2.1` (2–0), `v3.0` (2–0), and `v4.0` (2–0) across three radically distinct unseen worlds (*Bathysphere 9*, *Verdant Glass*, *Whitewall*).
 
 ## Core Empirical Truths (Stages 1–5)
 
