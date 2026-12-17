@@ -1,0 +1,3942 @@
+<!DOCTYPE html>
+<html lang="en" data-district="sundown">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JETLINE — Rhythm-Parkour Action</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,800&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      /* District Theme Tokens — Sundown Viaduct (Default) */
+      --bg: #130E1A;
+      --bg-elev: #1B1426;
+      --surface: #231A31;
+      --surface-hover: #2C213E;
+      --border: rgba(255, 224, 182, 0.14);
+      --border-strong: rgba(255, 182, 39, 0.42);
+      --ink: #FCF6EC;
+      --ink-muted: #CBBCD3;
+      --ink-subtle: #9685A3;
+      --accent: #FF5A1F;
+      --accent-ink: #130E1A;
+      --accent-2: #FFB627;
+      --accent-3: #FF2E7E;
+      --glow: rgba(255, 90, 31, 0.34);
+      --hero-scrim: linear-gradient(95deg, rgba(19, 14, 26, 0.92) 0%, rgba(19, 14, 26, 0.72) 42%, rgba(19, 14, 26, 0.18) 76%, rgba(19, 14, 26, 0.36) 100%);
+      --hero-bottom-fade: linear-gradient(180deg, rgba(19, 14, 26, 0) 0%, rgba(19, 14, 26, 0.85) 75%, #130E1A 100%);
+      --beat-ms: 468.75ms;
+
+      --font-display: 'Barlow Condensed', 'Bahnschrift', 'Impact', sans-serif;
+      --font-body: 'Space Grotesk', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', 'Consolas', 'Courier New', monospace;
+      --radius-sm: 4px;
+      --radius-md: 10px;
+      --nav-h: 64px;
+      --container: 1220px;
+    }
+
+    html[data-district="salt"] {
+      /* District Theme Tokens — Salt Docks */
+      --bg: #07131B;
+      --bg-elev: #0D1E2A;
+      --surface: #122836;
+      --surface-hover: #183447;
+      --border: rgba(164, 238, 245, 0.15);
+      --border-strong: rgba(0, 229, 195, 0.48);
+      --ink: #EEF9FB;
+      --ink-muted: #A2C5D3;
+      --ink-subtle: #6E97AA;
+      --accent: #00E5C3;
+      --accent-ink: #07131B;
+      --accent-2: #C8FF2E;
+      --accent-3: #3D8BFF;
+      --glow: rgba(0, 229, 195, 0.32);
+      --hero-scrim: linear-gradient(95deg, rgba(7, 19, 27, 0.92) 0%, rgba(7, 19, 27, 0.7) 42%, rgba(7, 19, 27, 0.16) 76%, rgba(7, 19, 27, 0.38) 100%);
+      --hero-bottom-fade: linear-gradient(180deg, rgba(7, 19, 27, 0) 0%, rgba(7, 19, 27, 0.86) 75%, #07131B 100%);
+      --beat-ms: 422.54ms;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      width: 100%;
+      scroll-behavior: smooth;
+      background-color: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-body);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      margin: 0;
+      width: 100%;
+      min-height: 100vh;
+      overflow-x: hidden;
+      background-color: var(--bg);
+      color: var(--ink);
+      line-height: 1.55;
+      transition: background-color 0.45s cubic-bezier(0.22, 1, 0.36, 1), color 0.35s ease;
+    }
+
+    body.reader-open {
+      overflow: hidden;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button {
+      font-family: inherit;
+      color: inherit;
+      cursor: pointer;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent-2);
+      outline-offset: 3px;
+    }
+
+    /* Utilities */
+    .container {
+      width: 100%;
+      max-width: var(--container);
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* Top Navigation Bar */
+    .topbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: var(--nav-h);
+      z-index: 90;
+      background: color-mix(in srgb, var(--bg) 82%, transparent);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      transition: background-color 0.45s ease, border-color 0.45s ease;
+    }
+
+    .topbar-inner {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .brand-mark {
+      display: inline-grid;
+      place-items: center;
+      width: 34px;
+      height: 34px;
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-style: italic;
+      font-size: 1.2rem;
+      letter-spacing: -0.02em;
+      clip-path: polygon(16% 0, 100% 0, 84% 100%, 0 100%);
+      transition: background-color 0.4s ease, color 0.4s ease, transform 0.2s ease;
+    }
+
+    .brand:hover .brand-mark {
+      transform: skewX(-4deg) scale(1.05);
+    }
+
+    .brand-wordmark {
+      font-family: var(--font-display);
+      font-size: 1.75rem;
+      font-weight: 800;
+      font-style: italic;
+      letter-spacing: 0.04em;
+      line-height: 1;
+    }
+
+    .brand-line-tag {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      padding: 3px 7px;
+      border: 1px solid var(--border-strong);
+      color: var(--accent-2);
+      border-radius: 3px;
+      text-transform: uppercase;
+      transition: border-color 0.4s ease, color 0.4s ease;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .nav-link {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      color: var(--ink-muted);
+      transition: color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .nav-link:hover {
+      color: var(--ink);
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .bpm-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--ink);
+      letter-spacing: 0.05em;
+      transition: background-color 0.4s ease, border-color 0.4s ease;
+    }
+
+    .bpm-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 10px var(--accent);
+      animation: beatPulse var(--beat-ms) ease-out infinite;
+    }
+
+    @keyframes beatPulse {
+      0% { transform: scale(1.45); opacity: 1; }
+      55% { transform: scale(0.95); opacity: 0.65; }
+      100% { transform: scale(1); opacity: 0.85; }
+    }
+
+    .audio-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: transparent;
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      transition: background-color 0.2s ease, color 0.2s ease, border-color 0.35s ease;
+    }
+
+    .audio-btn:hover {
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .audio-btn[aria-pressed="true"] {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
+    }
+
+    .eq-bars {
+      display: inline-flex;
+      align-items: flex-end;
+      gap: 2px;
+      height: 11px;
+    }
+
+    .eq-bars span {
+      display: block;
+      width: 2.5px;
+      background: currentColor;
+      height: 4px;
+      border-radius: 1px;
+    }
+
+    .audio-btn[aria-pressed="true"] .eq-bars span:nth-child(1) {
+      animation: eqBounce var(--beat-ms) ease-in-out infinite;
+    }
+    .audio-btn[aria-pressed="true"] .eq-bars span:nth-child(2) {
+      animation: eqBounce calc(var(--beat-ms) * 0.75) ease-in-out infinite 0.1s;
+    }
+    .audio-btn[aria-pressed="true"] .eq-bars span:nth-child(3) {
+      animation: eqBounce calc(var(--beat-ms) * 1.1) ease-in-out infinite 0.2s;
+    }
+
+    @keyframes eqBounce {
+      0%, 100% { height: 3px; }
+      50% { height: 11px; }
+    }
+
+    /* =========================================================================
+       HERO SECTION — ART-FIRST CANVAS + DISTRICT SWITCHER
+       ========================================================================= */
+    .hero {
+      position: relative;
+      width: 100%;
+      min-height: clamp(610px, 88vh, 840px);
+      padding-top: var(--nav-h);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .hero-canvas-wrap {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      cursor: pointer;
+    }
+
+    #heroCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .hero-scrim {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      background: var(--hero-scrim);
+      pointer-events: none;
+      transition: background 0.5s ease;
+    }
+
+    .hero-bottom-fade {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 150px;
+      z-index: 1;
+      background: var(--hero-bottom-fade);
+      pointer-events: none;
+    }
+
+    .hero-content {
+      position: relative;
+      z-index: 2;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding-top: clamp(28px, 5vh, 56px);
+      padding-bottom: 28px;
+      pointer-events: none;
+    }
+
+    .hero-content a,
+    .hero-content button,
+    .hero-interactive {
+      pointer-events: auto;
+    }
+
+    .hero-main-row {
+      display: grid;
+      grid-template-columns: minmax(0, 560px) 1fr;
+      align-items: start;
+      gap: 24px;
+    }
+
+    .hero-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent-2);
+    }
+
+    .hero-kicker-bar {
+      width: 28px;
+      height: 2px;
+      background: var(--accent);
+      display: inline-block;
+    }
+
+    .hero-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: clamp(4.2rem, 9.6vw, 7.8rem);
+      font-weight: 800;
+      font-style: italic;
+      line-height: 0.86;
+      letter-spacing: 0.015em;
+      text-transform: uppercase;
+      color: var(--ink);
+      text-shadow: 0 10px 36px rgba(0, 0, 0, 0.45);
+    }
+
+    .hero-title-accent {
+      color: var(--accent);
+      transition: color 0.45s ease;
+    }
+
+    .hero-tagline {
+      margin: 16px 0 24px;
+      max-width: 470px;
+      font-size: clamp(1rem, 1.4vw, 1.15rem);
+      color: var(--ink-muted);
+      line-height: 1.5;
+    }
+
+    /* District Switcher — Tactile Transit Line Selector */
+    .switcher-block {
+      display: inline-flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 100%;
+    }
+
+    .switcher-label {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--ink-subtle);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .district-switcher {
+      display: inline-grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      padding: 6px;
+      background: color-mix(in srgb, var(--bg-elev) 88%, transparent);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.36);
+      width: min(100%, 450px);
+      transition: border-color 0.4s ease, background-color 0.4s ease;
+    }
+
+    .district-btn {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      padding: 11px 14px;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      background: transparent;
+      text-align: left;
+      transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease, transform 0.15s ease;
+    }
+
+    .district-btn:hover:not([aria-pressed="true"]) {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: var(--border);
+    }
+
+    .district-btn[aria-pressed="true"] {
+      background: var(--accent);
+      color: var(--accent-ink);
+      box-shadow: 0 4px 20px var(--glow);
+    }
+
+    .district-btn-code {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      opacity: 0.78;
+      text-transform: uppercase;
+    }
+
+    .district-btn-name {
+      font-family: var(--font-display);
+      font-size: 1.32rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      line-height: 1.05;
+      text-transform: uppercase;
+    }
+
+    .district-btn-meta {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      opacity: 0.85;
+      margin-top: 2px;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 11px 18px;
+      border: none;
+      border-radius: var(--radius-sm);
+      background: var(--ink);
+      color: var(--bg);
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      transition: transform 0.16s ease, background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-2);
+      color: var(--accent-ink);
+      transform: translateY(-1px);
+    }
+
+    .btn-ghost {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 15px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: color-mix(in srgb, var(--bg-elev) 72%, transparent);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      backdrop-filter: blur(8px);
+      transition: background-color 0.2s ease, border-color 0.35s ease, transform 0.15s ease;
+    }
+
+    .btn-ghost:hover {
+      background: var(--surface);
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    /* Right-side Floating Canvas HUD Hint */
+    .canvas-hud {
+      justify-self: end;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+      padding-top: 6px;
+    }
+
+    .hud-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      background: color-mix(in srgb, var(--bg) 70%, transparent);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      backdrop-filter: blur(6px);
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--ink);
+      text-transform: uppercase;
+    }
+
+    .boost-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
+      background: color-mix(in srgb, var(--surface) 80%, transparent);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      backdrop-filter: blur(6px);
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--accent-2);
+      text-transform: uppercase;
+      transition: transform 0.12s ease, background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .boost-trigger:hover {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
+    }
+
+    .boost-trigger:active {
+      transform: scale(0.96);
+    }
+
+    /* Hero Bottom District Summary Dock */
+    .district-dock {
+      margin-top: 28px;
+      display: grid;
+      grid-template-columns: 1.45fr repeat(3, minmax(0, 0.72fr));
+      gap: 1px;
+      background: var(--border);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      backdrop-filter: blur(14px);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+      transition: border-color 0.4s ease;
+    }
+
+    .dock-cell {
+      background: color-mix(in srgb, var(--bg-elev) 90%, transparent);
+      padding: 15px 18px;
+      transition: background-color 0.45s ease;
+    }
+
+    .dock-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent-2);
+      margin-bottom: 5px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dock-summary-text {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--ink);
+      line-height: 1.45;
+    }
+
+    .dock-stat-value {
+      font-family: var(--font-display);
+      font-size: 1.45rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      line-height: 1.05;
+      color: var(--ink);
+      text-transform: uppercase;
+    }
+
+    .dock-stat-sub {
+      margin-top: 4px;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--ink-muted);
+    }
+
+    /* =========================================================================
+       SHARED SECTION ARCHITECTURE
+       ========================================================================= */
+    .section {
+      padding: clamp(56px, 7.5vw, 92px) 0;
+      position: relative;
+    }
+
+    .section + .section {
+      border-top: 1px solid var(--border);
+    }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 20px;
+      margin-bottom: 32px;
+    }
+
+    .section-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+      color: var(--accent-2);
+      margin-bottom: 8px;
+    }
+
+    .district-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 3px;
+      background: color-mix(in srgb, var(--accent) 18%, transparent);
+      border: 1px solid var(--border-strong);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+    }
+
+    .section-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: clamp(2.4rem, 4.6vw, 3.6rem);
+      font-weight: 800;
+      font-style: italic;
+      line-height: 0.94;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+    }
+
+    .section-desc {
+      margin: 10px 0 0;
+      max-width: 560px;
+      font-size: 0.96rem;
+      color: var(--ink-muted);
+    }
+
+    /* =========================================================================
+       DEVLOG SECTION & CATEGORY FILTERS
+       ========================================================================= */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .filter-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 9px 15px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      color: var(--ink-muted);
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      transition: all 0.2s ease;
+    }
+
+    .filter-btn:hover {
+      border-color: var(--border-strong);
+      color: var(--ink);
+      background: var(--surface);
+    }
+
+    .filter-btn[aria-pressed="true"] {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
+      box-shadow: 0 4px 16px var(--glow);
+    }
+
+    .filter-count {
+      font-size: 0.66rem;
+      opacity: 0.78;
+    }
+
+    .devlog-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    .devlog-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      text-align: left;
+      padding: 0;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.25s ease, background-color 0.35s ease;
+    }
+
+    .devlog-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--border-strong);
+      background: var(--surface);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+    }
+
+    .devlog-card-art {
+      position: relative;
+      height: 154px;
+      width: 100%;
+      overflow: hidden;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .devlog-card-art svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .devlog-card:hover .devlog-card-art svg {
+      transform: scale(1.04);
+    }
+
+    .devlog-card-badges {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+    }
+
+    .cat-badge {
+      padding: 4px 9px;
+      border-radius: 3px;
+      background: color-mix(in srgb, var(--bg) 86%, transparent);
+      border: 1px solid var(--border-strong);
+      color: var(--accent-2);
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      backdrop-filter: blur(6px);
+    }
+
+    .issue-badge {
+      padding: 4px 8px;
+      border-radius: 3px;
+      background: color-mix(in srgb, var(--bg) 78%, transparent);
+      color: var(--ink-muted);
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+    }
+
+    .devlog-card-body {
+      padding: 20px 22px 22px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      gap: 10px;
+    }
+
+    .devlog-card-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--ink-subtle);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .devlog-card-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 1.7rem;
+      font-weight: 800;
+      line-height: 1.06;
+      letter-spacing: 0.015em;
+      color: var(--ink);
+    }
+
+    .devlog-card-excerpt {
+      margin: 0;
+      font-size: 0.93rem;
+      color: var(--ink-muted);
+      line-height: 1.55;
+      flex: 1;
+    }
+
+    .devlog-card-foot {
+      margin-top: 8px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+    }
+
+    .devlog-read-cta {
+      color: var(--accent-2);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.2s ease, color 0.2s ease;
+    }
+
+    .devlog-card:hover .devlog-read-cta {
+      color: var(--accent);
+      transform: translateX(3px);
+    }
+
+    .devlog-author {
+      color: var(--ink-subtle);
+      font-weight: 500;
+    }
+
+    /* =========================================================================
+       FULL-VIEW ARTICLE READER OVERLAY
+       ========================================================================= */
+    .reader-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: translateY(14px);
+      transition: opacity 0.24s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.24s ease;
+    }
+
+    .reader-overlay.is-open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+
+    .reader-topbar {
+      flex-shrink: 0;
+      height: var(--nav-h);
+      border-bottom: 1px solid var(--border);
+      background: color-mix(in srgb, var(--bg-elev) 92%, transparent);
+      backdrop-filter: blur(12px);
+      display: flex;
+      align-items: center;
+    }
+
+    .reader-topbar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .reader-back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 15px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .reader-back-btn:hover {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
+    }
+
+    .esc-hint {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--ink-subtle);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .kbd {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 3px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 700;
+    }
+
+    .reader-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 40px 24px 80px;
+    }
+
+    .reader-article {
+      max-width: 760px;
+      margin: 0 auto;
+    }
+
+    .reader-meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 18px;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--ink-muted);
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+    }
+
+    .reader-title {
+      margin: 0 0 18px;
+      font-family: var(--font-display);
+      font-size: clamp(2.4rem, 5.2vw, 3.8rem);
+      font-weight: 800;
+      line-height: 0.98;
+      letter-spacing: 0.015em;
+      color: var(--ink);
+    }
+
+    .reader-lead {
+      margin: 0 0 28px;
+      font-size: 1.14rem;
+      line-height: 1.6;
+      color: var(--ink-muted);
+    }
+
+    .reader-banner {
+      width: 100%;
+      height: 220px;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      border: 1px solid var(--border-strong);
+      margin-bottom: 32px;
+      background: var(--surface);
+    }
+
+    .reader-banner svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .reader-prose h2 {
+      margin: 34px 0 12px;
+      font-family: var(--font-display);
+      font-size: 1.85rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      color: var(--ink);
+    }
+
+    .reader-prose p {
+      margin: 0 0 18px;
+      font-size: 1.03rem;
+      line-height: 1.74;
+      color: var(--ink-muted);
+    }
+
+    .reader-callout {
+      margin: 28px 0;
+      padding: 20px 22px;
+      border-left: 3px solid var(--accent);
+      background: var(--bg-elev);
+      border-radius: 0 var(--radius-md) var(--radius-md) 0;
+      border-top: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .reader-callout-label {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent-2);
+      margin-bottom: 10px;
+    }
+
+    .reader-spec-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .reader-spec-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .reader-spec-key {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      text-transform: uppercase;
+      color: var(--ink-subtle);
+      letter-spacing: 0.08em;
+    }
+
+    .reader-spec-val {
+      font-family: var(--font-mono);
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .reader-quote {
+      margin: 28px 0;
+      padding: 18px 22px;
+      background: color-mix(in srgb, var(--accent) 10%, var(--bg-elev));
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      font-size: 1.06rem;
+      font-style: italic;
+      color: var(--ink);
+      line-height: 1.6;
+    }
+
+    .reader-footer-nav {
+      margin-top: 44px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .reader-pager {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    /* =========================================================================
+       PRESS KIT SECTION
+       ========================================================================= */
+    .press-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      gap: 22px;
+      align-items: start;
+    }
+
+    .press-panel {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 24px;
+      transition: background-color 0.4s ease, border-color 0.4s ease;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .panel-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 1.6rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+
+    .panel-sub {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--ink-subtle);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .facts-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px 20px;
+    }
+
+    .fact-item {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .fact-item.span-2 {
+      grid-column: span 2;
+    }
+
+    .fact-label {
+      font-family: var(--font-mono);
+      font-size: 0.67rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--accent-2);
+    }
+
+    .fact-value {
+      font-size: 0.95rem;
+      color: var(--ink);
+      font-weight: 500;
+      line-height: 1.45;
+    }
+
+    .copy-inline-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 9px;
+      border-radius: 4px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+      margin-top: 2px;
+      width: fit-content;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .copy-inline-btn:hover {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
+    }
+
+    /* Palette Swatches */
+    .palette-section {
+      margin-top: 22px;
+    }
+
+    .palette-hint {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--ink-muted);
+      letter-spacing: 0.05em;
+    }
+
+    .swatch-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .swatch-btn {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      padding: 0;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      background: var(--surface);
+      text-align: left;
+      transition: transform 0.18s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .swatch-btn:hover {
+      transform: translateY(-3px);
+      border-color: var(--ink);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .swatch-color {
+      height: 74px;
+      width: 100%;
+      position: relative;
+      display: flex;
+      align-items: flex-end;
+      justify-content: flex-end;
+      padding: 8px;
+    }
+
+    .swatch-copied-tag {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background: rgba(10, 10, 16, 0.78);
+      color: #FFFFFF;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      opacity: 0;
+      transition: opacity 0.18s ease;
+    }
+
+    .swatch-btn.is-copied .swatch-copied-tag {
+      opacity: 1;
+    }
+
+    .swatch-copy-icon {
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      padding: 2px 5px;
+      border-radius: 3px;
+      background: rgba(12, 12, 18, 0.76);
+      color: #FFFFFF;
+      opacity: 0.92;
+    }
+
+    .swatch-meta {
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .swatch-name {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--ink);
+      line-height: 1.2;
+    }
+
+    .swatch-hex {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--ink-muted);
+      letter-spacing: 0.04em;
+    }
+
+    /* Media Pack Download Card */
+    .media-pack-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .pack-archive-box {
+      padding: 16px;
+      border-radius: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .pack-file-name {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--ink);
+      word-break: break-all;
+    }
+
+    .pack-file-meta {
+      margin-top: 4px;
+      font-family: var(--font-mono);
+      font-size: 0.69rem;
+      color: var(--ink-muted);
+    }
+
+    .pack-size-pill {
+      flex-shrink: 0;
+      padding: 6px 10px;
+      border-radius: 4px;
+      background: color-mix(in srgb, var(--accent) 16%, transparent);
+      border: 1px solid var(--border-strong);
+      color: var(--accent-2);
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+    }
+
+    .pack-contents {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .pack-contents li {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: 6px;
+      background: color-mix(in srgb, var(--bg) 55%, transparent);
+      border: 1px solid var(--border);
+      font-size: 0.86rem;
+      color: var(--ink);
+    }
+
+    .pack-item-spec {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--ink-muted);
+      text-transform: uppercase;
+    }
+
+    .download-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 14px 20px;
+      border: none;
+      border-radius: 6px;
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      box-shadow: 0 8px 24px var(--glow);
+      transition: transform 0.16s ease, filter 0.2s ease, opacity 0.2s ease;
+    }
+
+    .download-btn:hover:not(:disabled) {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    .download-btn:disabled {
+      cursor: progress;
+      opacity: 0.92;
+    }
+
+    .download-progress-wrap {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      padding: 12px 14px;
+      border-radius: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    .download-progress-wrap.is-visible {
+      display: flex;
+    }
+
+    .download-progress-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--ink);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      transition: width 0.12s linear;
+    }
+
+    .download-status-note {
+      font-family: var(--font-mono);
+      font-size: 0.69rem;
+      color: var(--accent-2);
+    }
+
+    /* Footer */
+    .site-footer {
+      border-top: 1px solid var(--border);
+      padding: 32px 0 42px;
+      background: var(--bg-elev);
+      transition: background-color 0.45s ease;
+    }
+
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .footer-meta {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--ink-subtle);
+      letter-spacing: 0.05em;
+    }
+
+    .footer-switch {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .footer-pill {
+      padding: 6px 11px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--ink-muted);
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      transition: all 0.2s ease;
+    }
+
+    .footer-pill[aria-pressed="true"] {
+      border-color: var(--accent);
+      color: var(--accent-2);
+      background: color-mix(in srgb, var(--accent) 14%, transparent);
+    }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      z-index: 300;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 16px;
+      border-radius: 6px;
+      background: var(--surface);
+      border: 1px solid var(--accent);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.48);
+      opacity: 0;
+      transform: translateY(12px);
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+
+    .toast.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .toast-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      background: var(--accent);
+      flex-shrink: 0;
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1024px) {
+      .hero-main-row {
+        grid-template-columns: 1fr;
+      }
+      .canvas-hud {
+        justify-self: start;
+        align-items: flex-start;
+        flex-direction: row;
+        flex-wrap: wrap;
+      }
+      .district-dock {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .press-layout {
+        grid-template-columns: 1fr;
+      }
+      .swatch-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 720px) {
+      .nav-links {
+        display: none;
+      }
+      .brand-line-tag {
+        display: none;
+      }
+      .bpm-pill {
+        display: none;
+      }
+      .devlog-grid {
+        grid-template-columns: 1fr;
+      }
+      .district-dock {
+        grid-template-columns: 1fr;
+      }
+      .facts-grid {
+        grid-template-columns: 1fr;
+      }
+      .fact-item.span-2 {
+        grid-column: span 1;
+      }
+      .swatch-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .reader-spec-grid {
+        grid-template-columns: 1fr;
+      }
+      .esc-hint {
+        display: none;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+      .bpm-dot,
+      .audio-btn[aria-pressed="true"] .eq-bars span {
+        animation: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Sticky Transit Header -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="#top" class="brand" aria-label="JETLINE Home">
+        <span class="brand-mark" aria-hidden="true">JL</span>
+        <span class="brand-wordmark">JETLINE</span>
+        <span class="brand-line-tag" id="navLineTag">LINE 04</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary Navigation">
+        <a href="#top" class="nav-link">District</a>
+        <a href="#devlog" class="nav-link">Devlog</a>
+        <a href="#press-kit" class="nav-link">Press Kit</a>
+      </nav>
+
+      <div class="nav-right">
+        <div class="bpm-pill" aria-live="polite">
+          <span class="bpm-dot" aria-hidden="true"></span>
+          <span id="navBpmLabel">128 BPM</span>
+        </div>
+        <button type="button" class="audio-btn" id="audioToggle" aria-pressed="false" title="Toggle synthesized district rhythm loop">
+          <span class="eq-bars" aria-hidden="true">
+            <span></span><span></span><span></span>
+          </span>
+          <span id="audioToggleLabel">Beat: Off</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- =======================================================================
+         HERO: ANIMATED ROOFTOP TRANSIT & RAIL-GRIND CANVAS + DISTRICT SWITCHER
+         ======================================================================= -->
+    <section class="hero" aria-label="JETLINE District Showcase">
+      <div class="hero-canvas-wrap" id="heroCanvasWrap" title="Click anywhere on the scene for a Rail Boost trick">
+        <canvas id="heroCanvas" aria-label="Animated rooftop transit and rail-grind canvas scene"></canvas>
+      </div>
+      <div class="hero-scrim" aria-hidden="true"></div>
+      <div class="hero-bottom-fade" aria-hidden="true"></div>
+
+      <div class="container hero-content">
+        <div class="hero-main-row">
+          <div class="hero-copy hero-interactive">
+            <div class="hero-kicker">
+              <span class="hero-kicker-bar" aria-hidden="true"></span>
+              <span>Rhythm-Parkour Action · Autumn 2026</span>
+            </div>
+
+            <h1 class="hero-title">
+              JET<span class="hero-title-accent">LINE</span>
+            </h1>
+
+            <p class="hero-tagline">
+              Carve high-voltage transit rails above a coastal megacity. Lock wall-runs, mag-grinds, and air-transfers to the city's pirate broadcast beat.
+            </p>
+
+            <!-- Interactive District Switcher -->
+            <div class="switcher-block">
+              <span class="switcher-label" id="switcherLabel">
+                Active Broadcast District
+              </span>
+              <div class="district-switcher" role="group" aria-labelledby="switcherLabel">
+                <button
+                  type="button"
+                  class="district-btn"
+                  data-switch-district="sundown"
+                  aria-pressed="true"
+                >
+                  <span class="district-btn-code">ZONE 04 // SKYWAY</span>
+                  <span class="district-btn-name">SUNDOWN VIADUCT</span>
+                  <span class="district-btn-meta">128 BPM · Dusk Overpass</span>
+                </button>
+                <button
+                  type="button"
+                  class="district-btn"
+                  data-switch-district="salt"
+                  aria-pressed="false"
+                >
+                  <span class="district-btn-code">PIER 09 // HARBOR</span>
+                  <span class="district-btn-name">SALT DOCKS</span>
+                  <span class="district-btn-meta">142 BPM · High-Tide Cranes</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="hero-actions">
+              <a href="#devlog" class="btn-primary">Read Devlog</a>
+              <a href="#press-kit" class="btn-ghost">Open Press Kit</a>
+            </div>
+          </div>
+
+          <div class="canvas-hud hero-interactive">
+            <div class="hud-tag" id="hudRouteTag">LINE 04 · ELEVATION +84M</div>
+            <button type="button" class="boost-trigger" id="railBoostBtn">
+              <span aria-hidden="true">⚡</span> Trigger Rail Trick
+            </button>
+          </div>
+        </div>
+
+        <!-- Live District Summary Dock -->
+        <div class="district-dock hero-interactive" aria-live="polite">
+          <div class="dock-cell">
+            <div class="dock-eyebrow" id="dockEyebrow">ZONE 04 // SUNDOWN VIADUCT</div>
+            <p class="dock-summary-text" id="dockSummary">
+              Sweeping golden-hour monorail decks suspended over stacked highway arches. Chain express-train slipstreams and sweeping double-rail transfers into the skyline haze.
+            </p>
+          </div>
+          <div class="dock-cell">
+            <div class="dock-eyebrow">Soundtrack Lead</div>
+            <div class="dock-stat-value" id="dockTrack">VIADUCT OVERDRIVE</div>
+            <div class="dock-stat-sub" id="dockArtist">ft. K-Line · 128 BPM</div>
+          </div>
+          <div class="dock-cell">
+            <div class="dock-eyebrow">Signature Line</div>
+            <div class="dock-stat-value" id="dockMechanic">SLIPSTREAM GRIND</div>
+            <div class="dock-stat-sub" id="dockHazard">Commuter Draft Boosts</div>
+          </div>
+          <div class="dock-cell">
+            <div class="dock-eyebrow">Surface Condition</div>
+            <div class="dock-stat-value" id="dockSurface">DRY STEEL / DUSK</div>
+            <div class="dock-stat-sub" id="dockDifficulty">Flow Rating: A-Class</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         INTERACTIVE DEVLOG SECTION
+         ======================================================================= -->
+    <section class="section" id="devlog" aria-labelledby="devlogHeading">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="section-eyebrow">
+              <span>Field Dispatches</span>
+              <span class="district-chip" id="devlogDistrictBadge">SUNDOWN VIADUCT</span>
+            </div>
+            <h2 class="section-title" id="devlogHeading">Development Log</h2>
+            <p class="section-desc" id="devlogSectionDesc">
+              Engineering notes, acoustic breakdowns, and cel-shading studies straight from the Sundown Viaduct vertical slice.
+            </p>
+          </div>
+
+          <div class="filter-bar" role="group" aria-label="Filter devlog posts by category">
+            <button type="button" class="filter-btn" data-filter="All" aria-pressed="true">
+              All <span class="filter-count" data-count="All">4</span>
+            </button>
+            <button type="button" class="filter-btn" data-filter="Movement" aria-pressed="false">
+              Movement <span class="filter-count" data-count="Movement">2</span>
+            </button>
+            <button type="button" class="filter-btn" data-filter="Audio" aria-pressed="false">
+              Audio <span class="filter-count" data-count="Audio">1</span>
+            </button>
+            <button type="button" class="filter-btn" data-filter="Art" aria-pressed="false">
+              Art <span class="filter-count" data-count="Art">1</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="devlog-grid" id="devlogGrid" aria-live="polite">
+          <!-- Populated dynamically for active district & category filter -->
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         PRESS KIT SECTION
+         ======================================================================= -->
+    <section class="section" id="press-kit" aria-labelledby="pressHeading">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="section-eyebrow">
+              <span>Media &amp; Fact Sheet</span>
+              <span class="district-chip" id="pressDistrictBadge">SUNDOWN VIADUCT</span>
+            </div>
+            <h2 class="section-title" id="pressHeading">Press Kit</h2>
+            <p class="section-desc" id="pressSectionDesc">
+              Verified studio specs, active district color tokens, and broadcast-ready press assets for editorial coverage and video previews.
+            </p>
+          </div>
+          <button type="button" class="btn-ghost" id="copyFactSheetBtn">
+            Copy Fact Sheet Text
+          </button>
+        </div>
+
+        <div class="press-layout">
+          <!-- Left Column: Studio & Game Facts + Clickable Palette Swatches -->
+          <div>
+            <div class="press-panel">
+              <div class="panel-header">
+                <h3 class="panel-title">Studio &amp; Game Facts</h3>
+                <span class="panel-sub" id="pressBuildTag">BUILD 0.8.4 · ZONE 04</span>
+              </div>
+
+              <div class="facts-grid">
+                <div class="fact-item">
+                  <span class="fact-label">Title</span>
+                  <span class="fact-value">JETLINE</span>
+                </div>
+                <div class="fact-item">
+                  <span class="fact-label">Developer</span>
+                  <span class="fact-value">Kestrel Transit Works (Osaka / Portland)</span>
+                </div>
+                <div class="fact-item">
+                  <span class="fact-label">Genre</span>
+                  <span class="fact-value">Stylized Rhythm-Parkour Action</span>
+                </div>
+                <div class="fact-item">
+                  <span class="fact-label">Target Platforms</span>
+                  <span class="fact-value">PC (Steam), PS5, Nintendo Switch 2</span>
+                </div>
+                <div class="fact-item">
+                  <span class="fact-label">Release Window</span>
+                  <span class="fact-value">Autumn 2026</span>
+                </div>
+                <div class="fact-item">
+                  <span class="fact-label">Active District Track</span>
+                  <span class="fact-value" id="pressFactTrack">Viaduct Overdrive (128 BPM)</span>
+                </div>
+                <div class="fact-item span-2">
+                  <span class="fact-label">District Editorial Pitch</span>
+                  <span class="fact-value" id="pressFactPitch">
+                    Sundown Viaduct opens JETLINE at golden hour: players launch off arterial rooftops onto elevated monorail tracks, building multiplier speed by landing rail transfers in sync with a 128 BPM brass-funk broadcast.
+                  </span>
+                </div>
+                <div class="fact-item span-2">
+                  <span class="fact-label">Press Contact</span>
+                  <button type="button" class="copy-inline-btn" id="copyEmailBtn" data-copy="press@kestreltransit.studio">
+                    <span>press@kestreltransit.studio</span>
+                    <span aria-hidden="true">⧉</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Clickable District Palette Swatches -->
+            <div class="press-panel palette-section">
+              <div class="panel-header">
+                <h3 class="panel-title" id="paletteTitle">Sundown Viaduct Palette</h3>
+                <span class="palette-hint">Click any swatch to copy HEX</span>
+              </div>
+              <div class="swatch-grid" id="swatchGrid" aria-live="polite">
+                <!-- Populated dynamically for active district -->
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column: Simulated Media Pack Download -->
+          <div class="press-panel media-pack-panel">
+            <div class="panel-header">
+              <h3 class="panel-title">Media Pack</h3>
+              <span class="panel-sub" id="packDistrictSub">ZONE 04 ARCHIVE</span>
+            </div>
+
+            <div class="pack-archive-box">
+              <div>
+                <div class="pack-file-name" id="packFileName">JETLINE_SundownViaduct_PressPack_v1.4.zip</div>
+                <div class="pack-file-meta" id="packFileMeta">Updated Oct 2026 · Embargo-Free Assets</div>
+              </div>
+              <span class="pack-size-pill" id="packFileSize">148 MB</span>
+            </div>
+
+            <ul class="pack-contents" id="packContentsList">
+              <!-- Populated dynamically for active district -->
+            </ul>
+
+            <button type="button" class="download-btn" id="downloadPackBtn">
+              <span aria-hidden="true">↓</span>
+              <span id="downloadBtnLabel">Download Media Pack</span>
+            </button>
+
+            <div class="download-progress-wrap" id="downloadProgressWrap" aria-live="polite">
+              <div class="download-progress-top">
+                <span id="downloadStageText">Bundling press archive...</span>
+                <span id="downloadPercentText">0%</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill" id="downloadProgressFill"></div>
+              </div>
+              <div class="download-status-note" id="downloadStatusNote"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Compact Studio Footer -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <div class="brand" style="margin-bottom:6px;">
+          <span class="brand-mark" style="width:26px;height:26px;font-size:0.95rem;" aria-hidden="true">JL</span>
+          <span class="brand-wordmark" style="font-size:1.35rem;">JETLINE</span>
+        </div>
+        <div class="footer-meta">© 2026 Kestrel Transit Works. All rights reserved.</div>
+      </div>
+
+      <div class="footer-switch" aria-label="Quick district switch">
+        <span class="footer-meta">District:</span>
+        <button type="button" class="footer-pill" data-switch-district="sundown" aria-pressed="true">Sundown Viaduct</button>
+        <button type="button" class="footer-pill" data-switch-district="salt" aria-pressed="false">Salt Docks</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- =========================================================================
+       FULL-VIEW DEVLOG ARTICLE READER (Back + Escape Return)
+       ========================================================================= -->
+  <div
+    class="reader-overlay"
+    id="readerOverlay"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="readerTitle"
+    aria-hidden="true"
+    tabindex="-1"
+  >
+    <div class="reader-topbar">
+      <div class="container reader-topbar-inner">
+        <button type="button" class="reader-back-btn" id="readerBackBtn">
+          <span aria-hidden="true">←</span> Back to Devlog
+        </button>
+
+        <div class="esc-hint">
+          Press <span class="kbd">ESC</span> to return
+        </div>
+      </div>
+    </div>
+
+    <div class="reader-scroll" id="readerScroll">
+      <article class="reader-article" id="readerArticle">
+        <!-- Populated dynamically when a devlog card is clicked -->
+      </article>
+    </div>
+  </div>
+
+  <!-- Feedback Toast -->
+  <div class="toast" id="toast" role="status" aria-live="polite">
+    <span class="toast-dot" id="toastDot" aria-hidden="true"></span>
+    <span id="toastText">Copied to clipboard</span>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* =======================================================================
+         1. DISTRICT DATA MODEL (Hero, Devlog x4 per district, Press Kit)
+         ======================================================================= */
+      const DISTRICTS = {
+        sundown: {
+          id: 'sundown',
+          name: 'SUNDOWN VIADUCT',
+          code: 'ZONE 04 // SKYWAY',
+          lineTag: 'LINE 04',
+          hudTag: 'LINE 04 · ELEVATION +84M',
+          bpm: 128,
+          track: 'VIADUCT OVERDRIVE',
+          artist: 'ft. K-Line',
+          mechanic: 'SLIPSTREAM GRIND',
+          hazard: 'Commuter Draft Boosts',
+          surface: 'DRY STEEL / DUSK',
+          difficulty: 'Flow Rating: A-Class',
+          summary:
+            'Sweeping golden-hour monorail decks suspended over stacked highway arches. Chain express-train slipstreams and high-banked double-rail transfers into the skyline haze.',
+          devlogDesc:
+            'Engineering notes, acoustic breakdowns, and cel-shading studies straight from the Sundown Viaduct vertical slice.',
+          pressBuild: 'BUILD 0.8.4 · ZONE 04',
+          pressPitch:
+            'Sundown Viaduct opens JETLINE at golden hour: players launch off arterial rooftops onto elevated monorail tracks, building multiplier speed by landing rail transfers in sync with a 128 BPM brass-funk broadcast.',
+          packSub: 'ZONE 04 ARCHIVE',
+          packFile: 'JETLINE_SundownViaduct_PressPack_v1.4.zip',
+          packMeta: 'Updated Oct 2026 · Embargo-Free Assets',
+          packSize: '148 MB',
+          packItems: [
+            { name: '4K Sundown Viaduct Key Art (16:9 + Vertical)', spec: 'PNG / PSD · 42 MB' },
+            { name: 'Official JETLINE Vector Logotypes & Line Badges', spec: 'SVG / PNG · 6 MB' },
+            { name: '12 Sunset Gameplay Stills (HUD-Free)', spec: '3840×2160 · 38 MB' },
+            { name: '30s Rail-Grind B-Roll Capture (60fps)', spec: 'MP4 H.264 · 48 MB' },
+            { name: '"Viaduct Overdrive" 128 BPM Audio Stem Preview', spec: 'WAV 48kHz · 14 MB' }
+          ],
+          paletteTitle: 'Sundown Viaduct Palette',
+          palette: [
+            { name: 'Signal Vermilion', hex: '#FF5A1F' },
+            { name: 'Golden Hour Amber', hex: '#FFB627' },
+            { name: 'Brake-Light Rose', hex: '#FF2E7E' },
+            { name: 'Viaduct Dusk', hex: '#130E1A' },
+            { name: 'Warm Paper Ink', hex: '#FCF6EC' }
+          ],
+          canvasPalette: {
+            skyStops: ['#160D21', '#4A1836', '#B93429', '#F47E2A', '#FFD36E'],
+            sunTop: '#FFF1B8',
+            sunBottom: '#FF5A1F',
+            farCity: '#26142B',
+            midArch: '#1B1124',
+            trainBody: '#FCF4E6',
+            trainStripe: '#FF5A1F',
+            trainWindow: '#FFE08A',
+            railDeck: '#191224',
+            railTrim: '#FF5A1F',
+            railSteel: '#FFE7B0',
+            accent: '#FF5A1F',
+            accent2: '#FFB627',
+            accent3: '#FF2E7E',
+            runnerCoat: '#FCF6EC',
+            runnerScarf: '#FF5A1F',
+            runnerVisor: '#FFB627',
+            runnerShadow: '#1E142B',
+            sparkCore: '#FFF8D6',
+            sparkTail: '#FF5A1F',
+            signText: ['VIADUCT 04', 'SKYWAY EXP', '128 BPM SYNC', 'NEXT: WEST ARCH']
+          },
+          posts: [
+            {
+              id: 'sv-snap-grind',
+              issue: 'LOG #041',
+              category: 'Movement',
+              date: 'OCT 14, 2026',
+              readTime: '4 MIN READ',
+              author: 'Ren Takahashi · Lead Gameplay',
+              title: 'Momentum on the Overpass: Snap-Grind Magnetism at 128 BPM',
+              excerpt:
+                'How a 90-millisecond beat-assisted rail capture cone makes soaring across elevated highway gaps feel effortless without automating player skill.',
+              artVariant: 'rail-arc',
+              specs: [
+                { k: 'Capture Window', v: '±90ms Beat Grace' },
+                { k: 'Snap Cone Radius', v: '1.85m Velocity-Scaled' },
+                { k: 'Transfer Boost', v: '+18% Top Speed' }
+              ],
+              quote:
+                'A parkour game dies the moment a player clips their shin on a rail they mentally already landed. Magnetism should reward rhythm, never punish micro-height.',
+              sections: [
+                {
+                  heading: 'Why Raw Collision Fails at 65 km/h',
+                  paragraphs: [
+                    'Early builds of Sundown Viaduct used strict capsule-to-spline checks for every overhead monorail line. On paper the geometry was accurate, but at full 128 BPM sprint speed players repeatedly grazed the outer bevel of a rail by three centimeters and plummeted onto the highway deck below.',
+                    'Instead of widening rails into invisible bridges, we tied our rail-capture volume directly to both horizontal velocity and the active musical beat grid. When you tap Grind within a 90ms window of a quarter-note pulse, JETLINE projects a curved entry arc that smoothly rotates your skates onto the steel without snapping the camera.'
+                  ]
+                },
+                {
+                  heading: 'Preserving Risk Through Exit Angle',
+                  paragraphs: [
+                    'Generous entry only works if exits remain expressive. Pressing jump off-beat gives a safe neutral hop to dodge overhead gantries, while launching on the downbeat converts stored rail sparks into a forward air-dash with a steeper apex.',
+                    'Across Sundown Viaduct’s stacked cloverleafs, skilled runners now chain four consecutive overpass transfers without touching concrete once—turning what used to be a nervous platforming section into a continuous musical phrase.'
+                  ]
+                }
+              ]
+            },
+            {
+              id: 'sv-brass-stabs',
+              issue: 'LOG #042',
+              category: 'Audio',
+              date: 'OCT 09, 2026',
+              readTime: '5 MIN READ',
+              author: 'Mina Oshiro · Audio Director',
+              title: 'Scoring Golden Hour: Layered Brass Stabs & Rail Percussion',
+              excerpt:
+                'Breaking down how "Viaduct Overdrive" shifts from sparse bass-and-hihat cruising into full horn-section overdrive as your grind multiplier climbs.',
+              artVariant: 'wave-bars',
+              specs: [
+                { k: 'Master Tempo', v: '128.0 BPM Locked' },
+                { k: 'Interactive Stems', v: '6 Real-Time Layers' },
+                { k: 'Grind Synth Pitch', v: 'Speed-Mapped C-Minor' }
+              ],
+              quote:
+                'The steel rail itself is an instrument in the mix. We tuned metallic grind sparks to resonate in the exact harmonic key of the district track.',
+              sections: [
+                {
+                  heading: 'Building Vertical Energy With Momentum',
+                  paragraphs: [
+                    'In Sundown Viaduct, the music reacts continuously to your flow tier rather than waiting for scripted arena checkpoints. Starting a run at Tier 1 gives you tight Rhodes chords, a dry punchy kick, and warm vinyl transit announcements in the background.',
+                    'Once you hit three synced rail switches, our stem mixer crossfades in live-recorded tenor sax and brass stabs on the bar boundary. Dropping a combo never hard-cuts the groove—instead, a low-pass filter sweeps the horns back for two bars while keeping the rhythm pocket intact so you can immediately rebuild.'
+                  ]
+                },
+                {
+                  heading: 'Tuning Sparks to the Scale',
+                  paragraphs: [
+                    'Raw white-noise grinding quickly fatigues the ear during long 12-second viaduct rails. We replaced static scrape loops with a granular resonator bank fed by your skate velocity and quantized to the track’s C-minor pentatonic intervals, letting long downhill rails sing like a pitched riser before a huge gap jump.'
+                  ]
+                }
+              ]
+            },
+            {
+              id: 'sv-cel-shader',
+              issue: 'LOG #043',
+              category: 'Art',
+              date: 'OCT 02, 2026',
+              readTime: '4 MIN READ',
+              author: 'Devon Reyes · Art Director',
+              title: 'Concrete & Vermilion: Cel-Shading the Viaduct Silhouette',
+              excerpt:
+                'Balancing bold graphic transit signage against intense sunset backlighting so every grindable rail reads clearly at 120 frames per second.',
+              artVariant: 'sun-grid',
+              specs: [
+                { k: 'Shadow Ramp', v: '3-Band Stepped Plum' },
+                { k: 'Rim Fresnel', v: '42° Warm Amber Edge' },
+                { k: 'Rail Specular', v: 'Always-On Highlight' }
+              ],
+              quote:
+                'If the sunset looks gorgeous in a screenshot but hides the next rail exit at speed, the lighting failed the player.',
+              sections: [
+                {
+                  heading: 'Separating Playable Steel From Architecture',
+                  paragraphs: [
+                    'Golden hour is notoriously tricky in fast action games: warm sun glare easily flattens mid-ground concrete into muddy brown silhouettes. Our solution was to push all non-playable shadow planes into cool deep plum (#1B1426) while reserving high-saturation Signal Vermilion and sunlit cream strictly for traversal paths.',
+                    'Every grind rail runs a custom dual-tone rim shader that catches warm gold specular highlights regardless of camera heading, ensuring you can spot a transfer rail 120 meters ahead through highway haze.'
+                  ]
+                },
+                {
+                  heading: 'Graphic Poster Geometry Over Micro-Noise',
+                  paragraphs: [
+                    'We stripped high-frequency concrete normal maps off distant piers and leaned into bold Japanese expressway typography, crisp stencil chevrons, and hard shadow cuts. The result holds sharp readability even when speed-lines kick in during a boosted air-transfer.'
+                  ]
+                }
+              ]
+            },
+            {
+              id: 'sv-slipstream',
+              issue: 'LOG #044',
+              category: 'Movement',
+              date: 'SEP 25, 2026',
+              readTime: '3 MIN READ',
+              author: 'Ren Takahashi · Lead Gameplay',
+              title: 'Air-Drafting Commuter Trains: Slipstream Chains Across Gaps',
+              excerpt:
+                'Turning passing elevated express trains into dynamic wind tunnels that extend wall-run reach and open hidden high-altitude shortcut lines.',
+              artVariant: 'slipstream',
+              specs: [
+                { k: 'Train Speed', v: '88 km/h Track Cycle' },
+                { k: 'Draft Pull', v: '+22% Air Glide Lift' },
+                { k: 'Window Timing', v: 'Every 8 Musical Bars' }
+              ],
+              quote:
+                'Every express train on Line 04 runs on the district’s musical bar clock, so speedrunners can memorize departures by ear alone.',
+              sections: [
+                {
+                  heading: 'Choreographing Transit to the Bar Grid',
+                  paragraphs: [
+                    'Random traffic makes time-trial routing frustrating. In JETLINE, every bullet commuter train crossing Sundown Viaduct departs on an exact 8-bar musical phrase—telegraphed two bars early by a rising crossing chime baked straight into the soundtrack.',
+                    'Jumping parallel to a speeding train car drops you into a glowing amber slipstream wake. Riding that wake halves vertical gravity, letting you clear broken viaduct spans that are otherwise unreachable on foot and land straight onto upper maintenance catwalks.'
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+
+        salt: {
+          id: 'salt',
+          name: 'SALT DOCKS',
+          code: 'PIER 09 // HARBOR',
+          lineTag: 'PIER 09',
+          hudTag: 'PIER 09 · HIGH TIDE +14M',
+          bpm: 142,
+          track: 'BREAKWATER SPRINT',
+          artist: 'ft. Drydock FM',
+          mechanic: 'WET-RAIL DRIFT',
+          hazard: 'Swinging Crane Transfers',
+          surface: 'SALT SPRAY / STEEL',
+          difficulty: 'Flow Rating: S-Class',
+          summary:
+            'Salt-misted shipping piers, towering gantry cranes, and stacked container canyons under sweeping lighthouse beams. Push faster 142 BPM breakbeats across slick crane booms.',
+          devlogDesc:
+            'High-velocity movement tuning, maritime fog shaders, and industrial breakbeat audio notes from the Salt Docks harbor sector.',
+          pressBuild: 'BUILD 0.8.4 · PIER 09',
+          pressPitch:
+            'Salt Docks ramps JETLINE up to 142 BPM: runners weave through rain-slick container corridors and leap onto rotating shipyard cranes while breakbeat percussion and harbor foghorns drive the cadence.',
+          packSub: 'PIER 09 ARCHIVE',
+          packFile: 'JETLINE_SaltDocks_PressPack_v1.4.zip',
+          packMeta: 'Updated Oct 2026 · Embargo-Free Assets',
+          packSize: '162 MB',
+          packItems: [
+            { name: '4K Salt Docks Key Art (Crane Skyline + Pier)', spec: 'PNG / PSD · 46 MB' },
+            { name: 'Pier 09 Stencil Badges & Hazard Brand Kit', spec: 'SVG / PNG · 7 MB' },
+            { name: '14 Harbor Twilight Stills (HUD-Free)', spec: '3840×2160 · 41 MB' },
+            { name: '30s Crane-Transfer B-Roll Capture (60fps)', spec: 'MP4 H.264 · 52 MB' },
+            { name: '"Breakwater Sprint" 142 BPM Stem Preview', spec: 'WAV 48kHz · 16 MB' }
+          ],
+          paletteTitle: 'Salt Docks Palette',
+          palette: [
+            { name: 'Tide Cyan', hex: '#00E5C3' },
+            { name: 'Crane Hazard Lime', hex: '#C8FF2E' },
+            { name: 'Beacon Cobalt', hex: '#3D8BFF' },
+            { name: 'Harbor Trench', hex: '#07131B' },
+            { name: 'Salt Foam Ink', hex: '#EEF9FB' }
+          ],
+          canvasPalette: {
+            skyStops: ['#050E16', '#0A2030', '#123A4A', '#1E616B', '#5CB8B5'],
+            sunTop: '#B5FFF4',
+            sunBottom: '#00E5C3',
+            farCity: '#091A26',
+            midArch: '#0D2434',
+            trainBody: '#16384C',
+            trainStripe: '#C8FF2E',
+            trainWindow: '#00E5C3',
+            railDeck: '#0B1D29',
+            railTrim: '#C8FF2E',
+            railSteel: '#9CFDF2',
+            accent: '#00E5C3',
+            accent2: '#C8FF2E',
+            accent3: '#3D8BFF',
+            runnerCoat: '#EEF9FB',
+            runnerScarf: '#C8FF2E',
+            runnerVisor: '#00E5C3',
+            runnerShadow: '#0A1E2B',
+            sparkCore: '#E8FFF9',
+            sparkTail: '#00E5C3',
+            signText: ['PIER 09', 'SALT DOCKS', '142 BPM SYNC', 'CRANE BAY 03']
+          },
+          posts: [
+            {
+              id: 'sd-wet-drift',
+              issue: 'LOG #045',
+              category: 'Movement',
+              date: 'OCT 18, 2026',
+              readTime: '4 MIN READ',
+              author: 'Ren Takahashi · Lead Gameplay',
+              title: 'High-Tide Velocity: Wet-Rail Drift & Crane Transfers at 142 BPM',
+              excerpt:
+                'Introducing curved outer-corner rail leaning and momentum-preserving boom launches tailored to Salt Docks’ tighter industrial footprint.',
+              artVariant: 'crane-arc',
+              specs: [
+                { k: 'Corner Lean Gain', v: '+24% Apex Exit' },
+                { k: 'Boom Launch Arc', v: '38° Fixed Clear' },
+                { k: 'Beat Cadence', v: '142 BPM Double-Time' }
+              ],
+              quote:
+                'Sundown Viaduct teaches wide highway flow; Salt Docks asks you to snap 90-degree corners between shipping stacks without losing an ounce of speed.',
+              sections: [
+                {
+                  heading: 'Carving Tight Container Corners',
+                  paragraphs: [
+                    'Unlike the sweeping expressway arcs of Zone 04, Pier 09 is packed with sharp right-angle catwalks, gantry ladders, and suspended container rails. Standard rail steering felt stiff around 90-degree shipyard bends, forcing players to slow down right when the 142 BPM track peaks.',
+                    'We introduced Wet-Rail Drift: holding crouch into a corner banks your runner low over the tide-slick steel, showering cyan arc sparks while storing angular charge. Releasing on the next snare hit slingshots you cleanly down the perpendicular pier at peak velocity.'
+                  ]
+                },
+                {
+                  heading: 'Jumping Between Moving Crane Booms',
+                  paragraphs: [
+                    'Every articulated gantry crane in Salt Docks swings along a rhythmic pendulum linked to the district’s 4-bar breakbeat loop. Rather than making players fight moving landing targets, hitting a crane’s glowing lime anchor ring automatically aligns your trajectory toward the next container stack.'
+                  ]
+                }
+              ]
+            },
+            {
+              id: 'sd-breakwater-audio',
+              issue: 'LOG #046',
+              category: 'Audio',
+              date: 'OCT 12, 2026',
+              readTime: '5 MIN READ',
+              author: 'Mina Oshiro · Audio Director',
+              title: 'Breakwater Sprint: Sub-Bass Foghorns & Industrial Breakbeats',
+              excerpt:
+                'Sampling real steel cargo doors, harbor chains, and resonant foghorns to build a razor-sharp 142 BPM percussion kit for Pier 09.',
+              artVariant: 'sonar-wave',
+              specs: [
+                { k: 'Master Tempo', v: '142.0 BPM Breakbeat' },
+                { k: 'Foley Sources', v: '44 Dockyard Samples' },
+                { k: 'Sub-Bass Key', v: 'F# Minor Pulse' }
+              ],
+              quote:
+                'A distant ship foghorn pitched down two semitones hits harder than any stock synth brass—and instantly grounds you on the water.',
+              sections: [
+                {
+                  heading: 'Turning Dockyard Metal Into Percussion',
+                  paragraphs: [
+                    'To separate Salt Docks sonically from the warm analog funk of Sundown Viaduct, our audio team spent an afternoon recording hollow steel shipping latches, winch ratchets, and wet dockside footsteps. Chopped to crisp 16th-note grids at 142 BPM, those metallic transients sit right on top of a driving breakbeat snare.',
+                    'When you wall-run across corrugated container ribs, each footfall fires a velocity-sensitive metallic tick synchronized to the track’s hi-hat shuffle—turning vertical detours into bespoke drum fills.'
+                  ]
+                }
+              ]
+            },
+            {
+              id: 'sd-fog-shaders',
+              issue: 'LOG #047',
+              category: 'Art',
+              date: 'OCT 06, 2026',
+              readTime: '4 MIN READ',
+              author: 'Devon Reyes · Art Director',
+              title: 'Salt Haze & Sodium Lime: Readability Through Maritime Fog',
+              excerpt:
+                'Using stepped depth-band fog and high-visibility hazard lime striping so towering shipyard cranes feel immense without washing out the foreground.',
+              artVariant: 'harbor-grid',
+              specs: [
+                { k: 'Fog Banding', v: '4 Discrete Depth Planes' },
+                { k: 'Beacon Sweep', v: 'Volumetric Cone Mask' },
+                { k: 'Signage Accent', v: 'Hazard Lime #C8FF2E' }
+              ],
+              quote:
+                'Atmospheric fog should separate scale like layered paper cutouts, never blur the rail three meters ahead of your boots.',
+              sections: [
+                {
+                  heading: 'Layered Print-Style Depth Planes',
+                  paragraphs: [
+                    'Traditional exponential distance fog turned Salt Docks’ towering gantry silhouettes into flat gray soup. We replaced smooth falloff with four stepped depth bands inspired by silkscreen maritime posters: pitch-navy foreground catwalks, teal mid-ground container canyons, muted cyan crane trusses, and pale misted horizon ships.',
+                    'Against that cool aquatic range, thin strips of Crane Hazard Lime (#C8FF2E) on every jump lip and grind rail immediately pop into focus—even while diagonal salt spray streaks across the camera.'
+                  ]
+                }
+              ]
+            },
+            {
+              id: 'sd-reactive-stems',
+              issue: 'LOG #048',
+              category: 'Audio',
+              date: 'SEP 29, 2026',
+              readTime: '3 MIN READ',
+              author: 'Mina Oshiro · Audio Director',
+              title: 'Reactive Mix Stems: Ducking Harbor Ambience on Perfect Chains',
+              excerpt:
+                'How our sidechain envelope carves away crashing surf and wind noise whenever you enter an S-Rank flow streak—leaving pure rhythm clarity.',
+              artVariant: 'duck-curve',
+              specs: [
+                { k: 'Ambience Duck', v: '-11 dB at S-Rank' },
+                { k: 'Attack / Release', v: '45ms / 620ms Curve' },
+                { k: 'Air-Time Filter', v: 'High-Pass +650Hz' }
+              ],
+              quote:
+                'The moment you launch off a 40-meter crane boom, the wind roars up, the sub-bass drops out, and everything slams back in on skate contact.',
+              sections: [
+                {
+                  heading: 'Acoustic Contrast Creates Speed',
+                  paragraphs: [
+                    'Constant maximum loudness flattens excitement. At Salt Docks, ambient crashing harbor surf and distant gull cries sit prominently when you are jogging on flat concrete. The instant you lock onto a rail and hit three consecutive on-beat tricks, a dynamic bus ducks the ambient bed by 11 dB and widens the stereo synth arpeggio.',
+                    'During huge crane-to-crane air transfers, a brief high-pass sweep lifts the bass out of the mix for half a bar—so when your mag-boots touch down on the target steel, the returning sub-bass thump feels physical.'
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      };
+
+      /* =======================================================================
+         2. APPLICATION STATE
+         ======================================================================= */
+      const state = {
+        district: 'sundown',
+        filter: 'All',
+        activePostId: null,
+        lastFocusedCard: null,
+        audioEnabled: false,
+        downloading: false,
+        downloadTimer: null
+      };
+
+      /* =======================================================================
+         3. DOM REFERENCES
+         ======================================================================= */
+      const rootEl = document.documentElement;
+      const navLineTag = document.getElementById('navLineTag');
+      const navBpmLabel = document.getElementById('navBpmLabel');
+      const hudRouteTag = document.getElementById('hudRouteTag');
+      const dockEyebrow = document.getElementById('dockEyebrow');
+      const dockSummary = document.getElementById('dockSummary');
+      const dockTrack = document.getElementById('dockTrack');
+      const dockArtist = document.getElementById('dockArtist');
+      const dockMechanic = document.getElementById('dockMechanic');
+      const dockHazard = document.getElementById('dockHazard');
+      const dockSurface = document.getElementById('dockSurface');
+      const dockDifficulty = document.getElementById('dockDifficulty');
+
+      const devlogDistrictBadge = document.getElementById('devlogDistrictBadge');
+      const devlogSectionDesc = document.getElementById('devlogSectionDesc');
+      const devlogGrid = document.getElementById('devlogGrid');
+      const filterButtons = Array.from(document.querySelectorAll('.filter-btn'));
+
+      const pressDistrictBadge = document.getElementById('pressDistrictBadge');
+      const pressBuildTag = document.getElementById('pressBuildTag');
+      const pressFactTrack = document.getElementById('pressFactTrack');
+      const pressFactPitch = document.getElementById('pressFactPitch');
+      const paletteTitle = document.getElementById('paletteTitle');
+      const swatchGrid = document.getElementById('swatchGrid');
+      const packDistrictSub = document.getElementById('packDistrictSub');
+      const packFileName = document.getElementById('packFileName');
+      const packFileMeta = document.getElementById('packFileMeta');
+      const packFileSize = document.getElementById('packFileSize');
+      const packContentsList = document.getElementById('packContentsList');
+
+      const downloadPackBtn = document.getElementById('downloadPackBtn');
+      const downloadBtnLabel = document.getElementById('downloadBtnLabel');
+      const downloadProgressWrap = document.getElementById('downloadProgressWrap');
+      const downloadStageText = document.getElementById('downloadStageText');
+      const downloadPercentText = document.getElementById('downloadPercentText');
+      const downloadProgressFill = document.getElementById('downloadProgressFill');
+      const downloadStatusNote = document.getElementById('downloadStatusNote');
+
+      const readerOverlay = document.getElementById('readerOverlay');
+      const readerScroll = document.getElementById('readerScroll');
+      const readerArticle = document.getElementById('readerArticle');
+      const readerBackBtn = document.getElementById('readerBackBtn');
+
+      const toast = document.getElementById('toast');
+      const toastDot = document.getElementById('toastDot');
+      const toastText = document.getElementById('toastText');
+
+      const audioToggle = document.getElementById('audioToggle');
+      const audioToggleLabel = document.getElementById('audioToggleLabel');
+
+      /* =======================================================================
+         4. TOAST & CLIPBOARD HELPER (Works reliably inside sandboxed iframes)
+         ======================================================================= */
+      let toastTimeout = null;
+      function showToast(message, swatchColor) {
+        toastText.textContent = message;
+        toastDot.style.background = swatchColor || 'var(--accent)';
+        toast.classList.add('is-visible');
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => {
+          toast.classList.remove('is-visible');
+        }, 2400);
+      }
+
+      async function copyText(text) {
+        try {
+          if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(text);
+            return true;
+          }
+        } catch (_) {
+          // Fallback below
+        }
+        try {
+          const area = document.createElement('textarea');
+          area.value = text;
+          area.setAttribute('readonly', '');
+          area.style.position = 'fixed';
+          area.style.opacity = '0';
+          area.style.left = '-9999px';
+          document.body.appendChild(area);
+          area.select();
+          const ok = document.execCommand('copy');
+          document.body.removeChild(area);
+          return ok;
+        } catch (_) {
+          return false;
+        }
+      }
+
+      /* =======================================================================
+         5. CUSTOM SVG ARTWORK FOR DEVLOG CARDS & READER BANNERS
+         ======================================================================= */
+      function buildPostArtSVG(variant, uid = 'c') {
+        const gid = `${variant}-${uid}`;
+        const bgGrad = `
+          <defs>
+            <linearGradient id="g-${gid}" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="var(--surface)" />
+              <stop offset="100%" stop-color="var(--bg)" />
+            </linearGradient>
+            <linearGradient id="acc-${gid}" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="var(--accent)" />
+              <stop offset="100%" stop-color="var(--accent-2)" />
+            </linearGradient>
+          </defs>
+          <rect width="600" height="220" fill="url(#g-${gid})" />
+        `;
+
+        if (variant === 'rail-arc' || variant === 'crane-arc') {
+          return `<svg viewBox="0 0 600 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${bgGrad}
+            <g opacity="0.18" stroke="var(--ink)" stroke-width="1">
+              <line x1="0" y1="45" x2="600" y2="45"/><line x1="0" y1="90" x2="600" y2="90"/>
+              <line x1="0" y1="135" x2="600" y2="135"/><line x1="0" y1="180" x2="600" y2="180"/>
+            </g>
+            <path d="M -20 190 Q 210 155 340 112 T 620 55" fill="none" stroke="var(--accent)" stroke-width="7"/>
+            <path d="M -20 198 Q 210 163 340 120 T 620 63" fill="none" stroke="var(--ink)" stroke-width="2" opacity="0.45"/>
+            <path d="M 160 154 Q 260 40 390 95" fill="none" stroke="var(--accent-2)" stroke-width="3" stroke-dasharray="10 7"/>
+            <circle cx="390" cy="95" r="22" fill="none" stroke="var(--accent-2)" stroke-width="2.5"/>
+            <circle cx="390" cy="95" r="8" fill="var(--accent)"/>
+            <polygon points="440,56 462,48 456,70" fill="var(--accent-2)" opacity="0.9"/>
+            <polygon points="478,42 500,34 494,56" fill="var(--accent)" opacity="0.7"/>
+          </svg>`;
+        }
+
+        if (variant === 'wave-bars' || variant === 'sonar-wave' || variant === 'duck-curve') {
+          const bars = [26, 54, 88, 120, 74, 138, 102, 64, 130, 152, 92, 58, 118, 86, 44, 72]
+            .map((h, i) => {
+              const x = 44 + i * 33;
+              const y = 185 - h;
+              const fill = i % 3 === 0 ? 'var(--accent)' : i % 3 === 1 ? 'var(--accent-2)' : 'var(--ink)';
+              const op = i % 3 === 2 ? '0.32' : '0.88';
+              return `<rect x="${x}" y="${y}" width="18" height="${h}" rx="2" fill="${fill}" opacity="${op}"/>`;
+            })
+            .join('');
+          return `<svg viewBox="0 0 600 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${bgGrad}
+            ${bars}
+            <path d="M 0 112 Q 150 48 300 112 T 600 100" fill="none" stroke="var(--ink)" stroke-width="2.5" opacity="0.75"/>
+            <line x1="0" y1="185" x2="600" y2="185" stroke="var(--accent-2)" stroke-width="2" opacity="0.6"/>
+          </svg>`;
+        }
+
+        if (variant === 'sun-grid' || variant === 'harbor-grid') {
+          return `<svg viewBox="0 0 600 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${bgGrad}
+            <circle cx="430" cy="112" r="76" fill="url(#acc-${gid})" opacity="0.9"/>
+            <rect x="340" y="128" width="180" height="8" fill="var(--bg)"/>
+            <rect x="340" y="144" width="180" height="10" fill="var(--bg)"/>
+            <rect x="340" y="162" width="180" height="14" fill="var(--bg)"/>
+            <polygon points="0,220 0,130 95,130 135,165 250,165 295,105 360,105 360,220" fill="var(--bg-elev)" stroke="var(--accent)" stroke-width="2"/>
+            <line x1="0" y1="196" x2="600" y2="152" stroke="var(--accent-2)" stroke-width="5"/>
+            <line x1="0" y1="205" x2="600" y2="161" stroke="var(--ink)" stroke-width="1.5" opacity="0.5"/>
+          </svg>`;
+        }
+
+        // slipstream default
+        return `<svg viewBox="0 0 600 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${bgGrad}
+          <polygon points="-20,148 440,118 468,144 -20,174" fill="var(--ink)" opacity="0.16"/>
+          <polygon points="40,128 395,104 422,126 40,150" fill="var(--accent)" opacity="0.9"/>
+          <rect x="95" y="122" width="44" height="11" rx="2" transform="rotate(-3.8 95 122)" fill="var(--bg)"/>
+          <rect x="155" y="118" width="44" height="11" rx="2" transform="rotate(-3.8 155 118)" fill="var(--bg)"/>
+          <rect x="215" y="114" width="44" height="11" rx="2" transform="rotate(-3.8 215 114)" fill="var(--bg)"/>
+          <path d="M 60 88 C 210 74, 340 62, 560 44" fill="none" stroke="var(--accent-2)" stroke-width="3.5"/>
+          <path d="M 110 72 C 260 58, 390 46, 580 32" fill="none" stroke="var(--ink)" stroke-width="2" opacity="0.5" stroke-dasharray="18 10"/>
+          <line x1="0" y1="184" x2="600" y2="144" stroke="var(--accent-2)" stroke-width="4"/>
+        </svg>`;
+      }
+
+      /* =======================================================================
+         6. RENDERING UI FOR ACTIVE DISTRICT (Hero Summary, Devlog, Press Kit)
+         ======================================================================= */
+      function renderDistrictUI(districtId) {
+        const d = DISTRICTS[districtId];
+        rootEl.setAttribute('data-district', d.id);
+
+        // Update all district switcher buttons (Hero + Footer)
+        document.querySelectorAll('[data-switch-district]').forEach((btn) => {
+          btn.setAttribute('aria-pressed', String(btn.dataset.switchDistrict === d.id));
+        });
+
+        // Nav & Hero Summary Dock
+        navLineTag.textContent = d.lineTag;
+        navBpmLabel.textContent = `${d.bpm} BPM`;
+        hudRouteTag.textContent = d.hudTag;
+        dockEyebrow.textContent = `${d.code.split('//')[0].trim()} // ${d.name}`;
+        dockSummary.textContent = d.summary;
+        dockTrack.textContent = d.track;
+        dockArtist.textContent = `${d.artist} · ${d.bpm} BPM`;
+        dockMechanic.textContent = d.mechanic;
+        dockHazard.textContent = d.hazard;
+        dockSurface.textContent = d.surface;
+        dockDifficulty.textContent = d.difficulty;
+
+        // Devlog Header & Category Counts
+        devlogDistrictBadge.textContent = d.name;
+        devlogSectionDesc.textContent = d.devlogDesc;
+        updateFilterCounts(d.posts);
+        renderDevlogCards();
+
+        // Press Kit Facts, Palette Swatches & Media Pack
+        pressDistrictBadge.textContent = d.name;
+        pressBuildTag.textContent = d.pressBuild;
+        pressFactTrack.textContent = `${d.track} (${d.bpm} BPM)`;
+        pressFactPitch.textContent = d.pressPitch;
+
+        paletteTitle.textContent = d.paletteTitle;
+        renderSwatches(d.palette);
+
+        packDistrictSub.textContent = d.packSub;
+        packFileName.textContent = d.packFile;
+        packFileMeta.textContent = d.packMeta;
+        packFileSize.textContent = d.packSize;
+        packContentsList.innerHTML = d.packItems
+          .map(
+            (item) => `
+            <li>
+              <span>${item.name}</span>
+              <span class="pack-item-spec">${item.spec}</span>
+            </li>
+          `
+          )
+          .join('');
+
+        // Reset download progress when switching district so each pack downloads cleanly
+        resetDownloadUI();
+      }
+
+      function updateFilterCounts(posts) {
+        const counts = { All: posts.length, Movement: 0, Audio: 0, Art: 0 };
+        posts.forEach((p) => {
+          if (counts[p.category] !== undefined) counts[p.category]++;
+        });
+        Object.entries(counts).forEach(([cat, count]) => {
+          const badge = document.querySelector(`[data-count="${cat}"]`);
+          if (badge) badge.textContent = String(count);
+        });
+      }
+
+      function renderDevlogCards() {
+        const d = DISTRICTS[state.district];
+        const filtered =
+          state.filter === 'All' ? d.posts : d.posts.filter((p) => p.category === state.filter);
+
+        devlogGrid.innerHTML = filtered
+          .map(
+            (post) => `
+            <button type="button" class="devlog-card" data-post-id="${post.id}">
+              <div class="devlog-card-art">
+                ${buildPostArtSVG(post.artVariant, post.id)}
+                <div class="devlog-card-badges">
+                  <span class="cat-badge">${post.category}</span>
+                  <span class="issue-badge">${post.issue}</span>
+                </div>
+              </div>
+              <div class="devlog-card-body">
+                <div class="devlog-card-meta">
+                  <span>${post.date}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>${post.readTime}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>${d.name}</span>
+                </div>
+                <h3 class="devlog-card-title">${post.title}</h3>
+                <p class="devlog-card-excerpt">${post.excerpt}</p>
+                <div class="devlog-card-foot">
+                  <span class="devlog-author">${post.author}</span>
+                  <span class="devlog-read-cta">Read Dispatch <span aria-hidden="true">→</span></span>
+                </div>
+              </div>
+            </button>
+          `
+          )
+          .join('');
+      }
+
+      function renderSwatches(palette) {
+        swatchGrid.innerHTML = palette
+          .map(
+            (sw) => `
+            <button
+              type="button"
+              class="swatch-btn"
+              data-hex="${sw.hex}"
+              data-name="${sw.name}"
+              aria-label="Copy ${sw.name} hex code ${sw.hex}"
+            >
+              <div class="swatch-color" style="background:${sw.hex};">
+                <span class="swatch-copy-icon">COPY</span>
+                <span class="swatch-copied-tag">COPIED!</span>
+              </div>
+              <div class="swatch-meta">
+                <span class="swatch-name">${sw.name}</span>
+                <span class="swatch-hex">${sw.hex}</span>
+              </div>
+            </button>
+          `
+          )
+          .join('');
+      }
+
+      /* =======================================================================
+         7. DEVLOG FULL-VIEW ARTICLE READER (Open, Navigate, Back & Escape)
+         ======================================================================= */
+      function openReader(postId, triggerEl) {
+        const d = DISTRICTS[state.district];
+        const idx = d.posts.findIndex((p) => p.id === postId);
+        if (idx === -1) return;
+
+        const post = d.posts[idx];
+        const prevPost = d.posts[(idx - 1 + d.posts.length) % d.posts.length];
+        const nextPost = d.posts[(idx + 1) % d.posts.length];
+
+        state.activePostId = postId;
+        if (triggerEl) state.lastFocusedCard = triggerEl;
+
+        readerArticle.innerHTML = `
+          <div class="reader-meta-row">
+            <span class="cat-badge">${post.category}</span>
+            <span class="district-chip">${d.name}</span>
+            <span>${post.issue}</span>
+            <span aria-hidden="true">·</span>
+            <span>${post.date}</span>
+            <span aria-hidden="true">·</span>
+            <span>${post.readTime}</span>
+          </div>
+
+          <h1 class="reader-title" id="readerTitle">${post.title}</h1>
+          <p class="reader-lead">${post.excerpt}</p>
+
+          <div class="reader-banner">${buildPostArtSVG(post.artVariant, 'reader')}</div>
+
+          <div class="reader-callout">
+            <div class="reader-callout-label">Build Telemetry &amp; Design Specs · ${post.author}</div>
+            <div class="reader-spec-grid">
+              ${post.specs
+                .map(
+                  (sp) => `
+                  <div class="reader-spec-item">
+                    <span class="reader-spec-key">${sp.k}</span>
+                    <span class="reader-spec-val">${sp.v}</span>
+                  </div>
+                `
+                )
+                .join('')}
+            </div>
+          </div>
+
+          <div class="reader-prose">
+            ${post.sections
+              .map(
+                (sec) => `
+                <h2>${sec.heading}</h2>
+                ${sec.paragraphs.map((p) => `<p>${p}</p>`).join('')}
+              `
+              )
+              .join('')}
+
+            <blockquote class="reader-quote">“${post.quote}”</blockquote>
+          </div>
+
+          <div class="reader-footer-nav">
+            <button type="button" class="reader-back-btn" data-reader-close>
+              <span aria-hidden="true">←</span> Back to Devlog
+            </button>
+
+            <div class="reader-pager">
+              <button type="button" class="btn-ghost" data-reader-jump="${prevPost.id}">
+                ← Prev: ${prevPost.issue}
+              </button>
+              <button type="button" class="btn-ghost" data-reader-jump="${nextPost.id}">
+                Next: ${nextPost.issue} →
+              </button>
+            </div>
+          </div>
+        `;
+
+        readerOverlay.classList.add('is-open');
+        readerOverlay.setAttribute('aria-hidden', 'false');
+        document.body.classList.add('reader-open');
+        readerScroll.scrollTop = 0;
+
+        // Place keyboard focus cleanly inside the reader so Escape works immediately
+        requestAnimationFrame(() => {
+          readerBackBtn.focus();
+        });
+      }
+
+      function closeReader() {
+        if (!state.activePostId) return;
+        state.activePostId = null;
+        readerOverlay.classList.remove('is-open');
+        readerOverlay.setAttribute('aria-hidden', 'true');
+        document.body.classList.remove('reader-open');
+
+        if (state.lastFocusedCard && document.body.contains(state.lastFocusedCard)) {
+          state.lastFocusedCard.focus();
+        }
+      }
+
+      /* =======================================================================
+         8. SIMULATED MEDIA PACK DOWNLOAD
+         ======================================================================= */
+      function resetDownloadUI() {
+        clearInterval(state.downloadTimer);
+        state.downloading = false;
+        downloadPackBtn.disabled = false;
+        downloadBtnLabel.textContent = 'Download Media Pack';
+        downloadProgressWrap.classList.remove('is-visible');
+        downloadProgressFill.style.width = '0%';
+        downloadPercentText.textContent = '0%';
+        downloadStatusNote.textContent = '';
+      }
+
+      function triggerSimulatedDownload() {
+        if (state.downloading) return;
+        const d = DISTRICTS[state.district];
+        state.downloading = true;
+        downloadPackBtn.disabled = true;
+        downloadBtnLabel.textContent = 'Packaging Assets...';
+        downloadProgressWrap.classList.add('is-visible');
+        downloadStatusNote.textContent = `Verifying checksum for ${d.packFile}`;
+
+        let pct = 0;
+        const stages = [
+          { at: 0, text: 'Initializing press archive...' },
+          { at: 24, text: 'Bundling 4K key art & SVG logotypes...' },
+          { at: 58, text: 'Packaging 60fps B-roll & audio stems...' },
+          { at: 86, text: 'Finalizing archive transfer...' }
+        ];
+
+        clearInterval(state.downloadTimer);
+        state.downloadTimer = setInterval(() => {
+          pct = Math.min(100, pct + Math.floor(Math.random() * 11) + 7);
+          downloadProgressFill.style.width = `${pct}%`;
+          downloadPercentText.textContent = `${pct}%`;
+
+          for (let i = stages.length - 1; i >= 0; i--) {
+            if (pct >= stages[i].at) {
+              downloadStageText.textContent = stages[i].text;
+              break;
+            }
+          }
+
+          if (pct >= 100) {
+            clearInterval(state.downloadTimer);
+            state.downloading = false;
+            downloadPackBtn.disabled = false;
+            downloadBtnLabel.textContent = 'Download Media Pack Again';
+            downloadStageText.textContent = 'Transfer complete';
+            downloadStatusNote.textContent = `Ready: ${d.packFile} (${d.packSize}) · Simulated local delivery complete.`;
+            showToast(`Media pack ready: ${d.packFile}`);
+          }
+        }, 125);
+      }
+
+      /* =======================================================================
+         9. OPTIONAL SYNTHESIZED DISTRICT BEAT ENGINE (Web Audio API, Muted Default)
+         ======================================================================= */
+      let audioCtx = null;
+      let beatStepTimer = null;
+      let beatStep = 0;
+
+      function scheduleSynthStep() {
+        if (!state.audioEnabled || !audioCtx) return;
+        const d = DISTRICTS[state.district];
+        const now = audioCtx.currentTime;
+        const step = beatStep % 16;
+
+        // Kick on quarter beats (Sundown) or syncopated breakbeat (Salt)
+        const kickPattern =
+          d.id === 'sundown'
+            ? [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0]
+            : [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0];
+
+        const snarePattern =
+          d.id === 'sundown'
+            ? [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0]
+            : [0, 0, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0, 0];
+
+        const bassNotes =
+          d.id === 'sundown'
+            ? [130.81, 0, 130.81, 155.56, 0, 174.61, 0, 196.0, 130.81, 0, 155.56, 0, 174.61, 196.0, 233.08, 0]
+            : [92.5, 0, 92.5, 0, 110.0, 0, 123.47, 92.5, 0, 138.59, 0, 123.47, 110.0, 0, 146.83, 0];
+
+        if (kickPattern[step]) {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(145, now);
+          osc.frequency.exponentialRampToValueAtTime(38, now + 0.11);
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+          osc.connect(gain).connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.15);
+        }
+
+        if (snarePattern[step]) {
+          const bufferSize = Math.floor(audioCtx.sampleRate * 0.08);
+          const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.28));
+          const noise = audioCtx.createBufferSource();
+          noise.buffer = buffer;
+          const filter = audioCtx.createBiquadFilter();
+          filter.type = 'highpass';
+          filter.frequency.value = 1100;
+          const gain = audioCtx.createGain();
+          gain.gain.setValueAtTime(0.09, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+          noise.connect(filter).connect(gain).connect(audioCtx.destination);
+          noise.start(now);
+        }
+
+        // Crisp 16th hi-hat
+        if (step % 2 === 0 || (d.id === 'salt' && step % 4 === 3)) {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(d.id === 'sundown' ? 6800 : 8200, now);
+          gain.gain.setValueAtTime(0.015, now);
+          gain.gain.exponentialRampToValueAtTime(0.0005, now + 0.025);
+          osc.connect(gain).connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.03);
+        }
+
+        const freq = bassNotes[step];
+        if (freq > 0) {
+          const osc = audioCtx.createOscillator();
+          const filter = audioCtx.createBiquadFilter();
+          const gain = audioCtx.createGain();
+          osc.type = d.id === 'sundown' ? 'sawtooth' : 'triangle';
+          osc.frequency.setValueAtTime(freq, now);
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(d.id === 'sundown' ? 620 : 880, now);
+          gain.gain.setValueAtTime(0.065, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+          osc.connect(filter).connect(gain).connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.13);
+        }
+
+        beatStep++;
+      }
+
+      function restartAudioClock() {
+        clearInterval(beatStepTimer);
+        if (!state.audioEnabled) return;
+        const bpm = DISTRICTS[state.district].bpm;
+        const sixteenthMs = (60 / bpm / 4) * 1000;
+        beatStepTimer = setInterval(scheduleSynthStep, sixteenthMs);
+      }
+
+      function toggleAudio() {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) {
+          showToast('Web Audio unavailable in this browser');
+          return;
+        }
+        if (!audioCtx) audioCtx = new AudioCtx();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+
+        state.audioEnabled = !state.audioEnabled;
+        audioToggle.setAttribute('aria-pressed', String(state.audioEnabled));
+        audioToggleLabel.textContent = state.audioEnabled ? 'Beat: On' : 'Beat: Off';
+
+        if (state.audioEnabled) {
+          beatStep = 0;
+          scheduleSynthStep();
+          restartAudioClock();
+          showToast(`Playing ${DISTRICTS[state.district].track} (${DISTRICTS[state.district].bpm} BPM)`);
+        } else {
+          clearInterval(beatStepTimer);
+        }
+      }
+
+      /* =======================================================================
+         10. ANIMATED ROOFTOP TRANSIT & RAIL-GRIND HERO CANVAS
+         ======================================================================= */
+      const canvas = document.getElementById('heroCanvas');
+      const ctx = canvas.getContext('2d');
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      const scene = {
+        w: 1280,
+        h: 720,
+        dpr: 1,
+        time: 0,
+        scrollX: 0,
+        transitionFlash: 0,
+        boostTimer: 0,
+        sparks: [],
+        rings: [],
+        pointerX: 0.5,
+        pointerY: 0.5,
+        lastBeatIndex: -1,
+        buildings: [],
+        cranes: [],
+        containers: [],
+        weather: []
+      };
+
+      function seedSceneProps() {
+        scene.buildings = [];
+        for (let i = 0; i < 24; i++) {
+          scene.buildings.push({
+            x: i * 115,
+            w: 58 + ((i * 37) % 68),
+            h: 110 + ((i * 73) % 210),
+            spire: i % 3 === 0,
+            litSeed: (i * 19) % 11
+          });
+        }
+
+        scene.cranes = [];
+        for (let i = 0; i < 7; i++) {
+          scene.cranes.push({
+            x: i * 320 + 60,
+            h: 210 + ((i * 53) % 95),
+            boom: 150 + ((i * 29) % 65),
+            dir: i % 2 === 0 ? 1 : -1
+          });
+        }
+
+        scene.containers = [];
+        const cols = ['#163B4F', '#1F4B60', '#122E3E', '#26586C'];
+        for (let i = 0; i < 16; i++) {
+          scene.containers.push({
+            x: i * 145,
+            w: 118,
+            h: 44,
+            stack: 1 + (i % 3),
+            color: cols[i % cols.length],
+            accent: i % 4 === 0
+          });
+        }
+
+        scene.weather = [];
+        for (let i = 0; i < 55; i++) {
+          scene.weather.push({
+            x: Math.random(),
+            y: Math.random(),
+            len: 12 + Math.random() * 24,
+            speed: 0.55 + Math.random() * 0.85,
+            alpha: 0.14 + Math.random() * 0.28
+          });
+        }
+      }
+
+      function resizeCanvas() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        scene.dpr = Math.min(window.devicePixelRatio || 1, 2);
+        scene.w = Math.max(320, rect.width);
+        scene.h = Math.max(480, rect.height);
+        canvas.width = Math.round(scene.w * scene.dpr);
+        canvas.height = Math.round(scene.h * scene.dpr);
+        ctx.setTransform(scene.dpr, 0, 0, scene.dpr, 0, 0);
+      }
+
+      function railYAt(x) {
+        // Bold kinetic diagonal rail sweeping upward left -> right
+        const leftY = scene.h * 0.86;
+        const rightY = scene.h * 0.52;
+        const t = x / scene.w;
+        return leftY + (rightY - leftY) * t;
+      }
+
+      function spawnSparks(x, y, count, boost = false) {
+        const d = DISTRICTS[state.district];
+        for (let i = 0; i < count; i++) {
+          const angle = Math.PI * (0.72 + Math.random() * 0.48);
+          const speed = (boost ? 280 : 170) + Math.random() * (boost ? 340 : 210);
+          scene.sparks.push({
+            x: x + (Math.random() - 0.5) * 8,
+            y: y + (Math.random() - 0.5) * 6,
+            vx: Math.cos(angle) * speed - 120,
+            vy: Math.sin(angle) * speed - (boost ? 140 : 75),
+            life: 0.28 + Math.random() * 0.34,
+            maxLife: 0.55,
+            size: (boost ? 2.4 : 1.7) + Math.random() * 1.8,
+            color: i % 3 === 0 ? d.canvasPalette.sparkCore : d.canvasPalette.sparkTail
+          });
+        }
+      }
+
+      function triggerRailTrick() {
+        scene.boostTimer = 0.72;
+        const runnerX = scene.w < 760 ? scene.w * 0.62 : scene.w * 0.69;
+        const runnerY = railYAt(runnerX);
+        spawnSparks(runnerX, runnerY, 26, true);
+        scene.rings.push({
+          x: runnerX,
+          y: runnerY - 20,
+          r: 16,
+          maxR: 130,
+          alpha: 0.95
+        });
+      }
+
+      function drawSundownBackdrop(p, beatPulse, parX) {
+        const w = scene.w;
+        const h = scene.h;
+
+        // Sky gradient
+        const sky = ctx.createLinearGradient(0, 0, 0, h * 0.85);
+        sky.addColorStop(0, p.skyStops[0]);
+        sky.addColorStop(0.28, p.skyStops[1]);
+        sky.addColorStop(0.56, p.skyStops[2]);
+        sky.addColorStop(0.8, p.skyStops[3]);
+        sky.addColorStop(1, p.skyStops[4]);
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, w, h);
+
+        // Stylized Graphic Sun Disc with Transit Cutout Bands
+        const sunX = w * 0.72 + parX * 14;
+        const sunY = h * 0.34;
+        const sunR = Math.min(w, h) * 0.21 * (1 + beatPulse * 0.025);
+
+        const glow = ctx.createRadialGradient(sunX, sunY, sunR * 0.4, sunX, sunY, sunR * 2.1);
+        glow.addColorStop(0, 'rgba(255, 182, 39, 0.38)');
+        glow.addColorStop(0.6, 'rgba(255, 90, 31, 0.14)');
+        glow.addColorStop(1, 'rgba(255, 90, 31, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(sunX, sunY, sunR * 2.1, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(sunX, sunY, sunR, 0, Math.PI * 2);
+        ctx.clip();
+        const sunGrad = ctx.createLinearGradient(sunX, sunY - sunR, sunX, sunY + sunR);
+        sunGrad.addColorStop(0, p.sunTop);
+        sunGrad.addColorStop(1, p.sunBottom);
+        ctx.fillStyle = sunGrad;
+        ctx.fillRect(sunX - sunR, sunY - sunR, sunR * 2, sunR * 2);
+
+        // Horizontal graphic cutout stripes on lower half of sun
+        ctx.fillStyle = p.skyStops[2];
+        for (let i = 0; i < 6; i++) {
+          const sy = sunY + sunR * (0.18 + i * 0.13);
+          const sh = 3 + i * 2.4;
+          ctx.fillRect(sunX - sunR, sy, sunR * 2, sh);
+        }
+        ctx.restore();
+
+        // Far Megacity Skyline (Slow Parallax)
+        const citySpan = 24 * 115;
+        const cityOff = (scene.scrollX * 0.12) % citySpan;
+        ctx.fillStyle = p.farCity;
+        for (let pass = 0; pass < 2; pass++) {
+          for (const b of scene.buildings) {
+            const bx = b.x - cityOff + pass * citySpan + parX * 18;
+            if (bx + b.w < -40 || bx > w + 40) continue;
+            const by = h * 0.68 - b.h;
+            ctx.fillRect(bx, by, b.w, b.h + h * 0.35);
+            if (b.spire) {
+              ctx.fillRect(bx + b.w * 0.44, by - 36, 4, 36);
+            }
+            // Warm distant windows
+            ctx.fillStyle = 'rgba(255, 206, 118, 0.25)';
+            for (let wy = by + 16; wy < h * 0.63; wy += 18) {
+              if ((wy + b.litSeed) % 3 === 0) {
+                ctx.fillRect(bx + 9, wy, b.w - 18, 4);
+              }
+            }
+            ctx.fillStyle = p.farCity;
+          }
+        }
+
+        // Midground Elevated Viaduct Highway Arches + Express Bullet Monorail Train
+        const viaductY = h * 0.6;
+        const archSpan = 190;
+        const archOff = (scene.scrollX * 0.38) % archSpan;
+        ctx.fillStyle = p.midArch;
+        ctx.fillRect(0, viaductY, w, 18);
+        for (let ax = -archOff - archSpan; ax < w + archSpan; ax += archSpan) {
+          ctx.fillRect(ax, viaductY + 14, 24, h - viaductY);
+          // Arch gusset bevels
+          ctx.beginPath();
+          ctx.moveTo(ax + 24, viaductY + 14);
+          ctx.lineTo(ax + 58, viaductY + 14);
+          ctx.lineTo(ax + 24, viaductY + 46);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // Express Bullet Monorail streaking across the viaduct
+        const trainCycle = (scene.time * 430) % (w + 1100);
+        const trainX = w + 260 - trainCycle;
+        const trainY = viaductY - 26;
+        const trainW = 340;
+        ctx.save();
+        // Speed wake trail behind train
+        const wake = ctx.createLinearGradient(trainX + trainW, trainY, trainX + trainW + 170, trainY);
+        wake.addColorStop(0, 'rgba(255, 182, 39, 0.45)');
+        wake.addColorStop(1, 'rgba(255, 182, 39, 0)');
+        ctx.fillStyle = wake;
+        ctx.fillRect(trainX + trainW, trainY + 6, 170, 16);
+
+        // Aerodynamic nose + body
+        ctx.fillStyle = p.trainBody;
+        ctx.beginPath();
+        ctx.moveTo(trainX, trainY + 26);
+        ctx.lineTo(trainX + 26, trainY + 2);
+        ctx.lineTo(trainX + trainW, trainY + 2);
+        ctx.lineTo(trainX + trainW, trainY + 26);
+        ctx.closePath();
+        ctx.fill();
+
+        // Vermilion racing stripe
+        ctx.fillStyle = p.trainStripe;
+        ctx.fillRect(trainX + 10, trainY + 17, trainW - 10, 5);
+
+        // Illuminated commuter windows
+        ctx.fillStyle = p.trainWindow;
+        for (let wx = trainX + 34; wx < trainX + trainW - 18; wx += 30) {
+          ctx.fillRect(wx, trainY + 7, 20, 7);
+        }
+        ctx.restore();
+      }
+
+      function drawSaltDocksBackdrop(p, beatPulse, parX) {
+        const w = scene.w;
+        const h = scene.h;
+
+        // Maritime Twilight Sky
+        const sky = ctx.createLinearGradient(0, 0, 0, h * 0.78);
+        sky.addColorStop(0, p.skyStops[0]);
+        sky.addColorStop(0.32, p.skyStops[1]);
+        sky.addColorStop(0.62, p.skyStops[2]);
+        sky.addColorStop(0.84, p.skyStops[3]);
+        sky.addColorStop(1, p.skyStops[4]);
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, w, h);
+
+        // Sweeping Lighthouse Volumetric Beacon Beams
+        const beaconX = w * 0.84 + parX * 10;
+        const beaconY = h * 0.25;
+        const sweepAngle = Math.sin(scene.time * 0.65) * 0.42 - 2.65;
+        ctx.save();
+        ctx.translate(beaconX, beaconY);
+        ctx.rotate(sweepAngle);
+        const beamGrad = ctx.createLinearGradient(0, 0, 560, 0);
+        beamGrad.addColorStop(0, 'rgba(0, 229, 195, 0.32)');
+        beamGrad.addColorStop(0.55, 'rgba(200, 255, 46, 0.08)');
+        beamGrad.addColorStop(1, 'rgba(0, 229, 195, 0)');
+        ctx.fillStyle = beamGrad;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(580, -82);
+        ctx.lineTo(580, 82);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        // Beacon orb
+        ctx.fillStyle = '#E6FFF9';
+        ctx.beginPath();
+        ctx.arc(beaconX, beaconY, 7 + beatPulse * 3, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Distant Shipyard Gantry Cranes (Slow Parallax)
+        const craneSpan = 7 * 320;
+        const craneOff = (scene.scrollX * 0.16) % craneSpan;
+        ctx.strokeStyle = p.farCity;
+        ctx.fillStyle = p.farCity;
+        for (let pass = 0; pass < 2; pass++) {
+          for (const c of scene.cranes) {
+            const cx = c.x - craneOff + pass * craneSpan + parX * 16;
+            if (cx < -260 || cx > w + 260) continue;
+            const baseY = h * 0.66;
+            const topY = baseY - c.h;
+
+            // A-frame truss legs
+            ctx.lineWidth = 7;
+            ctx.beginPath();
+            ctx.moveTo(cx - 32, baseY);
+            ctx.lineTo(cx - 12, topY);
+            ctx.lineTo(cx + 12, topY);
+            ctx.lineTo(cx + 32, baseY);
+            ctx.stroke();
+
+            // Cross bracing
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(cx - 24, baseY - c.h * 0.35);
+            ctx.lineTo(cx + 22, baseY - c.h * 0.65);
+            ctx.moveTo(cx + 24, baseY - c.h * 0.35);
+            ctx.lineTo(cx - 22, baseY - c.h * 0.65);
+            ctx.stroke();
+
+            // Horizontal gantry boom
+            ctx.lineWidth = 8;
+            ctx.beginPath();
+            ctx.moveTo(cx - c.boom * 0.55, topY + 26);
+            ctx.lineTo(cx + c.boom, topY + 26);
+            ctx.stroke();
+
+            // Diagonal support cables
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(cx, topY - 18);
+            ctx.lineTo(cx + c.boom * 0.9, topY + 26);
+            ctx.moveTo(cx, topY - 18);
+            ctx.lineTo(cx - c.boom * 0.5, topY + 26);
+            ctx.stroke();
+
+            // Blinking aircraft warning light
+            ctx.fillStyle = beatPulse > 0.45 ? p.accent2 : p.accent;
+            ctx.beginPath();
+            ctx.arc(cx, topY - 20, 3.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = p.farCity;
+          }
+        }
+
+        // Stylized Graphic Harbor Water Bands
+        const waterTop = h * 0.64;
+        const waterGrad = ctx.createLinearGradient(0, waterTop, 0, h);
+        waterGrad.addColorStop(0, '#0D3342');
+        waterGrad.addColorStop(1, '#06121A');
+        ctx.fillStyle = waterGrad;
+        ctx.fillRect(0, waterTop, w, h - waterTop);
+
+        // Shimmering geometric tide lines
+        ctx.strokeStyle = 'rgba(0, 229, 195, 0.24)';
+        ctx.lineWidth = 2;
+        for (let r = 0; r < 6; r++) {
+          const wy = waterTop + 12 + r * 22;
+          const waveOff = (scene.scrollX * (0.22 + r * 0.06)) % 140;
+          ctx.beginPath();
+          for (let wx = -waveOff; wx < w + 140; wx += 140) {
+            ctx.moveTo(wx, wy);
+            ctx.lineTo(wx + 66, wy);
+          }
+          ctx.stroke();
+        }
+
+        // Midground Stacked Shipping Containers on Concrete Pier
+        const contSpan = 16 * 145;
+        const contOff = (scene.scrollX * 0.42) % contSpan;
+        const pierY = h * 0.72;
+        ctx.fillStyle = p.midArch;
+        ctx.fillRect(0, pierY, w, 16);
+
+        for (let pass = 0; pass < 2; pass++) {
+          for (const ct of scene.containers) {
+            const cx = ct.x - contOff + pass * contSpan;
+            if (cx + ct.w < -30 || cx > w + 30) continue;
+            for (let s = 0; s < ct.stack; s++) {
+              const cy = pierY - (s + 1) * ct.h;
+              ctx.fillStyle = ct.color;
+              ctx.fillRect(cx, cy, ct.w, ct.h - 2);
+              ctx.strokeStyle = 'rgba(156, 253, 242, 0.16)';
+              ctx.lineWidth = 1.5;
+              ctx.strokeRect(cx + 1, cy + 1, ct.w - 2, ct.h - 4);
+              // Corrugation ribs
+              ctx.fillStyle = 'rgba(0, 0, 0, 0.2)';
+              for (let rx = cx + 12; rx < cx + ct.w - 8; rx += 14) {
+                ctx.fillRect(rx, cy + 6, 4, ct.h - 14);
+              }
+              if (ct.accent && s === ct.stack - 1) {
+                ctx.fillStyle = p.accent2;
+                ctx.fillRect(cx + 8, cy + 8, 28, 6);
+              }
+            }
+          }
+        }
+      }
+
+      function drawForegroundRailAndRunner(p, beatPhase, beatPulse) {
+        const w = scene.w;
+        const h = scene.h;
+        const slope = (railYAt(w) - railYAt(0)) / w;
+        const angle = Math.atan(slope);
+
+        // Overhead Transit Gantry Signboards whipping past in fast parallax
+        const signSpan = 920;
+        const signOff = (scene.scrollX * 0.92) % signSpan;
+        for (let i = 0; i < 3; i++) {
+          const sx = w + 180 - ((signOff + i * signSpan) % (signSpan * 2.2));
+          if (sx < -220 || sx > w + 240) continue;
+          const sy = railYAt(sx) - 165;
+
+          // Support mast behind rail
+          ctx.fillStyle = p.railDeck;
+          ctx.fillRect(sx + 68, sy + 36, 12, 240);
+
+          // Graphic Transit Signboard
+          ctx.save();
+          ctx.translate(sx, sy);
+          ctx.rotate(angle * 0.45);
+          ctx.fillStyle = p.railDeck;
+          ctx.strokeStyle = p.railTrim;
+          ctx.lineWidth = 2.5;
+          ctx.fillRect(0, 0, 152, 42);
+          ctx.strokeRect(0, 0, 152, 42);
+          ctx.fillStyle = p.railTrim;
+          ctx.fillRect(0, 0, 12, 42);
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = '700 13px "JetBrains Mono", monospace';
+          const label = p.signText[i % p.signText.length];
+          ctx.fillText(label, 22, 26);
+          ctx.restore();
+        }
+
+        // Foreground Elevated Concrete Deck Beneath Rail
+        ctx.fillStyle = p.railDeck;
+        ctx.beginPath();
+        ctx.moveTo(0, railYAt(0) + 14);
+        ctx.lineTo(w, railYAt(w) + 14);
+        ctx.lineTo(w, h + 40);
+        ctx.lineTo(0, h + 40);
+        ctx.closePath();
+        ctx.fill();
+
+        // Diagonal Scrolling Hazard Chevrons along Deck Wall
+        const chevSpacing = 74;
+        const chevOff = (scene.scrollX * 1.45) % chevSpacing;
+        ctx.save();
+        ctx.fillStyle = p.railTrim;
+        ctx.globalAlpha = 0.3;
+        for (let cx = -chevOff - 80; cx < w + 80; cx += chevSpacing) {
+          const cy = railYAt(cx) + 28;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(cx + 22, cy + 22 * slope);
+          ctx.lineTo(cx + 8, cy + 24 + 8 * slope);
+          ctx.lineTo(cx - 14, cy + 24 - 14 * slope);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // Steel Rail Support Pylons
+        const strutSpan = 128;
+        const strutOff = (scene.scrollX * 1.45) % strutSpan;
+        ctx.fillStyle = '#0B0B14';
+        for (let px = -strutOff; px < w + strutSpan; px += strutSpan) {
+          const py = railYAt(px);
+          ctx.fillRect(px - 5, py + 4, 10, 26);
+        }
+
+        // Main Gleaming Grind Rail Beam
+        ctx.save();
+        ctx.lineCap = 'butt';
+        // Rail shadow underside
+        ctx.strokeStyle = p.railTrim;
+        ctx.lineWidth = 10;
+        ctx.beginPath();
+        ctx.moveTo(0, railYAt(0) + 3);
+        ctx.lineTo(w, railYAt(w) + 3);
+        ctx.stroke();
+
+        // Hot top steel highlight
+        ctx.strokeStyle = p.railSteel;
+        ctx.lineWidth = 4.5;
+        ctx.beginPath();
+        ctx.moveTo(0, railYAt(0) - 1);
+        ctx.lineTo(w, railYAt(w) - 1);
+        ctx.stroke();
+        ctx.restore();
+
+        // Runner Position (positioned right of center so hero copy breathes cleanly)
+        const runnerX = w < 760 ? w * 0.62 : w * 0.69;
+        const baseY = railYAt(runnerX);
+
+        // Incoming Rhythm Beat Gates sliding down the rail toward the runner
+        for (let g = 0; g < 4; g++) {
+          const gateDist = ((g + (1 - beatPhase)) / 4) * (w * 0.65);
+          const gx = runnerX + gateDist;
+          if (gx > w + 40) continue;
+          const gy = railYAt(gx);
+          const prox = Math.max(0, 1 - gateDist / (w * 0.65));
+
+          ctx.save();
+          ctx.translate(gx, gy);
+          ctx.rotate(angle);
+          ctx.strokeStyle = p.accent2;
+          ctx.globalAlpha = 0.25 + prox * 0.7;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.ellipse(0, -14, 10, 28, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Trick Jump Arc when Boost Triggered
+        let jumpOffset = 0;
+        let spinAngle = 0;
+        if (scene.boostTimer > 0) {
+          const u = 1 - scene.boostTimer / 0.72;
+          jumpOffset = Math.sin(u * Math.PI) * 78;
+          spinAngle = Math.sin(u * Math.PI) * -0.55;
+        }
+
+        const bounce = Math.sin(beatPhase * Math.PI * 2) * 3.5;
+        const rx = runnerX;
+        const ry = baseY - jumpOffset;
+
+        // Contact Grind Flare Glow (when skates on rail)
+        if (jumpOffset < 8) {
+          const flare = ctx.createRadialGradient(rx, baseY, 2, rx, baseY, 54 + beatPulse * 24);
+          flare.addColorStop(0, p.sparkCore);
+          flare.addColorStop(0.35, p.accent);
+          flare.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = flare;
+          ctx.beginPath();
+          ctx.arc(rx, baseY, 54 + beatPulse * 24, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Stylized Cel-Shaded Parkour Runner
+        ctx.save();
+        ctx.translate(rx, ry);
+        ctx.rotate(angle + spinAngle);
+
+        // Flowing Kinetic Scarf / Ribbon behind runner
+        ctx.beginPath();
+        ctx.moveTo(-4, -56 + bounce);
+        for (let s = 1; s <= 7; s++) {
+          const sx = -4 - s * 16;
+          const wave = Math.sin(scene.time * 16 - s * 0.9) * (4 + s * 1.6);
+          const sy = -58 + bounce + s * 2.5 + wave;
+          ctx.lineTo(sx, sy);
+        }
+        ctx.strokeStyle = p.runnerScarf;
+        ctx.lineWidth = 8;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+
+        // Back Leg (bent knee crouch)
+        ctx.strokeStyle = p.runnerShadow;
+        ctx.lineWidth = 10;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-8, -32 + bounce);
+        ctx.lineTo(-24, -18 + bounce * 0.5);
+        ctx.lineTo(-16, -4);
+        ctx.stroke();
+
+        // Front Leg (anchored forward on rail)
+        ctx.strokeStyle = p.runnerCoat;
+        ctx.lineWidth = 10.5;
+        ctx.beginPath();
+        ctx.moveTo(4, -32 + bounce);
+        ctx.lineTo(20, -19 + bounce * 0.4);
+        ctx.lineTo(14, -4);
+        ctx.stroke();
+
+        // Mag-Skates
+        ctx.fillStyle = p.accent;
+        ctx.fillRect(-26, -7, 20, 7);
+        ctx.fillRect(6, -7, 22, 7);
+        ctx.fillStyle = p.accent2;
+        ctx.fillRect(-24, -2, 16, 3);
+        ctx.fillRect(8, -2, 18, 3);
+
+        // Angular Streetwear Jacket Torso (leaning dynamically forward)
+        ctx.fillStyle = p.runnerCoat;
+        ctx.beginPath();
+        ctx.moveTo(-14, -30 + bounce);
+        ctx.lineTo(10, -32 + bounce);
+        ctx.lineTo(22, -62 + bounce);
+        ctx.lineTo(-4, -64 + bounce);
+        ctx.closePath();
+        ctx.fill();
+
+        // Jacket Accent Stripe
+        ctx.fillStyle = p.accent;
+        ctx.beginPath();
+        ctx.moveTo(-6, -38 + bounce);
+        ctx.lineTo(14, -40 + bounce);
+        ctx.lineTo(18, -50 + bounce);
+        ctx.lineTo(-2, -48 + bounce);
+        ctx.closePath();
+        ctx.fill();
+
+        // Counter-Balancing Arms
+        ctx.strokeStyle = p.runnerCoat;
+        ctx.lineWidth = 7.5;
+        ctx.beginPath();
+        // Back arm sweeping out
+        ctx.moveTo(-2, -58 + bounce);
+        ctx.lineTo(-32, -48 + bounce + Math.sin(beatPhase * Math.PI * 2) * 5);
+        // Lead arm punching forward
+        ctx.moveTo(16, -56 + bounce);
+        ctx.lineTo(40, -64 + bounce - Math.sin(beatPhase * Math.PI * 2) * 4);
+        ctx.stroke();
+
+        // Head + Stylized Headphones & Glowing Visor
+        ctx.fillStyle = p.runnerShadow;
+        ctx.beginPath();
+        ctx.arc(16, -74 + bounce, 12, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Visor band
+        ctx.fillStyle = p.runnerVisor;
+        ctx.beginPath();
+        ctx.moveTo(15, -78 + bounce);
+        ctx.lineTo(29, -76 + bounce);
+        ctx.lineTo(27, -70 + bounce);
+        ctx.lineTo(14, -72 + bounce);
+        ctx.closePath();
+        ctx.fill();
+
+        // Headphone earcup
+        ctx.fillStyle = p.accent;
+        ctx.beginPath();
+        ctx.arc(12, -74 + bounce, 5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+
+        // Shockwave Beat Rings
+        for (let i = scene.rings.length - 1; i >= 0; i--) {
+          const rg = scene.rings[i];
+          ctx.save();
+          ctx.strokeStyle = p.accent2;
+          ctx.globalAlpha = Math.max(0, rg.alpha);
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(rg.x, rg.y, rg.r, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Rail-Grind Spark Particles
+        ctx.save();
+        ctx.lineCap = 'round';
+        for (const sp of scene.sparks) {
+          const alpha = Math.max(0, sp.life / sp.maxLife);
+          ctx.strokeStyle = sp.color;
+          ctx.globalAlpha = alpha;
+          ctx.lineWidth = sp.size;
+          ctx.beginPath();
+          ctx.moveTo(sp.x, sp.y);
+          ctx.lineTo(sp.x - sp.vx * 0.036, sp.y - sp.vy * 0.036);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // Atmospheric Weather Layer (Golden dust vs Diagonal Salt Spray)
+        ctx.save();
+        for (const pt of scene.weather) {
+          const px = pt.x * w;
+          const py = pt.y * h;
+          ctx.globalAlpha = pt.alpha;
+          if (state.district === 'salt') {
+            ctx.strokeStyle = '#B8F7F2';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(px, py);
+            ctx.lineTo(px - pt.len * 1.1, py + pt.len * 0.55);
+            ctx.stroke();
+          } else {
+            ctx.fillStyle = '#FFE2A6';
+            ctx.beginPath();
+            ctx.arc(px, py, 1.8, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        ctx.restore();
+
+        // Kinetic Speed-Lines during Trick Boost
+        if (scene.boostTimer > 0) {
+          ctx.save();
+          ctx.strokeStyle = p.accent2;
+          ctx.globalAlpha = (scene.boostTimer / 0.72) * 0.5;
+          ctx.lineWidth = 2;
+          for (let i = 0; i < 14; i++) {
+            const ly = ((i * 79 + scene.time * 400) % h);
+            const lx = w - ((i * 193 + scene.time * 1800) % (w + 260));
+            ctx.beginPath();
+            ctx.moveTo(lx, ly);
+            ctx.lineTo(lx + 150, ly + 150 * slope);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // District Switch Transition Flash Sweep
+        if (scene.transitionFlash > 0) {
+          ctx.save();
+          ctx.fillStyle = p.accent;
+          ctx.globalAlpha = scene.transitionFlash * 0.28;
+          ctx.fillRect(0, 0, w, h);
+          ctx.restore();
+        }
+      }
+
+      let lastFrameTs = 0;
+      function animateHero(ts) {
+        const dt = lastFrameTs ? Math.min(0.05, (ts - lastFrameTs) / 1000) : 0.016;
+        lastFrameTs = ts;
+
+        const d = DISTRICTS[state.district];
+        const p = d.canvasPalette;
+        const speedMult = reducedMotion ? 0.18 : state.district === 'salt' ? 1.18 : 1.0;
+
+        scene.time += dt * (reducedMotion ? 0.25 : 1);
+        scene.scrollX += dt * 360 * speedMult * (scene.boostTimer > 0 ? 1.45 : 1);
+
+        const beatsPerSec = d.bpm / 60;
+        const beatFloat = scene.time * beatsPerSec;
+        const beatIndex = Math.floor(beatFloat);
+        const beatPhase = beatFloat % 1;
+        const beatPulse = Math.pow(1 - beatPhase, 3.2);
+
+        const runnerX = scene.w < 760 ? scene.w * 0.62 : scene.w * 0.69;
+        const runnerY = railYAt(runnerX);
+
+        // Downbeat spark burst & subtle shockwave
+        if (beatIndex !== scene.lastBeatIndex && !reducedMotion) {
+          scene.lastBeatIndex = beatIndex;
+          if (scene.boostTimer <= 0) {
+            spawnSparks(runnerX - 6, runnerY, 7, false);
+            scene.rings.push({
+              x: runnerX,
+              y: runnerY - 4,
+              r: 10,
+              maxR: 62,
+              alpha: 0.65
+            });
+          }
+        }
+
+        // Continuous grind sparks while skating
+        if (!reducedMotion && scene.boostTimer <= 0 && Math.random() < 0.72) {
+          spawnSparks(runnerX - 8, runnerY, 2, false);
+        }
+
+        if (scene.boostTimer > 0) scene.boostTimer = Math.max(0, scene.boostTimer - dt);
+        if (scene.transitionFlash > 0) scene.transitionFlash = Math.max(0, scene.transitionFlash - dt * 2.6);
+
+        // Update Sparks
+        for (let i = scene.sparks.length - 1; i >= 0; i--) {
+          const sp = scene.sparks[i];
+          sp.x += sp.vx * dt;
+          sp.y += sp.vy * dt;
+          sp.vy += 460 * dt;
+          sp.life -= dt;
+          if (sp.life <= 0) scene.sparks.splice(i, 1);
+        }
+
+        // Update Rings
+        for (let i = scene.rings.length - 1; i >= 0; i--) {
+          const rg = scene.rings[i];
+          rg.r += (rg.maxR - rg.r) * Math.min(1, dt * 8.5);
+          rg.alpha -= dt * 1.9;
+          if (rg.alpha <= 0) scene.rings.splice(i, 1);
+        }
+
+        // Update Weather Particles
+        for (const pt of scene.weather) {
+          pt.x -= dt * pt.speed * (state.district === 'salt' ? 0.55 : 0.14);
+          pt.y += dt * pt.speed * (state.district === 'salt' ? 0.35 : 0.04);
+          if (pt.x < -0.05) pt.x = 1.05;
+          if (pt.y > 1.05) pt.y = -0.05;
+        }
+
+        // Render Layers
+        const parX = (scene.pointerX - 0.5) * -1.0;
+        if (state.district === 'sundown') {
+          drawSundownBackdrop(p, beatPulse, parX);
+        } else {
+          drawSaltDocksBackdrop(p, beatPulse, parX);
+        }
+        drawForegroundRailAndRunner(p, beatPhase, beatPulse);
+
+        requestAnimationFrame(animateHero);
+      }
+
+      /* =======================================================================
+         11. EVENT LISTENERS
+         ======================================================================= */
+      // District Switchers (Hero & Footer)
+      document.addEventListener('click', (e) => {
+        const switchBtn = e.target.closest('[data-switch-district]');
+        if (switchBtn) {
+          const nextDistrict = switchBtn.dataset.switchDistrict;
+          if (nextDistrict && nextDistrict !== state.district) {
+            state.district = nextDistrict;
+            scene.transitionFlash = 1;
+            scene.sparks.length = 0;
+            if (state.activePostId) closeReader();
+            renderDistrictUI(nextDistrict);
+            restartAudioClock();
+            showToast(`Switched to ${DISTRICTS[nextDistrict].name} (${DISTRICTS[nextDistrict].bpm} BPM)`);
+          }
+          return;
+        }
+
+        // Devlog Card Open
+        const card = e.target.closest('.devlog-card');
+        if (card) {
+          openReader(card.dataset.postId, card);
+          return;
+        }
+
+        // Reader Close Button (Top or Bottom)
+        if (e.target.closest('[data-reader-close]')) {
+          closeReader();
+          return;
+        }
+
+        // Reader Prev/Next Jump
+        const jumpBtn = e.target.closest('[data-reader-jump]');
+        if (jumpBtn) {
+          openReader(jumpBtn.dataset.readerJump);
+          return;
+        }
+
+        // Clickable Palette Swatch Copy
+        const swatch = e.target.closest('.swatch-btn');
+        if (swatch) {
+          const hex = swatch.dataset.hex;
+          const name = swatch.dataset.name;
+          copyText(hex).then(() => {
+            swatch.classList.add('is-copied');
+            showToast(`Copied ${hex} (${name})`, hex);
+            setTimeout(() => swatch.classList.remove('is-copied'), 1350);
+          });
+        }
+      });
+
+      // Devlog Category Filters
+      filterButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.filter = btn.dataset.filter;
+          filterButtons.forEach((b) =>
+            b.setAttribute('aria-pressed', String(b.dataset.filter === state.filter))
+          );
+          renderDevlogCards();
+        });
+      });
+
+      // Reader Back Button & Escape Key
+      readerBackBtn.addEventListener('click', closeReader);
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && state.activePostId) {
+          e.preventDefault();
+          closeReader();
+        }
+      });
+
+      // Press Kit Actions
+      document.getElementById('copyEmailBtn').addEventListener('click', (e) => {
+        const email = e.currentTarget.dataset.copy;
+        copyText(email).then(() => showToast(`Copied ${email}`));
+      });
+
+      document.getElementById('copyFactSheetBtn').addEventListener('click', () => {
+        const d = DISTRICTS[state.district];
+        const text = [
+          'JETLINE — Official Fact Sheet',
+          'Developer: Kestrel Transit Works (Osaka / Portland)',
+          'Genre: Stylized Rhythm-Parkour Action',
+          'Platforms: PC (Steam), PS5, Nintendo Switch 2',
+          'Release Window: Autumn 2026',
+          `Featured District: ${d.name} (${d.code})`,
+          `Featured Track: ${d.track} (${d.artist} · ${d.bpm} BPM)`,
+          `Pitch: ${d.pressPitch}`,
+          'Press Contact: press@kestreltransit.studio'
+        ].join('\n');
+        copyText(text).then(() => showToast(`Copied ${d.name} Fact Sheet`));
+      });
+
+      downloadPackBtn.addEventListener('click', triggerSimulatedDownload);
+      audioToggle.addEventListener('click', toggleAudio);
+
+      // Canvas Trick Trigger & Subtle Pointer Parallax
+      document.getElementById('heroCanvasWrap').addEventListener('click', triggerRailTrick);
+      document.getElementById('railBoostBtn').addEventListener('click', triggerRailTrick);
+      window.addEventListener('pointermove', (e) => {
+        scene.pointerX = e.clientX / Math.max(1, window.innerWidth);
+        scene.pointerY = e.clientY / Math.max(1, window.innerHeight);
+      });
+
+      // Resize Handling
+      window.addEventListener('resize', resizeCanvas);
+
+      /* =======================================================================
+         12. INITIALIZE
+         ======================================================================= */
+      seedSceneProps();
+      resizeCanvas();
+      renderDistrictUI(state.district);
+      requestAnimationFrame(animateHero);
+    })();
+  </script>
+</body>
+</html>

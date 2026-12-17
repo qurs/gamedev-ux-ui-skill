@@ -1,0 +1,3287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HEX &amp; HOLLOW</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@500;700;800&family=Alegreya:ital,wght@0,600;0,700;0,800;1,600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --font-display: 'Alegreya', 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
+    --font-ui: 'Alegreya Sans', 'Gill Sans', 'Trebuchet MS', sans-serif;
+
+    --ink-void: #12100e;
+    --stone-deep: #1b1714;
+    --stone-mid: #28221c;
+    --stone-ridge: #3c342b;
+    --stone-edge: #574b3e;
+
+    --vellum-hi: #f0e6cf;
+    --vellum-mid: #e2d4b5;
+    --vellum-lo: #cdbda0;
+    --ink-dark: #1d1814;
+    --ink-muted: #51463a;
+
+    --brass-hi: #dfbc74;
+    --brass-mid: #b5893e;
+    --brass-lo: #745522;
+
+    --oxblood-hi: #ba3f32;
+    --oxblood-mid: #8f2d23;
+    --oxblood-lo: #5d1b15;
+
+    --ward-hi: #7aa3a8;
+    --ward-mid: #3a6467;
+    --ward-lo: #213e40;
+
+    --hex-hi: #d19d41;
+    --hex-mid: #8e6320;
+    --hex-lo: #593c11;
+
+    --ease-snappy: cubic-bezier(0.2, 0.9, 0.3, 1);
+    --card-w: clamp(88px, 11.3vw, 156px);
+    --card-h: clamp(142px, 27vh, 214px);
+  }
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    background: var(--ink-void);
+    color: var(--vellum-hi);
+    font-family: var(--font-ui);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Full-bleed living canvas backdrop */
+  #arena-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    display: block;
+    z-index: 1;
+  }
+
+  /* Subtle vignette framing without blur */
+  .frame-vignette {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 2;
+    background:
+      radial-gradient(ellipse 84% 66% at 50% 42%, transparent 56%, rgba(10, 8, 6, 0.62) 100%),
+      linear-gradient(to bottom, rgba(12, 10, 8, 0.56) 0%, transparent 13%, transparent 62%, rgba(12, 10, 8, 0.86) 86%, rgba(10, 8, 6, 0.96) 100%);
+  }
+
+  /* Minimal Top Bar */
+  .top-hud {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: clamp(42px, 6.2vh, 54px);
+    padding: 0 clamp(14px, 2.4vw, 28px);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    z-index: 10;
+    pointer-events: none;
+  }
+
+  .brand-cluster {
+    display: flex;
+    align-items: baseline;
+    gap: clamp(12px, 1.8vw, 22px);
+    pointer-events: none;
+  }
+
+  .game-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: clamp(16px, 2.1vw, 24px);
+    letter-spacing: 0.14em;
+    color: var(--vellum-hi);
+    text-shadow: 0 2px 0 rgba(0, 0, 0, 0.85);
+    line-height: 1;
+  }
+
+  .game-title .amp {
+    color: var(--brass-hi);
+    font-style: italic;
+    font-weight: 700;
+    margin: 0 0.04em;
+  }
+
+  .turn-plaque {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    background: var(--stone-deep);
+    border: 1px solid var(--stone-edge);
+    box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.08), 0 2px 6px rgba(0, 0, 0, 0.5);
+    font-family: var(--font-ui);
+    font-size: clamp(11px, 1.15vw, 13px);
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--vellum-lo);
+    font-variant-numeric: tabular-nums;
+    clip-path: polygon(6px 0, calc(100% - 6px) 0, 100% 50%, calc(100% - 6px) 100%, 6px 100%, 0 50%);
+  }
+
+  .turn-plaque strong {
+    color: var(--brass-hi);
+    font-weight: 800;
+  }
+
+  .btn-reset {
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 13px;
+    background: linear-gradient(180deg, #322b23 0%, #211c17 100%);
+    border: 1px solid var(--stone-edge);
+    border-bottom-color: #16120f;
+    border-radius: 3px;
+    color: var(--vellum-mid);
+    font-family: var(--font-ui);
+    font-size: clamp(11px, 1.15vw, 13px);
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow: inset 0 1px 0 rgba(240, 224, 185, 0.14), 0 3px 8px rgba(0, 0, 0, 0.55);
+    transition: transform 95ms var(--ease-snappy), border-color 95ms var(--ease-snappy), color 95ms var(--ease-snappy), background 95ms var(--ease-snappy);
+  }
+
+  .btn-reset svg {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    transition: transform 180ms var(--ease-snappy);
+  }
+
+  .btn-reset:hover {
+    border-color: var(--brass-mid);
+    color: var(--vellum-hi);
+    background: linear-gradient(180deg, #3c3429 0%, #27211b 100%);
+    transform: translateY(-1px);
+  }
+
+  .btn-reset:hover svg {
+    transform: rotate(-38deg);
+  }
+
+  .btn-reset:active {
+    transform: scale(0.975);
+  }
+
+  .btn-reset:focus-visible {
+    outline: 2px solid var(--brass-hi);
+    outline-offset: 2px;
+  }
+
+  .key-cap {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    background: #171411;
+    border: 1px solid #4a4035;
+    border-bottom-width: 2px;
+    border-radius: 2px;
+    font-family: var(--font-ui);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    color: var(--vellum-lo);
+    line-height: 1;
+  }
+
+  /* Arena Diegetic Overlays (Anchored to Canvas Combatants) */
+  .arena-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 6;
+    pointer-events: none;
+  }
+
+  /* Boss Intent Crest */
+  .boss-intent {
+    position: absolute;
+    transform: translate(-50%, -100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 6px 14px 5px;
+    min-width: 102px;
+    background: linear-gradient(180deg, #2a231c 0%, #1b1713 100%);
+    border: 1px solid var(--stone-edge);
+    border-radius: 3px;
+    box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.12), 0 6px 16px rgba(0, 0, 0, 0.65);
+    transition: opacity 180ms var(--ease-snappy), transform 200ms var(--ease-snappy);
+    pointer-events: auto;
+  }
+
+  .boss-intent::after {
+    content: '';
+    position: absolute;
+    bottom: -6px;
+    left: 50%;
+    width: 10px;
+    height: 10px;
+    background: #1b1713;
+    border-right: 1px solid var(--stone-edge);
+    border-bottom: 1px solid var(--stone-edge);
+    transform: translateX(-50%) rotate(45deg);
+  }
+
+  .boss-intent[data-kind="attack"] {
+    border-color: #7d362c;
+  }
+
+  .boss-intent[data-kind="attack"]::after {
+    border-right-color: #7d362c;
+    border-bottom-color: #7d362c;
+  }
+
+  .boss-intent[data-kind="block"] {
+    border-color: #466e72;
+  }
+
+  .boss-intent[data-kind="block"]::after {
+    border-right-color: #466e72;
+    border-bottom-color: #466e72;
+  }
+
+  .boss-intent.hidden {
+    opacity: 0;
+    transform: translate(-50%, -90%);
+  }
+
+  .boss-intent.acting {
+    transform: translate(-50%, -108%) scale(1.06);
+  }
+
+  .intent-main {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .intent-icon {
+    width: clamp(18px, 2vw, 23px);
+    height: clamp(18px, 2vw, 23px);
+    flex-shrink: 0;
+  }
+
+  .intent-value {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: clamp(18px, 2.2vw, 24px);
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.02em;
+    color: var(--vellum-hi);
+  }
+
+  .boss-intent[data-kind="attack"] .intent-value {
+    color: #f0b5a8;
+  }
+
+  .boss-intent[data-kind="block"] .intent-value {
+    color: #b7d7da;
+  }
+
+  .intent-sub {
+    font-family: var(--font-ui);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--vellum-lo);
+    line-height: 1.1;
+  }
+
+  /* Fighter Vitality Plates */
+  .vital-plate {
+    position: absolute;
+    transform: translate(-50%, 0);
+    width: clamp(176px, 21vw, 248px);
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    transition: transform 120ms var(--ease-snappy);
+  }
+
+  .vital-plate.hit-jolt {
+    animation: plateJolt 190ms var(--ease-snappy);
+  }
+
+  @keyframes plateJolt {
+    0% { transform: translate(-50%, 0); }
+    25% { transform: translate(calc(-50% - 6px), 1px); }
+    60% { transform: translate(calc(-50% + 4px), 0); }
+    100% { transform: translate(-50%, 0); }
+  }
+
+  .vital-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 0 2px;
+  }
+
+  .vital-name {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: clamp(12px, 1.3vw, 15px);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--vellum-hi);
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+  }
+
+  .vital-hp-text {
+    font-family: var(--font-ui);
+    font-weight: 800;
+    font-size: clamp(12px, 1.25vw, 14px);
+    font-variant-numeric: tabular-nums;
+    color: var(--vellum-mid);
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+  }
+
+  .vital-bar-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+
+  .block-crest {
+    position: absolute;
+    left: -14px;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 34px;
+    opacity: 0;
+    transform: scale(0.7);
+    transition: opacity 160ms var(--ease-snappy), transform 180ms var(--ease-snappy);
+    pointer-events: none;
+  }
+
+  .block-crest.active {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  .block-crest.pulse {
+    animation: crestPop 200ms var(--ease-snappy);
+  }
+
+  @keyframes crestPop {
+    0% { transform: scale(1); }
+    45% { transform: scale(1.24); }
+    100% { transform: scale(1); }
+  }
+
+  .block-crest svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.7));
+  }
+
+  .block-crest span {
+    position: relative;
+    z-index: 1;
+    font-family: var(--font-ui);
+    font-weight: 800;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    color: #eef5f6;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+    margin-top: -1px;
+  }
+
+  .hp-trough {
+    position: relative;
+    width: 100%;
+    height: clamp(14px, 2vh, 18px);
+    background: #171310;
+    border: 1px solid var(--stone-edge);
+    border-radius: 2px;
+    overflow: hidden;
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.8), 0 3px 8px rgba(0, 0, 0, 0.6);
+    transition: border-color 140ms var(--ease-snappy);
+  }
+
+  .vital-plate.shielded .hp-trough {
+    border-color: var(--ward-hi);
+  }
+
+  .hp-trail {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    background: #d8b581;
+    transform-origin: left center;
+    transition: transform 320ms cubic-bezier(0.22, 0.61, 0.36, 1) 90ms;
+  }
+
+  .hp-fill {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    background: linear-gradient(180deg, #b84234 0%, #8e2c21 55%, #681c15 100%);
+    transform-origin: left center;
+    transition: transform 150ms var(--ease-snappy);
+    box-shadow: inset 0 1px 0 rgba(255, 220, 195, 0.25);
+  }
+
+  .hp-ticks {
+    position: absolute;
+    inset: 0;
+    background-image: linear-gradient(90deg, transparent calc(25% - 1px), rgba(14, 11, 9, 0.45) calc(25% - 1px), rgba(14, 11, 9, 0.45) 25%, transparent 25%);
+    background-size: 100% 100%;
+    pointer-events: none;
+  }
+
+  .hp-ticks::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(90deg,
+        transparent calc(50% - 1px), rgba(14, 11, 9, 0.5) calc(50% - 1px), rgba(14, 11, 9, 0.5) 50%, transparent 50%,
+        transparent calc(75% - 1px), rgba(14, 11, 9, 0.45) calc(75% - 1px), rgba(14, 11, 9, 0.45) 75%, transparent 75%);
+  }
+
+  /* Bottom Tactical Dock (Focal Zone 2) */
+  .command-dock {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: clamp(168px, 34vh, 256px);
+    padding: 0 clamp(8px, 2vw, 28px) clamp(10px, 2.2vh, 22px);
+    display: grid;
+    grid-template-columns: clamp(92px, 13vw, 168px) minmax(0, 1fr) clamp(92px, 13vw, 168px);
+    align-items: end;
+    gap: clamp(6px, 1.2vw, 18px);
+    z-index: 12;
+    pointer-events: none;
+  }
+
+  .wing-left, .wing-right {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: clamp(8px, 1.4vh, 14px);
+    pointer-events: auto;
+    padding-bottom: 4px;
+  }
+
+  /* Energy Hex Medallion */
+  .energy-widget {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .energy-hex {
+    position: relative;
+    width: clamp(58px, 7.2vw, 88px);
+    height: clamp(58px, 7.2vw, 88px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    transition: transform 140ms var(--ease-snappy);
+  }
+
+  .energy-hex.shake {
+    animation: energyShake 220ms var(--ease-snappy);
+  }
+
+  @keyframes energyShake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-6px); }
+    45% { transform: translateX(6px); }
+    70% { transform: translateX(-3px); }
+  }
+
+  .energy-hex.refresh {
+    animation: energyPulse 220ms var(--ease-snappy);
+  }
+
+  @keyframes energyPulse {
+    0% { transform: scale(1); }
+    45% { transform: scale(1.1); }
+    100% { transform: scale(1); }
+  }
+
+  .energy-hex svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.72));
+  }
+
+  .energy-readout {
+    position: relative;
+    z-index: 2;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: clamp(20px, 2.5vw, 28px);
+    line-height: 1;
+    color: var(--vellum-hi);
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 2px 3px rgba(0, 0, 0, 0.85);
+    margin-top: 2px;
+  }
+
+  .energy-readout .slash {
+    color: var(--brass-mid);
+    font-size: 0.76em;
+    margin: 0 1px;
+  }
+
+  .energy-readout.empty {
+    color: #8c7f70;
+  }
+
+  .energy-pips {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    gap: 5px;
+    margin-top: 4px;
+  }
+
+  .energy-pip {
+    width: 7px;
+    height: 7px;
+    transform: rotate(45deg);
+    background: var(--brass-hi);
+    border: 1px solid #4a3512;
+    transition: background 140ms var(--ease-snappy), transform 140ms var(--ease-snappy);
+  }
+
+  .energy-pip.spent {
+    background: #2e2822;
+    border-color: #16120f;
+    transform: rotate(45deg) scale(0.8);
+  }
+
+  .widget-label {
+    font-family: var(--font-ui);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--vellum-lo);
+  }
+
+  /* Pile Counters (Draw / Discard) — Distinct non-button carved plaques */
+  .pile-plaque {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    width: clamp(88px, 11.2vw, 136px);
+    padding: 6px 9px;
+    background: linear-gradient(180deg, #241f19 0%, #181410 100%);
+    border: 1px solid #43392e;
+    border-radius: 3px;
+    box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.06), 2px 3px 0 #14110e, 4px 5px 10px rgba(0, 0, 0, 0.6);
+    transition: transform 140ms var(--ease-snappy), border-color 140ms var(--ease-snappy);
+  }
+
+  .pile-plaque.bump {
+    animation: pileBump 190ms var(--ease-snappy);
+  }
+
+  @keyframes pileBump {
+    0% { transform: scale(1); }
+    45% { transform: scale(1.08); border-color: var(--brass-mid); }
+    100% { transform: scale(1); }
+  }
+
+  .pile-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .pile-meta svg {
+    width: 15px;
+    height: 15px;
+    color: var(--brass-mid);
+    flex-shrink: 0;
+  }
+
+  .pile-name {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--vellum-lo);
+  }
+
+  .pile-count {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: clamp(16px, 1.75vw, 20px);
+    line-height: 1;
+    color: var(--vellum-hi);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* End Turn Tactical Lever Button */
+  .btn-end-turn {
+    position: relative;
+    width: clamp(92px, 12.2vw, 152px);
+    padding: clamp(8px, 1.4vh, 14px) 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    background: linear-gradient(180deg, #4b381d 0%, #312312 62%, #24190c 100%);
+    border: 1px solid var(--brass-mid);
+    border-bottom: 2px solid #160f07;
+    border-radius: 3px;
+    color: var(--vellum-hi);
+    cursor: pointer;
+    box-shadow: inset 0 1px 0 rgba(242, 214, 150, 0.32), 0 6px 14px rgba(0, 0, 0, 0.65);
+    transition: transform 95ms var(--ease-snappy), background 95ms var(--ease-snappy), border-color 95ms var(--ease-snappy), opacity 140ms var(--ease-snappy);
+  }
+
+  .btn-end-turn::before {
+    content: '';
+    position: absolute;
+    inset: 3px;
+    border: 1px solid rgba(223, 188, 116, 0.22);
+    border-radius: 1px;
+    pointer-events: none;
+  }
+
+  .btn-end-turn.ready-nudge {
+    background: linear-gradient(180deg, #6b4e24 0%, #463116 62%, #31210e 100%);
+    border-color: var(--brass-hi);
+    box-shadow: inset 0 1px 0 rgba(255, 232, 178, 0.45), 0 6px 16px rgba(0, 0, 0, 0.7);
+  }
+
+  .btn-end-turn:hover:not(:disabled) {
+    transform: translateY(-2px);
+    border-color: var(--brass-hi);
+    background: linear-gradient(180deg, #624722 0%, #3f2c14 62%, #2d1e0d 100%);
+  }
+
+  .btn-end-turn:active:not(:disabled) {
+    transform: scale(0.975);
+  }
+
+  .btn-end-turn:disabled {
+    opacity: 0.48;
+    cursor: not-allowed;
+    border-color: var(--stone-edge);
+    background: linear-gradient(180deg, #2a241e 0%, #1c1814 100%);
+  }
+
+  .btn-end-turn:focus-visible {
+    outline: 2px solid var(--brass-hi);
+    outline-offset: 2px;
+  }
+
+  .end-turn-top {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: clamp(11.5px, 1.35vw, 17px);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .end-turn-top svg {
+    width: 15px;
+    height: 15px;
+    color: var(--brass-hi);
+  }
+
+  .end-turn-keys {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--vellum-lo);
+    letter-spacing: 0.05em;
+  }
+
+  /* 5-Card Interactive Hand */
+  .hand-tray {
+    position: relative;
+    height: 100%;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: clamp(3px, 0.8vw, 12px);
+    padding-bottom: 2px;
+    pointer-events: none;
+  }
+
+  .card {
+    position: relative;
+    width: var(--card-w);
+    height: var(--card-h);
+    padding: 0;
+    border: none;
+    background: transparent;
+    text-align: left;
+    cursor: pointer;
+    pointer-events: auto;
+    transform-origin: center bottom;
+    transform: translateY(var(--fan-y, 0px)) rotate(var(--fan-rot, 0deg));
+    transition:
+      transform 105ms var(--ease-snappy),
+      opacity 160ms var(--ease-snappy),
+      filter 140ms var(--ease-snappy);
+    z-index: var(--z, 1);
+    will-change: transform;
+  }
+
+  .card:focus {
+    outline: none;
+  }
+
+  .card.dealing {
+    animation: cardDeal 210ms var(--ease-snappy) backwards;
+    animation-delay: var(--deal-delay, 0ms);
+  }
+
+  @keyframes cardDeal {
+    0% {
+      opacity: 0;
+      transform: translate(-90px, 64px) rotate(-14deg) scale(0.84);
+    }
+    100% {
+      opacity: 1;
+      transform: translateY(var(--fan-y, 0px)) rotate(var(--fan-rot, 0deg)) scale(1);
+    }
+  }
+
+  .card.playing {
+    pointer-events: none;
+    animation: cardResolve 175ms var(--ease-snappy) forwards;
+    z-index: 30;
+  }
+
+  @keyframes cardResolve {
+    0% {
+      opacity: 1;
+      transform: translateY(-28px) scale(1.06) rotate(0deg);
+    }
+    100% {
+      opacity: 0;
+      transform: translateY(-118px) scale(0.82) rotate(0deg);
+    }
+  }
+
+  .card.denied {
+    animation: cardDenied 190ms var(--ease-snappy);
+  }
+
+  @keyframes cardDenied {
+    0%, 100% { transform: translateY(var(--fan-y, 0px)) rotate(var(--fan-rot, 0deg)); }
+    25% { transform: translate(-7px, var(--fan-y, 0px)) rotate(var(--fan-rot, 0deg)); }
+    65% { transform: translate(6px, var(--fan-y, 0px)) rotate(var(--fan-rot, 0deg)); }
+  }
+
+  .card-shell {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    background: linear-gradient(170deg, var(--vellum-hi) 0%, var(--vellum-mid) 62%, var(--vellum-lo) 100%);
+    border: 2px solid #493d30;
+    border-radius: 5px;
+    padding: clamp(5px, 0.7vh, 7px);
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 249, 234, 0.55),
+      inset 0 -10px 18px rgba(72, 54, 34, 0.18),
+      0 10px 20px rgba(8, 6, 4, 0.72);
+    overflow: visible;
+    transition: border-color 105ms var(--ease-snappy), box-shadow 105ms var(--ease-snappy);
+  }
+
+  .card-shell::after {
+    content: '';
+    position: absolute;
+    inset: 3px;
+    border: 1px solid rgba(73, 61, 48, 0.34);
+    border-radius: 2px;
+    pointer-events: none;
+  }
+
+  .card:not(.unaffordable):not(.locked):hover,
+  .card:not(.unaffordable):not(.locked).kbd-focus {
+    transform: translateY(clamp(-28px, -3.8vh, -20px)) rotate(0deg) scale(1.06);
+    z-index: 25;
+  }
+
+  .card:not(.unaffordable):not(.locked):hover .card-shell,
+  .card:not(.unaffordable):not(.locked).kbd-focus .card-shell {
+    border-color: var(--brass-hi);
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 249, 234, 0.8),
+      0 20px 30px rgba(6, 4, 3, 0.82);
+  }
+
+  .card:not(.unaffordable):not(.locked):active {
+    transform: translateY(clamp(-22px, -3vh, -15px)) rotate(0deg) scale(0.975);
+  }
+
+  .card.unaffordable {
+    filter: saturate(0.45) brightness(0.76);
+    cursor: not-allowed;
+  }
+
+  .card.unaffordable:hover,
+  .card.unaffordable.kbd-focus {
+    transform: translateY(calc(var(--fan-y, 0px) - 7px)) rotate(var(--fan-rot, 0deg));
+    z-index: 20;
+  }
+
+  .card.locked {
+    filter: saturate(0.55) brightness(0.75);
+    pointer-events: none;
+  }
+
+  /* Hex Cost Seal */
+  .card-cost {
+    position: absolute;
+    top: -8px;
+    left: -8px;
+    width: clamp(28px, 3vw, 34px);
+    height: clamp(28px, 3vw, 34px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 4;
+  }
+
+  .card-cost svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.65));
+  }
+
+  .card-cost span {
+    position: relative;
+    z-index: 2;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: clamp(14px, 1.5vw, 17px);
+    color: var(--vellum-hi);
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+    line-height: 1;
+  }
+
+  .card.unaffordable .card-cost .hex-fill {
+    fill: #3d352e;
+  }
+
+  .card.unaffordable .card-cost span {
+    color: #bfa69b;
+  }
+
+  /* Card Banner */
+  .card-header {
+    padding: 3px 6px 3px clamp(18px, 2vw, 24px);
+    margin-bottom: 4px;
+    border-radius: 2px;
+    text-align: center;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: clamp(10.5px, 1.05vw, 13px);
+    letter-spacing: 0.03em;
+    color: var(--vellum-hi);
+    text-shadow: 0 1px 1px rgba(0, 0, 0, 0.65);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .card[data-type="attack"] .card-header {
+    background: linear-gradient(180deg, var(--oxblood-mid) 0%, var(--oxblood-lo) 100%);
+    border: 1px solid #4c1510;
+  }
+
+  .card[data-type="ward"] .card-header {
+    background: linear-gradient(180deg, var(--ward-mid) 0%, var(--ward-lo) 100%);
+    border: 1px solid #162c2e;
+  }
+
+  .card[data-type="hex"] .card-header {
+    background: linear-gradient(180deg, var(--hex-mid) 0%, var(--hex-lo) 100%);
+    border: 1px solid #3f290a;
+  }
+
+  /* Custom SVG Art Frame */
+  .card-art {
+    position: relative;
+    width: 100%;
+    height: clamp(54px, 10.2vh, 84px);
+    background: #1a1612;
+    border: 1px solid #493d30;
+    border-radius: 2px;
+    overflow: hidden;
+    box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.72);
+    flex-shrink: 0;
+  }
+
+  .card-art svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .card-type-line {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin: clamp(3px, 0.5vh, 5px) 0 clamp(2px, 0.4vh, 4px);
+    font-family: var(--font-ui);
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+
+  .card-type-line::before,
+  .card-type-line::after {
+    content: '';
+    height: 1px;
+    flex: 1;
+    background: rgba(81, 70, 58, 0.35);
+  }
+
+  .card-body {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 0 4px 10px;
+    font-family: var(--font-ui);
+    font-size: clamp(10.5px, 1.05vw, 12.5px);
+    font-weight: 500;
+    line-height: 1.25;
+    color: var(--ink-dark);
+  }
+
+  .card-body strong {
+    font-weight: 800;
+    color: #0e0b08;
+  }
+
+  .card-key {
+    position: absolute;
+    right: 6px;
+    bottom: 5px;
+    width: 16px;
+    height: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(54, 44, 33, 0.15);
+    border: 1px solid rgba(73, 61, 48, 0.4);
+    border-radius: 2px;
+    font-family: var(--font-ui);
+    font-size: 9.5px;
+    font-weight: 800;
+    color: var(--ink-muted);
+    line-height: 1;
+  }
+
+  /* Victory / Defeat Stone Plaque Modal */
+  .outcome-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(12, 10, 8, 0.78);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 210ms var(--ease-snappy);
+  }
+
+  .outcome-scrim.open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .outcome-plaque {
+    position: relative;
+    width: min(370px, 86vw);
+    padding: 28px 28px 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    background: linear-gradient(180deg, #27211b 0%, #191512 100%);
+    border: 2px solid var(--brass-mid);
+    border-radius: 4px;
+    box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.16), 0 24px 48px rgba(0, 0, 0, 0.85);
+    transform: translateY(14px) scale(0.96);
+    transition: transform 220ms var(--ease-snappy);
+  }
+
+  .outcome-scrim.open .outcome-plaque {
+    transform: translateY(0) scale(1);
+  }
+
+  .outcome-plaque::before {
+    content: '';
+    position: absolute;
+    inset: 6px;
+    border: 1px solid rgba(181, 137, 62, 0.28);
+    border-radius: 2px;
+    pointer-events: none;
+  }
+
+  .outcome-plaque.defeat {
+    border-color: var(--oxblood-mid);
+  }
+
+  .outcome-plaque.defeat::before {
+    border-color: rgba(143, 45, 35, 0.35);
+  }
+
+  .outcome-crest {
+    width: 54px;
+    height: 54px;
+    margin-bottom: 10px;
+  }
+
+  .outcome-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 32px;
+    letter-spacing: 0.14em;
+    color: var(--vellum-hi);
+    line-height: 1.05;
+  }
+
+  .outcome-plaque.victory .outcome-title {
+    color: var(--brass-hi);
+  }
+
+  .outcome-plaque.defeat .outcome-title {
+    color: #d98377;
+  }
+
+  .outcome-sub {
+    margin: 6px 0 18px;
+    font-size: 14px;
+    color: var(--vellum-lo);
+  }
+
+  .outcome-stats {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+
+  .stat-cell {
+    padding: 10px 8px;
+    background: #14110e;
+    border: 1px solid #383027;
+    border-radius: 2px;
+  }
+
+  .stat-label {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--vellum-lo);
+  }
+
+  .stat-val {
+    margin-top: 3px;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 22px;
+    color: var(--vellum-hi);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .btn-play-again {
+    width: 100%;
+    padding: 11px 18px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: linear-gradient(180deg, #5c431f 0%, #3a2912 100%);
+    border: 1px solid var(--brass-hi);
+    border-bottom: 2px solid #1a1107;
+    border-radius: 3px;
+    color: var(--vellum-hi);
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 16px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow: inset 0 1px 0 rgba(255, 232, 180, 0.32), 0 6px 14px rgba(0, 0, 0, 0.6);
+    transition: transform 95ms var(--ease-snappy), background 95ms var(--ease-snappy);
+  }
+
+  .btn-play-again:hover {
+    transform: translateY(-1px);
+    background: linear-gradient(180deg, #705226 0%, #483316 100%);
+  }
+
+  .btn-play-again:active {
+    transform: scale(0.975);
+  }
+
+  .btn-play-again:focus-visible {
+    outline: 2px solid var(--brass-hi);
+    outline-offset: 2px;
+  }
+</style>
+</head>
+<body>
+  <canvas id="arena-canvas" aria-label="Hex and Hollow tactical combat arena"></canvas>
+  <div class="frame-vignette"></div>
+
+  <!-- Minimal Top Header -->
+  <header class="top-hud">
+    <div class="brand-cluster">
+      <h1 class="game-title">HEX <span class="amp">&amp;</span> HOLLOW</h1>
+      <div class="turn-plaque" aria-live="polite">Turn <strong id="turn-num">1</strong></div>
+    </div>
+    <button type="button" id="btn-reset" class="btn-reset" title="Reset battle (R)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+        <path d="M3 3v5h5"/>
+      </svg>
+      <span>Reset</span>
+      <span class="key-cap">R</span>
+    </button>
+  </header>
+
+  <!-- Arena Diegetic Combat Overlays -->
+  <div class="arena-layer">
+    <!-- Boss Telegraphed Intent -->
+    <div id="boss-intent" class="boss-intent" data-kind="attack" aria-live="polite">
+      <div class="intent-main">
+        <span id="intent-icon" class="intent-icon" aria-hidden="true"></span>
+        <span id="intent-value" class="intent-value">11</span>
+      </div>
+      <span id="intent-sub" class="intent-sub">Attack</span>
+    </div>
+
+    <!-- Player Vitality Plate -->
+    <section id="player-plate" class="vital-plate" aria-label="Duelist vitality">
+      <div class="vital-header">
+        <span class="vital-name">Duelist</span>
+        <span id="player-hp-text" class="vital-hp-text">60 / 60</span>
+      </div>
+      <div class="vital-bar-row">
+        <div id="player-block-crest" class="block-crest" aria-label="Duelist block">
+          <svg viewBox="0 0 34 36" aria-hidden="true">
+            <path d="M17 2 L31 7.5 L29.5 21.5 C28.5 28 23 32.5 17 34.5 C11 32.5 5.5 28 4.5 21.5 L3 7.5 Z" fill="#2c5356" stroke="#99bfc4" stroke-width="2"/>
+            <path d="M17 5 L27.5 9.2 L26.4 20.8 C25.6 25.8 21.5 29.4 17 31.1 C12.5 29.4 8.4 25.8 7.6 20.8 L6.5 9.2 Z" fill="none" stroke="rgba(230,245,246,0.28)" stroke-width="1"/>
+          </svg>
+          <span id="player-block-val">0</span>
+        </div>
+        <div class="hp-trough">
+          <div id="player-hp-trail" class="hp-trail"></div>
+          <div id="player-hp-fill" class="hp-fill"></div>
+          <div class="hp-ticks"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Boss Vitality Plate -->
+    <section id="boss-plate" class="vital-plate" aria-label="Stone Warden vitality">
+      <div class="vital-header">
+        <span class="vital-name">Stone Warden</span>
+        <span id="boss-hp-text" class="vital-hp-text">110 / 110</span>
+      </div>
+      <div class="vital-bar-row">
+        <div id="boss-block-crest" class="block-crest" aria-label="Stone Warden block">
+          <svg viewBox="0 0 34 36" aria-hidden="true">
+            <path d="M17 2 L31 7.5 L29.5 21.5 C28.5 28 23 32.5 17 34.5 C11 32.5 5.5 28 4.5 21.5 L3 7.5 Z" fill="#2c5356" stroke="#99bfc4" stroke-width="2"/>
+            <path d="M17 5 L27.5 9.2 L26.4 20.8 C25.6 25.8 21.5 29.4 17 31.1 C12.5 29.4 8.4 25.8 7.6 20.8 L6.5 9.2 Z" fill="none" stroke="rgba(230,245,246,0.28)" stroke-width="1"/>
+          </svg>
+          <span id="boss-block-val">0</span>
+        </div>
+        <div class="hp-trough">
+          <div id="boss-hp-trail" class="hp-trail"></div>
+          <div id="boss-hp-fill" class="hp-fill"></div>
+          <div class="hp-ticks"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Bottom Tactical Hand & Controls Dock -->
+  <footer class="command-dock">
+    <!-- Left Wing: Energy & Draw Pile -->
+    <div class="wing-left">
+      <div class="energy-widget" aria-label="Energy">
+        <div id="energy-hex" class="energy-hex">
+          <svg viewBox="0 0 92 92" aria-hidden="true">
+            <polygon points="46,4 82,25 82,67 46,88 10,67 10,25" fill="#231c15" stroke="#b5893e" stroke-width="3"/>
+            <polygon points="46,11 76,28.5 76,63.5 46,81 16,63.5 16,28.5" fill="#322516" stroke="rgba(223,188,116,0.34)" stroke-width="1.2"/>
+            <polygon points="46,4 54,9 46,14 38,9" fill="#dfbc74"/>
+          </svg>
+          <div id="energy-readout" class="energy-readout">3<span class="slash">/</span>3</div>
+          <div id="energy-pips" class="energy-pips" aria-hidden="true">
+            <span class="energy-pip"></span>
+            <span class="energy-pip"></span>
+            <span class="energy-pip"></span>
+          </div>
+        </div>
+        <span class="widget-label">Energy</span>
+      </div>
+
+      <div id="draw-plaque" class="pile-plaque" aria-label="Draw pile">
+        <div class="pile-meta">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+            <rect x="4" y="5" width="9" height="12" rx="1.5"/>
+            <path d="M7.5 3h8a1.5 1.5 0 0 1 1.5 1.5v10"/>
+          </svg>
+          <span class="pile-name">Draw</span>
+        </div>
+        <span id="draw-count" class="pile-count">7</span>
+      </div>
+    </div>
+
+    <!-- Center: 5-Card Hand -->
+    <main id="hand-tray" class="hand-tray" aria-label="Card hand"></main>
+
+    <!-- Right Wing: End Turn & Discard Pile -->
+    <div class="wing-right">
+      <button type="button" id="btn-end-turn" class="btn-end-turn" title="End Turn (E or Space)">
+        <span class="end-turn-top">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 10h11"/>
+            <path d="M11 5l5 5-5 5"/>
+          </svg>
+          <span id="end-turn-label">End Turn</span>
+        </span>
+        <span class="end-turn-keys">
+          <span class="key-cap">E</span>
+          <span class="key-cap">SPACE</span>
+        </span>
+      </button>
+
+      <div id="discard-plaque" class="pile-plaque" aria-label="Discard pile">
+        <div class="pile-meta">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+            <rect x="5" y="4" width="9" height="12" rx="1.5" transform="rotate(-8 9.5 10)"/>
+            <path d="M12.5 5.5l3 1.2-2.2 9.5"/>
+          </svg>
+          <span class="pile-name">Discard</span>
+        </div>
+        <span id="discard-count" class="pile-count">0</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Victory / Defeat Plaque -->
+  <div id="outcome-scrim" class="outcome-scrim" role="dialog" aria-modal="true" aria-labelledby="outcome-title">
+    <div id="outcome-plaque" class="outcome-plaque victory">
+      <div id="outcome-crest" class="outcome-crest" aria-hidden="true"></div>
+      <h2 id="outcome-title" class="outcome-title">VICTORY</h2>
+      <p id="outcome-sub" class="outcome-sub">The Stone Warden crumbles into the hollow.</p>
+      <div class="outcome-stats">
+        <div class="stat-cell">
+          <div class="stat-label">Turns</div>
+          <div id="stat-turns" class="stat-val">1</div>
+        </div>
+        <div class="stat-cell">
+          <div class="stat-label">Damage Dealt</div>
+          <div id="stat-damage" class="stat-val">0</div>
+        </div>
+      </div>
+      <button type="button" id="btn-play-again" class="btn-play-again">
+        <span>Play Again</span>
+        <span class="key-cap">R</span>
+      </button>
+    </div>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* --------------------------------------------------------------------------
+     1. BESPOKE SVG ART LIBRARY (CARDS, INTENTS, OUTCOME CRESTS)
+  -------------------------------------------------------------------------- */
+  const CARD_ART = {
+    hollow_slash: `
+      <svg viewBox="0 0 140 92" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="hs-bg" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#2c1d18"/>
+            <stop offset="100%" stop-color="#171210"/>
+          </linearGradient>
+          <linearGradient id="hs-arc" x1="0" y1="1" x2="1" y2="0">
+            <stop offset="0%" stop-color="#8f2d23" stop-opacity="0.1"/>
+            <stop offset="55%" stop-color="#c94a39"/>
+            <stop offset="100%" stop-color="#f5e9d2"/>
+          </linearGradient>
+        </defs>
+        <rect width="140" height="92" fill="url(#hs-bg)"/>
+        <path d="M22 92 L22 30 Q70 2 118 30 L118 92" fill="none" stroke="#3b2c25" stroke-width="1.5"/>
+        <polygon points="70,18 88,28 88,49 70,59 52,49 52,28" fill="none" stroke="#573d31" stroke-width="1.2"/>
+        <path d="M18 72 Q58 64 118 16 Q76 74 26 80 Z" fill="url(#hs-arc)"/>
+        <path d="M36 74 L112 20" stroke="#f4e9d3" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M33 76 L21 84" stroke="#b5893e" stroke-width="3.5" stroke-linecap="round"/>
+        <path d="M29 66 L42 82" stroke="#dfbc74" stroke-width="2.2" stroke-linecap="round"/>
+        <polygon points="96,42 104,46 100,54 92,50" fill="#8f2d23"/>
+        <polygon points="56,30 62,33 59,39 53,36" fill="#d49e52" opacity="0.75"/>
+      </svg>`,
+
+    iron_guard: `
+      <svg viewBox="0 0 140 92" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="ig-bg" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#1b292a"/>
+            <stop offset="100%" stop-color="#131819"/>
+          </linearGradient>
+          <linearGradient id="ig-sh" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#6b9196"/>
+            <stop offset="50%" stop-color="#365c5f"/>
+            <stop offset="100%" stop-color="#1d3537"/>
+          </linearGradient>
+        </defs>
+        <rect width="140" height="92" fill="url(#ig-bg)"/>
+        <line x1="22" y1="84" x2="118" y2="12" stroke="#455250" stroke-width="2.4"/>
+        <line x1="118" y1="84" x2="22" y2="12" stroke="#455250" stroke-width="2.4"/>
+        <polygon points="70,8 104,22 100,56 70,84 40,56 36,22" fill="url(#ig-sh)" stroke="#c7dbdd" stroke-width="2"/>
+        <polygon points="70,15 96,26 93,53 70,76 47,53 44,26" fill="none" stroke="#99bfc4" stroke-width="1.1" opacity="0.6"/>
+        <path d="M70 15 L70 76 M45 36 L95 36" stroke="#dfbc74" stroke-width="2.2"/>
+        <circle cx="70" cy="36" r="5" fill="#dfbc74" stroke="#233738" stroke-width="1.5"/>
+        <circle cx="48" cy="25" r="2" fill="#e6d6b5"/>
+        <circle cx="92" cy="25" r="2" fill="#e6d6b5"/>
+        <circle cx="70" cy="68" r="2" fill="#e6d6b5"/>
+      </svg>`,
+
+    rending_thrust: `
+      <svg viewBox="0 0 140 92" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="rt-bg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#2b1915"/>
+            <stop offset="100%" stop-color="#15100e"/>
+          </linearGradient>
+          <linearGradient id="rt-blade" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#b5893e"/>
+            <stop offset="55%" stop-color="#efe3ca"/>
+            <stop offset="100%" stop-color="#ffffff"/>
+          </linearGradient>
+        </defs>
+        <rect width="140" height="92" fill="url(#rt-bg)"/>
+        <polygon points="84,12 118,22 114,76 80,82 74,44" fill="#3a322c" stroke="#62554a" stroke-width="1.5"/>
+        <path d="M84 42 L106 31 L115 36 M82 48 L108 58 M94 24 L89 44 L98 68" stroke="#15100e" stroke-width="2.2" fill="none"/>
+        <polygon points="10,48 92,38 128,44 92,51" fill="url(#rt-blade)"/>
+        <path d="M80 44 L126 44" stroke="#ba3f32" stroke-width="1.5"/>
+        <polygon points="34,34 42,44 34,54 27,44" fill="#b5893e" stroke="#f0e6cf" stroke-width="1"/>
+        <polygon points="104,18 112,12 110,22" fill="#8f2d23"/>
+        <polygon points="114,64 126,70 116,74" fill="#6e6053"/>
+        <polygon points="74,22 80,29 70,29" fill="#d99f54"/>
+      </svg>`,
+
+    aegis_riposte: `
+      <svg viewBox="0 0 140 92" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="ar-bg" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#202a29"/>
+            <stop offset="100%" stop-color="#151412"/>
+          </linearGradient>
+        </defs>
+        <rect width="140" height="92" fill="url(#ar-bg)"/>
+        <circle cx="52" cy="50" r="28" fill="#2a4f52" stroke="#a6c8cc" stroke-width="2.2"/>
+        <circle cx="52" cy="50" r="19" fill="none" stroke="#dfbc74" stroke-width="1.3" stroke-dasharray="4 3"/>
+        <circle cx="52" cy="50" r="6" fill="#dfbc74"/>
+        <path d="M62 56 L124 20 L114 36 L68 62 Z" fill="#efe2c9" stroke="#6b251d" stroke-width="1.2"/>
+        <path d="M52 62 L66 72" stroke="#b5893e" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M72 28 L82 18 M84 36 L96 31 M78 16 L80 26" stroke="#dfbc74" stroke-width="2" stroke-linecap="round"/>
+      </svg>`,
+
+    shatter_hex: `
+      <svg viewBox="0 0 140 92" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="sh-bg" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#2b2214"/>
+            <stop offset="100%" stop-color="#15120e"/>
+          </linearGradient>
+        </defs>
+        <rect width="140" height="92" fill="url(#sh-bg)"/>
+        <polygon points="34,20 66,14 62,78 30,72" fill="#3a342e" stroke="#6d6154" stroke-width="1.4"/>
+        <polygon points="76,14 108,22 110,74 74,78" fill="#322d27" stroke="#6d6154" stroke-width="1.4"/>
+        <polygon points="70,12 96,27 96,65 70,80 44,65 44,27" fill="none" stroke="#dfbc74" stroke-width="2.2"/>
+        <polygon points="70,22 87,32 87,60 70,70 53,60 53,32" fill="none" stroke="#b5893e" stroke-width="1.3"/>
+        <path d="M70 8 L66 36 L77 48 L67 84" stroke="#f5e9d0" stroke-width="2.4" fill="none" stroke-linejoin="round"/>
+        <polygon points="56,42 64,46 58,52" fill="#dfbc74"/>
+        <polygon points="82,40 90,45 84,51" fill="#dfbc74"/>
+      </svg>`,
+
+    gilded_surge: `
+      <svg viewBox="0 0 140 92" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="gs-bg" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#2f2414"/>
+            <stop offset="100%" stop-color="#16120c"/>
+          </linearGradient>
+        </defs>
+        <rect width="140" height="92" fill="url(#gs-bg)"/>
+        <circle cx="70" cy="46" r="30" fill="none" stroke="#755522" stroke-width="1.5"/>
+        <polygon points="70,11 100,28.5 100,63.5 70,81 40,63.5 40,28.5" fill="#2c200f" stroke="#dfbc74" stroke-width="2"/>
+        <polygon points="70,20 82,46 70,72 58,46" fill="#dfbc74"/>
+        <polygon points="70,29 76,46 70,63 64,46" fill="#fff3d6"/>
+        <path d="M28 68 L42 54 M112 68 L98 54 M28 24 L42 38 M112 24 L98 38" stroke="#b5893e" stroke-width="1.6" stroke-linecap="round"/>
+        <polygon points="70,4 74,10 66,10" fill="#f0e6cf"/>
+      </svg>`,
+
+    bastion_stance: `
+      <svg viewBox="0 0 140 92" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="bs-bg" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#223031"/>
+            <stop offset="100%" stop-color="#131819"/>
+          </linearGradient>
+        </defs>
+        <rect width="140" height="92" fill="url(#bs-bg)"/>
+        <path d="M20 84 L20 26 L36 26 L36 38 L52 38 L52 22 L88 22 L88 38 L104 38 L104 26 L120 26 L120 84 Z" fill="#2c494b" stroke="#99bfc4" stroke-width="1.8"/>
+        <path d="M54 84 L54 52 Q70 38 86 52 L86 84 Z" fill="#172425" stroke="#dfbc74" stroke-width="1.8"/>
+        <line x1="63" y1="47" x2="63" y2="84" stroke="#5e7f82" stroke-width="1.5"/>
+        <line x1="77" y1="47" x2="77" y2="84" stroke="#5e7f82" stroke-width="1.5"/>
+        <line x1="54" y1="62" x2="86" y2="62" stroke="#5e7f82" stroke-width="1.5"/>
+        <line x1="54" y1="74" x2="86" y2="74" stroke="#5e7f82" stroke-width="1.5"/>
+        <polygon points="70,11 76,17 70,23 64,17" fill="#dfbc74"/>
+      </svg>`
+  };
+
+  const INTENT_ICONS = {
+    attack: `
+      <svg viewBox="0 0 24 24" fill="none" stroke="#e48072" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M19 4 L9 14 L6 13 L15 4 Z" fill="#ba3f32" stroke="#f0c4ba" stroke-width="1.3"/>
+        <path d="M4 20 L9.5 14.5"/>
+        <path d="M7 11.5 L12.5 17"/>
+      </svg>`,
+    multi: `
+      <svg viewBox="0 0 24 24" fill="none" stroke="#f0c4ba" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M5 19 L18 5" stroke="#e48072" stroke-width="2.2"/>
+        <path d="M19 19 L6 5" stroke="#e48072" stroke-width="2.2"/>
+        <path d="M4 15 L9 20 M20 15 L15 20" stroke="#dfbc74" stroke-width="1.8"/>
+      </svg>`,
+    block: `
+      <svg viewBox="0 0 24 24" fill="none">
+        <path d="M12 2.5 L20.5 6 L19.5 14.5 C18.8 18.4 15.6 21 12 22.2 C8.4 21 5.2 18.4 4.5 14.5 L3.5 6 Z" fill="#3a6467" stroke="#b7d7da" stroke-width="1.8"/>
+        <path d="M12 6 L12 18.5" stroke="#dfbc74" stroke-width="1.6"/>
+      </svg>`
+  };
+
+  const OUTCOME_CRESTS = {
+    victory: `
+      <svg viewBox="0 0 64 64" fill="none">
+        <polygon points="32,4 56,18 56,46 32,60 8,46 8,18" fill="#2c2112" stroke="#dfbc74" stroke-width="2.5"/>
+        <path d="M18 42 L22 22 L32 30 L42 22 L46 42 Z" fill="#dfbc74" stroke="#fff0cc" stroke-width="1.4"/>
+        <rect x="18" y="44" width="28" height="4" rx="1" fill="#b5893e"/>
+      </svg>`,
+    defeat: `
+      <svg viewBox="0 0 64 64" fill="none">
+        <polygon points="32,4 56,18 56,46 32,60 8,46 8,18" fill="#291513" stroke="#ba3f32" stroke-width="2.5"/>
+        <path d="M22 44 L31 33 M35 28 L44 18" stroke="#e8c3b9" stroke-width="3" stroke-linecap="round"/>
+        <path d="M26 24 L38 40" stroke="#ba3f32" stroke-width="2.6" stroke-linecap="round"/>
+        <circle cx="32" cy="32" r="3" fill="#ba3f32"/>
+      </svg>`
+  };
+
+  /* --------------------------------------------------------------------------
+     2. CARD DEFINITIONS & BOSS INTENT SCHEDULE
+  -------------------------------------------------------------------------- */
+  function uniqueArtSvg(svgStr, uid) {
+    return svgStr
+      .replace(/id="([a-z0-9-]+)"/gi, `id="$1-${uid}"`)
+      .replace(/url\(#([a-z0-9-]+)\)/gi, `url(#$1-${uid})`);
+  }
+
+  const CARD_CATALOG = {
+    hollow_slash: {
+      id: 'hollow_slash',
+      name: 'Hollow Slash',
+      type: 'attack',
+      typeLabel: 'Attack',
+      cost: 1,
+      descHtml: 'Deal <strong>8</strong> damage.',
+      art: CARD_ART.hollow_slash,
+      play() { dealDamageToBoss(8, 'slash'); }
+    },
+    iron_guard: {
+      id: 'iron_guard',
+      name: 'Iron Guard',
+      type: 'ward',
+      typeLabel: 'Ward',
+      cost: 1,
+      descHtml: 'Gain <strong>7</strong> Block.',
+      art: CARD_ART.iron_guard,
+      play() { gainPlayerBlock(7); }
+    },
+    rending_thrust: {
+      id: 'rending_thrust',
+      name: 'Rending Thrust',
+      type: 'attack',
+      typeLabel: 'Attack',
+      cost: 2,
+      descHtml: 'Deal <strong>16</strong> damage.',
+      art: CARD_ART.rending_thrust,
+      play() { dealDamageToBoss(16, 'heavy'); }
+    },
+    aegis_riposte: {
+      id: 'aegis_riposte',
+      name: 'Aegis Riposte',
+      type: 'ward',
+      typeLabel: 'Ward',
+      cost: 1,
+      descHtml: 'Gain <strong>5</strong> Block.<br>Deal <strong>5</strong> damage.',
+      art: CARD_ART.aegis_riposte,
+      play() {
+        gainPlayerBlock(5);
+        schedule(120, () => {
+          if (state.status === 'playing') dealDamageToBoss(5, 'slash');
+        });
+      }
+    },
+    shatter_hex: {
+      id: 'shatter_hex',
+      name: 'Shatter Hex',
+      type: 'hex',
+      typeLabel: 'Hex',
+      cost: 1,
+      descHtml: 'Break enemy Block.<br>Deal <strong>6</strong> damage.',
+      art: CARD_ART.shatter_hex,
+      play() {
+        if (state.bossBlock > 0) {
+          const stripped = state.bossBlock;
+          state.bossBlock = 0;
+          spawnHexBurst(anchors.wardenX, anchors.floorY - 96 * anchors.scale);
+          spawnShieldShatter(anchors.wardenX, anchors.floorY - 92 * anchors.scale);
+          spawnFloatText(anchors.wardenX, anchors.floorY - 148 * anchors.scale, `-${stripped} BLOCK`, '#96c2c7', 16);
+        } else {
+          spawnHexBurst(anchors.wardenX, anchors.floorY - 96 * anchors.scale);
+        }
+        dealDamageToBoss(6, 'hex');
+      }
+    },
+    gilded_surge: {
+      id: 'gilded_surge',
+      name: 'Gilded Surge',
+      type: 'hex',
+      typeLabel: 'Hex',
+      cost: 0,
+      descHtml: 'Gain <strong>1</strong> Energy.<br>Draw <strong>1</strong> card.',
+      art: CARD_ART.gilded_surge,
+      play() {
+        state.energy += 1;
+        triggerAnim.duelistHex = 1;
+        spawnHexBurst(anchors.duelistX, anchors.floorY - 76 * anchors.scale);
+        spawnFloatText(anchors.duelistX, anchors.floorY - 134 * anchors.scale, '+1 ENERGY', '#dfbc74', 17);
+        pulseEl(dom.energyHex, 'refresh');
+        renderHud();
+        return { drawAfter: 1 };
+      }
+    },
+    bastion_stance: {
+      id: 'bastion_stance',
+      name: 'Bastion Stance',
+      type: 'ward',
+      typeLabel: 'Ward',
+      cost: 2,
+      descHtml: 'Gain <strong>15</strong> Block.',
+      art: CARD_ART.bastion_stance,
+      play() { gainPlayerBlock(15); }
+    }
+  };
+
+  const STARTING_DECK_IDS = [
+    'hollow_slash', 'hollow_slash', 'hollow_slash',
+    'iron_guard', 'iron_guard', 'iron_guard',
+    'rending_thrust', 'rending_thrust',
+    'aegis_riposte',
+    'shatter_hex',
+    'gilded_surge',
+    'bastion_stance'
+  ];
+
+  const BOSS_INTENTS = [
+    { kind: 'attack', icon: 'attack', value: 11, hits: 1, label: 'Attack', name: 'Stone Cleave' },
+    { kind: 'block',  icon: 'block',  value: 14, hits: 1, label: 'Block',  name: 'Monolith Guard' },
+    { kind: 'attack', icon: 'multi',  value: 7,  hits: 2, label: 'Attack', name: 'Twin Maul' },
+    { kind: 'attack', icon: 'attack', value: 16, hits: 1, label: 'Attack', name: 'Shatter Blow' },
+    { kind: 'block',  icon: 'block',  value: 16, hits: 1, label: 'Block',  name: 'Hollow Bastion' }
+  ];
+
+  /* --------------------------------------------------------------------------
+     3. GAME STATE
+  -------------------------------------------------------------------------- */
+  let uidCounter = 1;
+  const state = {
+    gen: 0,
+    turn: 1,
+    phase: 'player', // 'player' | 'enemy'
+    status: 'playing', // 'playing' | 'victory' | 'defeat'
+    playerHp: 60,
+    playerMaxHp: 60,
+    playerBlock: 0,
+    bossHp: 110,
+    bossMaxHp: 110,
+    bossBlock: 0,
+    energy: 3,
+    maxEnergy: 3,
+    drawPile: [],
+    discardPile: [],
+    hand: [],
+    intentIndex: 0,
+    damageDealt: 0,
+    kbdFocusIndex: -1,
+    busy: false
+  };
+
+  function schedule(ms, fn) {
+    const g = state.gen;
+    return setTimeout(() => {
+      if (state.gen === g) fn();
+    }, ms);
+  }
+
+  /* --------------------------------------------------------------------------
+     4. DOM REFERENCES
+  -------------------------------------------------------------------------- */
+  const dom = {
+    canvas: document.getElementById('arena-canvas'),
+    turnNum: document.getElementById('turn-num'),
+    btnReset: document.getElementById('btn-reset'),
+    btnEndTurn: document.getElementById('btn-end-turn'),
+    endTurnLabel: document.getElementById('end-turn-label'),
+    handTray: document.getElementById('hand-tray'),
+    energyHex: document.getElementById('energy-hex'),
+    energyReadout: document.getElementById('energy-readout'),
+    energyPips: document.getElementById('energy-pips'),
+    drawPlaque: document.getElementById('draw-plaque'),
+    drawCount: document.getElementById('draw-count'),
+    discardPlaque: document.getElementById('discard-plaque'),
+    discardCount: document.getElementById('discard-count'),
+    bossIntent: document.getElementById('boss-intent'),
+    intentIcon: document.getElementById('intent-icon'),
+    intentValue: document.getElementById('intent-value'),
+    intentSub: document.getElementById('intent-sub'),
+    playerPlate: document.getElementById('player-plate'),
+    playerHpText: document.getElementById('player-hp-text'),
+    playerHpFill: document.getElementById('player-hp-fill'),
+    playerHpTrail: document.getElementById('player-hp-trail'),
+    playerBlockCrest: document.getElementById('player-block-crest'),
+    playerBlockVal: document.getElementById('player-block-val'),
+    bossPlate: document.getElementById('boss-plate'),
+    bossHpText: document.getElementById('boss-hp-text'),
+    bossHpFill: document.getElementById('boss-hp-fill'),
+    bossHpTrail: document.getElementById('boss-hp-trail'),
+    bossBlockCrest: document.getElementById('boss-block-crest'),
+    bossBlockVal: document.getElementById('boss-block-val'),
+    outcomeScrim: document.getElementById('outcome-scrim'),
+    outcomePlaque: document.getElementById('outcome-plaque'),
+    outcomeCrest: document.getElementById('outcome-crest'),
+    outcomeTitle: document.getElementById('outcome-title'),
+    outcomeSub: document.getElementById('outcome-sub'),
+    statTurns: document.getElementById('stat-turns'),
+    statDamage: document.getElementById('stat-damage'),
+    btnPlayAgain: document.getElementById('btn-play-again')
+  };
+
+  /* --------------------------------------------------------------------------
+     5. CANVAS ARENA ENGINE & REACTIVE COMBAT VFX
+  -------------------------------------------------------------------------- */
+  const ctx = dom.canvas.getContext('2d');
+  let viewW = window.innerWidth;
+  let viewH = window.innerHeight;
+  let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  const anchors = {
+    duelistX: 340,
+    wardenX: 940,
+    floorY: 370,
+    scale: 1
+  };
+
+  const triggerAnim = {
+    duelistAttack: 0,
+    duelistBlock: 0,
+    duelistHex: 0,
+    duelistHurt: 0,
+    wardenAttack: 0,
+    wardenBlock: 0,
+    wardenHurt: 0,
+    wardenDeath: 0,
+    playerDeath: 0,
+    shakeTime: 0,
+    shakeMag: 0,
+    hitstop: 0
+  };
+
+  const vfx = {
+    motes: [],
+    slashes: [],
+    shields: [],
+    hexes: [],
+    particles: [],
+    floats: []
+  };
+
+  function initMotes() {
+    vfx.motes = [];
+    for (let i = 0; i < 36; i++) {
+      vfx.motes.push({
+        x: Math.random(),
+        y: Math.random() * 0.72,
+        r: 0.9 + Math.random() * 1.9,
+        vx: (Math.random() - 0.35) * 0.008,
+        vy: -(0.006 + Math.random() * 0.014),
+        phase: Math.random() * Math.PI * 2,
+        warm: Math.random() > 0.35
+      });
+    }
+  }
+
+  function resizeCanvas() {
+    viewW = window.innerWidth;
+    viewH = window.innerHeight;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    dom.canvas.width = Math.floor(viewW * dpr);
+    dom.canvas.height = Math.floor(viewH * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    anchors.scale = Math.max(0.56, Math.min(1.16, Math.min(viewW / 1200, viewH / 680)));
+    anchors.floorY = Math.round(viewH * 0.515);
+    anchors.duelistX = Math.round(viewW * 0.275);
+    anchors.wardenX = Math.round(viewW * 0.725);
+
+    positionOverlays();
+  }
+
+  function positionOverlays() {
+    const s = anchors.scale;
+    const plateY = Math.round(anchors.floorY + 13 * s);
+    dom.playerPlate.style.left = `${anchors.duelistX}px`;
+    dom.playerPlate.style.top = `${plateY}px`;
+
+    dom.bossPlate.style.left = `${anchors.wardenX}px`;
+    dom.bossPlate.style.top = `${plateY}px`;
+
+    const bossTopY = anchors.floorY - 196 * s;
+    const minIntentBottom = Math.max(106, Math.round(viewH * 0.175));
+    const intentBottomY = Math.max(minIntentBottom, Math.round(bossTopY - 14 * s));
+    dom.bossIntent.style.left = `${anchors.wardenX}px`;
+    dom.bossIntent.style.top = `${intentBottomY}px`;
+  }
+
+  /* VFX Spawners */
+  function addShake(mag, dur = 0.2) {
+    triggerAnim.shakeMag = Math.max(triggerAnim.shakeMag, mag);
+    triggerAnim.shakeTime = Math.max(triggerAnim.shakeTime, dur);
+  }
+
+  function spawnSlash(x, y, angle, size, colorMain, colorEdge) {
+    vfx.slashes.push({
+      x, y, angle, size,
+      colorMain, colorEdge,
+      age: 0,
+      dur: 0.28
+    });
+    for (let i = 0; i < 12; i++) {
+      const spAngle = angle + (Math.random() - 0.5) * 1.1;
+      const spd = (140 + Math.random() * 240) * anchors.scale;
+      vfx.particles.push({
+        x: x + (Math.random() - 0.5) * 28,
+        y: y + (Math.random() - 0.5) * 28,
+        vx: Math.cos(spAngle) * spd,
+        vy: Math.sin(spAngle) * spd - 40,
+        size: (2.2 + Math.random() * 3.5) * anchors.scale,
+        color: i % 3 === 0 ? '#f7ecd4' : colorEdge,
+        age: 0,
+        dur: 0.34 + Math.random() * 0.22,
+        gravity: 380,
+        kind: 'spark'
+      });
+    }
+  }
+
+  function spawnStoneChips(x, y, count = 12) {
+    for (let i = 0; i < count; i++) {
+      const ang = -Math.PI * 0.15 - Math.random() * Math.PI * 0.7;
+      const spd = (90 + Math.random() * 210) * anchors.scale;
+      vfx.particles.push({
+        x: x + (Math.random() - 0.5) * 34 * anchors.scale,
+        y: y + (Math.random() - 0.5) * 50 * anchors.scale,
+        vx: Math.cos(ang) * spd * (Math.random() > 0.4 ? 1 : -1),
+        vy: Math.sin(ang) * spd - 50,
+        rot: Math.random() * Math.PI,
+        vrot: (Math.random() - 0.5) * 10,
+        size: (4 + Math.random() * 5.5) * anchors.scale,
+        color: i % 3 === 0 ? '#6e6152' : '#423931',
+        age: 0,
+        dur: 0.52 + Math.random() * 0.25,
+        gravity: 680,
+        kind: 'shard'
+      });
+    }
+  }
+
+  function spawnShieldFlash(x, y, radius, isClang = false) {
+    vfx.shields.push({
+      x, y, radius,
+      isClang,
+      age: 0,
+      dur: isClang ? 0.3 : 0.42
+    });
+    const count = isClang ? 10 : 8;
+    for (let i = 0; i < count; i++) {
+      const a = (Math.PI * 2 * i) / count + Math.random() * 0.3;
+      const spd = (80 + Math.random() * 130) * anchors.scale;
+      vfx.particles.push({
+        x: x + Math.cos(a) * radius * 0.45,
+        y: y + Math.sin(a) * radius * 0.45,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd,
+        size: 3 * anchors.scale,
+        color: '#b7d7da',
+        age: 0,
+        dur: 0.35,
+        gravity: 110,
+        kind: 'spark'
+      });
+    }
+  }
+
+  function spawnShieldShatter(x, y) {
+    for (let i = 0; i < 14; i++) {
+      const a = (Math.PI * 2 * i) / 14;
+      const spd = (120 + Math.random() * 180) * anchors.scale;
+      vfx.particles.push({
+        x: x + Math.cos(a) * 26 * anchors.scale,
+        y: y + Math.sin(a) * 26 * anchors.scale,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd - 60,
+        rot: a,
+        vrot: (Math.random() - 0.5) * 12,
+        size: (5 + Math.random() * 5) * anchors.scale,
+        color: i % 2 === 0 ? '#89b3b8' : '#3d696d',
+        age: 0,
+        dur: 0.55,
+        gravity: 540,
+        kind: 'shard'
+      });
+    }
+  }
+
+  function spawnHexBurst(x, y) {
+    vfx.hexes.push({
+      x, y,
+      age: 0,
+      dur: 0.42
+    });
+  }
+
+  function spawnFloatText(x, y, text, color, size = 24) {
+    vfx.floats.push({
+      x: x + (Math.random() - 0.5) * 24,
+      y,
+      text,
+      color,
+      size: Math.round(size * Math.max(0.82, anchors.scale)),
+      vy: -78 * anchors.scale,
+      age: 0,
+      dur: 0.95
+    });
+  }
+
+  /* --------------------------------------------------------------------------
+     6. CANVAS ART RENDERERS (ENVIRONMENT, DUELIST, STONE WARDEN, VFX)
+  -------------------------------------------------------------------------- */
+  function drawBackdrop(t) {
+    const W = viewW;
+    const H = viewH;
+    const fy = anchors.floorY;
+
+    // Warm obsidian-basalt vaulted chamber sky
+    const sky = ctx.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, '#120f0d');
+    sky.addColorStop(0.42, '#211c16');
+    sky.addColorStop(0.56, '#2a2219');
+    sky.addColorStop(0.72, '#171310');
+    sky.addColorStop(1, '#100d0b');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, H);
+
+    // Subtle atmospheric torch-ochre haze behind arena center (non-neon)
+    const haze = ctx.createRadialGradient(W * 0.5, fy * 0.72, 10, W * 0.5, fy * 0.72, W * 0.46);
+    haze.addColorStop(0, 'rgba(196, 152, 86, 0.13)');
+    haze.addColorStop(0.55, 'rgba(130, 96, 56, 0.05)');
+    haze.addColorStop(1, 'rgba(18, 15, 13, 0)');
+    ctx.fillStyle = haze;
+    ctx.fillRect(0, 0, W, H * 0.72);
+
+    // Distant gothic hollow arches & monolithic pillars
+    ctx.save();
+    const archCount = 5;
+    const span = W / archCount;
+    for (let i = 0; i < archCount; i++) {
+      const cx = (i + 0.5) * span;
+      const archW = span * 0.74;
+      const topY = H * 0.05 + (i % 2) * 14;
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(20, 17, 14, 0.72)' : 'rgba(25, 21, 17, 0.55)';
+      ctx.beginPath();
+      ctx.moveTo(cx - span * 0.5, fy);
+      ctx.lineTo(cx - span * 0.5, 0);
+      ctx.lineTo(cx + span * 0.5, 0);
+      ctx.lineTo(cx + span * 0.5, fy);
+      ctx.lineTo(cx + archW * 0.5, fy);
+      ctx.lineTo(cx + archW * 0.5, topY + archW * 0.44);
+      ctx.quadraticCurveTo(cx + archW * 0.48, topY + 12, cx, topY);
+      ctx.quadraticCurveTo(cx - archW * 0.48, topY + 12, cx - archW * 0.5, topY + archW * 0.44);
+      ctx.lineTo(cx - archW * 0.5, fy);
+      ctx.closePath();
+      ctx.fill();
+
+      // Faint rim stone trim on arches
+      ctx.strokeStyle = 'rgba(168, 138, 96, 0.09)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(cx - archW * 0.5, fy);
+      ctx.lineTo(cx - archW * 0.5, topY + archW * 0.44);
+      ctx.quadraticCurveTo(cx - archW * 0.48, topY + 12, cx, topY);
+      ctx.quadraticCurveTo(cx + archW * 0.48, topY + 12, cx + archW * 0.5, topY + archW * 0.44);
+      ctx.lineTo(cx + archW * 0.5, fy);
+      ctx.stroke();
+    }
+
+    // Subtle carved hexagonal relic monolith in far background center
+    const hexR = Math.min(W, H) * 0.145;
+    const hexCx = W * 0.5;
+    const hexCy = fy - hexR * 1.15;
+    ctx.strokeStyle = 'rgba(190, 152, 94, 0.11)';
+    ctx.lineWidth = 1.5;
+    drawHexPath(hexCx, hexCy, hexR, Math.PI / 6);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(190, 152, 94, 0.06)';
+    drawHexPath(hexCx, hexCy, hexR * 0.72, Math.PI / 6 + t * 0.04);
+    ctx.stroke();
+
+    // Flagstone stone bridge platform
+    const bridgeTop = fy - 16 * anchors.scale;
+    const bridgeBot = fy + 28 * anchors.scale;
+    const bridgeGrad = ctx.createLinearGradient(0, bridgeTop, 0, bridgeBot + 42);
+    bridgeGrad.addColorStop(0, '#362e26');
+    bridgeGrad.addColorStop(0.28, '#28221c');
+    bridgeGrad.addColorStop(0.62, '#1b1713');
+    bridgeGrad.addColorStop(1, '#110e0c');
+    ctx.fillStyle = bridgeGrad;
+    ctx.beginPath();
+    ctx.moveTo(W * 0.04, bridgeTop + 6);
+    ctx.lineTo(W * 0.96, bridgeTop + 6);
+    ctx.lineTo(W * 1.02, bridgeBot + 52);
+    ctx.lineTo(-W * 0.02, bridgeBot + 52);
+    ctx.closePath();
+    ctx.fill();
+
+    // Warm top edge bevel along bridge rim
+    ctx.strokeStyle = 'rgba(218, 186, 134, 0.22)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(W * 0.05, bridgeTop + 6);
+    ctx.lineTo(W * 0.95, bridgeTop + 6);
+    ctx.stroke();
+
+    // Perspective stone tile seams
+    ctx.strokeStyle = 'rgba(12, 9, 7, 0.55)';
+    ctx.lineWidth = 1.2;
+    const tiles = 11;
+    for (let i = 1; i < tiles; i++) {
+      const f = i / tiles;
+      const xTop = W * (0.06 + f * 0.88);
+      const xBot = W * (0.0 + f * 1.0);
+      ctx.beginPath();
+      ctx.moveTo(xTop, bridgeTop + 6);
+      ctx.lineTo(xBot, bridgeBot + 36);
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.moveTo(W * 0.03, fy + 8 * anchors.scale);
+    ctx.lineTo(W * 0.97, fy + 8 * anchors.scale);
+    ctx.stroke();
+
+    // Subtle inlaid hex medallion in arena center floor
+    ctx.save();
+    ctx.translate(W * 0.5, fy + 2 * anchors.scale);
+    ctx.scale(1, 0.24);
+    ctx.strokeStyle = 'rgba(195, 158, 98, 0.18)';
+    ctx.lineWidth = 2.4;
+    drawHexPath(0, 0, 62 * anchors.scale, 0);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  function drawMotes(dt, t) {
+    ctx.save();
+    for (const m of vfx.motes) {
+      m.x += m.vx * dt;
+      m.y += m.vy * dt;
+      if (m.y < -0.02) { m.y = 0.72; m.x = Math.random(); }
+      if (m.x < -0.02) m.x = 1.02;
+      if (m.x > 1.02) m.x = -0.02;
+      const alpha = 0.14 + 0.2 * (0.5 + 0.5 * Math.sin(t * 1.8 + m.phase));
+      ctx.fillStyle = m.warm
+        ? `rgba(226, 192, 132, ${alpha.toFixed(3)})`
+        : `rgba(182, 168, 148, ${(alpha * 0.75).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(m.x * viewW, m.y * viewH, m.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawDuelist(t) {
+    const s = anchors.scale;
+    const attackE = easeBump(triggerAnim.duelistAttack);
+    const hurtE = easeBump(triggerAnim.duelistHurt);
+    const blockE = easeBump(triggerAnim.duelistBlock);
+    const death = triggerAnim.playerDeath;
+
+    const lungeX = attackE * (anchors.wardenX - anchors.duelistX) * 0.34;
+    const recoilX = -hurtE * 24 * s;
+    const x = anchors.duelistX + lungeX + recoilX;
+    const y = anchors.floorY + death * 24 * s;
+    const breathe = Math.sin(t * 2.4) * 2.2 * s;
+
+    ctx.save();
+    ctx.globalAlpha = Math.max(0.18, 1 - death * 0.78);
+
+    // Contact shadow
+    ctx.fillStyle = 'rgba(8, 6, 4, 0.55)';
+    ctx.beginPath();
+    ctx.ellipse(x, anchors.floorY + 3 * s, 38 * s, 9 * s, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Diegetic subtle Ward Ring when Duelist has active Block
+    if (state.playerBlock > 0 && state.status === 'playing') {
+      ctx.save();
+      ctx.translate(x, y - 64 * s);
+      ctx.strokeStyle = 'rgba(130, 178, 184, 0.42)';
+      ctx.lineWidth = 1.8 * s;
+      drawHexPath(0, 0, (66 + Math.sin(t * 3) * 2) * s, t * 0.28);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(130, 178, 184, 0.16)';
+      ctx.lineWidth = 1.2 * s;
+      drawHexPath(0, 0, 56 * s, -t * 0.22);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.translate(x, y);
+    if (death > 0) {
+      ctx.rotate(-death * 0.28);
+    }
+
+    const hitFlash = triggerAnim.duelistHurt > 0.55;
+    const bodyFill = hitFlash ? '#dfd0b8' : '#191614';
+    const cloakFill = hitFlash ? '#cbb79b' : '#26201c';
+    const trimColor = hitFlash ? '#ffffff' : '#c89b52';
+
+    // Flowing tattered cloak (sine-wave cloth physics)
+    const wave1 = Math.sin(t * 3.1) * 8 * s - attackE * 28 * s;
+    const wave2 = Math.cos(t * 2.6 + 0.9) * 10 * s - attackE * 36 * s;
+    ctx.fillStyle = cloakFill;
+    ctx.strokeStyle = '#473c32';
+    ctx.lineWidth = 1.2 * s;
+    ctx.beginPath();
+    ctx.moveTo(-6 * s, -96 * s + breathe);
+    ctx.quadraticCurveTo(-40 * s + wave1 * 0.5, -62 * s, -54 * s + wave2, -14 * s);
+    ctx.lineTo(-34 * s + wave1, -20 * s);
+    ctx.lineTo(-26 * s + wave2 * 0.6, -8 * s);
+    ctx.lineTo(-4 * s, -28 * s);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Trailing crimson-oxblood scarf ribbon
+    ctx.fillStyle = hitFlash ? '#f2dcd0' : '#7b271e';
+    ctx.beginPath();
+    ctx.moveTo(-2 * s, -98 * s + breathe);
+    ctx.quadraticCurveTo(-34 * s + wave1, -92 * s + breathe, -62 * s + wave2, -74 * s + breathe);
+    ctx.quadraticCurveTo(-36 * s + wave1 * 0.7, -82 * s + breathe, -4 * s, -90 * s + breathe);
+    ctx.closePath();
+    ctx.fill();
+
+    // Boots & Fencer Stance Legs
+    ctx.fillStyle = bodyFill;
+    ctx.beginPath();
+    // Back leg
+    ctx.moveTo(-10 * s, -48 * s);
+    ctx.lineTo(-26 * s, -4 * s);
+    ctx.lineTo(-14 * s, 0);
+    ctx.lineTo(-2 * s, -40 * s);
+    // Front leg (en garde)
+    ctx.lineTo(12 * s, -40 * s);
+    ctx.lineTo(24 * s, -2 * s);
+    ctx.lineTo(34 * s, 0);
+    ctx.lineTo(20 * s, -48 * s);
+    ctx.closePath();
+    ctx.fill();
+
+    // Armored Torso & Tunic
+    ctx.fillStyle = bodyFill;
+    ctx.beginPath();
+    ctx.moveTo(-14 * s, -96 * s + breathe);
+    ctx.lineTo(16 * s, -94 * s + breathe);
+    ctx.lineTo(18 * s, -44 * s);
+    ctx.lineTo(-14 * s, -44 * s);
+    ctx.closePath();
+    ctx.fill();
+
+    // Subtle brass gorget & sash highlight
+    ctx.strokeStyle = trimColor;
+    ctx.lineWidth = 1.6 * s;
+    ctx.beginPath();
+    ctx.moveTo(-11 * s, -92 * s + breathe);
+    ctx.lineTo(14 * s, -54 * s);
+    ctx.stroke();
+
+    // Pointed Wide-Brim Duelist Hooded Helm
+    ctx.fillStyle = bodyFill;
+    ctx.beginPath();
+    ctx.moveTo(-22 * s, -108 * s + breathe);
+    ctx.lineTo(28 * s, -104 * s + breathe); // brim tip
+    ctx.lineTo(10 * s, -116 * s + breathe);
+    ctx.lineTo(-6 * s, -138 * s + breathe); // pointed crown
+    ctx.lineTo(-16 * s, -114 * s + breathe);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#5c4e40';
+    ctx.lineWidth = 1.1 * s;
+    ctx.stroke();
+
+    // Head silhouette under brim + sharp pale-amber eye glint
+    ctx.fillStyle = '#120f0d';
+    ctx.beginPath();
+    ctx.arc(3 * s, -103 * s + breathe, 10.5 * s, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#f0d8a0';
+    ctx.beginPath();
+    ctx.moveTo(6 * s, -104 * s + breathe);
+    ctx.lineTo(12 * s, -105.5 * s + breathe);
+    ctx.lineTo(10.5 * s, -102.5 * s + breathe);
+    ctx.closePath();
+    ctx.fill();
+
+    // Off-hand Buckler (raises on block)
+    if (blockE > 0.05 || state.playerBlock > 0) {
+      const lift = blockE * 18 * s;
+      ctx.save();
+      ctx.translate(22 * s, -72 * s - lift + breathe);
+      ctx.fillStyle = '#2d5255';
+      ctx.strokeStyle = '#a8cbcf';
+      ctx.lineWidth = 1.8 * s;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 8 * s, 16 * s, -0.15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Sword Arm & Gleaming Rapier
+    ctx.save();
+    const slashSwing = attackE > 0 ? Math.sin(attackE * Math.PI) * 1.15 - 0.35 : Math.sin(t * 2.1) * 0.04;
+    ctx.translate(10 * s, -84 * s + breathe);
+    ctx.rotate(slashSwing);
+
+    // Arm
+    ctx.strokeStyle = bodyFill;
+    ctx.lineWidth = 7 * s;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(24 * s, 10 * s);
+    ctx.stroke();
+
+    // Rapier basket hilt
+    ctx.strokeStyle = trimColor;
+    ctx.lineWidth = 2.2 * s;
+    ctx.beginPath();
+    ctx.arc(27 * s, 10 * s, 6 * s, -Math.PI * 0.6, Math.PI * 0.6);
+    ctx.stroke();
+
+    // Long slender rapier blade
+    const bladeGrad = ctx.createLinearGradient(28 * s, 10 * s, 102 * s, -16 * s);
+    bladeGrad.addColorStop(0, '#c8bba4');
+    bladeGrad.addColorStop(0.55, '#f2ead9');
+    bladeGrad.addColorStop(1, '#ffffff');
+    ctx.strokeStyle = bladeGrad;
+    ctx.lineWidth = 2.8 * s;
+    ctx.beginPath();
+    ctx.moveTo(27 * s, 10 * s);
+    ctx.lineTo(104 * s, -14 * s);
+    ctx.stroke();
+
+    ctx.restore();
+    ctx.restore();
+  }
+
+  function drawStoneWarden(t) {
+    const s = anchors.scale;
+    const attackE = easeBump(triggerAnim.wardenAttack);
+    const hurtE = easeBump(triggerAnim.wardenHurt);
+    const blockE = easeBump(triggerAnim.wardenBlock);
+    const death = triggerAnim.wardenDeath;
+
+    const lungeX = -attackE * (anchors.wardenX - anchors.duelistX) * 0.32;
+    const recoilX = hurtE * 22 * s;
+    const x = anchors.wardenX + lungeX + recoilX;
+    const y = anchors.floorY + death * 32 * s;
+    const breathe = Math.sin(t * 1.55) * 3.4 * s;
+
+    ctx.save();
+    ctx.globalAlpha = Math.max(0.06, 1 - death * 0.94);
+
+    // Grounded heavy shadow
+    ctx.fillStyle = 'rgba(6, 5, 4, 0.62)';
+    ctx.beginPath();
+    ctx.ellipse(x, anchors.floorY + 5 * s, 66 * s, 14 * s, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Active Boss Block interlocking hexagonal bastion aura
+    if (state.bossBlock > 0 && state.status === 'playing') {
+      ctx.save();
+      ctx.translate(x - 16 * s, y - 92 * s);
+      ctx.strokeStyle = 'rgba(138, 184, 189, 0.48)';
+      ctx.lineWidth = 2.4 * s;
+      drawHexPath(0, 0, (94 + Math.sin(t * 2.5) * 2.5) * s, Math.PI / 6);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(58, 100, 103, 0.10)';
+      ctx.fill();
+      ctx.restore();
+    }
+
+    ctx.translate(x, y);
+    if (death > 0) {
+      ctx.translate(0, death * 18 * s);
+      ctx.scale(1 + death * 0.08, Math.max(0.45, 1 - death * 0.55));
+    }
+
+    const hitFlash = triggerAnim.wardenHurt > 0.58;
+    const stoneDark = hitFlash ? '#dfd4c2' : '#25211d';
+    const stoneMid = hitFlash ? '#efe7d9' : '#39322b';
+    const stoneLight = hitFlash ? '#ffffff' : '#584e43';
+    const bronze = hitFlash ? '#fff2d2' : '#9c7536';
+
+    // Orbiting carved stone monolith shards behind shoulders
+    for (let i = 0; i < 3; i++) {
+      const ang = t * 0.8 + i * ((Math.PI * 2) / 3);
+      const ox = Math.cos(ang) * 70 * s;
+      const oy = -126 * s + Math.sin(ang * 1.3) * 14 * s + breathe;
+      ctx.save();
+      ctx.translate(ox, oy);
+      ctx.rotate(Math.sin(t + i) * 0.2);
+      ctx.fillStyle = stoneMid;
+      ctx.strokeStyle = stoneLight;
+      ctx.lineWidth = 1.2 * s;
+      ctx.beginPath();
+      ctx.moveTo(0, -14 * s);
+      ctx.lineTo(9 * s, 0);
+      ctx.lineTo(2 * s, 15 * s);
+      ctx.lineTo(-9 * s, 3 * s);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Heavy Pillar Greaves / Legs
+    ctx.fillStyle = stoneDark;
+    ctx.strokeStyle = stoneLight;
+    ctx.lineWidth = 1.4 * s;
+    // Left leg (facing player)
+    ctx.beginPath();
+    ctx.moveTo(-36 * s, -62 * s);
+    ctx.lineTo(-10 * s, -62 * s);
+    ctx.lineTo(-14 * s, 0);
+    ctx.lineTo(-42 * s, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Right leg
+    ctx.beginPath();
+    ctx.moveTo(10 * s, -62 * s);
+    ctx.lineTo(38 * s, -62 * s);
+    ctx.lineTo(44 * s, 0);
+    ctx.lineTo(14 * s, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Armored Monolithic Torso
+    ctx.fillStyle = stoneMid;
+    ctx.beginPath();
+    ctx.moveTo(-48 * s, -148 * s + breathe);
+    ctx.lineTo(48 * s, -144 * s + breathe);
+    ctx.lineTo(36 * s, -54 * s);
+    ctx.lineTo(-34 * s, -54 * s);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Engraved bronze chest hex sigil
+    ctx.strokeStyle = bronze;
+    ctx.lineWidth = 2 * s;
+    drawHexPath(-2 * s, -104 * s + breathe, 18 * s, Math.PI / 6);
+    ctx.stroke();
+    ctx.fillStyle = hitFlash ? '#ffffff' : 'rgba(214, 154, 68, 0.35)';
+    drawHexPath(-2 * s, -104 * s + breathe, 8 * s, Math.PI / 6);
+    ctx.fill();
+
+    // Massive Jagged Basalt Pauldrons
+    ctx.fillStyle = stoneDark;
+    ctx.strokeStyle = stoneLight;
+    ctx.lineWidth = 1.6 * s;
+    // Front pauldron
+    ctx.beginPath();
+    ctx.moveTo(-64 * s, -124 * s + breathe);
+    ctx.lineTo(-56 * s, -162 * s + breathe);
+    ctx.lineTo(-22 * s, -152 * s + breathe);
+    ctx.lineTo(-24 * s, -112 * s + breathe);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Back pauldron
+    ctx.beginPath();
+    ctx.moveTo(22 * s, -152 * s + breathe);
+    ctx.lineTo(58 * s, -166 * s + breathe);
+    ctx.lineTo(66 * s, -120 * s + breathe);
+    ctx.lineTo(28 * s, -112 * s + breathe);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Crowned Monolith Stone Helm
+    ctx.fillStyle = stoneDark;
+    ctx.beginPath();
+    ctx.moveTo(-22 * s, -144 * s + breathe);
+    ctx.lineTo(-24 * s, -184 * s + breathe);
+    ctx.lineTo(-10 * s, -196 * s + breathe);
+    ctx.lineTo(10 * s, -196 * s + breathe);
+    ctx.lineTo(22 * s, -182 * s + breathe);
+    ctx.lineTo(20 * s, -144 * s + breathe);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Cracked stone line on helm
+    ctx.strokeStyle = '#14110f';
+    ctx.lineWidth = 1.6 * s;
+    ctx.beginPath();
+    ctx.moveTo(6 * s, -195 * s + breathe);
+    ctx.lineTo(2 * s, -176 * s + breathe);
+    ctx.lineTo(9 * s, -166 * s + breathe);
+    ctx.stroke();
+
+    // Recessed warm amber visor slits (no neon bloom)
+    const intentThreat = getCurrentBossIntent().kind === 'attack';
+    ctx.fillStyle = intentThreat ? '#e59c42' : '#8cbac0';
+    ctx.beginPath();
+    ctx.moveTo(-16 * s, -168 * s + breathe);
+    ctx.lineTo(-4 * s, -165 * s + breathe);
+    ctx.lineTo(-6 * s, -161 * s + breathe);
+    ctx.lineTo(-15 * s, -163 * s + breathe);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(4 * s, -165 * s + breathe);
+    ctx.lineTo(13 * s, -168 * s + breathe);
+    ctx.lineTo(12 * s, -163 * s + breathe);
+    ctx.lineTo(5 * s, -161 * s + breathe);
+    ctx.closePath();
+    ctx.fill();
+
+    // Massive Obsidian Cleaver-Maul (swings overhead during attack, slams on block)
+    ctx.save();
+    let weaponAngle = -0.25 + Math.sin(t * 1.55) * 0.04;
+    if (triggerAnim.wardenAttack > 0) {
+      // Wind-up then cleave down
+      const p = 1 - triggerAnim.wardenAttack;
+      weaponAngle = p < 0.35 ? -0.25 + (p / 0.35) * 1.1 : 0.85 - ((p - 0.35) / 0.65) * 2.25;
+    } else if (blockE > 0) {
+      weaponAngle = -0.25 - blockE * 0.55;
+    }
+
+    ctx.translate(-34 * s, -108 * s + breathe);
+    ctx.rotate(weaponAngle);
+
+    // Gauntlet arm (chamfered carved stone)
+    ctx.fillStyle = stoneDark;
+    ctx.strokeStyle = stoneLight;
+    ctx.lineWidth = 1.5 * s;
+    ctx.beginPath();
+    ctx.moveTo(-10 * s, -10 * s);
+    ctx.lineTo(8 * s, -10 * s);
+    ctx.lineTo(12 * s, -4 * s);
+    ctx.lineTo(12 * s, 28 * s);
+    ctx.lineTo(6 * s, 34 * s);
+    ctx.lineTo(-10 * s, 34 * s);
+    ctx.lineTo(-14 * s, 28 * s);
+    ctx.lineTo(-14 * s, -4 * s);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Haft
+    ctx.strokeStyle = '#5c462f';
+    ctx.lineWidth = 6 * s;
+    ctx.beginPath();
+    ctx.moveTo(-2 * s, 44 * s);
+    ctx.lineTo(-6 * s, -92 * s);
+    ctx.stroke();
+
+    // Heavy Obsidian Cleaver Slab
+    ctx.fillStyle = hitFlash ? '#fff2de' : '#2a2521';
+    ctx.strokeStyle = '#9c8b78';
+    ctx.lineWidth = 1.8 * s;
+    ctx.beginPath();
+    ctx.moveTo(-10 * s, -22 * s);
+    ctx.lineTo(-34 * s, -36 * s);
+    ctx.lineTo(-40 * s, -102 * s);
+    ctx.lineTo(-4 * s, -118 * s);
+    ctx.lineTo(8 * s, -82 * s);
+    ctx.lineTo(4 * s, -24 * s);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Engraved bronze rune ridge on cleaver
+    ctx.strokeStyle = bronze;
+    ctx.lineWidth = 1.8 * s;
+    ctx.beginPath();
+    ctx.moveTo(-14 * s, -38 * s);
+    ctx.lineTo(-18 * s, -94 * s);
+    ctx.stroke();
+
+    ctx.restore();
+    ctx.restore();
+  }
+
+  function drawVfx(dt) {
+    // 1. Strike Slashes
+    for (let i = vfx.slashes.length - 1; i >= 0; i--) {
+      const sl = vfx.slashes[i];
+      sl.age += dt;
+      if (sl.age >= sl.dur) { vfx.slashes.splice(i, 1); continue; }
+      const p = sl.age / sl.dur;
+      const alpha = 1 - p * p;
+
+      ctx.save();
+      ctx.translate(sl.x, sl.y);
+      ctx.rotate(sl.angle);
+      ctx.globalAlpha = alpha;
+
+      const r = sl.size * (0.72 + p * 0.45);
+      ctx.fillStyle = sl.colorEdge;
+      ctx.beginPath();
+      ctx.moveTo(-r, 0);
+      ctx.quadraticCurveTo(0, -r * 0.34 * (1 - p * 0.5), r, 0);
+      ctx.quadraticCurveTo(0, -r * 0.08, -r, 0);
+      ctx.fill();
+
+      ctx.fillStyle = sl.colorMain;
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.85, -r * 0.02);
+      ctx.quadraticCurveTo(0, -r * 0.22 * (1 - p * 0.55), r * 0.88, -r * 0.02);
+      ctx.quadraticCurveTo(0, -r * 0.1, -r * 0.85, -r * 0.02);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 2. Hex Shield Flashes
+    for (let i = vfx.shields.length - 1; i >= 0; i--) {
+      const sh = vfx.shields[i];
+      sh.age += dt;
+      if (sh.age >= sh.dur) { vfx.shields.splice(i, 1); continue; }
+      const p = sh.age / sh.dur;
+      const alpha = 1 - p;
+      const rad = sh.radius * (0.65 + p * 0.58);
+
+      ctx.save();
+      ctx.translate(sh.x, sh.y);
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = sh.isClang ? 'rgba(183, 215, 218, 0.24)' : 'rgba(92, 146, 151, 0.22)';
+      ctx.strokeStyle = '#c4e0e3';
+      ctx.lineWidth = (3.4 - p * 2.2) * anchors.scale;
+      drawHexPath(0, 0, rad, Math.PI / 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.strokeStyle = '#dfbc74';
+      ctx.lineWidth = 1.4 * anchors.scale;
+      drawHexPath(0, 0, rad * 0.72, Math.PI / 6 + p * 0.25);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 3. Hex Sigil Bursts
+    for (let i = vfx.hexes.length - 1; i >= 0; i--) {
+      const hx = vfx.hexes[i];
+      hx.age += dt;
+      if (hx.age >= hx.dur) { vfx.hexes.splice(i, 1); continue; }
+      const p = hx.age / hx.dur;
+      const alpha = 1 - p;
+      const r = (24 + p * 68) * anchors.scale;
+
+      ctx.save();
+      ctx.translate(hx.x, hx.y);
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = '#dfbc74';
+      ctx.lineWidth = 2.6 * anchors.scale;
+      drawHexPath(0, 0, r, p * 0.7);
+      ctx.stroke();
+      ctx.strokeStyle = '#f5e9d0';
+      ctx.lineWidth = 1.4 * anchors.scale;
+      drawHexPath(0, 0, r * 0.6, -p * 0.9);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 4. Sparks & Basalt Shards
+    for (let i = vfx.particles.length - 1; i >= 0; i--) {
+      const pt = vfx.particles[i];
+      pt.age += dt;
+      if (pt.age >= pt.dur) { vfx.particles.splice(i, 1); continue; }
+      pt.vy += pt.gravity * dt;
+      pt.x += pt.vx * dt;
+      pt.y += pt.vy * dt;
+      if (pt.y > anchors.floorY + 6 && pt.vy > 0) {
+        pt.y = anchors.floorY + 6;
+        pt.vy *= -0.35;
+        pt.vx *= 0.65;
+      }
+      const alpha = 1 - pt.age / pt.dur;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(pt.x, pt.y);
+      ctx.fillStyle = pt.color;
+      if (pt.kind === 'shard') {
+        pt.rot += pt.vrot * dt;
+        ctx.rotate(pt.rot);
+        ctx.beginPath();
+        ctx.moveTo(-pt.size, -pt.size * 0.5);
+        ctx.lineTo(pt.size * 0.8, -pt.size * 0.7);
+        ctx.lineTo(pt.size, pt.size * 0.6);
+        ctx.lineTo(-pt.size * 0.5, pt.size * 0.8);
+        ctx.closePath();
+        ctx.fill();
+      } else {
+        ctx.rotate(Math.atan2(pt.vy, pt.vx));
+        ctx.fillRect(-pt.size * 1.4, -pt.size * 0.35, pt.size * 2.8, pt.size * 0.7);
+      }
+      ctx.restore();
+    }
+
+    // 5. Floating Damage & Combat Numbers
+    for (let i = vfx.floats.length - 1; i >= 0; i--) {
+      const fl = vfx.floats[i];
+      fl.age += dt;
+      if (fl.age >= fl.dur) { vfx.floats.splice(i, 1); continue; }
+      const p = fl.age / fl.dur;
+      fl.y += fl.vy * dt;
+      fl.vy += 110 * anchors.scale * dt;
+      const alpha = p < 0.7 ? 1 : 1 - (p - 0.7) / 0.3;
+      const pop = p < 0.15 ? 0.8 + (p / 0.15) * 0.35 : Math.max(1, 1.15 - (p - 0.15) * 0.4);
+
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, alpha);
+      ctx.translate(fl.x, fl.y);
+      ctx.scale(pop, pop);
+      ctx.font = `800 ${fl.size}px 'Alegreya', Georgia, serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = 'rgba(14, 11, 9, 0.92)';
+      ctx.strokeText(fl.text, 0, 0);
+      ctx.fillStyle = fl.color;
+      ctx.fillText(fl.text, 0, 0);
+      ctx.restore();
+    }
+  }
+
+  function drawHexPath(cx, cy, r, rot = 0) {
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const a = rot + (Math.PI / 3) * i;
+      const px = cx + Math.cos(a) * r;
+      const py = cy + Math.sin(a) * r;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+  }
+
+  function easeBump(v) {
+    if (v <= 0) return 0;
+    return Math.sin(v * Math.PI);
+  }
+
+  /* Main Animation Loop */
+  let lastTs = performance.now();
+  function renderLoop(now) {
+    const rawDt = Math.min(0.05, (now - lastTs) / 1000);
+    lastTs = now;
+    const t = now / 1000;
+
+    if (triggerAnim.hitstop > 0) {
+      triggerAnim.hitstop = Math.max(0, triggerAnim.hitstop - rawDt);
+    }
+    const dt = triggerAnim.hitstop > 0 ? rawDt * 0.18 : rawDt;
+
+    // Decay animation channels
+    triggerAnim.duelistAttack = Math.max(0, triggerAnim.duelistAttack - dt * 3.4);
+    triggerAnim.duelistBlock  = Math.max(0, triggerAnim.duelistBlock  - dt * 2.8);
+    triggerAnim.duelistHex    = Math.max(0, triggerAnim.duelistHex    - dt * 2.8);
+    triggerAnim.duelistHurt   = Math.max(0, triggerAnim.duelistHurt   - dt * 3.6);
+    triggerAnim.wardenAttack  = Math.max(0, triggerAnim.wardenAttack  - dt * 2.4);
+    triggerAnim.wardenBlock   = Math.max(0, triggerAnim.wardenBlock   - dt * 2.4);
+    triggerAnim.wardenHurt    = Math.max(0, triggerAnim.wardenHurt    - dt * 3.6);
+    if (state.status === 'victory') {
+      triggerAnim.wardenDeath = Math.min(1, triggerAnim.wardenDeath + dt * 1.4);
+    }
+    if (state.status === 'defeat') {
+      triggerAnim.playerDeath = Math.min(1, triggerAnim.playerDeath + dt * 1.5);
+    }
+
+    // Screen shake offset
+    let sx = 0, sy = 0;
+    if (triggerAnim.shakeTime > 0) {
+      triggerAnim.shakeTime = Math.max(0, triggerAnim.shakeTime - rawDt);
+      const decay = triggerAnim.shakeTime / 0.22;
+      sx = (Math.random() - 0.5) * 2 * triggerAnim.shakeMag * Math.min(1, decay);
+      sy = (Math.random() - 0.5) * 1.6 * triggerAnim.shakeMag * Math.min(1, decay);
+      if (triggerAnim.shakeTime === 0) triggerAnim.shakeMag = 0;
+    }
+
+    ctx.save();
+    ctx.translate(sx, sy);
+    drawBackdrop(t);
+    drawMotes(dt, t);
+    drawStoneWarden(t);
+    drawDuelist(t);
+    drawVfx(dt);
+    ctx.restore();
+
+    requestAnimationFrame(renderLoop);
+  }
+
+  /* --------------------------------------------------------------------------
+     7. COMBAT LOGIC & DECK CYCLING
+  -------------------------------------------------------------------------- */
+  function shuffle(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  function makeCardInstance(defId) {
+    return { uid: uidCounter++, defId };
+  }
+
+  function getCurrentBossIntent() {
+    const base = BOSS_INTENTS[state.intentIndex % BOSS_INTENTS.length];
+    const cycle = Math.floor(state.intentIndex / BOSS_INTENTS.length);
+    const bonus = cycle * 2;
+    return {
+      ...base,
+      value: base.value + (base.kind === 'attack' ? bonus : Math.floor(bonus / 2))
+    };
+  }
+
+  function pulseEl(el, cls) {
+    el.classList.remove(cls);
+    void el.offsetWidth;
+    el.classList.add(cls);
+  }
+
+  function drawCards(count, animateSingle = false) {
+    const drawnUids = [];
+    for (let i = 0; i < count; i++) {
+      if (state.hand.length >= 5) break;
+      if (state.drawPile.length === 0) {
+        if (state.discardPile.length === 0) break;
+        state.drawPile = shuffle(state.discardPile.splice(0));
+        pulseEl(dom.drawPlaque, 'bump');
+      }
+      const card = state.drawPile.pop();
+      if (card) {
+        state.hand.push(card);
+        drawnUids.push(card.uid);
+      }
+    }
+    if (drawnUids.length > 0) pulseEl(dom.drawPlaque, 'bump');
+    renderHand(drawnUids, animateSingle);
+    renderHud();
+  }
+
+  function gainPlayerBlock(amount) {
+    state.playerBlock += amount;
+    triggerAnim.duelistBlock = 1;
+    spawnShieldFlash(anchors.duelistX, anchors.floorY - 68 * anchors.scale, 60 * anchors.scale, false);
+    spawnFloatText(anchors.duelistX, anchors.floorY - 126 * anchors.scale, `+${amount}`, '#96c9ce', 22);
+    pulseEl(dom.playerBlockCrest, 'pulse');
+    renderHud();
+  }
+
+  function dealDamageToBoss(rawDamage, style = 'slash') {
+    triggerAnim.duelistAttack = 1;
+    triggerAnim.wardenHurt = 1;
+    triggerAnim.hitstop = style === 'heavy' ? 0.055 : 0.032;
+
+    const bx = anchors.wardenX;
+    const by = anchors.floorY - 96 * anchors.scale;
+    const blocked = Math.min(state.bossBlock, rawDamage);
+    const hpDamage = rawDamage - blocked;
+
+    if (blocked > 0) {
+      state.bossBlock -= blocked;
+      spawnShieldFlash(bx - 12 * anchors.scale, by, 72 * anchors.scale, true);
+      pulseEl(dom.bossBlockCrest, 'pulse');
+    }
+
+    if (style === 'heavy') {
+      spawnSlash(bx, by, -0.35, 92 * anchors.scale, '#ffffff', '#c94a39');
+      spawnSlash(bx, by + 10 * anchors.scale, 0.25, 76 * anchors.scale, '#f7e6c4', '#b5893e');
+      addShake(9, 0.22);
+    } else if (style === 'hex') {
+      spawnSlash(bx, by, -0.5, 64 * anchors.scale, '#fff3d4', '#dfbc74');
+      addShake(5, 0.16);
+    } else {
+      spawnSlash(bx, by, -0.42, 74 * anchors.scale, '#faf0dc', '#ba3f32');
+      addShake(5.5, 0.16);
+    }
+
+    if (hpDamage > 0) {
+      state.bossHp = Math.max(0, state.bossHp - hpDamage);
+      state.damageDealt += hpDamage;
+      spawnStoneChips(bx, by, style === 'heavy' ? 16 : 9);
+      spawnFloatText(bx, by - 46 * anchors.scale, `-${hpDamage}`, '#f5c2b2', style === 'heavy' ? 30 : 25);
+      pulseEl(dom.bossPlate, 'hit-jolt');
+    } else {
+      spawnFloatText(bx, by - 46 * anchors.scale, 'BLOCKED', '#a8ced2', 18);
+    }
+
+    renderHud();
+
+    if (state.bossHp <= 0) {
+      finishCombat('victory');
+    }
+  }
+
+  function dealDamageToPlayer(rawDamage) {
+    const px = anchors.duelistX;
+    const py = anchors.floorY - 64 * anchors.scale;
+    const blocked = Math.min(state.playerBlock, rawDamage);
+    const hpDamage = rawDamage - blocked;
+
+    triggerAnim.duelistHurt = 1;
+    triggerAnim.hitstop = 0.045;
+    spawnSlash(px, py, 2.55, 78 * anchors.scale, '#f7e5dc', '#ba3f32');
+
+    if (blocked > 0) {
+      state.playerBlock -= blocked;
+      spawnShieldFlash(px + 8 * anchors.scale, py, 58 * anchors.scale, true);
+      pulseEl(dom.playerBlockCrest, 'pulse');
+    }
+
+    if (hpDamage > 0) {
+      state.playerHp = Math.max(0, state.playerHp - hpDamage);
+      addShake(8.5, 0.22);
+      spawnFloatText(px, py - 46 * anchors.scale, `-${hpDamage}`, '#ef9383', 26);
+      pulseEl(dom.playerPlate, 'hit-jolt');
+    } else {
+      addShake(4, 0.14);
+      spawnFloatText(px, py - 46 * anchors.scale, 'BLOCKED', '#a8ced2', 18);
+    }
+
+    renderHud();
+
+    if (state.playerHp <= 0) {
+      finishCombat('defeat');
+    }
+  }
+
+  function playCardByIndex(index) {
+    if (state.status !== 'playing' || state.phase !== 'player' || state.busy) return;
+    if (index < 0 || index >= state.hand.length) return;
+
+    const inst = state.hand[index];
+    const def = CARD_CATALOG[inst.defId];
+    const cardBtn = dom.handTray.children[index];
+
+    if (state.energy < def.cost) {
+      if (cardBtn) pulseEl(cardBtn, 'denied');
+      pulseEl(dom.energyHex, 'shake');
+      return;
+    }
+
+    state.busy = true;
+    state.energy -= def.cost;
+    state.kbdFocusIndex = -1;
+
+    if (cardBtn) {
+      cardBtn.classList.add('playing');
+    }
+
+    // Resolve card impact immediately for snappy feel
+    const outcome = def.play(state) || {};
+
+    // Move played card from hand to discard after brief resolve flight
+    schedule(165, () => {
+      const idx = state.hand.findIndex(c => c.uid === inst.uid);
+      if (idx !== -1) {
+        const [removed] = state.hand.splice(idx, 1);
+        state.discardPile.push(removed);
+        pulseEl(dom.discardPlaque, 'bump');
+      }
+      state.busy = false;
+      if (outcome.drawAfter && state.status === 'playing') {
+        drawCards(outcome.drawAfter, true);
+      } else {
+        renderHand([]);
+        renderHud();
+      }
+    });
+  }
+
+  function endTurn() {
+    if (state.status !== 'playing' || state.phase !== 'player' || state.busy) return;
+
+    state.phase = 'enemy';
+    state.busy = true;
+    state.kbdFocusIndex = -1;
+
+    // Discard remaining hand
+    if (state.hand.length > 0) {
+      state.discardPile.push(...state.hand.splice(0));
+      pulseEl(dom.discardPlaque, 'bump');
+    }
+    renderHand([]);
+    renderHud();
+
+    const intent = getCurrentBossIntent();
+    dom.bossIntent.classList.add('acting');
+
+    // Boss block expires at start of boss action before gaining new block
+    state.bossBlock = 0;
+    renderHud();
+
+    const executeBossMove = () => {
+      if (state.status !== 'playing') return;
+
+      if (intent.kind === 'block') {
+        triggerAnim.wardenBlock = 1;
+        state.bossBlock += intent.value;
+        spawnShieldFlash(anchors.wardenX, anchors.floorY - 94 * anchors.scale, 84 * anchors.scale, false);
+        spawnFloatText(anchors.wardenX, anchors.floorY - 156 * anchors.scale, `+${intent.value} BLOCK`, '#96c9ce', 21);
+        pulseEl(dom.bossBlockCrest, 'pulse');
+        addShake(4, 0.14);
+        renderHud();
+        schedule(540, startNextPlayerTurn);
+      } else if (intent.hits === 2) {
+        triggerAnim.wardenAttack = 1;
+        schedule(170, () => {
+          if (state.status !== 'playing') return;
+          dealDamageToPlayer(intent.value);
+        });
+        schedule(390, () => {
+          if (state.status !== 'playing') return;
+          triggerAnim.wardenAttack = 1;
+        });
+        schedule(560, () => {
+          if (state.status !== 'playing') return;
+          dealDamageToPlayer(intent.value);
+          schedule(440, startNextPlayerTurn);
+        });
+      } else {
+        triggerAnim.wardenAttack = 1;
+        schedule(190, () => {
+          if (state.status !== 'playing') return;
+          dealDamageToPlayer(intent.value);
+          schedule(470, startNextPlayerTurn);
+        });
+      }
+    };
+
+    schedule(220, executeBossMove);
+  }
+
+  function startNextPlayerTurn() {
+    dom.bossIntent.classList.remove('acting');
+    if (state.status !== 'playing') return;
+
+    state.turn += 1;
+    state.phase = 'player';
+    state.playerBlock = 0;
+    state.energy = state.maxEnergy;
+    state.intentIndex += 1;
+    state.busy = false;
+
+    pulseEl(dom.energyHex, 'refresh');
+    drawCards(5, false);
+    renderHud();
+  }
+
+  function finishCombat(result) {
+    state.status = result;
+    state.busy = true;
+    dom.bossIntent.classList.add('hidden');
+    renderHud();
+
+    dom.outcomePlaque.classList.toggle('victory', result === 'victory');
+    dom.outcomePlaque.classList.toggle('defeat', result === 'defeat');
+    dom.outcomeCrest.innerHTML = OUTCOME_CRESTS[result];
+    dom.outcomeTitle.textContent = result === 'victory' ? 'VICTORY' : 'DEFEAT';
+    dom.outcomeSub.textContent = result === 'victory'
+      ? 'The Stone Warden fractures into the hollow.'
+      : 'The Duelist falls before the monolith.';
+    dom.statTurns.textContent = String(state.turn);
+    dom.statDamage.textContent = String(state.damageDealt);
+
+    schedule(460, () => {
+      dom.outcomeScrim.classList.add('open');
+    });
+  }
+
+  function resetCombat() {
+    state.gen += 1;
+    state.turn = 1;
+    state.phase = 'player';
+    state.status = 'playing';
+    state.playerHp = state.playerMaxHp;
+    state.playerBlock = 0;
+    state.bossHp = state.bossMaxHp;
+    state.bossBlock = 0;
+    state.energy = state.maxEnergy;
+    state.intentIndex = 0;
+    state.damageDealt = 0;
+    state.kbdFocusIndex = -1;
+    state.busy = false;
+
+    state.hand = [];
+    state.discardPile = [];
+    state.drawPile = shuffle(STARTING_DECK_IDS.map(makeCardInstance));
+
+    triggerAnim.wardenDeath = 0;
+    triggerAnim.playerDeath = 0;
+    triggerAnim.duelistAttack = 0;
+    triggerAnim.wardenAttack = 0;
+    vfx.slashes.length = 0;
+    vfx.shields.length = 0;
+    vfx.hexes.length = 0;
+    vfx.particles.length = 0;
+    vfx.floats.length = 0;
+
+    dom.outcomeScrim.classList.remove('open');
+    dom.bossIntent.classList.remove('hidden', 'acting');
+
+    drawCards(5, false);
+    renderHud();
+  }
+
+  /* --------------------------------------------------------------------------
+     8. UI RENDERING
+  -------------------------------------------------------------------------- */
+  function renderHud() {
+    dom.turnNum.textContent = String(state.turn);
+
+    // Energy
+    dom.energyReadout.innerHTML = `${state.energy}<span class="slash">/</span>${state.maxEnergy}`;
+    dom.energyReadout.classList.toggle('empty', state.energy <= 0);
+    const totalPips = Math.max(state.maxEnergy, state.energy);
+    if (dom.energyPips.children.length !== totalPips) {
+      dom.energyPips.innerHTML = '';
+      for (let i = 0; i < totalPips; i++) {
+        const sp = document.createElement('span');
+        sp.className = 'energy-pip';
+        dom.energyPips.appendChild(sp);
+      }
+    }
+    const pips = dom.energyPips.children;
+    for (let i = 0; i < pips.length; i++) {
+      pips[i].classList.toggle('spent', i >= state.energy);
+    }
+
+    // Piles
+    dom.drawCount.textContent = String(state.drawPile.length);
+    dom.discardCount.textContent = String(state.discardPile.length);
+
+    // Player HP & Block
+    const pRatio = Math.max(0, state.playerHp / state.playerMaxHp);
+    dom.playerHpText.textContent = `${state.playerHp} / ${state.playerMaxHp}`;
+    dom.playerHpFill.style.transform = `scaleX(${pRatio})`;
+    dom.playerHpTrail.style.transform = `scaleX(${pRatio})`;
+    dom.playerPlate.classList.toggle('shielded', state.playerBlock > 0);
+    dom.playerBlockCrest.classList.toggle('active', state.playerBlock > 0);
+    dom.playerBlockVal.textContent = String(state.playerBlock);
+
+    // Boss HP & Block
+    const bRatio = Math.max(0, state.bossHp / state.bossMaxHp);
+    dom.bossHpText.textContent = `${state.bossHp} / ${state.bossMaxHp}`;
+    dom.bossHpFill.style.transform = `scaleX(${bRatio})`;
+    dom.bossHpTrail.style.transform = `scaleX(${bRatio})`;
+    dom.bossPlate.classList.toggle('shielded', state.bossBlock > 0);
+    dom.bossBlockCrest.classList.toggle('active', state.bossBlock > 0);
+    dom.bossBlockVal.textContent = String(state.bossBlock);
+
+    // Boss Intent
+    const intent = getCurrentBossIntent();
+    dom.bossIntent.dataset.kind = intent.kind;
+    dom.intentIcon.innerHTML = INTENT_ICONS[intent.icon];
+    dom.intentValue.textContent = intent.hits > 1 ? `${intent.value}×${intent.hits}` : String(intent.value);
+    dom.intentSub.textContent = intent.label;
+    dom.bossIntent.title = intent.kind === 'block'
+      ? `${intent.name}: Warden gains ${intent.value} Block.`
+      : intent.hits > 1
+        ? `${intent.name}: Warden deals ${intent.value} damage twice.`
+        : `${intent.name}: Warden deals ${intent.value} damage.`;
+
+    // End Turn Button state
+    const canEnd = state.status === 'playing' && state.phase === 'player' && !state.busy;
+    dom.btnEndTurn.disabled = !canEnd;
+    dom.endTurnLabel.textContent = state.phase === 'enemy' ? 'Warden' : 'End Turn';
+
+    const anyPlayable = state.hand.some(c => CARD_CATALOG[c.defId].cost <= state.energy);
+    dom.btnEndTurn.classList.toggle('ready-nudge', canEnd && !anyPlayable);
+
+    // Sync affordability on rendered cards
+    const cards = dom.handTray.children;
+    for (let i = 0; i < cards.length; i++) {
+      const inst = state.hand[i];
+      if (!inst) continue;
+      const cost = CARD_CATALOG[inst.defId].cost;
+      cards[i].classList.toggle('unaffordable', cost > state.energy);
+      cards[i].classList.toggle('locked', state.phase !== 'player' || state.status !== 'playing');
+      cards[i].classList.toggle('kbd-focus', i === state.kbdFocusIndex);
+    }
+  }
+
+  function renderHand(newUids = [], singlePop = false) {
+    const count = state.hand.length;
+    const mid = (count - 1) / 2;
+    dom.handTray.innerHTML = '';
+
+    state.hand.forEach((inst, idx) => {
+      const def = CARD_CATALOG[inst.defId];
+      const offset = idx - mid;
+      const rot = offset * 2.1;
+      const dropY = Math.abs(offset) * Math.abs(offset) * 2.4;
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'card';
+      btn.dataset.type = def.type;
+      btn.dataset.index = String(idx);
+      btn.style.setProperty('--fan-rot', `${rot.toFixed(2)}deg`);
+      btn.style.setProperty('--fan-y', `${dropY.toFixed(1)}px`);
+      btn.style.setProperty('--z', String(idx + 1));
+
+      if (newUids.includes(inst.uid)) {
+        btn.classList.add('dealing');
+        const delayMs = singlePop ? 0 : idx * 36;
+        btn.style.setProperty('--deal-delay', `${delayMs}ms`);
+      }
+
+      if (def.cost > state.energy) btn.classList.add('unaffordable');
+      if (state.phase !== 'player' || state.status !== 'playing') btn.classList.add('locked');
+      if (idx === state.kbdFocusIndex) btn.classList.add('kbd-focus');
+
+      btn.setAttribute('aria-label', `${def.name}, cost ${def.cost} energy. Key ${idx + 1}`);
+      btn.innerHTML = `
+        <div class="card-shell">
+          <div class="card-cost" aria-hidden="true">
+            <svg viewBox="0 0 36 36">
+              <polygon class="hex-fill" points="18,2 32,10 32,26 18,34 4,26 4,10" fill="#8e6320" stroke="#f0d9a3" stroke-width="2"/>
+            </svg>
+            <span>${def.cost}</span>
+          </div>
+          <div class="card-header">${def.name}</div>
+          <div class="card-art" aria-hidden="true">${uniqueArtSvg(def.art, inst.uid)}</div>
+          <div class="card-type-line">${def.typeLabel}</div>
+          <div class="card-body"><span>${def.descHtml}</span></div>
+          <span class="card-key" aria-hidden="true">${idx + 1}</span>
+        </div>
+      `;
+
+      btn.addEventListener('click', () => {
+        btn.blur();
+        playCardByIndex(idx);
+      });
+      btn.addEventListener('mouseenter', () => {
+        if (state.kbdFocusIndex !== -1) {
+          state.kbdFocusIndex = -1;
+          renderHud();
+        }
+      });
+
+      dom.handTray.appendChild(btn);
+    });
+  }
+
+  /* --------------------------------------------------------------------------
+     9. INPUT CONTROLS (MOUSE + FULL KEYBOARD PARITY)
+  -------------------------------------------------------------------------- */
+  dom.btnEndTurn.addEventListener('click', () => {
+    dom.btnEndTurn.blur();
+    endTurn();
+  });
+
+  dom.btnReset.addEventListener('click', () => {
+    dom.btnReset.blur();
+    resetCombat();
+  });
+
+  dom.btnPlayAgain.addEventListener('click', () => {
+    dom.btnPlayAgain.blur();
+    resetCombat();
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const key = e.key;
+
+    if (key === 'r' || key === 'R') {
+      e.preventDefault();
+      resetCombat();
+      return;
+    }
+
+    if (state.status !== 'playing') {
+      if (key === 'Enter' || key === ' ') {
+        e.preventDefault();
+        resetCombat();
+      }
+      return;
+    }
+
+    // Play cards 1-5 directly
+    if (key >= '1' && key <= '5') {
+      e.preventDefault();
+      playCardByIndex(Number(key) - 1);
+      return;
+    }
+
+    // End Turn via E or Space
+    if (key === 'e' || key === 'E' || key === ' ') {
+      e.preventDefault();
+      endTurn();
+      return;
+    }
+
+    // Keyboard card navigation parity
+    if (key === 'ArrowRight' || key === 'd' || key === 'D') {
+      if (state.hand.length === 0) return;
+      e.preventDefault();
+      state.kbdFocusIndex = (state.kbdFocusIndex + 1) % state.hand.length;
+      renderHud();
+      return;
+    }
+
+    if (key === 'ArrowLeft' || key === 'a' || key === 'A') {
+      if (state.hand.length === 0) return;
+      e.preventDefault();
+      state.kbdFocusIndex = state.kbdFocusIndex <= 0 ? state.hand.length - 1 : state.kbdFocusIndex - 1;
+      renderHud();
+      return;
+    }
+
+    if (key === 'Enter') {
+      if (state.kbdFocusIndex >= 0 && state.kbdFocusIndex < state.hand.length) {
+        e.preventDefault();
+        playCardByIndex(state.kbdFocusIndex);
+      }
+      return;
+    }
+
+    if (key === 'Escape') {
+      if (state.kbdFocusIndex !== -1) {
+        state.kbdFocusIndex = -1;
+        renderHud();
+      }
+    }
+  });
+
+  window.addEventListener('resize', resizeCanvas);
+
+  /* --------------------------------------------------------------------------
+     10. BOOT
+  -------------------------------------------------------------------------- */
+  initMotes();
+  resizeCanvas();
+  resetCombat();
+  requestAnimationFrame(renderLoop);
+})();
+</script>
+</body>
+</html>

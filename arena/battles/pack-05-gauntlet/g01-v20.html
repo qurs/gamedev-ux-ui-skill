@@ -1,0 +1,3892 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HEX &amp; HOLLOW</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@500;700;800&family=Cinzel:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-void: #0e1114;
+    --bg-stone: #171c20;
+    --bg-iron: #1d2227;
+    --bg-iron-hi: #272e34;
+    --border-iron: #3d454c;
+    --border-brass: #b48a42;
+    --border-brass-hi: #e0b768;
+    --border-brass-dim: #6e5529;
+
+    --parchment: #ece1cb;
+    --parchment-mid: #dfd0b3;
+    --parchment-deep: #c7b48f;
+    --ink-dark: #1b1713;
+    --ink-muted: #4b4136;
+
+    --text-bone: #f0e7d6;
+    --text-ash: #9c9587;
+
+    --strike: #a63427;
+    --strike-hi: #d4523f;
+    --strike-dark: #4c1711;
+
+    --guard: #2b6873;
+    --guard-hi: #4f9aa6;
+    --guard-dark: #15363c;
+
+    --hex: #9b6c20;
+    --hex-hi: #d8a140;
+    --hex-dark: #47300d;
+
+    --hp-fill: #b03428;
+    --hp-hi: #d44d3e;
+    --hp-trail: #dfa64b;
+    --block-fill: #4b879e;
+    --block-hi: #77b7cf;
+
+    --font-display: 'Cinzel', 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
+    --font-ui: 'Alegreya Sans', 'Trebuchet MS', 'Gill Sans', sans-serif;
+
+    --ease-snappy: cubic-bezier(0.2, 0.9, 0.3, 1);
+    --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    background: var(--bg-void);
+    color: var(--text-bone);
+    font-family: var(--font-ui);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .game-shell {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  #arena-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    z-index: 1;
+  }
+
+  #drag-arc-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 45;
+  }
+
+  /* =====================================================
+     TOP CHROME (Minimal, Airy, World-Native)
+     ===================================================== */
+  .top-bar {
+    position: relative;
+    z-index: 15;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: clamp(10px, 1.8vh, 18px) clamp(16px, 2.4vw, 30px) 0;
+    pointer-events: none;
+  }
+
+  .brand-crest {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    pointer-events: auto;
+  }
+
+  .brand-sigil {
+    width: clamp(24px, 2.2vw, 30px);
+    height: clamp(24px, 2.2vw, 30px);
+    flex-shrink: 0;
+  }
+
+  .brand-title {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: clamp(16px, 1.8vw, 23px);
+    letter-spacing: 0.14em;
+    color: var(--text-bone);
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+    line-height: 1;
+  }
+
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    pointer-events: auto;
+  }
+
+  .turn-plaque {
+    display: flex;
+    align-items: baseline;
+    gap: 7px;
+    padding: 6px 14px;
+    background: var(--bg-iron);
+    border: 1px solid var(--border-iron);
+    border-top-color: var(--border-brass-dim);
+    clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+    font-family: var(--font-display);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: var(--text-ash);
+  }
+
+  .turn-plaque strong {
+    font-size: 15px;
+    color: var(--border-brass-hi);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .btn-tactile {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-bone);
+    background: linear-gradient(180deg, #2b3137 0%, #1a1f24 100%);
+    border: 1px solid var(--border-brass-dim);
+    cursor: pointer;
+    transition: transform 95ms var(--ease-snappy), border-color 95ms var(--ease-snappy), background 95ms var(--ease-snappy), color 95ms var(--ease-snappy);
+    outline: none;
+  }
+
+  .btn-tactile:hover:not(:disabled) {
+    transform: translateY(-3px);
+    border-color: var(--border-brass-hi);
+    background: linear-gradient(180deg, #353c43 0%, #22282e 100%);
+  }
+
+  .btn-tactile:focus-visible {
+    border-color: var(--border-brass-hi);
+    box-shadow: 0 0 0 2px var(--border-brass-hi);
+  }
+
+  .btn-tactile:active:not(:disabled) {
+    transform: translateY(0px) scale(0.975);
+  }
+
+  .btn-tactile:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .btn-reset {
+    padding: 7px 14px;
+    font-size: 12px;
+    border-radius: 3px;
+    box-shadow: inset 0 1px 0 rgba(255, 232, 185, 0.12), 0 3px 8px rgba(0, 0, 0, 0.45);
+  }
+
+  .btn-reset svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .key-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    font-family: var(--font-ui);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0;
+    color: var(--text-ash);
+    background: #121518;
+    border: 1px solid #3c434a;
+    border-radius: 2px;
+    line-height: 1;
+  }
+
+  /* =====================================================
+     ZONE 1: STAGE OVERLAYS (Intent & Grounded HP Bars)
+     ===================================================== */
+  .stage-layer {
+    position: relative;
+    z-index: 12;
+    flex: 1 1 auto;
+    pointer-events: none;
+  }
+
+  /* Boss Intent Telegraph */
+  .boss-intent {
+    position: absolute;
+    left: 72%;
+    top: 10%;
+    transform: translate(-50%, 0);
+    pointer-events: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    cursor: default;
+    transition: transform 180ms var(--ease-smooth), opacity 180ms var(--ease-smooth);
+  }
+
+  .boss-intent.executing {
+    transform: translate(-50%, -10px) scale(1.16);
+  }
+
+  .intent-badge {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 7px 15px 7px 12px;
+    background: linear-gradient(180deg, #25292e 0%, #16191d 100%);
+    border: 1px solid var(--border-brass);
+    border-radius: 3px;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 224, 168, 0.16);
+    transition: transform 95ms var(--ease-snappy), border-color 95ms var(--ease-snappy);
+  }
+
+  .intent-badge::before,
+  .intent-badge::after {
+    content: '';
+    position: absolute;
+    width: 6px;
+    height: 6px;
+    border-color: var(--border-brass-hi);
+    border-style: solid;
+  }
+
+  .intent-badge::before {
+    top: -2px;
+    left: -2px;
+    border-width: 2px 0 0 2px;
+  }
+
+  .intent-badge::after {
+    bottom: -2px;
+    right: -2px;
+    border-width: 0 2px 2px 0;
+  }
+
+  .boss-intent:hover .intent-badge {
+    transform: translateY(-3px);
+    border-color: var(--border-brass-hi);
+  }
+
+  .intent-icon {
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+  }
+
+  .intent-readout {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.05;
+  }
+
+  .intent-label {
+    font-family: var(--font-display);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: var(--text-ash);
+    text-transform: uppercase;
+  }
+
+  .intent-value {
+    font-family: var(--font-display);
+    font-size: 20px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.04em;
+  }
+
+  .intent-value.attack { color: #ee6a56; }
+  .intent-value.block { color: #7ac1d9; }
+  .intent-value.hybrid { color: #e6b95c; }
+
+  .intent-tooltip {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%) translateY(4px);
+    width: max-content;
+    max-width: 220px;
+    padding: 7px 11px;
+    background: #171a1e;
+    border: 1px solid var(--border-brass-dim);
+    border-radius: 3px;
+    color: var(--text-bone);
+    font-size: 13px;
+    font-weight: 500;
+    text-align: center;
+    line-height: 1.3;
+    opacity: 0;
+    pointer-events: none;
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.7);
+    transition: opacity 120ms var(--ease-snappy), transform 120ms var(--ease-snappy);
+    z-index: 30;
+  }
+
+  .boss-intent:hover .intent-tooltip,
+  .boss-intent:focus-within .intent-tooltip {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* Grounded Combatant Stat Bars */
+  .combatant-hud {
+    position: absolute;
+    top: 0;
+    transform: translateX(-50%);
+    width: clamp(200px, 21vw, 272px);
+    pointer-events: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .combatant-hud.player-hud { left: 26%; }
+  .combatant-hud.boss-hud { left: 72%; width: clamp(232px, 24vw, 316px); }
+
+  .hud-name-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 2px;
+  }
+
+  .combatant-name {
+    font-family: var(--font-display);
+    font-size: clamp(11px, 1.05vw, 13px);
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: var(--text-bone);
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.9);
+  }
+
+  .status-strip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 20px;
+  }
+
+  .status-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 7px;
+    background: #361714;
+    border: 1px solid #c95843;
+    border-radius: 2px;
+    font-family: var(--font-display);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: #f4b79e;
+    font-variant-numeric: tabular-nums;
+    animation: popIn 160ms var(--ease-snappy);
+  }
+
+  .status-tag svg {
+    width: 11px;
+    height: 11px;
+  }
+
+  .hp-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+
+  .block-crest {
+    position: relative;
+    z-index: 3;
+    width: 38px;
+    height: 38px;
+    margin-right: -10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: transform 140ms var(--ease-snappy), opacity 140ms var(--ease-snappy);
+  }
+
+  .block-crest.empty {
+    opacity: 0.3;
+    transform: scale(0.86);
+  }
+
+  .block-crest.active {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  .block-crest.pulse {
+    animation: blockPop 260ms var(--ease-snappy);
+  }
+
+  .block-crest svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .block-num {
+    position: relative;
+    z-index: 2;
+    font-family: var(--font-display);
+    font-size: 13px;
+    font-weight: 800;
+    color: #f2f9fc;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .hp-trough {
+    position: relative;
+    flex: 1;
+    height: 22px;
+    background: #14171a;
+    border: 1px solid #494e52;
+    border-top-color: #665b48;
+    border-radius: 2px;
+    overflow: hidden;
+    box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.8), 0 3px 10px rgba(0, 0, 0, 0.55);
+  }
+
+  .hp-trough.guarded {
+    border-color: var(--block-hi);
+  }
+
+  .hp-trail {
+    position: absolute;
+    inset: 0 auto 0 0;
+    background: var(--hp-trail);
+    transition: width 440ms var(--ease-smooth) 110ms;
+  }
+
+  .hp-fill {
+    position: absolute;
+    inset: 0 auto 0 0;
+    background: linear-gradient(180deg, var(--hp-hi) 0%, var(--hp-fill) 55%, #7d2219 100%);
+    transition: width 160ms var(--ease-snappy);
+  }
+
+  .hp-preview {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    background: rgba(242, 224, 174, 0.55);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 100ms var(--ease-snappy);
+  }
+
+  .hp-preview.visible {
+    opacity: 1;
+  }
+
+  .hp-notches {
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+      90deg,
+      transparent 0,
+      transparent calc(20% - 1px),
+      rgba(12, 14, 17, 0.45) calc(20% - 1px),
+      rgba(12, 14, 17, 0.45) 20%
+    );
+    pointer-events: none;
+  }
+
+  .hp-text {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    font-family: var(--font-display);
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    color: var(--text-bone);
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .hp-preview-delta {
+    color: #ffe299;
+    font-size: 11px;
+  }
+
+  /* =====================================================
+     ZONE 2: BOTTOM COMMAND RAIL & 5-CARD HAND
+     ===================================================== */
+  .command-dock {
+    position: relative;
+    z-index: 20;
+    height: clamp(224px, 34vh, 286px);
+    display: grid;
+    grid-template-columns: clamp(138px, 16vw, 200px) 1fr clamp(154px, 17vw, 214px);
+    align-items: end;
+    padding: 0 clamp(14px, 2.2vw, 28px) clamp(12px, 2vh, 20px);
+    background: linear-gradient(180deg, rgba(14, 17, 20, 0) 0%, rgba(13, 16, 19, 0.82) 48%, rgba(11, 13, 16, 0.96) 100%);
+    pointer-events: none;
+  }
+
+  .dock-wing {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    pointer-events: auto;
+    padding-bottom: 4px;
+  }
+
+  .dock-wing.left { align-items: flex-start; }
+  .dock-wing.right { align-items: flex-end; }
+
+  /* Energy Hex Medallion */
+  .energy-vessel {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .energy-hex {
+    position: relative;
+    width: clamp(66px, 6.4vw, 78px);
+    height: clamp(72px, 7vw, 84px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    transition: transform 120ms var(--ease-snappy);
+  }
+
+  .energy-hex.shake {
+    animation: rejectShake 260ms var(--ease-snappy);
+  }
+
+  .energy-hex.refill {
+    animation: energyBurst 320ms var(--ease-snappy);
+  }
+
+  .energy-hex svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .energy-readout {
+    position: relative;
+    z-index: 2;
+    font-family: var(--font-display);
+    font-size: clamp(20px, 2vw, 24px);
+    font-weight: 800;
+    color: #fff6df;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.85);
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+
+  .energy-readout.empty {
+    color: #9e8c74;
+  }
+
+  .energy-caption {
+    font-family: var(--font-display);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: var(--text-ash);
+    text-transform: uppercase;
+  }
+
+  .energy-pips {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .energy-pip-row {
+    display: flex;
+    gap: 5px;
+    margin-top: 2px;
+  }
+
+  .e-pip {
+    width: 11px;
+    height: 11px;
+    transform: rotate(45deg);
+    background: #23282e;
+    border: 1px solid #594b34;
+    transition: background 120ms var(--ease-snappy), border-color 120ms var(--ease-snappy), transform 120ms var(--ease-snappy);
+  }
+
+  .e-pip.lit {
+    background: #e5ad43;
+    border-color: #fff1cc;
+    transform: rotate(45deg) scale(1.08);
+  }
+
+  /* Pile Buttons (Draw & Discard) */
+  .pile-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 13px;
+    background: linear-gradient(180deg, #22272c 0%, #15191d 100%);
+    border: 1px solid var(--border-iron);
+    border-bottom-color: #2b3137;
+    border-radius: 3px;
+    color: var(--text-bone);
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    transition: transform 95ms var(--ease-snappy), border-color 95ms var(--ease-snappy), background 95ms var(--ease-snappy);
+    outline: none;
+  }
+
+  .pile-btn:hover {
+    transform: translateY(-3px);
+    border-color: var(--border-brass);
+    background: linear-gradient(180deg, #2b3138 0%, #1c2126 100%);
+  }
+
+  .pile-btn:focus-visible {
+    border-color: var(--border-brass-hi);
+    box-shadow: 0 0 0 2px var(--border-brass-hi);
+  }
+
+  .pile-btn:active {
+    transform: translateY(0) scale(0.975);
+  }
+
+  .pile-btn.bump {
+    animation: pileBump 220ms var(--ease-snappy);
+  }
+
+  .pile-icon {
+    width: 24px;
+    height: 24px;
+    flex-shrink: 0;
+  }
+
+  .pile-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    line-height: 1.05;
+  }
+
+  .pile-label {
+    font-family: var(--font-display);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.13em;
+    color: var(--text-ash);
+  }
+
+  .pile-count {
+    font-family: var(--font-display);
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--text-bone);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* End Turn Trigger */
+  .btn-end-turn {
+    width: clamp(144px, 13.5vw, 178px);
+    padding: 13px 16px;
+    background: linear-gradient(180deg, #4f3a1e 0%, #2d2011 100%);
+    border: 1.5px solid var(--border-brass);
+    border-radius: 3px;
+    flex-direction: column;
+    gap: 4px;
+    box-shadow: inset 0 1px 0 rgba(255, 232, 178, 0.25), 0 6px 16px rgba(0, 0, 0, 0.65);
+  }
+
+  .btn-end-turn:hover:not(:disabled) {
+    transform: translateY(-4px);
+    border-color: #f0ca7d;
+    background: linear-gradient(180deg, #634925 0%, #3a2915 100%);
+  }
+
+  .btn-end-turn.ready-pulse {
+    border-color: #f0ca7d;
+    background: linear-gradient(180deg, #684c23 0%, #3d2a13 100%);
+    animation: brassReady 1.8s ease-in-out infinite;
+  }
+
+  .btn-end-title {
+    font-size: clamp(13px, 1.25vw, 15px);
+    letter-spacing: 0.14em;
+    color: #fbf0d9;
+  }
+
+  .btn-end-keys {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-family: var(--font-ui);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    color: #cdb891;
+    text-transform: none;
+  }
+
+  /* =====================================================
+     INTERACTIVE 5-CARD HAND
+     ===================================================== */
+  .hand-tray {
+    position: relative;
+    height: 100%;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    pointer-events: none;
+    padding-bottom: 2px;
+  }
+
+  .hand-cards {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  .hand-cards.crowded .card {
+    margin: 0 clamp(-22px, -1.5vw, -12px);
+  }
+
+  .card {
+    --fan-angle: 0deg;
+    --fan-y: 0px;
+    --card-w: clamp(128px, 12vw, 162px);
+    --card-h: clamp(190px, 27.5vh, 238px);
+
+    position: relative;
+    width: var(--card-w);
+    height: var(--card-h);
+    margin: 0 clamp(-10px, -0.5vw, -3px);
+    flex-shrink: 0;
+    pointer-events: auto;
+    cursor: pointer;
+    transform-origin: center 125%;
+    transform: translateY(var(--fan-y)) rotate(var(--fan-angle));
+    transition: transform 105ms var(--ease-snappy), filter 105ms var(--ease-snappy), opacity 140ms var(--ease-snappy);
+    z-index: var(--card-z, 2);
+    outline: none;
+    touch-action: none;
+  }
+
+  .card.entering {
+    animation: cardDeal 220ms var(--ease-smooth) backwards;
+    animation-delay: var(--deal-delay, 0ms);
+  }
+
+  .card.playable:hover,
+  .card.playable.kb-focus {
+    transform: translateY(-28px) rotate(0deg) scale(1.075);
+    z-index: 35;
+  }
+
+  .card.playable:active:not(.dragging) {
+    transform: translateY(-22px) rotate(0deg) scale(0.975);
+  }
+
+  .card.unplayable {
+    opacity: 0.62;
+    filter: saturate(0.55);
+    cursor: not-allowed;
+  }
+
+  .card.unplayable:hover,
+  .card.unplayable.kb-focus {
+    transform: translateY(-10px) rotate(0deg) scale(1.02);
+    opacity: 0.85;
+    z-index: 32;
+  }
+
+  .card.dragging {
+    transition: none;
+    z-index: 50;
+    cursor: grabbing;
+  }
+
+  .card.reject {
+    animation: cardReject 240ms var(--ease-snappy);
+  }
+
+  .card-frame {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    padding: 6px;
+    background: linear-gradient(180deg, #2a241d 0%, #1b1713 100%);
+    border: 2px solid #594b37;
+    border-radius: 6px;
+    box-shadow: 0 10px 22px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 232, 184, 0.22);
+    transition: border-color 100ms var(--ease-snappy), box-shadow 100ms var(--ease-snappy);
+  }
+
+  .card.type-strike .card-frame { border-color: #84372c; }
+  .card.type-guard .card-frame { border-color: #386f79; }
+  .card.type-hex .card-frame { border-color: #8f6b2c; }
+
+  .card.playable:hover .card-frame,
+  .card.playable.kb-focus .card-frame {
+    border-color: var(--border-brass-hi);
+    box-shadow: 0 18px 30px rgba(0, 0, 0, 0.82), 0 0 0 1px var(--border-brass-hi);
+  }
+
+  .card-inner {
+    position: relative;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    background: linear-gradient(180deg, var(--parchment) 0%, var(--parchment-mid) 68%, var(--parchment-deep) 100%);
+    border: 1px solid #8a7759;
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  /* Cost Seal */
+  .card-cost {
+    position: absolute;
+    top: -7px;
+    left: -7px;
+    z-index: 6;
+    width: 32px;
+    height: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .card-cost svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .card-cost-val {
+    position: relative;
+    z-index: 2;
+    font-family: var(--font-display);
+    font-size: 15px;
+    font-weight: 800;
+    color: #fff6df;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .card.unplayable .card-cost-val {
+    color: #f39a8e;
+  }
+
+  /* Card Header */
+  .card-header {
+    padding: 5px 6px 4px 23px;
+    background: #231d17;
+    border-bottom: 1px solid #756247;
+    text-align: center;
+  }
+
+  .card-name {
+    font-family: var(--font-display);
+    font-size: clamp(9.5px, 0.88vw, 11.5px);
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    color: var(--text-bone);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Art Frame */
+  .card-art {
+    position: relative;
+    height: 44%;
+    background: #171513;
+    border-bottom: 1px solid #594b37;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  .card-art svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  /* Type Plaque */
+  .card-type-bar {
+    position: relative;
+    margin: -8px auto 0;
+    z-index: 3;
+    padding: 1px 10px;
+    border-radius: 2px;
+    border: 1px solid #3d3124;
+    font-family: var(--font-display);
+    font-size: 8.5px;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    color: var(--text-bone);
+    text-transform: uppercase;
+  }
+
+  .card.type-strike .card-type-bar { background: var(--strike); border-color: #d98d7b; }
+  .card.type-guard .card-type-bar { background: var(--guard); border-color: #84c0cb; }
+  .card.type-hex .card-type-bar { background: var(--hex); border-color: #e4c17a; }
+
+  /* Card Body Copy */
+  .card-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 5px 8px 12px;
+    text-align: center;
+    color: var(--ink-dark);
+    font-size: clamp(11.5px, 1.02vw, 13.5px);
+    font-weight: 700;
+    line-height: 1.24;
+    gap: 2px;
+  }
+
+  .card-body .val {
+    font-family: var(--font-display);
+    font-weight: 800;
+    color: #21150d;
+  }
+
+  .card-body .val.boosted {
+    color: #a62216;
+    text-decoration: underline;
+    text-decoration-thickness: 1.5px;
+  }
+
+  .card-body .kw {
+    color: #6b3c10;
+    font-weight: 800;
+  }
+
+  /* Bottom Keycap Badge */
+  .card-hotkey {
+    position: absolute;
+    bottom: -1px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 5;
+    padding: 1px 7px;
+    background: #1d1915;
+    border: 1px solid #6b583f;
+    border-bottom: none;
+    border-radius: 2px 2px 0 0;
+    font-family: var(--font-display);
+    font-size: 9.5px;
+    font-weight: 700;
+    color: #c8b698;
+    line-height: 1.2;
+  }
+
+  .card.playable:hover .card-hotkey,
+  .card.playable.kb-focus .card-hotkey {
+    background: #3a2c17;
+    border-color: var(--border-brass-hi);
+    color: #ffebc2;
+  }
+
+  /* =====================================================
+     PILE INSPECTOR & VICTORY/DEFEAT OVERLAYS
+     ===================================================== */
+  .modal-scrim {
+    position: absolute;
+    inset: 0;
+    z-index: 60;
+    background: rgba(10, 12, 15, 0.82);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 180ms var(--ease-smooth);
+  }
+
+  .modal-scrim.open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .endgame-panel {
+    width: min(440px, 88vw);
+    padding: 30px 28px 26px;
+    background: linear-gradient(180deg, #21252a 0%, #15181c 100%);
+    border: 2px solid var(--border-brass);
+    border-radius: 4px;
+    box-shadow: 0 22px 50px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 224, 165, 0.2);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 14px;
+    transform: translateY(10px) scale(0.97);
+    transition: transform 200ms var(--ease-smooth);
+  }
+
+  .modal-scrim.open .endgame-panel {
+    transform: translateY(0) scale(1);
+  }
+
+  .endgame-emblem {
+    width: 56px;
+    height: 56px;
+  }
+
+  .endgame-title {
+    font-family: var(--font-display);
+    font-size: clamp(26px, 3vw, 34px);
+    font-weight: 800;
+    letter-spacing: 0.16em;
+    line-height: 1.05;
+  }
+
+  .endgame-title.victory { color: #ebd08c; }
+  .endgame-title.defeat { color: #d96452; }
+
+  .endgame-sub {
+    color: var(--text-ash);
+    font-size: 15px;
+    font-weight: 500;
+    max-width: 320px;
+    line-height: 1.35;
+  }
+
+  .endgame-stats {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    padding: 12px 0;
+    border-top: 1px solid #32383e;
+    border-bottom: 1px solid #32383e;
+  }
+
+  .stat-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .stat-cell span {
+    font-family: var(--font-display);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: var(--text-ash);
+  }
+
+  .stat-cell strong {
+    font-family: var(--font-display);
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--text-bone);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .btn-play-again {
+    margin-top: 4px;
+    padding: 12px 28px;
+    font-size: 14px;
+    border-radius: 3px;
+    background: linear-gradient(180deg, #5d4320 0%, #372611 100%);
+    border: 1.5px solid var(--border-brass-hi);
+  }
+
+  /* Pile Inspector Panel */
+  .pile-panel {
+    width: min(560px, 90vw);
+    max-height: 76vh;
+    padding: 20px 22px;
+    background: linear-gradient(180deg, #21252a 0%, #15181c 100%);
+    border: 1.5px solid var(--border-brass);
+    border-radius: 4px;
+    box-shadow: 0 22px 50px rgba(0, 0, 0, 0.85);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .pile-panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid #32383e;
+    padding-bottom: 10px;
+  }
+
+  .pile-panel-title {
+    font-family: var(--font-display);
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    color: var(--border-brass-hi);
+  }
+
+  .pile-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 10px;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+
+  .pile-mini-card {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 9px 10px;
+    background: var(--parchment);
+    color: var(--ink-dark);
+    border: 1.5px solid #6e5a3e;
+    border-left: 4px solid #6e5a3e;
+    border-radius: 3px;
+  }
+
+  .pile-mini-card.type-strike { border-left-color: var(--strike); }
+  .pile-mini-card.type-guard { border-left-color: var(--guard); }
+  .pile-mini-card.type-hex { border-left-color: var(--hex); }
+
+  .pile-mini-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .pile-mini-name {
+    font-family: var(--font-display);
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--ink-dark);
+  }
+
+  .pile-mini-cost {
+    width: 20px;
+    height: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #231d17;
+    color: #f3ce7b;
+    font-family: var(--font-display);
+    font-size: 11px;
+    font-weight: 800;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+
+  .pile-mini-desc {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink-muted);
+    line-height: 1.25;
+  }
+
+  .pile-empty-msg {
+    grid-column: 1 / -1;
+    padding: 24px 0;
+    text-align: center;
+    color: var(--text-ash);
+    font-size: 15px;
+  }
+
+  /* =====================================================
+     KEYFRAMES
+     ===================================================== */
+  @keyframes cardDeal {
+    0% {
+      opacity: 0;
+      transform: translate(-110px, 48px) rotate(-14deg) scale(0.75);
+    }
+    100% {
+      opacity: 1;
+      transform: translateY(var(--fan-y)) rotate(var(--fan-angle));
+    }
+  }
+
+  @keyframes rejectShake {
+    0%, 100% { transform: translateX(0); }
+    22% { transform: translateX(-6px); }
+    48% { transform: translateX(6px); }
+    74% { transform: translateX(-4px); }
+  }
+
+  @keyframes cardReject {
+    0%, 100% { transform: translateY(-10px) translateX(0); }
+    25% { transform: translateY(-10px) translateX(-8px); }
+    60% { transform: translateY(-10px) translateX(8px); }
+  }
+
+  @keyframes energyBurst {
+    0% { transform: scale(0.9); }
+    45% { transform: scale(1.13); }
+    100% { transform: scale(1); }
+  }
+
+  @keyframes blockPop {
+    0% { transform: scale(0.8); }
+    50% { transform: scale(1.24); }
+    100% { transform: scale(1); }
+  }
+
+  @keyframes pileBump {
+    0% { transform: scale(1); }
+    45% { transform: scale(1.1); border-color: var(--border-brass-hi); }
+    100% { transform: scale(1); }
+  }
+
+  @keyframes popIn {
+    0% { opacity: 0; transform: scale(0.82); }
+    100% { opacity: 1; transform: scale(1); }
+  }
+
+  @keyframes brassReady {
+    0%, 100% { box-shadow: inset 0 1px 0 rgba(255, 232, 178, 0.25), 0 6px 16px rgba(0, 0, 0, 0.65); }
+    50% { box-shadow: inset 0 1px 0 rgba(255, 236, 188, 0.45), 0 0 0 2px rgba(224, 183, 104, 0.55), 0 6px 16px rgba(0, 0, 0, 0.65); }
+  }
+
+  @media (max-height: 640px) {
+    .command-dock { height: 214px; }
+    .hand-cards.crowded .card {
+    margin: 0 clamp(-22px, -1.5vw, -12px);
+  }
+
+  .card { --card-h: 178px; --card-w: 124px; }
+  }
+</style>
+</head>
+<body>
+<div class="game-shell" id="game-shell">
+  <canvas id="arena-canvas" aria-label="Hex and Hollow Combat Arena"></canvas>
+  <svg id="drag-arc-svg" aria-hidden="true"></svg>
+
+  <!-- TOP BAR -->
+  <header class="top-bar">
+    <div class="brand-crest">
+      <svg class="brand-sigil" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+        <polygon points="18,2 32,10 32,26 18,34 4,26 4,10" fill="#1b1f24" stroke="#d4a756" stroke-width="2"/>
+        <polygon points="18,7 27,12.5 27,23.5 18,29 9,23.5 9,12.5" fill="none" stroke="#856936" stroke-width="1.2"/>
+        <path d="M18 10L22 18L18 26L14 18Z" fill="#e0b561"/>
+        <circle cx="18" cy="18" r="2.2" fill="#171a1e"/>
+      </svg>
+      <h1 class="brand-title">HEX &amp; HOLLOW</h1>
+    </div>
+
+    <div class="top-actions">
+      <div class="turn-plaque" aria-live="polite">
+        TURN <strong id="turn-num">1</strong>
+      </div>
+      <button type="button" class="btn-tactile btn-reset" id="btn-reset" title="Reset Combat (R)">
+        <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <path d="M15.8 10A5.8 5.8 0 1 1 14.1 5.9" stroke="currentColor" stroke-width="1.9" stroke-linecap="square"/>
+          <path d="M14.5 2.7V6.3H10.9" stroke="currentColor" stroke-width="1.9" stroke-linecap="square" stroke-linejoin="miter"/>
+        </svg>
+        <span>Reset</span>
+        <span class="key-chip">R</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ZONE 1: COMBAT STAGE OVERLAYS -->
+  <main class="stage-layer">
+    <!-- Telegraphed Boss Intent -->
+    <div class="boss-intent" id="boss-intent" tabindex="0" aria-live="polite">
+      <div class="intent-badge">
+        <svg class="intent-icon" id="intent-icon" viewBox="0 0 32 32" fill="none" aria-hidden="true"></svg>
+        <div class="intent-readout">
+          <span class="intent-label" id="intent-label">STRIKE</span>
+          <span class="intent-value attack" id="intent-value">11</span>
+        </div>
+      </div>
+      <div class="intent-tooltip" id="intent-tooltip">Stone Warden strikes for 11 damage on End Turn.</div>
+    </div>
+
+    <!-- Player HP & Block Bar -->
+    <section class="combatant-hud player-hud" aria-label="Hollow Duelist Health">
+      <div class="hud-name-row">
+        <span class="combatant-name">HOLLOW DUELIST</span>
+        <div class="status-strip" id="player-status"></div>
+      </div>
+      <div class="hp-row">
+        <div class="block-crest empty" id="player-block-crest" title="Active Block">
+          <svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
+            <polygon points="20,2 35,9 33,27 20,38 7,27 5,9" fill="#234857" stroke="#80bed4" stroke-width="2"/>
+            <polygon points="20,6 31,11.5 29.5,25 20,33.5 10.5,25 9,11.5" fill="#326c82" opacity="0.65"/>
+          </svg>
+          <span class="block-num" id="player-block-num">0</span>
+        </div>
+        <div class="hp-trough" id="player-hp-trough">
+          <div class="hp-trail" id="player-hp-trail" style="width: 100%"></div>
+          <div class="hp-fill" id="player-hp-fill" style="width: 100%"></div>
+          <div class="hp-notches"></div>
+          <div class="hp-text"><span id="player-hp-text">55 / 55</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Boss HP & Block Bar -->
+    <section class="combatant-hud boss-hud" aria-label="Stone Warden Health">
+      <div class="hud-name-row">
+        <span class="combatant-name">STONE WARDEN</span>
+        <div class="status-strip" id="boss-status"></div>
+      </div>
+      <div class="hp-row">
+        <div class="block-crest empty" id="boss-block-crest" title="Warden Block">
+          <svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
+            <polygon points="20,2 35,9 33,27 20,38 7,27 5,9" fill="#234857" stroke="#80bed4" stroke-width="2"/>
+            <polygon points="20,6 31,11.5 29.5,25 20,33.5 10.5,25 9,11.5" fill="#326c82" opacity="0.65"/>
+          </svg>
+          <span class="block-num" id="boss-block-num">0</span>
+        </div>
+        <div class="hp-trough" id="boss-hp-trough">
+          <div class="hp-trail" id="boss-hp-trail" style="width: 100%"></div>
+          <div class="hp-fill" id="boss-hp-fill" style="width: 100%"></div>
+          <div class="hp-preview" id="boss-hp-preview"></div>
+          <div class="hp-notches"></div>
+          <div class="hp-text">
+            <span id="boss-hp-text">110 / 110</span>
+            <span class="hp-preview-delta" id="boss-preview-delta"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ZONE 2: BOTTOM COMMAND DOCK & 5-CARD HAND -->
+  <footer class="command-dock">
+    <!-- Left Wing: Energy & Draw Pile -->
+    <div class="dock-wing left">
+      <div class="energy-vessel">
+        <div class="energy-hex" id="energy-hex" aria-live="polite">
+          <svg viewBox="0 0 80 88" fill="none" aria-hidden="true">
+            <polygon points="40,3 74,22 74,66 40,85 6,66 6,22" fill="#1c1915" stroke="#c89a48" stroke-width="2.5"/>
+            <polygon id="energy-gem-fill" points="40,10 67,25.5 67,62.5 40,78 13,62.5 13,25.5" fill="url(#amberHexGrad)" stroke="#f0cd82" stroke-width="1.2"/>
+            <polygon points="40,10 67,25.5 40,38 13,25.5" fill="#fff0c2" opacity="0.22"/>
+            <defs>
+              <linearGradient id="amberHexGrad" x1="40" y1="10" x2="40" y2="78" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#d69c39"/>
+                <stop offset="55%" stop-color="#9e671c"/>
+                <stop offset="100%" stop-color="#58360c"/>
+              </linearGradient>
+            </defs>
+          </svg>
+          <span class="energy-readout" id="energy-text">3/3</span>
+        </div>
+        <div class="energy-pips">
+          <span class="energy-caption">ENERGY</span>
+          <div class="energy-pip-row" id="energy-pips">
+            <span class="e-pip lit"></span>
+            <span class="e-pip lit"></span>
+            <span class="e-pip lit"></span>
+          </div>
+        </div>
+      </div>
+
+      <button type="button" class="pile-btn" id="btn-draw-pile" title="Inspect Draw Pile">
+        <svg class="pile-icon" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+          <rect x="3" y="7" width="15" height="19" rx="1.5" fill="#171b1f" stroke="#636c73" stroke-width="1.5"/>
+          <rect x="7" y="4" width="15" height="19" rx="1.5" fill="#23282d" stroke="#8f989e" stroke-width="1.5"/>
+          <rect x="11" y="2" width="14" height="18" rx="1.5" fill="#2e251a" stroke="#d4a857" stroke-width="1.6"/>
+          <path d="M18 7L21 11L18 15L15 11Z" fill="#d4a857"/>
+        </svg>
+        <div class="pile-meta">
+          <span class="pile-label">DRAW</span>
+          <span class="pile-count" id="draw-count">7</span>
+        </div>
+      </button>
+    </div>
+
+    <!-- Center: Interactive Card Hand -->
+    <div class="hand-tray" id="hand-tray" role="group" aria-label="Card Hand">
+      <div class="hand-cards" id="hand-cards"></div>
+    </div>
+
+    <!-- Right Wing: End Turn & Discard Pile -->
+    <div class="dock-wing right">
+      <button type="button" class="btn-tactile btn-end-turn" id="btn-end-turn">
+        <span class="btn-end-title">END TURN</span>
+        <span class="btn-end-keys">
+          <span class="key-chip">E</span>
+          <span>or</span>
+          <span class="key-chip">SPACE</span>
+        </span>
+      </button>
+
+      <button type="button" class="pile-btn" id="btn-discard-pile" title="Inspect Discard Pile">
+        <div class="pile-meta" style="align-items: flex-end;">
+          <span class="pile-label">DISCARD</span>
+          <span class="pile-count" id="discard-count">0</span>
+        </div>
+        <svg class="pile-icon" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+          <rect x="10" y="7" width="15" height="19" rx="1.5" fill="#171b1f" stroke="#5c6369" stroke-width="1.5"/>
+          <rect x="6" y="4" width="15" height="19" rx="1.5" fill="#23282d" stroke="#7d848a" stroke-width="1.5"/>
+          <rect x="3" y="2" width="14" height="18" rx="1.5" fill="#2a201b" stroke="#a67c52" stroke-width="1.5"/>
+          <path d="M7 8L13 14M13 8L7 14" stroke="#b08b64" stroke-width="1.6" stroke-linecap="square"/>
+        </svg>
+      </button>
+    </div>
+  </footer>
+
+  <!-- VICTORY / DEFEAT OVERLAY -->
+  <div class="modal-scrim" id="endgame-modal" role="dialog" aria-modal="true" aria-labelledby="endgame-title">
+    <div class="endgame-panel">
+      <svg class="endgame-emblem" id="endgame-emblem" viewBox="0 0 64 64" fill="none" aria-hidden="true"></svg>
+      <h2 class="endgame-title victory" id="endgame-title">WARDEN SHATTERED</h2>
+      <p class="endgame-sub" id="endgame-sub">The monolith falls silent across the sanctum floor.</p>
+      <div class="endgame-stats">
+        <div class="stat-cell"><span>TURNS</span><strong id="stat-turns">1</strong></div>
+        <div class="stat-cell"><span>CARDS PLAYED</span><strong id="stat-cards">0</strong></div>
+        <div class="stat-cell"><span>DAMAGE DEALT</span><strong id="stat-dmg">0</strong></div>
+      </div>
+      <button type="button" class="btn-tactile btn-play-again" id="btn-play-again">
+        <span>PLAY AGAIN</span>
+        <span class="key-chip">ENTER</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- DRAW / DISCARD PILE INSPECTOR -->
+  <div class="modal-scrim" id="pile-modal" role="dialog" aria-modal="true" aria-labelledby="pile-modal-title">
+    <div class="pile-panel">
+      <div class="pile-panel-head">
+        <h3 class="pile-panel-title" id="pile-modal-title">DRAW PILE</h3>
+        <button type="button" class="btn-tactile btn-reset" id="btn-close-pile">
+          <span>Close</span>
+          <span class="key-chip">ESC</span>
+        </button>
+      </div>
+      <div class="pile-list" id="pile-modal-list"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =====================================================
+     CARD DEFINITIONS & BESPOKE SVG ARTWORK
+     ===================================================== */
+  const CARD_ART = {
+    hollow_slash: `
+      <svg viewBox="0 0 140 96" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="bgSlash" x1="0" y1="0" x2="140" y2="96" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#3a1615"/>
+            <stop offset="55%" stop-color="#1f1113"/>
+            <stop offset="100%" stop-color="#110c0d"/>
+          </linearGradient>
+          <linearGradient id="bladeG" x1="22" y1="84" x2="118" y2="12" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#9e9688"/>
+            <stop offset="60%" stop-color="#f2e6cf"/>
+            <stop offset="100%" stop-color="#ffffff"/>
+          </linearGradient>
+        </defs>
+        <rect width="140" height="96" fill="url(#bgSlash)"/>
+        <circle cx="94" cy="36" r="24" fill="#d9cbb0" opacity="0.16"/>
+        <path d="M84 13A24 24 0 1 1 73 51A18 18 0 1 0 84 13Z" fill="#e8dcc4" opacity="0.72"/>
+        <path d="M12 76C44 64 78 44 128 14C102 48 64 72 18 86Z" fill="#d64a38" opacity="0.88"/>
+        <path d="M18 79C52 65 86 43 128 14C96 46 61 68 24 83Z" fill="url(#bladeG)"/>
+        <path d="M22 77L34 89L27 92L16 81Z" fill="#c79745"/>
+        <circle cx="106" cy="25" r="2.2" fill="#ffdf9e"/>
+        <circle cx="88" cy="49" r="1.8" fill="#f08264"/>
+        <path d="M52 24L55 30L61 33L55 36L52 42L49 36L43 33L49 30Z" fill="#e6b663" opacity="0.8"/>
+      </svg>`,
+
+    iron_ward: `
+      <svg viewBox="0 0 140 96" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="bgWard" x1="0" y1="0" x2="0" y2="96" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#1a3b42"/>
+            <stop offset="100%" stop-color="#0f181c"/>
+          </linearGradient>
+          <linearGradient id="shieldFace" x1="70" y1="12" x2="70" y2="84" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#699fae"/>
+            <stop offset="50%" stop-color="#356673"/>
+            <stop offset="100%" stop-color="#1b3740"/>
+          </linearGradient>
+        </defs>
+        <rect width="140" height="96" fill="url(#bgWard)"/>
+        <polygon points="70,6 112,26 112,70 70,90 28,70 28,26" fill="none" stroke="#5396a6" stroke-width="1" opacity="0.35"/>
+        <path d="M18 32L32 24V72L18 64Z" fill="#2c5863" opacity="0.5"/>
+        <path d="M122 32L108 24V72L122 64Z" fill="#2c5863" opacity="0.5"/>
+        <polygon points="70,12 101,25 96,65 70,84 44,65 39,25" fill="url(#shieldFace)" stroke="#c8d8dc" stroke-width="2"/>
+        <polygon points="70,21 91,30 87,60 70,74 53,60 49,30" fill="none" stroke="#152b32" stroke-width="2"/>
+        <path d="M70 15V81" stroke="#b9dce6" stroke-width="1.5" opacity="0.6"/>
+        <polygon points="70,34 80,45 70,58 60,45" fill="#e2be76" stroke="#1d2c30" stroke-width="1.5"/>
+        <circle cx="48" cy="31" r="1.8" fill="#d8edf2"/>
+        <circle cx="92" cy="31" r="1.8" fill="#d8edf2"/>
+        <circle cx="70" cy="76" r="1.8" fill="#d8edf2"/>
+      </svg>`,
+
+    sundering_thrust: `
+      <svg viewBox="0 0 140 96" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="bgSunder" x1="0" y1="0" x2="140" y2="96" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#451a14"/>
+            <stop offset="60%" stop-color="#221210"/>
+            <stop offset="100%" stop-color="#110b0a"/>
+          </linearGradient>
+        </defs>
+        <rect width="140" height="96" fill="url(#bgSunder)"/>
+        <polygon points="72,10 100,48 72,86 44,48" fill="#2b2d30" stroke="#7d776c" stroke-width="1.8"/>
+        <polygon points="76,12 104,48 78,84 74,48" fill="#3a3d40" stroke="#999184" stroke-width="1.4" transform="translate(7, -3) rotate(5 84 48)"/>
+        <polygon points="68,12 40,48 66,84 70,48" fill="#252729" stroke="#6c665c" stroke-width="1.4" transform="translate(-6, 3) rotate(-5 56 48)"/>
+        <path d="M12 62L126 30" stroke="#e35b3d" stroke-width="6" stroke-linecap="round" opacity="0.5"/>
+        <path d="M10 63L128 29L98 44L103 48L10 63Z" fill="#f5e9d2"/>
+        <path d="M26 51L35 66L28 69L19 54Z" fill="#d6a349"/>
+        <path d="M68 44L84 20M76 52L96 74M56 54L40 76M64 38L44 18" stroke="#f0a856" stroke-width="1.6" stroke-linecap="square"/>
+      </svg>`,
+
+    aegis_flourish: `
+      <svg viewBox="0 0 140 96" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="bgAegis" x1="0" y1="0" x2="140" y2="96" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#1b3a44"/>
+            <stop offset="55%" stop-color="#162830"/>
+            <stop offset="100%" stop-color="#0f151a"/>
+          </linearGradient>
+        </defs>
+        <rect width="140" height="96" fill="url(#bgAegis)"/>
+        <circle cx="70" cy="48" r="34" stroke="#539aa8" stroke-width="2" stroke-dasharray="14 6"/>
+        <circle cx="70" cy="48" r="24" stroke="#c89e52" stroke-width="1.5" opacity="0.75"/>
+        <path d="M26 70C36 28 74 16 112 24C84 30 56 48 44 76Z" fill="#3a7c8a" opacity="0.85"/>
+        <path d="M36 74C52 50 78 36 116 26C92 44 68 62 46 82Z" fill="#e6dcc6"/>
+        <polygon points="48,32 62,40 60,58 48,66 36,58 34,40" fill="#234f5c" stroke="#9ad2de" stroke-width="1.8"/>
+        <path d="M98 18L102 25L109 29L102 33L98 40L94 33L87 29L94 25Z" fill="#f3cd7a"/>
+      </svg>`,
+
+    hex_of_ash: `
+      <svg viewBox="0 0 140 96" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="bgHex" x1="70" y1="0" x2="70" y2="96" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#3c2b12"/>
+            <stop offset="60%" stop-color="#1e170e"/>
+            <stop offset="100%" stop-color="#100d0a"/>
+          </linearGradient>
+        </defs>
+        <rect width="140" height="96" fill="url(#bgHex)"/>
+        <polygon points="70,10 104,68 36,68" fill="none" stroke="#d49b38" stroke-width="2"/>
+        <polygon points="70,86 104,28 36,28" fill="none" stroke="#9c6e22" stroke-width="2"/>
+        <path d="M40 48C50 34 90 34 100 48C90 62 50 62 40 48Z" fill="#17120c" stroke="#e8bb62" stroke-width="1.8"/>
+        <circle cx="70" cy="48" r="9" fill="#d99c34"/>
+        <path d="M70 40L73 48L70 56L67 48Z" fill="#17120c"/>
+        <polygon points="24,32 28,24 32,32" fill="#e0b058" opacity="0.7"/>
+        <polygon points="108,74 113,64 118,74" fill="#e0b058" opacity="0.65"/>
+        <polygon points="110,22 114,15 118,22" fill="#c78a32" opacity="0.55"/>
+        <circle cx="30" cy="70" r="2.2" fill="#e8ba66"/>
+      </svg>`,
+
+    siphon_vow: `
+      <svg viewBox="0 0 140 96" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="bgSiphon" x1="70" y1="0" x2="70" y2="96" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#2e2414"/>
+            <stop offset="100%" stop-color="#101114"/>
+          </linearGradient>
+        </defs>
+        <rect width="140" height="96" fill="url(#bgSiphon)"/>
+        <path d="M18 82C36 68 48 56 64 46" stroke="#c99438" stroke-width="2.2" opacity="0.65"/>
+        <path d="M122 82C104 68 92 56 76 46" stroke="#c99438" stroke-width="2.2" opacity="0.65"/>
+        <path d="M70 8V22" stroke="#d9aa52" stroke-width="2"/>
+        <polygon points="70,18 92,34 86,68 70,80 54,68 48,34" fill="#1d1914" stroke="#dfb25c" stroke-width="2"/>
+        <polygon points="70,27 83,38 79,62 70,70 61,62 57,38" fill="#d99a32"/>
+        <polygon points="70,34 77,46 70,60 63,46" fill="#fff2cc"/>
+        <path d="M40 34H50M90 34H100" stroke="#b5893e" stroke-width="1.6"/>
+        <circle cx="34" cy="24" r="2" fill="#f0cb78"/>
+        <circle cx="106" cy="24" r="2" fill="#f0cb78"/>
+      </svg>`
+  };
+
+  const CARD_DB = {
+    hollow_slash: {
+      id: 'hollow_slash',
+      name: 'Hollow Slash',
+      type: 'strike',
+      typeLabel: 'STRIKE',
+      cost: 1,
+      damage: 7,
+      target: 'boss'
+    },
+    iron_ward: {
+      id: 'iron_ward',
+      name: 'Iron Ward',
+      type: 'guard',
+      typeLabel: 'GUARD',
+      cost: 1,
+      block: 6,
+      target: 'player'
+    },
+    sundering_thrust: {
+      id: 'sundering_thrust',
+      name: 'Sundering Thrust',
+      type: 'strike',
+      typeLabel: 'STRIKE',
+      cost: 2,
+      damage: 14,
+      cracked: 2,
+      target: 'boss'
+    },
+    aegis_flourish: {
+      id: 'aegis_flourish',
+      name: 'Aegis Flourish',
+      type: 'guard',
+      typeLabel: 'GUARD',
+      cost: 2,
+      block: 11,
+      damage: 5,
+      target: 'boss'
+    },
+    hex_of_ash: {
+      id: 'hex_of_ash',
+      name: 'Hex of Ash',
+      type: 'hex',
+      typeLabel: 'HEX',
+      cost: 1,
+      pierce: 5,
+      draw: 1,
+      target: 'boss'
+    },
+    siphon_vow: {
+      id: 'siphon_vow',
+      name: 'Siphon Vow',
+      type: 'hex',
+      typeLabel: 'HEX',
+      cost: 0,
+      energy: 1,
+      block: 3,
+      target: 'player'
+    }
+  };
+
+  const DECK_RECIPE = [
+    'hollow_slash', 'hollow_slash', 'hollow_slash',
+    'iron_ward', 'iron_ward', 'iron_ward',
+    'sundering_thrust', 'sundering_thrust',
+    'aegis_flourish',
+    'hex_of_ash', 'hex_of_ash',
+    'siphon_vow'
+  ];
+
+  const BOSS_INTENTS = [
+    { kind: 'attack', label: 'STRIKE', damage: 11, block: 0 },
+    { kind: 'block',  label: 'FORTIFY', damage: 0, block: 12 },
+    { kind: 'attack', label: 'CRUSH', damage: 16, block: 0 },
+    { kind: 'hybrid', label: 'BULWARK', damage: 8, block: 8 },
+    { kind: 'attack', label: 'STRIKE', damage: 13, block: 0 },
+    { kind: 'block',  label: 'MONOLITH', damage: 0, block: 15 }
+  ];
+
+  /* =====================================================
+     GAME STATE
+     ===================================================== */
+  let uidCounter = 1;
+  const state = {
+    turn: 1,
+    maxEnergy: 3,
+    energy: 3,
+    player: { hp: 55, maxHp: 55, block: 0 },
+    boss: { hp: 110, maxHp: 110, block: 0, cracked: 0, intentIndex: 0 },
+    drawPile: [],
+    hand: [],
+    discardPile: [],
+    busy: false,
+    over: null, // null | 'victory' | 'defeat'
+    focusedIndex: -1,
+    hoveredCard: null,
+    stats: { cardsPlayed: 0, damageDealt: 0 }
+  };
+
+  /* =====================================================
+     DOM REFERENCES
+     ===================================================== */
+  const canvas = document.getElementById('arena-canvas');
+  const ctx = canvas.getContext('2d');
+  const dragArcSvg = document.getElementById('drag-arc-svg');
+
+  const els = {
+    turnNum: document.getElementById('turn-num'),
+    btnReset: document.getElementById('btn-reset'),
+    btnEndTurn: document.getElementById('btn-end-turn'),
+    btnDrawPile: document.getElementById('btn-draw-pile'),
+    btnDiscardPile: document.getElementById('btn-discard-pile'),
+    drawCount: document.getElementById('draw-count'),
+    discardCount: document.getElementById('discard-count'),
+    handCards: document.getElementById('hand-cards'),
+    energyHex: document.getElementById('energy-hex'),
+    energyText: document.getElementById('energy-text'),
+    energyPips: document.getElementById('energy-pips'),
+    energyGemFill: document.getElementById('energy-gem-fill'),
+
+    bossIntent: document.getElementById('boss-intent'),
+    intentIcon: document.getElementById('intent-icon'),
+    intentLabel: document.getElementById('intent-label'),
+    intentValue: document.getElementById('intent-value'),
+    intentTooltip: document.getElementById('intent-tooltip'),
+
+    playerBlockCrest: document.getElementById('player-block-crest'),
+    playerBlockNum: document.getElementById('player-block-num'),
+    playerHpTrough: document.getElementById('player-hp-trough'),
+    playerHpFill: document.getElementById('player-hp-fill'),
+    playerHpTrail: document.getElementById('player-hp-trail'),
+    playerHpText: document.getElementById('player-hp-text'),
+
+    bossBlockCrest: document.getElementById('boss-block-crest'),
+    bossBlockNum: document.getElementById('boss-block-num'),
+    bossHpTrough: document.getElementById('boss-hp-trough'),
+    bossHpFill: document.getElementById('boss-hp-fill'),
+    bossHpTrail: document.getElementById('boss-hp-trail'),
+    bossHpPreview: document.getElementById('boss-hp-preview'),
+    bossPreviewDelta: document.getElementById('boss-preview-delta'),
+    bossHpText: document.getElementById('boss-hp-text'),
+    bossStatus: document.getElementById('boss-status'),
+
+    endgameModal: document.getElementById('endgame-modal'),
+    endgameEmblem: document.getElementById('endgame-emblem'),
+    endgameTitle: document.getElementById('endgame-title'),
+    endgameSub: document.getElementById('endgame-sub'),
+    statTurns: document.getElementById('stat-turns'),
+    statCards: document.getElementById('stat-cards'),
+    statDmg: document.getElementById('stat-dmg'),
+    btnPlayAgain: document.getElementById('btn-play-again'),
+
+    pileModal: document.getElementById('pile-modal'),
+    pileModalTitle: document.getElementById('pile-modal-title'),
+    pileModalList: document.getElementById('pile-modal-list'),
+    btnClosePile: document.getElementById('btn-close-pile')
+  };
+
+  /* =====================================================
+     ANIMATION & VISUAL EFFECTS ENGINE (CANVAS)
+     ===================================================== */
+  const stage = {
+    w: window.innerWidth,
+    h: window.innerHeight,
+    dpr: Math.min(window.devicePixelRatio || 1, 2),
+    time: 0,
+    hitstop: 0,
+    shakeMag: 0,
+    shakeX: 0,
+    shakeY: 0,
+    hero: {
+      baseX: 0, baseY: 0,
+      offsetX: 0, offsetY: 0,
+      targetX: 0, targetY: 0,
+      lean: 0, targetLean: 0,
+      pose: 'idle', // idle | lunge | guard | hex | hit | defeat
+      poseTimer: 0,
+      hitFlash: 0,
+      bladeGlint: 0,
+      stance: 'neutral' // preview from hovered card: neutral | strike | guard | hex
+    },
+    boss: {
+      baseX: 0, baseY: 0,
+      offsetX: 0, offsetY: 0,
+      targetX: 0, targetY: 0,
+      hammerAngle: 0, targetHammer: 0,
+      pose: 'idle', // idle | windup | slam | fortify | hit | shatter
+      poseTimer: 0,
+      hitFlash: 0,
+      shatterProgress: 0,
+      shatterChunks: []
+    },
+    motes: [],
+    particles: [],
+    slashes: [],
+    wards: [],
+    hexes: [],
+    shockwaves: [],
+    floats: []
+  };
+
+  function initMotes() {
+    stage.motes = [];
+    for (let i = 0; i < 42; i++) {
+      stage.motes.push({
+        x: Math.random(),
+        y: Math.random() * 0.82,
+        r: 1 + Math.random() * 2.1,
+        vx: (Math.random() - 0.35) * 0.008,
+        vy: -0.006 - Math.random() * 0.012,
+        phase: Math.random() * Math.PI * 2,
+        warm: Math.random() > 0.42
+      });
+    }
+  }
+
+  function getStageScale() {
+    return Math.max(0.68, Math.min(1.12, Math.min(stage.w / 1280, stage.h / 720)));
+  }
+
+  function resizeCanvas() {
+    stage.w = window.innerWidth;
+    stage.h = window.innerHeight;
+    stage.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(stage.w * stage.dpr);
+    canvas.height = Math.round(stage.h * stage.dpr);
+    ctx.setTransform(stage.dpr, 0, 0, stage.dpr, 0, 0);
+
+    const stageEl = document.querySelector('.stage-layer');
+    const stageRect = stageEl.getBoundingClientRect();
+    const scale = getStageScale();
+
+    // Keep feet cleanly above grounded HP bars & hovered card lift at every iframe size
+    const hudHeight = 76;
+    const floorY = Math.max(stageRect.top + 170 * scale, stageRect.bottom - hudHeight - 10);
+    stage.hero.baseX = stage.w * 0.26;
+    stage.hero.baseY = floorY;
+    stage.boss.baseX = stage.w * 0.72;
+    stage.boss.baseY = floorY + 2;
+
+    // Position grounded HP/Block bars flush beneath feet
+    const hudTop = Math.round(floorY - stageRect.top + 14);
+    document.querySelector('.player-hud').style.top = `${hudTop}px`;
+    document.querySelector('.boss-hud').style.top = `${hudTop}px`;
+
+    // Anchor Boss Intent cleanly above the Stone Warden's horned helm
+    const wardenHeight = 212 * scale;
+    const intentTop = Math.max(6, Math.round(floorY - stageRect.top - wardenHeight - 62));
+    els.bossIntent.style.top = `${intentTop}px`;
+  }
+
+  function triggerShake(mag, hitstopSec = 0) {
+    stage.shakeMag = Math.max(stage.shakeMag, mag);
+    if (hitstopSec > 0) stage.hitstop = Math.max(stage.hitstop, hitstopSec);
+  }
+
+  function spawnSlash(x, y, opts = {}) {
+    stage.slashes.push({
+      x, y,
+      angle: opts.angle ?? -0.55,
+      radius: opts.radius ?? 86,
+      color: opts.color ?? '#df563e',
+      core: opts.core ?? '#fff2d8',
+      life: 0,
+      maxLife: opts.duration ?? 0.32,
+      heavy: !!opts.heavy
+    });
+  }
+
+  function spawnWardFlash(x, y, radius = 78, color = '#6cb7cc') {
+    stage.wards.push({
+      x, y,
+      radius,
+      color,
+      life: 0,
+      maxLife: 0.48
+    });
+  }
+
+  function spawnHexBurst(x, y, radius = 84) {
+    stage.hexes.push({
+      x, y,
+      radius,
+      life: 0,
+      maxLife: 0.56
+    });
+  }
+
+  function spawnShockwave(x, y, rx = 120, color = '#e6aa4b') {
+    stage.shockwaves.push({
+      x, y, rx, color,
+      life: 0,
+      maxLife: 0.42
+    });
+  }
+
+  function spawnDebris(x, y, count, palette, speed = 220) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const spd = (0.35 + Math.random() * 0.85) * speed;
+      stage.particles.push({
+        x, y,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd - 90,
+        size: 3 + Math.random() * 5.5,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 11,
+        color: palette[Math.floor(Math.random() * palette.length)],
+        life: 0,
+        maxLife: 0.42 + Math.random() * 0.4,
+        gravity: 520,
+        shape: Math.random() > 0.4 ? 'shard' : 'spark'
+      });
+    }
+  }
+
+  function spawnFloatText(x, y, text, color = '#fff0d4', scale = 1) {
+    stage.floats.push({
+      x: x + (Math.random() - 0.5) * 26,
+      y,
+      vy: -78 * scale,
+      vx: (Math.random() - 0.5) * 26,
+      text,
+      color,
+      scale,
+      life: 0,
+      maxLife: 0.95
+    });
+  }
+
+  function triggerBossShatter() {
+    stage.boss.pose = 'shatter';
+    stage.boss.shatterProgress = 0;
+    stage.boss.shatterChunks = [];
+    const bx = stage.boss.baseX;
+    const by = stage.boss.baseY - 90;
+    const colors = ['#383d40', '#272b2e', '#4d5254', '#c98e38', '#5c5850'];
+    for (let i = 0; i < 24; i++) {
+      stage.boss.shatterChunks.push({
+        x: bx + (Math.random() - 0.5) * 90,
+        y: by + (Math.random() - 0.5) * 120,
+        vx: (Math.random() - 0.5) * 240,
+        vy: -80 - Math.random() * 190,
+        w: 12 + Math.random() * 22,
+        h: 10 + Math.random() * 18,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 7,
+        color: colors[i % colors.length]
+      });
+    }
+    spawnDebris(bx, by, 34, ['#e6aa48', '#8d887e', '#42474a'], 290);
+    triggerShake(11, 0.07);
+  }
+
+  /* =====================================================
+     CANVAS DRAWING ROUTINES
+     ===================================================== */
+  function drawBackdrop(w, h, t) {
+    // Vault atmosphere gradient (lighter stone-mist heart behind combatants for crisp silhouette contrast)
+    const bg = ctx.createRadialGradient(w * 0.5, h * 0.42, 30, w * 0.5, h * 0.46, Math.max(w, h) * 0.72);
+    bg.addColorStop(0, '#2a3337');
+    bg.addColorStop(0.42, '#1b2226');
+    bg.addColorStop(0.78, '#12161a');
+    bg.addColorStop(1, '#0b0e11');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+
+    // Distant Hollow Cathedral Arches & Pillars
+    const floorY = stage.hero.baseY;
+    ctx.save();
+    const archCount = 5;
+    const span = w / archCount;
+    for (let i = 0; i < archCount; i++) {
+      const cx = (i + 0.5) * span;
+      const archW = span * 0.68;
+      const archTop = h * 0.08;
+      ctx.fillStyle = 'rgba(13, 17, 20, 0.62)';
+      ctx.beginPath();
+      ctx.moveTo(cx - archW * 0.5, floorY);
+      ctx.lineTo(cx - archW * 0.5, h * 0.28);
+      ctx.quadraticCurveTo(cx - archW * 0.5, archTop, cx, archTop - 16);
+      ctx.quadraticCurveTo(cx + archW * 0.5, archTop, cx + archW * 0.5, h * 0.28);
+      ctx.lineTo(cx + archW * 0.5, floorY);
+      ctx.closePath();
+      ctx.fill();
+
+      // Subtle stone pillar edge highlight
+      ctx.strokeStyle = 'rgba(128, 146, 148, 0.08)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+
+    // Carved distant hexagonal sanctuary oculus behind center
+    const ocX = w * 0.49;
+    const ocY = h * 0.3;
+    const ocR = Math.min(w, h) * 0.16;
+    ctx.strokeStyle = 'rgba(196, 165, 108, 0.11)';
+    ctx.lineWidth = 2;
+    drawHexPolygon(ocX, ocY, ocR);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(196, 165, 108, 0.06)';
+    ctx.lineWidth = 1;
+    drawHexPolygon(ocX, ocY, ocR * 0.74);
+    ctx.stroke();
+
+    // Diagonal volumetric dust light shafts
+    const shaftGrad = ctx.createLinearGradient(w * 0.18, 0, w * 0.58, floorY);
+    shaftGrad.addColorStop(0, 'rgba(232, 204, 148, 0.095)');
+    shaftGrad.addColorStop(0.65, 'rgba(205, 185, 142, 0.03)');
+    shaftGrad.addColorStop(1, 'rgba(205, 185, 142, 0)');
+    ctx.fillStyle = shaftGrad;
+    ctx.beginPath();
+    ctx.moveTo(w * 0.14, 0);
+    ctx.lineTo(w * 0.34, 0);
+    ctx.lineTo(w * 0.62, floorY + 30);
+    ctx.lineTo(w * 0.36, floorY + 30);
+    ctx.closePath();
+    ctx.fill();
+
+    // Secondary soft shaft on right
+    const shaft2 = ctx.createLinearGradient(w * 0.52, 0, w * 0.78, floorY);
+    shaft2.addColorStop(0, 'rgba(182, 204, 206, 0.055)');
+    shaft2.addColorStop(1, 'rgba(182, 204, 206, 0)');
+    ctx.fillStyle = shaft2;
+    ctx.beginPath();
+    ctx.moveTo(w * 0.48, 0);
+    ctx.lineTo(w * 0.6, 0);
+    ctx.lineTo(w * 0.84, floorY + 20);
+    ctx.lineTo(w * 0.66, floorY + 20);
+    ctx.closePath();
+    ctx.fill();
+
+    // Hanging weathered sanctuary banners (swaying gently)
+    drawBanner(w * 0.12, 0, h * 0.32, 28, t * 0.9);
+    drawBanner(w * 0.88, 0, h * 0.3, 28, t * 0.8 + 1.4);
+
+    // Arena Flagstone Platform
+    const floorGrad = ctx.createLinearGradient(0, floorY - 14, 0, h);
+    floorGrad.addColorStop(0, '#23292d');
+    floorGrad.addColorStop(0.12, '#181c20');
+    floorGrad.addColorStop(0.55, '#111417');
+    floorGrad.addColorStop(1, '#0c0e11');
+    ctx.fillStyle = floorGrad;
+    ctx.fillRect(0, floorY - 10, w, h - floorY + 10);
+
+    // Horizon stone rim
+    ctx.strokeStyle = 'rgba(180, 158, 122, 0.24)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(0, floorY - 10);
+    ctx.lineTo(w, floorY - 10);
+    ctx.stroke();
+
+    // Perspective stone cracks & hex inlays on the floor
+    ctx.strokeStyle = 'rgba(130, 145, 148, 0.1)';
+    ctx.lineWidth = 1;
+    for (let i = -4; i <= 4; i++) {
+      ctx.beginPath();
+      ctx.moveTo(w * 0.5 + i * (w * 0.11), floorY - 10);
+      ctx.lineTo(w * 0.5 + i * (w * 0.22), h);
+      ctx.stroke();
+    }
+    for (let r = 1; r <= 3; r++) {
+      const ry = floorY - 10 + r * r * 22;
+      ctx.beginPath();
+      ctx.moveTo(0, ry);
+      ctx.lineTo(w, ry);
+      ctx.stroke();
+    }
+
+    // Engraved Duel Arena Ring connecting both combatants
+    ctx.strokeStyle = 'rgba(186, 152, 92, 0.14)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.ellipse(w * 0.49, floorY + 8, w * 0.34, 24, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(186, 152, 92, 0.07)';
+    ctx.beginPath();
+    ctx.ellipse(w * 0.49, floorY + 8, w * 0.28, 17, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Subtle mist band along horizon
+    const mistGrad = ctx.createLinearGradient(0, floorY - 56, 0, floorY + 16);
+    mistGrad.addColorStop(0, 'rgba(65, 86, 90, 0)');
+    mistGrad.addColorStop(0.72, 'rgba(54, 72, 76, 0.22)');
+    mistGrad.addColorStop(1, 'rgba(22, 27, 31, 0)');
+    ctx.fillStyle = mistGrad;
+    ctx.fillRect(0, floorY - 56, w, 72);
+
+    ctx.restore();
+  }
+
+  function drawHexPolygon(cx, cy, r) {
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const a = (Math.PI / 3) * i - Math.PI / 6;
+      const px = cx + Math.cos(a) * r;
+      const py = cy + Math.sin(a) * r;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+  }
+
+  function drawBanner(x, y, len, halfW, phase) {
+    const sway = Math.sin(phase) * 7;
+    ctx.fillStyle = 'rgba(34, 24, 22, 0.72)';
+    ctx.strokeStyle = 'rgba(166, 126, 62, 0.28)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(x - halfW, y);
+    ctx.lineTo(x + halfW, y);
+    ctx.quadraticCurveTo(x + halfW + sway * 0.5, len * 0.55, x + halfW * 0.75 + sway, len);
+    ctx.lineTo(x + sway * 0.85, len - 22);
+    ctx.lineTo(x - halfW * 0.75 + sway, len);
+    ctx.quadraticCurveTo(x - halfW + sway * 0.5, len * 0.55, x - halfW, y);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  function drawMotes(w, h, t) {
+    ctx.save();
+    for (const m of stage.motes) {
+      const alpha = 0.22 + 0.3 * Math.sin(t * 1.6 + m.phase);
+      ctx.fillStyle = m.warm
+        ? `rgba(229, 181, 98, ${alpha.toFixed(2)})`
+        : `rgba(182, 206, 208, ${(alpha * 0.7).toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(m.x * w, m.y * h, m.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  /* =====================================================
+     DUELIST HERO SILHOUETTE (LEFT)
+     ===================================================== */
+  function drawDuelist(t) {
+    const h = stage.hero;
+    const scale = getStageScale();
+    const x = h.baseX + h.offsetX;
+    const y = h.baseY + h.offsetY;
+    const breathe = Math.sin(t * 2.6) * 2.4;
+    const wind = Math.sin(t * 3.4);
+    const wind2 = Math.cos(t * 4.2);
+
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+
+    // Ground Shadow
+    ctx.fillStyle = 'rgba(6, 8, 10, 0.65)';
+    ctx.beginPath();
+    ctx.ellipse(0, 6, 48, 11, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Subtle stance ground aura when hovering cards
+    if (h.stance !== 'neutral' && !state.over) {
+      const auraColor = h.stance === 'strike'
+        ? 'rgba(214, 84, 62, 0.26)'
+        : h.stance === 'guard'
+          ? 'rgba(84, 166, 184, 0.28)'
+          : 'rgba(224, 168, 68, 0.26)';
+      ctx.strokeStyle = auraColor;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(0, 5, 58 + Math.sin(t * 5) * 3, 14, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    const defeatDrop = h.pose === 'defeat' ? 32 : 0;
+    ctx.translate(0, defeatDrop);
+    ctx.rotate(h.lean + (h.pose === 'defeat' ? 0.22 : 0));
+
+    // Flowing tattered scarf ribbon (behind silhouette)
+    ctx.fillStyle = h.hitFlash > 0 ? '#f4e0c8' : '#7a2921';
+    ctx.beginPath();
+    ctx.moveTo(-12, -92 + breathe);
+    ctx.quadraticCurveTo(-48, -94 + wind * 8, -86, -82 + wind2 * 11);
+    ctx.lineTo(-76, -72 + wind2 * 9);
+    ctx.quadraticCurveTo(-44, -80 + wind * 6, -12, -80 + breathe);
+    ctx.closePath();
+    ctx.fill();
+
+    // Back Cloak Mantle
+    ctx.fillStyle = h.hitFlash > 0 ? '#f6ebd9' : '#14171b';
+    ctx.beginPath();
+    ctx.moveTo(-14, -98 + breathe);
+    ctx.quadraticCurveTo(-44, -56, -54 + wind * 5, -6);
+    ctx.lineTo(-28 + wind * 3, -14);
+    ctx.lineTo(-14, -2);
+    ctx.lineTo(18, -14);
+    ctx.quadraticCurveTo(18, -58, 14, -96 + breathe);
+    ctx.closePath();
+    ctx.fill();
+
+    // Lithe Legs & Boots
+    ctx.fillStyle = h.hitFlash > 0 ? '#f6ebd9' : '#111417';
+    // Rear leg
+    ctx.beginPath();
+    ctx.moveTo(-12, -46);
+    ctx.lineTo(-28, -2);
+    ctx.lineTo(-16, 0);
+    ctx.lineTo(-2, -40);
+    ctx.closePath();
+    ctx.fill();
+    // Forward leg
+    ctx.beginPath();
+    ctx.moveTo(4, -46);
+    ctx.lineTo(24, -1);
+    ctx.lineTo(12, 1);
+    ctx.lineTo(-4, -40);
+    ctx.closePath();
+    ctx.fill();
+
+    // Torso & Layered Poncho Cloak
+    ctx.fillStyle = h.hitFlash > 0 ? '#fff4e0' : '#191e23';
+    ctx.beginPath();
+    ctx.moveTo(-16, -98 + breathe);
+    ctx.lineTo(18, -94 + breathe);
+    ctx.lineTo(25, -48 + breathe * 0.5);
+    ctx.lineTo(4, -34);
+    ctx.lineTo(-26, -42 + breathe * 0.5);
+    ctx.closePath();
+    ctx.fill();
+
+    // Brass belt buckle & cloak trim
+    ctx.strokeStyle = '#c4984c';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-19, -56 + breathe * 0.6);
+    ctx.lineTo(18, -54 + breathe * 0.6);
+    ctx.stroke();
+    ctx.fillStyle = '#e0b662';
+    ctx.fillRect(0, -59 + breathe * 0.6, 6, 7);
+
+    // Pointed Hollow Hood & Rim Light
+    ctx.fillStyle = h.hitFlash > 0 ? '#fff4e0' : '#161a1f';
+    ctx.beginPath();
+    ctx.moveTo(-15, -96 + breathe);
+    ctx.quadraticCurveTo(-24, -124 + breathe, -4, -140 + breathe); // swept hood peak
+    ctx.quadraticCurveTo(20, -130 + breathe, 21, -104 + breathe);
+    ctx.lineTo(10, -94 + breathe);
+    ctx.closePath();
+    ctx.fill();
+
+    // Warm Rim Light tracing top of hood & shoulder
+    ctx.strokeStyle = 'rgba(232, 198, 134, 0.52)';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(-16, -104 + breathe);
+    ctx.quadraticCurveTo(-20, -126 + breathe, -4, -140 + breathe);
+    ctx.quadraticCurveTo(18, -128 + breathe, 20, -106 + breathe);
+    ctx.stroke();
+
+    // Recessed Dark Face & Piercing Golden Eye Slit
+    ctx.fillStyle = '#090b0d';
+    ctx.beginPath();
+    ctx.ellipse(9, -110 + breathe, 8, 10, 0.15, 0, Math.PI * 2);
+    ctx.fill();
+    if (h.pose !== 'defeat') {
+      ctx.fillStyle = '#f4cb6e';
+      ctx.beginPath();
+      ctx.moveTo(8, -112 + breathe);
+      ctx.lineTo(15, -113.5 + breathe);
+      ctx.lineTo(11, -109.5 + breathe);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Sword Arm & Curved Hollowblade
+    const swordLift = h.stance === 'strike' ? -0.32 : (h.pose === 'lunge' ? 0.35 : (h.stance === 'guard' ? -0.82 : 0));
+    ctx.save();
+    ctx.translate(14, -76 + breathe);
+    ctx.rotate(swordLift + Math.sin(t * 2.2) * 0.03);
+
+    // Gauntleted arm
+    ctx.strokeStyle = '#1b2025';
+    ctx.lineWidth = 8;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(22, 6);
+    ctx.stroke();
+
+    // Ornate Brass Crossguard & Hilt
+    ctx.strokeStyle = '#d4a652';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(22, -6);
+    ctx.lineTo(25, 16);
+    ctx.stroke();
+
+    // Curved Hollowblade
+    const bladeGrad = ctx.createLinearGradient(24, 4, 108, -18);
+    bladeGrad.addColorStop(0, '#9fa8ad');
+    bladeGrad.addColorStop(0.65, '#ece4d3');
+    bladeGrad.addColorStop(1, '#ffffff');
+    ctx.fillStyle = bladeGrad;
+    ctx.beginPath();
+    ctx.moveTo(24, 2);
+    ctx.quadraticCurveTo(68, -2, 112, -20);
+    ctx.quadraticCurveTo(72, 9, 24, 9);
+    ctx.closePath();
+    ctx.fill();
+
+    // Blade dark fuller line
+    ctx.strokeStyle = '#2d353b';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(30, 5);
+    ctx.quadraticCurveTo(64, 1, 94, -11);
+    ctx.stroke();
+
+    // Specular glint along blade when hovering Strike
+    if (h.stance === 'strike' || h.bladeGlint > 0) {
+      const gp = (t * 2.4) % 1;
+      const gx = 32 + gp * 72;
+      const gy = 3 - gp * 18;
+      ctx.fillStyle = '#fff5d4';
+      ctx.beginPath();
+      ctx.arc(gx, gy, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Hex Preview Sigils when hovering Hex card
+    if (h.stance === 'hex' && !state.over) {
+      ctx.save();
+      ctx.translate(-12, -88 + breathe);
+      ctx.rotate(t * 1.2);
+      ctx.strokeStyle = 'rgba(232, 181, 78, 0.72)';
+      ctx.lineWidth = 1.4;
+      drawHexPolygon(0, 0, 18);
+      ctx.stroke();
+      ctx.rotate(-t * 2.4);
+      drawHexPolygon(0, 0, 11);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Active Block or Guard Preview Hexagonal Shield Barrier
+    if (state.player.block > 0 || (h.stance === 'guard' && !state.over)) {
+      const isPreviewOnly = state.player.block === 0;
+      const alpha = isPreviewOnly ? 0.42 : 0.78;
+      ctx.save();
+      ctx.translate(46, -68 + breathe * 0.5);
+      ctx.strokeStyle = `rgba(116, 194, 217, ${alpha})`;
+      ctx.fillStyle = `rgba(52, 118, 138, ${alpha * 0.22})`;
+      ctx.lineWidth = 2;
+      drawHexPolygon(0, 0, 32 + Math.sin(t * 3.5) * 1.5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = `rgba(196, 236, 248, ${alpha * 0.65})`;
+      ctx.lineWidth = 1;
+      drawHexPolygon(0, 0, 21);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  /* =====================================================
+     ARMORED STONE WARDEN BOSS (RIGHT)
+     ===================================================== */
+  function drawStoneWarden(t) {
+    const b = stage.boss;
+    const scale = getStageScale();
+    const x = b.baseX + b.offsetX;
+    const y = b.baseY + b.offsetY;
+
+    // Shattered defeat collapse
+    if (b.pose === 'shatter') {
+      ctx.save();
+      ctx.fillStyle = 'rgba(6, 8, 10, 0.45)';
+      ctx.beginPath();
+      ctx.ellipse(b.baseX, b.baseY + 8, 72, 14, 0, 0, Math.PI * 2);
+      ctx.fill();
+      for (const c of b.shatterChunks) {
+        ctx.save();
+        ctx.translate(c.x, c.y);
+        ctx.rotate(c.rot);
+        ctx.fillStyle = c.color;
+        ctx.strokeStyle = '#14171a';
+        ctx.lineWidth = 1.4;
+        ctx.fillRect(-c.w * 0.5, -c.h * 0.5, c.w, c.h);
+        ctx.strokeRect(-c.w * 0.5, -c.h * 0.5, c.w, c.h);
+        ctx.restore();
+      }
+      ctx.restore();
+      return;
+    }
+
+    const breathe = Math.sin(t * 1.8) * 3.2;
+    const pauldronBobL = Math.sin(t * 2.1 + 0.5) * 5;
+    const pauldronBobR = Math.cos(t * 2.1) * 5;
+    const corePulse = 0.72 + 0.28 * Math.sin(t * 3.2);
+    const flash = b.hitFlash > 0;
+
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+
+    // Massive Ground Shadow
+    ctx.fillStyle = 'rgba(6, 8, 10, 0.74)';
+    ctx.beginPath();
+    ctx.ellipse(0, 8, 86, 17, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Target Lock Corner Brackets when hovering Attack/Hex card
+    if ((stage.hero.stance === 'strike' || stage.hero.stance === 'hex') && !state.over) {
+      const col = stage.hero.stance === 'strike' ? 'rgba(224, 92, 68, 0.72)' : 'rgba(228, 176, 72, 0.76)';
+      const pad = 4 + Math.sin(t * 7) * 3;
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 2.2;
+      drawCornerBracket(-82 - pad, -198 - pad, 16, 1, 1);
+      drawCornerBracket(82 + pad, -198 - pad, 16, -1, 1);
+      drawCornerBracket(-82 - pad, 8 + pad, 16, 1, -1);
+      drawCornerBracket(82 + pad, 8 + pad, 16, -1, -1);
+    }
+
+    // Massive Stone Greaves / Legs
+    ctx.fillStyle = flash ? '#ede2ce' : '#1b1f22';
+    ctx.strokeStyle = '#3b4247';
+    ctx.lineWidth = 1.6;
+    // Left Pillar Leg
+    ctx.beginPath();
+    ctx.moveTo(-42, -74);
+    ctx.lineTo(-14, -74);
+    ctx.lineTo(-18, 2);
+    ctx.lineTo(-50, 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Right Pillar Leg
+    ctx.beginPath();
+    ctx.moveTo(12, -74);
+    ctx.lineTo(42, -74);
+    ctx.lineTo(50, 2);
+    ctx.lineTo(18, 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Warhammer / Monolith Obelisk Mace (left/forward arm side facing player)
+    ctx.save();
+    ctx.translate(-56, -128 + breathe);
+    ctx.rotate(b.hammerAngle + Math.sin(t * 1.6) * 0.03);
+
+    // Stone Forearm & Gauntlet
+    ctx.fillStyle = flash ? '#f5ead6' : '#262b2f';
+    ctx.strokeStyle = '#535b61';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(10, -10);
+    ctx.lineTo(-18, 26);
+    ctx.lineTo(-4, 38);
+    ctx.lineTo(22, 6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Iron-bound Shaft
+    ctx.strokeStyle = '#47433c';
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.moveTo(-14, 108);
+    ctx.lineTo(-10, -56);
+    ctx.stroke();
+
+    // Carved Obelisk Hammer Head
+    ctx.fillStyle = flash ? '#f7eedc' : '#2f3539';
+    ctx.strokeStyle = '#757d82';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(-42, -52);
+    ctx.lineTo(20, -56);
+    ctx.lineTo(28, -28);
+    ctx.lineTo(16, -6);
+    ctx.lineTo(-36, -10);
+    ctx.lineTo(-48, -32);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Glowing Amber Rune on Hammer Face
+    ctx.strokeStyle = `rgba(229, 165, 62, ${corePulse})`;
+    ctx.lineWidth = 2;
+    drawHexPolygon(-10, -31, 11);
+    ctx.stroke();
+    ctx.restore();
+
+    // Armored Monolith Torso Slab
+    const torsoGrad = ctx.createLinearGradient(-56, -165, 56, -66);
+    torsoGrad.addColorStop(0, flash ? '#f5ead6' : '#31383d');
+    torsoGrad.addColorStop(0.55, flash ? '#ede0c8' : '#202529');
+    torsoGrad.addColorStop(1, flash ? '#e2d2b5' : '#14171a');
+    ctx.fillStyle = torsoGrad;
+    ctx.strokeStyle = '#5d666b';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(-58, -158 + breathe);
+    ctx.lineTo(56, -158 + breathe);
+    ctx.lineTo(44, -74 + breathe * 0.5);
+    ctx.lineTo(0, -60 + breathe * 0.5);
+    ctx.lineTo(-44, -74 + breathe * 0.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Inner Carved Chest Frame & Pulsing Hex Furnace Core
+    ctx.fillStyle = '#111416';
+    drawHexPolygon(-4, -118 + breathe, 22);
+    ctx.fill();
+    ctx.strokeStyle = '#7a705d';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.fillStyle = `rgba(228, 152, 45, ${corePulse})`;
+    drawHexPolygon(-4, -118 + breathe, 13);
+    ctx.fill();
+    ctx.fillStyle = '#fff1c9';
+    drawHexPolygon(-4, -118 + breathe, 5.5);
+    ctx.fill();
+
+    // Cracked Status Fissures across Torso when Vulnerable
+    if (state.boss.cracked > 0) {
+      ctx.strokeStyle = `rgba(235, 92, 66, ${0.7 + 0.3 * Math.sin(t * 6)})`;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(-36, -148 + breathe);
+      ctx.lineTo(-16, -126 + breathe);
+      ctx.lineTo(-28, -96 + breathe);
+      ctx.moveTo(32, -144 + breathe);
+      ctx.lineTo(12, -118 + breathe);
+      ctx.lineTo(26, -86 + breathe);
+      ctx.stroke();
+    }
+
+    // Detached Levitating Rune Pauldrons
+    drawPauldron(-66, -158 + pauldronBobL, -0.22, flash, corePulse);
+    drawPauldron(62, -156 + pauldronBobR, 0.24, flash, corePulse);
+
+    // Horned Stone Crown-Helm
+    ctx.fillStyle = flash ? '#f7eedc' : '#252a2e';
+    ctx.strokeStyle = '#71797e';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(-26, -162 + breathe);
+    ctx.lineTo(-32, -192 + breathe);
+    ctx.lineTo(-16, -210 + breathe); // Left Stone Horn
+    ctx.lineTo(-10, -192 + breathe);
+    ctx.lineTo(10, -192 + breathe);
+    ctx.lineTo(18, -212 + breathe); // Right Stone Horn
+    ctx.lineTo(30, -190 + breathe);
+    ctx.lineTo(24, -162 + breathe);
+    ctx.lineTo(0, -152 + breathe);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Glowing Visor Slit (facing left toward Duelist)
+    ctx.fillStyle = '#0c0e10';
+    ctx.fillRect(-24, -180 + breathe, 34, 8);
+    ctx.fillStyle = `rgba(244, 177, 68, ${0.82 + 0.18 * corePulse})`;
+    ctx.fillRect(-21, -178 + breathe, 22, 4);
+
+    // Rear Armored Right Arm
+    ctx.fillStyle = flash ? '#f5ead6' : '#1d2226';
+    ctx.strokeStyle = '#4e555a';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(46, -144 + breathe);
+    ctx.lineTo(74, -104 + breathe);
+    ctx.lineTo(64, -64 + breathe);
+    ctx.lineTo(42, -74 + breathe);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Boss Block Orbital Stone-Steel Bulwark Plates
+    if (state.boss.block > 0) {
+      ctx.save();
+      ctx.translate(-74, -104 + Math.sin(t * 2.8) * 4);
+      ctx.fillStyle = 'rgba(54, 114, 134, 0.34)';
+      ctx.strokeStyle = '#7fc1d6';
+      ctx.lineWidth = 2.2;
+      drawHexPolygon(0, 0, 34);
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(205, 238, 248, 0.6)';
+      ctx.lineWidth = 1.2;
+      drawHexPolygon(0, 0, 22);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  function drawPauldron(px, py, rot, flash, pulse) {
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate(rot);
+    ctx.fillStyle = flash ? '#f5ead6' : '#2d3338';
+    ctx.strokeStyle = '#7b8387';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-24, -16);
+    ctx.lineTo(22, -20);
+    ctx.lineTo(28, 12);
+    ctx.lineTo(0, 22);
+    ctx.lineTo(-26, 8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Carved glowing tick rune
+    ctx.strokeStyle = `rgba(224, 168, 68, ${pulse * 0.85})`;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(-6, -6);
+    ctx.lineTo(6, -6);
+    ctx.moveTo(0, -10);
+    ctx.lineTo(0, 10);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawCornerBracket(x, y, len, dx, dy) {
+    ctx.beginPath();
+    ctx.moveTo(x + dx * len, y);
+    ctx.lineTo(x, y);
+    ctx.lineTo(x, y + dy * len);
+    ctx.stroke();
+  }
+
+  /* =====================================================
+     COMBAT VFX DRAWING (SLASHES, WARDS, HEXES, FLOATS)
+     ===================================================== */
+  function drawVFX() {
+    // Ground Shockwaves
+    for (const sw of stage.shockwaves) {
+      const p = sw.life / sw.maxLife;
+      const alpha = (1 - p) * (1 - p);
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, alpha);
+      ctx.strokeStyle = sw.color;
+      ctx.lineWidth = 3.2 * (1 - p * 0.65);
+      ctx.beginPath();
+      ctx.ellipse(sw.x, sw.y, sw.rx * (0.25 + p * 0.95), sw.rx * 0.2 * (0.25 + p * 0.95), 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Slashes
+    for (const s of stage.slashes) {
+      const p = s.life / s.maxLife;
+      const alpha = 1 - p * p;
+      ctx.save();
+      ctx.translate(s.x, s.y);
+      ctx.rotate(s.angle);
+      ctx.globalAlpha = Math.max(0, alpha);
+
+      const sweepStart = -1.35 + p * 0.45;
+      const sweepEnd = 1.15 + p * 0.25;
+      const r = s.radius * (0.85 + p * 0.28);
+
+      // Outer crimson/amber arc
+      ctx.strokeStyle = s.color;
+      ctx.lineWidth = (s.heavy ? 24 : 15) * (1 - p * 0.72);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(0, 0, r, sweepStart, sweepEnd);
+      ctx.stroke();
+
+      // Razor bright inner arc
+      ctx.strokeStyle = s.core;
+      ctx.lineWidth = (s.heavy ? 8 : 5) * (1 - p * 0.75);
+      ctx.beginPath();
+      ctx.arc(0, 0, r + 2, sweepStart + 0.15, sweepEnd - 0.08);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Shield Ward Flashes
+    for (const w of stage.wards) {
+      const p = w.life / w.maxLife;
+      const alpha = 1 - p;
+      ctx.save();
+      ctx.translate(w.x, w.y);
+      ctx.globalAlpha = Math.max(0, alpha);
+      ctx.strokeStyle = w.color;
+      ctx.lineWidth = 4 * (1 - p * 0.6);
+      drawHexPolygon(0, 0, w.radius * (0.65 + p * 0.6));
+      ctx.stroke();
+
+      ctx.strokeStyle = '#e2f5fc';
+      ctx.lineWidth = 1.8;
+      drawHexPolygon(0, 0, w.radius * (0.45 + p * 0.45));
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Hex Mandala Bursts
+    for (const hx of stage.hexes) {
+      const p = hx.life / hx.maxLife;
+      const alpha = 1 - p * p;
+      ctx.save();
+      ctx.translate(hx.x, hx.y);
+      ctx.rotate(p * 0.9);
+      ctx.globalAlpha = Math.max(0, alpha);
+      const r = hx.radius * (0.5 + p * 0.65);
+
+      ctx.strokeStyle = '#e5ad43';
+      ctx.lineWidth = 2.6 * (1 - p * 0.5);
+      drawHexPolygon(0, 0, r);
+      ctx.stroke();
+
+      ctx.rotate(Math.PI / 6);
+      ctx.strokeStyle = '#fff0c4';
+      ctx.lineWidth = 1.5;
+      drawHexPolygon(0, 0, r * 0.72);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Debris & Sparks
+    for (const pt of stage.particles) {
+      const p = pt.life / pt.maxLife;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, 1 - p);
+      ctx.translate(pt.x, pt.y);
+      ctx.rotate(pt.rot);
+      ctx.fillStyle = pt.color;
+      if (pt.shape === 'shard') {
+        ctx.beginPath();
+        ctx.moveTo(-pt.size, -pt.size * 0.5);
+        ctx.lineTo(pt.size * 0.8, -pt.size * 0.7);
+        ctx.lineTo(pt.size, pt.size * 0.6);
+        ctx.lineTo(-pt.size * 0.6, pt.size * 0.8);
+        ctx.closePath();
+        ctx.fill();
+      } else {
+        ctx.fillRect(-pt.size * 0.5, -pt.size * 0.5, pt.size, pt.size);
+      }
+      ctx.restore();
+    }
+
+    // Floating Damage / Block Numbers
+    for (const fl of stage.floats) {
+      const p = fl.life / fl.maxLife;
+      const alpha = p < 0.7 ? 1 : 1 - (p - 0.7) / 0.3;
+      const pop = p < 0.14 ? 0.75 + (p / 0.14) * 0.45 : (p < 0.28 ? 1.2 - ((p - 0.14) / 0.14) * 0.2 : 1);
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, alpha);
+      ctx.font = `800 ${Math.round(28 * fl.scale * pop)}px Cinzel, Georgia, serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = 'rgba(12, 14, 17, 0.92)';
+      ctx.strokeText(fl.text, fl.x, fl.y);
+      ctx.fillStyle = fl.color;
+      ctx.fillText(fl.text, fl.x, fl.y);
+      ctx.restore();
+    }
+  }
+
+  /* =====================================================
+     MAIN ANIMATION LOOP
+     ===================================================== */
+  let lastTs = 0;
+  function tick(ts) {
+    const rawDt = Math.min(0.05, (ts - (lastTs || ts)) / 1000);
+    lastTs = ts;
+
+    if (stage.hitstop > 0) {
+      stage.hitstop = Math.max(0, stage.hitstop - rawDt);
+    } else {
+      const dt = rawDt;
+      stage.time += dt;
+
+      // Shake decay
+      if (stage.shakeMag > 0.15) {
+        stage.shakeX = (Math.random() - 0.5) * 2 * stage.shakeMag;
+        stage.shakeY = (Math.random() - 0.5) * 2 * stage.shakeMag;
+        stage.shakeMag *= Math.pow(0.001, dt);
+      } else {
+        stage.shakeMag = 0;
+        stage.shakeX = 0;
+        stage.shakeY = 0;
+      }
+
+      // Hero smooth springs
+      const h = stage.hero;
+      h.offsetX += (h.targetX - h.offsetX) * Math.min(1, dt * 15);
+      h.offsetY += (h.targetY - h.offsetY) * Math.min(1, dt * 15);
+      h.lean += (h.targetLean - h.lean) * Math.min(1, dt * 14);
+      if (h.hitFlash > 0) h.hitFlash = Math.max(0, h.hitFlash - dt);
+      if (h.bladeGlint > 0) h.bladeGlint = Math.max(0, h.bladeGlint - dt);
+      if (h.poseTimer > 0) {
+        h.poseTimer -= dt;
+        if (h.poseTimer <= 0 && h.pose !== 'defeat') {
+          h.pose = 'idle';
+          h.targetX = 0;
+          h.targetY = 0;
+          h.targetLean = h.stance === 'strike' ? 0.1 : 0;
+        }
+      }
+
+      // Boss smooth springs
+      const b = stage.boss;
+      b.offsetX += (b.targetX - b.offsetX) * Math.min(1, dt * 12);
+      b.offsetY += (b.targetY - b.offsetY) * Math.min(1, dt * 12);
+      b.hammerAngle += (b.targetHammer - b.hammerAngle) * Math.min(1, dt * 13);
+      if (b.hitFlash > 0) b.hitFlash = Math.max(0, b.hitFlash - dt);
+      if (b.poseTimer > 0) {
+        b.poseTimer -= dt;
+        if (b.poseTimer <= 0 && b.pose !== 'shatter') {
+          b.pose = 'idle';
+          b.targetX = 0;
+          b.targetY = 0;
+          b.targetHammer = 0;
+        }
+      }
+
+      // Shatter chunks physics
+      if (b.pose === 'shatter') {
+        const groundY = b.baseY + 4;
+        for (const c of b.shatterChunks) {
+          c.vy += 680 * dt;
+          c.x += c.vx * dt;
+          c.y += c.vy * dt;
+          c.rot += c.vrot * dt;
+          if (c.y > groundY) {
+            c.y = groundY;
+            c.vy *= -0.25;
+            c.vx *= 0.62;
+            c.vrot *= 0.5;
+          }
+        }
+      }
+
+      // Ambient motes
+      for (const m of stage.motes) {
+        m.x += m.vx * dt;
+        m.y += m.vy * dt;
+        if (m.y < -0.02) { m.y = 0.78; m.x = Math.random(); }
+        if (m.x < -0.02) m.x = 1.02;
+        if (m.x > 1.02) m.x = -0.02;
+      }
+
+      // VFX lifetimes
+      updateList(stage.slashes, dt);
+      updateList(stage.wards, dt);
+      updateList(stage.hexes, dt);
+      updateList(stage.shockwaves, dt);
+
+      for (let i = stage.particles.length - 1; i >= 0; i--) {
+        const pt = stage.particles[i];
+        pt.life += dt;
+        pt.vy += pt.gravity * dt;
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        pt.rot += pt.vrot * dt;
+        if (pt.life >= pt.maxLife) stage.particles.splice(i, 1);
+      }
+
+      for (let i = stage.floats.length - 1; i >= 0; i--) {
+        const fl = stage.floats[i];
+        fl.life += dt;
+        fl.x += fl.vx * dt;
+        fl.y += fl.vy * dt;
+        fl.vy *= Math.pow(0.08, dt);
+        if (fl.life >= fl.maxLife) stage.floats.splice(i, 1);
+      }
+    }
+
+    // Render frame
+    ctx.save();
+    ctx.translate(stage.shakeX, stage.shakeY);
+    drawBackdrop(stage.w, stage.h, stage.time);
+    drawMotes(stage.w, stage.h, stage.time);
+    drawDuelist(stage.time);
+    drawStoneWarden(stage.time);
+    drawVFX();
+    ctx.restore();
+
+    requestAnimationFrame(tick);
+  }
+
+  function updateList(arr, dt) {
+    for (let i = arr.length - 1; i >= 0; i--) {
+      arr[i].life += dt;
+      if (arr[i].life >= arr[i].maxLife) arr.splice(i, 1);
+    }
+  }
+
+  /* =====================================================
+     COMBAT RULES & DECK CYCLING
+     ===================================================== */
+  function shuffle(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  function createCardInstance(id) {
+    return { uid: uidCounter++, ...CARD_DB[id] };
+  }
+
+  function getCurrentIntent() {
+    const base = BOSS_INTENTS[state.boss.intentIndex % BOSS_INTENTS.length];
+    const cycle = Math.floor(state.boss.intentIndex / BOSS_INTENTS.length);
+    const bonus = cycle * 2;
+    return {
+      kind: base.kind,
+      label: base.label,
+      damage: base.damage > 0 ? base.damage + bonus : 0,
+      block: base.block > 0 ? base.block + bonus : 0
+    };
+  }
+
+  function computeStrikeDamage(baseDamage) {
+    if (!baseDamage) return 0;
+    return state.boss.cracked > 0 ? Math.floor(baseDamage * 1.5) : baseDamage;
+  }
+
+  function formatCardDescription(card) {
+    const parts = [];
+    if (card.damage) {
+      const dmg = computeStrikeDamage(card.damage);
+      const cls = dmg > card.damage ? 'val boosted' : 'val';
+      parts.push(`Deal <span class="${cls}">${dmg}</span> damage.`);
+    }
+    if (card.pierce) {
+      parts.push(`Deal <span class="val">${card.pierce}</span> <span class="kw">piercing</span> damage.`);
+    }
+    if (card.block) {
+      parts.push(`Gain <span class="val">${card.block}</span> Block.`);
+    }
+    if (card.cracked) {
+      parts.push(`Apply <span class="val">${card.cracked}</span> <span class="kw">Cracked</span>.`);
+    }
+    if (card.draw) {
+      parts.push(`Draw <span class="val">${card.draw}</span> card.`);
+    }
+    if (card.energy) {
+      parts.push(`Gain <span class="val">${card.energy}</span> Energy.`);
+    }
+    return parts.map(p => `<span>${p}</span>`).join('');
+  }
+
+  function plainCardDescription(card) {
+    const parts = [];
+    if (card.damage) parts.push(`Deal ${card.damage} damage.`);
+    if (card.pierce) parts.push(`Deal ${card.pierce} piercing damage.`);
+    if (card.block) parts.push(`Gain ${card.block} Block.`);
+    if (card.cracked) parts.push(`Apply ${card.cracked} Cracked.`);
+    if (card.draw) parts.push(`Draw ${card.draw} card.`);
+    if (card.energy) parts.push(`Gain ${card.energy} Energy.`);
+    return parts.join(' ');
+  }
+
+  function drawCards(count, animateNew = true) {
+    let drew = 0;
+    for (let i = 0; i < count; i++) {
+      if (state.drawPile.length === 0) {
+        if (state.discardPile.length === 0) break;
+        state.drawPile = shuffle([...state.discardPile]);
+        state.discardPile = [];
+        bumpElement(els.btnDrawPile);
+      }
+      const next = state.drawPile.pop();
+      if (next) {
+        next.fresh = animateNew;
+        state.hand.push(next);
+        drew++;
+      }
+    }
+    if (drew > 0) bumpElement(els.btnDrawPile);
+  }
+
+  function resetCombat() {
+    closeModals();
+    state.turn = 1;
+    state.energy = state.maxEnergy;
+    state.player = { hp: 55, maxHp: 55, block: 0 };
+    state.boss = { hp: 110, maxHp: 110, block: 0, cracked: 0, intentIndex: 0 };
+    state.busy = false;
+    state.over = null;
+    state.focusedIndex = -1;
+    state.hoveredCard = null;
+    state.stats = { cardsPlayed: 0, damageDealt: 0 };
+
+    stage.hero.pose = 'idle';
+    stage.hero.targetX = 0;
+    stage.hero.targetY = 0;
+    stage.hero.targetLean = 0;
+    stage.hero.stance = 'neutral';
+    stage.boss.pose = 'idle';
+    stage.boss.targetX = 0;
+    stage.boss.targetY = 0;
+    stage.boss.targetHammer = 0;
+    stage.boss.shatterChunks = [];
+
+    // Build cycling deck & deal a balanced showcase opening 5-card hand
+    const allCards = DECK_RECIPE.map(createCardInstance);
+    const openers = [];
+    const pickOne = (id) => {
+      const idx = allCards.findIndex(c => c.id === id);
+      if (idx >= 0) openers.push(allCards.splice(idx, 1)[0]);
+    };
+    pickOne('hollow_slash');
+    pickOne('iron_ward');
+    pickOne('sundering_thrust');
+    pickOne('hex_of_ash');
+    pickOne('siphon_vow');
+
+    shuffle(openers);
+    openers.forEach(c => { c.fresh = true; });
+    state.hand = openers;
+    state.drawPile = shuffle(allCards);
+    state.discardPile = [];
+
+    renderAll();
+  }
+
+  function applyDamageToBoss(rawAmount, piercing = false) {
+    let remaining = rawAmount;
+    let blockedAmt = 0;
+    if (!piercing && state.boss.block > 0) {
+      blockedAmt = Math.min(state.boss.block, remaining);
+      state.boss.block -= blockedAmt;
+      remaining -= blockedAmt;
+    }
+    if (remaining > 0) {
+      state.boss.hp = Math.max(0, state.boss.hp - remaining);
+      state.stats.damageDealt += remaining;
+    }
+    const bx = stage.boss.baseX;
+    const by = stage.boss.baseY - 125;
+    if (blockedAmt > 0 && remaining === 0) {
+      spawnWardFlash(bx - 52, by + 18, 56, '#87cde3');
+      spawnFloatText(bx - 16, by - 14, `BLOCKED ${blockedAmt}`, '#97d9ed', 0.92);
+    } else {
+      if (blockedAmt > 0) {
+        spawnWardFlash(bx - 52, by + 18, 48, '#87cde3');
+      }
+      const label = piercing ? `-${remaining} PIERCE` : `-${remaining}`;
+      const col = piercing ? '#f5c767' : (rawAmount >= 14 ? '#ff7d63' : '#ffe9cc');
+      spawnFloatText(bx, by - 16, label, col, rawAmount >= 14 ? 1.2 : 1.0);
+    }
+  }
+
+  function applyDamageToPlayer(rawAmount) {
+    let remaining = rawAmount;
+    let blockedAmt = 0;
+    if (state.player.block > 0) {
+      blockedAmt = Math.min(state.player.block, remaining);
+      state.player.block -= blockedAmt;
+      remaining -= blockedAmt;
+    }
+    if (remaining > 0) {
+      state.player.hp = Math.max(0, state.player.hp - remaining);
+    }
+    const hx = stage.hero.baseX;
+    const hy = stage.hero.baseY - 102;
+    if (blockedAmt > 0 && remaining === 0) {
+      spawnWardFlash(hx + 30, hy + 28, 68, '#7cc6dc');
+      spawnFloatText(hx + 8, hy - 14, 'BLOCKED', '#9adbf0', 1.0);
+    } else {
+      if (blockedAmt > 0) spawnWardFlash(hx + 30, hy + 28, 52, '#7cc6dc');
+      spawnFloatText(hx, hy - 16, `-${remaining}`, '#ff6f5c', 1.12);
+      stage.hero.hitFlash = 0.22;
+      stage.hero.pose = 'hit';
+      stage.hero.poseTimer = 0.28;
+      stage.hero.targetX = -26;
+      stage.hero.targetLean = -0.18;
+    }
+  }
+
+  function playCard(index, cardEl = null) {
+    if (state.busy || state.over) return;
+    const card = state.hand[index];
+    if (!card) return;
+
+    if (card.cost > state.energy) {
+      triggerReject(cardEl);
+      return;
+    }
+
+    state.energy -= card.cost;
+    state.stats.cardsPlayed += 1;
+    state.hand.splice(index, 1);
+    state.discardPile.push(card);
+    state.hoveredCard = null;
+    stage.hero.stance = 'neutral';
+    if (state.focusedIndex >= state.hand.length) {
+      state.focusedIndex = state.hand.length - 1;
+    }
+    clearBossPreview();
+    bumpElement(els.btnDiscardPile);
+
+    const hx = stage.hero.baseX;
+    const hy = stage.hero.baseY - 78;
+    const bx = stage.boss.baseX;
+    const by = stage.boss.baseY - 115;
+
+    // Choreograph tactile VFX & combat effects
+    if (card.damage) {
+      const dmg = computeStrikeDamage(card.damage);
+      const heavy = card.damage >= 12;
+      stage.hero.pose = 'lunge';
+      stage.hero.poseTimer = 0.34;
+      stage.hero.targetX = Math.min(180, (bx - hx) * 0.36);
+      stage.hero.targetLean = 0.22;
+      stage.hero.bladeGlint = 0.3;
+
+      stage.boss.pose = 'hit';
+      stage.boss.poseTimer = 0.26;
+      stage.boss.targetX = heavy ? 24 : 14;
+      stage.boss.hitFlash = 0.18;
+
+      spawnSlash(bx - 12, by, {
+        angle: heavy ? -0.25 : -0.62,
+        radius: heavy ? 104 : 84,
+        color: heavy ? '#e65a37' : '#cf4838',
+        heavy
+      });
+      if (heavy) {
+        spawnSlash(bx - 4, by + 6, { angle: 0.42, radius: 92, color: '#e5a742', duration: 0.28 });
+        spawnShockwave(bx, stage.boss.baseY + 4, 130, '#e36a46');
+      }
+      spawnDebris(bx - 10, by, heavy ? 22 : 12, ['#7b8082', '#474c4f', '#e8a846', '#df5a3d'], heavy ? 260 : 185);
+      triggerShake(heavy ? 8.5 : 4.5, heavy ? 0.055 : 0.032);
+      applyDamageToBoss(dmg, false);
+    }
+
+    if (card.pierce) {
+      stage.hero.pose = 'hex';
+      stage.hero.poseTimer = 0.3;
+      stage.hero.targetLean = 0.1;
+      stage.boss.pose = 'hit';
+      stage.boss.poseTimer = 0.22;
+      stage.boss.targetX = 10;
+      stage.boss.hitFlash = 0.16;
+
+      spawnHexBurst(bx - 6, by, 92);
+      spawnDebris(bx, by, 14, ['#ebb44d', '#f7dfb0', '#8f621e'], 190);
+      triggerShake(4.2, 0.025);
+      applyDamageToBoss(card.pierce, true);
+    }
+
+    if (card.cracked && state.boss.hp > 0) {
+      state.boss.cracked += card.cracked;
+      spawnFloatText(bx + 18, by - 46, 'CRACKED!', '#f59c6c', 0.9);
+    }
+
+    if (card.block) {
+      state.player.block += card.block;
+      if (!card.damage) {
+        stage.hero.pose = 'guard';
+        stage.hero.poseTimer = 0.3;
+        stage.hero.targetX = -10;
+      }
+      spawnWardFlash(hx + 22, hy, 78, '#74c2d8');
+      spawnDebris(hx + 24, hy, 9, ['#96ddf0', '#4f99ad', '#e8f7fc'], 135);
+      spawnFloatText(hx + 16, hy - 38, `+${card.block} BLOCK`, '#8cd4e8', 0.96);
+      pulseBlockCrest(els.playerBlockCrest);
+    }
+
+    if (card.energy) {
+      state.energy += card.energy;
+      spawnHexBurst(hx, hy - 12, 66);
+      spawnFloatText(hx - 10, hy - 64, `+${card.energy} ENERGY`, '#f7cf72', 0.96);
+      bumpEnergy(true);
+    }
+
+    if (card.draw) {
+      drawCards(card.draw, true);
+    }
+
+    // Check Victory
+    if (state.boss.hp <= 0) {
+      state.over = 'victory';
+      state.busy = true;
+      triggerBossShatter();
+      renderAll();
+      setTimeout(() => showEndgame('victory'), 820);
+      return;
+    }
+
+    renderAll();
+  }
+
+  function endTurn() {
+    if (state.busy || state.over) return;
+    state.busy = true;
+    state.hoveredCard = null;
+    state.focusedIndex = -1;
+    stage.hero.stance = 'neutral';
+    clearBossPreview();
+
+    // Discard remaining hand cleanly
+    while (state.hand.length > 0) {
+      state.discardPile.push(state.hand.pop());
+    }
+    bumpElement(els.btnDiscardPile);
+    renderAll();
+
+    // Boss turn sequence
+    const intent = getCurrentIntent();
+    els.bossIntent.classList.add('executing');
+
+    // Boss Block resets at start of Boss turn
+    state.boss.block = 0;
+    renderCombatantBars();
+
+    // Windup phase
+    stage.boss.pose = 'windup';
+    stage.boss.poseTimer = 0.36;
+    stage.boss.targetX = 24;
+    stage.boss.targetHammer = intent.damage > 0 ? 0.85 : -0.45;
+
+    setTimeout(() => {
+      if (state.over) return;
+      const hx = stage.hero.baseX;
+      const hy = stage.hero.baseY - 78;
+      const bx = stage.boss.baseX;
+      const by = stage.boss.baseY - 110;
+
+      // Execute Boss Intent
+      if (intent.block > 0) {
+        state.boss.block += intent.block;
+        spawnWardFlash(bx - 36, by, 88, '#7cc6dc');
+        spawnDebris(bx - 24, by + 20, 12, ['#8cd4e8', '#4d8da1', '#6e767a'], 150);
+        spawnFloatText(bx - 12, by - 46, `+${intent.block} BLOCK`, '#8cd4e8', 1.0);
+        pulseBlockCrest(els.bossBlockCrest);
+      }
+
+      if (intent.damage > 0) {
+        const heavy = intent.damage >= 15;
+        stage.boss.pose = 'slam';
+        stage.boss.poseTimer = 0.38;
+        stage.boss.targetX = -Math.min(180, (bx - hx) * 0.35);
+        stage.boss.targetHammer = -1.25;
+
+        spawnSlash(hx + 18, hy, {
+          angle: 2.45,
+          radius: heavy ? 104 : 84,
+          color: '#d44333',
+          core: '#ffeac4',
+          heavy
+        });
+        spawnDebris(hx + 10, hy + 20, heavy ? 22 : 13, ['#d95840', '#968b7c', '#e6b256'], heavy ? 260 : 190);
+        spawnShockwave(hx + 8, stage.hero.baseY + 4, heavy ? 140 : 96, heavy ? '#e35c42' : '#d69f54');
+        triggerShake(heavy ? 10 : 6, heavy ? 0.06 : 0.035);
+        applyDamageToPlayer(intent.damage);
+      } else {
+        stage.boss.pose = 'fortify';
+        stage.boss.poseTimer = 0.34;
+        stage.boss.targetX = 0;
+        stage.boss.targetHammer = 0.1;
+        triggerShake(4, 0.02);
+      }
+
+      els.bossIntent.classList.remove('executing');
+      renderCombatantBars();
+
+      // Check Defeat
+      if (state.player.hp <= 0) {
+        state.over = 'defeat';
+        stage.hero.pose = 'defeat';
+        stage.hero.targetX = -16;
+        renderAll();
+        setTimeout(() => showEndgame('defeat'), 760);
+        return;
+      }
+
+      // Advance to Player's next turn
+      setTimeout(() => {
+        if (state.over) return;
+        if (state.boss.cracked > 0) state.boss.cracked -= 1;
+        state.boss.intentIndex += 1;
+        state.turn += 1;
+        state.player.block = 0;
+        state.energy = state.maxEnergy;
+        drawCards(5, true);
+        state.busy = false;
+        bumpEnergy(true);
+        renderAll();
+      }, 420);
+    }, 340);
+  }
+
+  /* =====================================================
+     RENDERING & UI SYNCHRONIZATION
+     ===================================================== */
+  function renderAll() {
+    els.turnNum.textContent = state.turn;
+    els.drawCount.textContent = state.drawPile.length;
+    els.discardCount.textContent = state.discardPile.length;
+
+    renderEnergy();
+    renderCombatantBars();
+    renderBossIntent();
+    renderHand();
+    renderEndTurnState();
+  }
+
+  function renderEnergy() {
+    els.energyText.textContent = `${state.energy}/${state.maxEnergy}`;
+    els.energyText.classList.toggle('empty', state.energy === 0);
+    els.energyGemFill.style.opacity = state.energy === 0 ? '0.26' : '1';
+
+    const pipTotal = Math.max(state.maxEnergy, state.energy);
+    let html = '';
+    for (let i = 0; i < pipTotal; i++) {
+      html += `<span class="e-pip${i < state.energy ? ' lit' : ''}"></span>`;
+    }
+    els.energyPips.innerHTML = html;
+  }
+
+  function renderCombatantBars() {
+    // Player
+    const pPct = (state.player.hp / state.player.maxHp) * 100;
+    els.playerHpFill.style.width = `${pPct}%`;
+    els.playerHpTrail.style.width = `${pPct}%`;
+    els.playerHpText.textContent = `${state.player.hp} / ${state.player.maxHp}`;
+    els.playerBlockNum.textContent = state.player.block;
+    els.playerBlockCrest.classList.toggle('active', state.player.block > 0);
+    els.playerBlockCrest.classList.toggle('empty', state.player.block === 0);
+    els.playerHpTrough.classList.toggle('guarded', state.player.block > 0);
+
+    // Boss
+    const bPct = (state.boss.hp / state.boss.maxHp) * 100;
+    els.bossHpFill.style.width = `${bPct}%`;
+    els.bossHpTrail.style.width = `${bPct}%`;
+    els.bossHpText.textContent = `${state.boss.hp} / ${state.boss.maxHp}`;
+    els.bossBlockNum.textContent = state.boss.block;
+    els.bossBlockCrest.classList.toggle('active', state.boss.block > 0);
+    els.bossBlockCrest.classList.toggle('empty', state.boss.block === 0);
+    els.bossHpTrough.classList.toggle('guarded', state.boss.block > 0);
+
+    // Boss Status
+    if (state.boss.cracked > 0) {
+      els.bossStatus.innerHTML = `
+        <span class="status-tag" title="Takes 50% extra damage from Strikes">
+          <svg viewBox="0 0 14 14" fill="none"><path d="M8 1L4 7H8L6 13" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"/></svg>
+          CRACKED ${state.boss.cracked}
+        </span>`;
+    } else {
+      els.bossStatus.innerHTML = '';
+    }
+  }
+
+  function renderBossIntent() {
+    if (state.over === 'victory') {
+      els.bossIntent.style.opacity = '0';
+      return;
+    }
+    els.bossIntent.style.opacity = '1';
+    const intent = getCurrentIntent();
+    els.intentLabel.textContent = intent.label;
+    els.intentValue.className = `intent-value ${intent.kind}`;
+
+    if (intent.kind === 'attack') {
+      els.intentValue.textContent = `${intent.damage}`;
+      els.intentTooltip.textContent = `Stone Warden strikes for ${intent.damage} damage on End Turn.`;
+      els.intentIcon.innerHTML = intent.damage >= 15
+        ? `<path d="M5 27L21 11" stroke="#c89e52" stroke-width="2.6" stroke-linecap="square"/>
+           <polygon points="15,4 28,9 25,20 12,15" fill="#d9523e" stroke="#f7e2c4" stroke-width="1.6"/>
+           <path d="M18 11L22 13" stroke="#1b1815" stroke-width="1.6"/>`
+        : `<path d="M6 26L25 7" stroke="#f2e4c9" stroke-width="2.6" stroke-linecap="square"/>
+           <path d="M17 7H25V15" fill="#d9523e"/>
+           <path d="M9 17L15 23" stroke="#c89e52" stroke-width="2.6" stroke-linecap="square"/>`;
+    } else if (intent.kind === 'block') {
+      els.intentValue.textContent = `${intent.block}`;
+      els.intentTooltip.textContent = `Stone Warden fortifies for ${intent.block} Block on End Turn.`;
+      els.intentIcon.innerHTML = `
+        <polygon points="16,3 27,8 25,22 16,29 7,22 5,8" fill="#326c82" stroke="#9adbf0" stroke-width="2"/>
+        <polygon points="16,9 21,15 16,22 11,15" fill="#e6c47a"/>`;
+    } else {
+      els.intentValue.textContent = `${intent.damage} / ${intent.block}`;
+      els.intentTooltip.textContent = `Warden strikes for ${intent.damage} damage and gains ${intent.block} Block.`;
+      els.intentIcon.innerHTML = `
+        <polygon points="20,4 29,8 28,20 20,27 12,20 11,8" fill="#2d6376" stroke="#8ed0e6" stroke-width="1.8"/>
+        <path d="M4 27L20 9" stroke="#f2e4c9" stroke-width="2.6" stroke-linecap="square"/>
+        <path d="M6 19L12 25" stroke="#d99f42" stroke-width="2.4" stroke-linecap="square"/>`;
+    }
+  }
+
+  function renderEndTurnState() {
+    els.btnEndTurn.disabled = state.busy || !!state.over;
+    const anyPlayable = state.hand.some(c => c.cost <= state.energy);
+    els.btnEndTurn.classList.toggle('ready-pulse', !state.busy && !state.over && !anyPlayable);
+  }
+
+  function renderHand() {
+    const count = state.hand.length;
+    const mid = (count - 1) / 2;
+    els.handCards.classList.toggle('crowded', count >= 6);
+    els.handCards.innerHTML = '';
+
+    state.hand.forEach((card, i) => {
+      const offset = i - mid;
+      const angle = offset * (count > 5 ? 2.4 : 3.2);
+      const liftY = Math.abs(offset) * Math.abs(offset) * 4.5;
+      const playable = !state.busy && !state.over && card.cost <= state.energy;
+
+      const el = document.createElement('div');
+      el.className = `card type-${card.type} ${playable ? 'playable' : 'unplayable'}${card.fresh ? ' entering' : ''}${i === state.focusedIndex ? ' kb-focus' : ''}`;
+      el.style.setProperty('--fan-angle', `${angle.toFixed(2)}deg`);
+      el.style.setProperty('--fan-y', `${liftY.toFixed(1)}px`);
+      el.style.setProperty('--card-z', String(10 + i));
+      el.style.setProperty('--deal-delay', `${i * 42}ms`);
+      el.tabIndex = 0;
+      el.setAttribute('role', 'button');
+      el.setAttribute('aria-label', `${card.name}, Cost ${card.cost}, ${plainCardDescription(card)}`);
+      el.dataset.index = String(i);
+
+      const costStroke = playable ? '#e8be6c' : '#854c46';
+      const costFill = playable ? '#362714' : '#2b1918';
+
+      const scopedArt = CARD_ART[card.id]
+        .replace(/id="([^"]+)"/g, `id="$1_${card.uid}"`)
+        .replace(/url\(#([^)]+)\)/g, `url(#$1_${card.uid})`);
+
+      el.innerHTML = `
+        <div class="card-cost">
+          <svg viewBox="0 0 34 36" fill="none" aria-hidden="true">
+            <polygon points="17,2 31,10 31,26 17,34 3,26 3,10" fill="${costFill}" stroke="${costStroke}" stroke-width="2.2"/>
+          </svg>
+          <span class="card-cost-val">${card.cost}</span>
+        </div>
+        <div class="card-frame">
+          <div class="card-inner">
+            <div class="card-header">
+              <div class="card-name">${card.name}</div>
+            </div>
+            <div class="card-art">${scopedArt}</div>
+            <div class="card-type-bar">${card.typeLabel}</div>
+            <div class="card-body">${formatCardDescription(card)}</div>
+          </div>
+        </div>
+        <div class="card-hotkey">${i + 1}</div>
+      `;
+
+      // Hover & Focus preview choreography
+      el.addEventListener('mouseenter', () => onCardInspect(i));
+      el.addEventListener('mouseleave', () => onCardLeave(i));
+      el.addEventListener('focus', () => {
+        state.focusedIndex = i;
+        onCardInspect(i);
+      });
+      el.addEventListener('blur', () => onCardLeave(i));
+
+      // Pointer click + drag-to-play direct manipulation
+      el.addEventListener('pointerdown', (ev) => onCardPointerDown(ev, i, el));
+
+      els.handCards.appendChild(el);
+      card.fresh = false;
+    });
+  }
+
+  /* =====================================================
+     STAGE PREVIEW & DIRECT MANIPULATION (DRAG / CLICK)
+     ===================================================== */
+  function onCardInspect(index) {
+    const card = state.hand[index];
+    if (!card || state.busy || state.over) return;
+    state.hoveredCard = card;
+    stage.hero.stance = card.type;
+    if (stage.hero.pose === 'idle') {
+      stage.hero.targetLean = card.type === 'strike' ? 0.11 : (card.type === 'guard' ? -0.07 : 0.04);
+    }
+    updateBossDamagePreview(card);
+  }
+
+  function onCardLeave(index) {
+    if (drag.active) return;
+    if (state.hoveredCard === state.hand[index]) {
+      state.hoveredCard = null;
+      stage.hero.stance = 'neutral';
+      if (stage.hero.pose === 'idle') stage.hero.targetLean = 0;
+      clearBossPreview();
+    }
+  }
+
+  function updateBossDamagePreview(card) {
+    if (!card || card.cost > state.energy) {
+      clearBossPreview();
+      return;
+    }
+    let hpLoss = 0;
+    if (card.damage) {
+      const dmg = computeStrikeDamage(card.damage);
+      hpLoss += Math.max(0, dmg - state.boss.block);
+    }
+    if (card.pierce) {
+      hpLoss += card.pierce;
+    }
+    hpLoss = Math.min(state.boss.hp, hpLoss);
+
+    if (hpLoss > 0) {
+      const afterPct = ((state.boss.hp - hpLoss) / state.boss.maxHp) * 100;
+      const lossPct = (hpLoss / state.boss.maxHp) * 100;
+      els.bossHpPreview.style.left = `${afterPct}%`;
+      els.bossHpPreview.style.width = `${lossPct}%`;
+      els.bossHpPreview.classList.add('visible');
+      els.bossPreviewDelta.textContent = `(-${hpLoss})`;
+    } else {
+      clearBossPreview();
+    }
+  }
+
+  function clearBossPreview() {
+    els.bossHpPreview.classList.remove('visible');
+    els.bossPreviewDelta.textContent = '';
+  }
+
+  const drag = {
+    active: false,
+    moved: false,
+    index: -1,
+    el: null,
+    startX: 0,
+    startY: 0,
+    originX: 0,
+    originY: 0,
+    card: null
+  };
+
+  function onCardPointerDown(ev, index, el) {
+    if (ev.button !== 0 || state.busy || state.over) return;
+    const card = state.hand[index];
+    if (!card) return;
+
+    if (card.cost > state.energy) {
+      triggerReject(el);
+      return;
+    }
+
+    // Shift+Click instant play shortcut
+    if (ev.shiftKey) {
+      playCard(index, el);
+      return;
+    }
+
+    const rect = el.getBoundingClientRect();
+    drag.active = true;
+    drag.moved = false;
+    drag.index = index;
+    drag.el = el;
+    drag.card = card;
+    drag.startX = ev.clientX;
+    drag.startY = ev.clientY;
+    drag.originX = rect.left + rect.width / 2;
+    drag.originY = rect.top + rect.height * 0.35;
+
+    el.setPointerCapture(ev.pointerId);
+    onCardInspect(index);
+  }
+
+  window.addEventListener('pointermove', (ev) => {
+    if (!drag.active || !drag.el) return;
+    const dx = ev.clientX - drag.startX;
+    const dy = ev.clientY - drag.startY;
+    if (!drag.moved && Math.hypot(dx, dy) > 8) {
+      drag.moved = true;
+      drag.el.classList.add('dragging');
+    }
+    if (!drag.moved) return;
+
+    const tilt = Math.max(-16, Math.min(16, dx * 0.08));
+    drag.el.style.transform = `translate(${dx}px, ${dy - 26}px) rotate(${tilt}deg) scale(1.06)`;
+    drawTargetArc(ev.clientX, ev.clientY, drag.card);
+  });
+
+  window.addEventListener('pointerup', (ev) => {
+    if (!drag.active) return;
+    const idx = drag.index;
+    const el = drag.el;
+    const wasMoved = drag.moved;
+    const playThreshold = stage.h * 0.68;
+
+    cancelDragVisuals();
+
+    if (!wasMoved) {
+      // Crisp click-to-play
+      playCard(idx, el);
+    } else if (ev.clientY < playThreshold) {
+      // Dropped onto Combat Arena -> play card
+      playCard(idx, el);
+    } else {
+      // Snap cleanly back to hand
+      renderHand();
+      stage.hero.stance = 'neutral';
+      clearBossPreview();
+    }
+  });
+
+  function cancelDragVisuals() {
+    if (drag.el) {
+      drag.el.classList.remove('dragging');
+      drag.el.style.transform = '';
+    }
+    drag.active = false;
+    drag.moved = false;
+    drag.el = null;
+    drag.card = null;
+    drag.index = -1;
+    dragArcSvg.innerHTML = '';
+  }
+
+  function drawTargetArc(curX, curY, card) {
+    const ready = curY < stage.h * 0.68;
+    const tx = card.target === 'player' ? stage.hero.baseX : stage.boss.baseX;
+    const ty = (card.target === 'player' ? stage.hero.baseY - 82 : stage.boss.baseY - 115);
+    const sx = curX;
+    const sy = curY - 36;
+    const cx = (sx + tx) * 0.5;
+    const cy = Math.min(sy, ty) - 90;
+
+    const col = !ready
+      ? '#7c7669'
+      : card.type === 'strike'
+        ? '#e55c42'
+        : card.type === 'guard'
+          ? '#6cc0d6'
+          : '#e5b046';
+
+    dragArcSvg.innerHTML = `
+      <path d="M ${sx} ${sy} Q ${cx} ${cy} ${tx} ${ty}" fill="none" stroke="${col}" stroke-width="${ready ? 3.5 : 2}" stroke-dasharray="10 7" stroke-linecap="round" opacity="${ready ? 0.92 : 0.45}"/>
+      ${ready ? `<polygon points="${tx},${ty - 14} ${tx + 12},${ty} ${tx},${ty + 14} ${tx - 12},${ty}" fill="none" stroke="${col}" stroke-width="2.4"/>` : ''}
+    `;
+  }
+
+  /* =====================================================
+     FEEDBACK HELPERS & MODALS
+     ===================================================== */
+  function triggerReject(cardEl) {
+    els.energyHex.classList.remove('shake');
+    void els.energyHex.offsetWidth;
+    els.energyHex.classList.add('shake');
+
+    if (cardEl) {
+      cardEl.classList.remove('reject');
+      void cardEl.offsetWidth;
+      cardEl.classList.add('reject');
+    }
+  }
+
+  function bumpEnergy(refill = false) {
+    if (!refill) return;
+    els.energyHex.classList.remove('refill');
+    void els.energyHex.offsetWidth;
+    els.energyHex.classList.add('refill');
+  }
+
+  function bumpElement(el) {
+    el.classList.remove('bump');
+    void el.offsetWidth;
+    el.classList.add('bump');
+  }
+
+  function pulseBlockCrest(el) {
+    el.classList.remove('pulse');
+    void el.offsetWidth;
+    el.classList.add('pulse');
+  }
+
+  function showEndgame(result) {
+    const win = result === 'victory';
+    els.endgameTitle.textContent = win ? 'WARDEN SHATTERED' : 'HOLLOW FALLEN';
+    els.endgameTitle.className = `endgame-title ${result}`;
+    els.endgameSub.textContent = win
+      ? 'The ancient monolith crumbles across the sanctum flagstones.'
+      : 'Your blade dims beneath the weight of the Stone Warden.';
+
+    els.endgameEmblem.innerHTML = win
+      ? `<polygon points="32,4 56,18 56,46 32,60 8,46 8,18" fill="#2a2216" stroke="#e8be6c" stroke-width="2.5"/>
+         <path d="M20 38L24 22L32 29L40 22L44 38Z" fill="#e8be6c"/>
+         <rect x="20" y="40" width="24" height="4" fill="#c29242"/>`
+      : `<polygon points="32,4 56,18 56,46 32,60 8,46 8,18" fill="#291716" stroke="#d45d4a" stroke-width="2.5"/>
+         <path d="M20 44L30 34M34 30L44 20" stroke="#e8d6be" stroke-width="3.2" stroke-linecap="square"/>
+         <path d="M28 24L36 40" stroke="#d45d4a" stroke-width="2.2" stroke-linecap="square"/>`;
+
+    els.statTurns.textContent = state.turn;
+    els.statCards.textContent = state.stats.cardsPlayed;
+    els.statDmg.textContent = state.stats.damageDealt;
+    els.endgameModal.classList.add('open');
+    els.btnPlayAgain.focus();
+  }
+
+  function openPileModal(kind) {
+    const isDraw = kind === 'draw';
+    const pile = isDraw ? [...state.drawPile] : [...state.discardPile];
+    // Sort draw pile by cost & name so player inspects remaining deck without spoiling shuffle order
+    if (isDraw) {
+      pile.sort((a, b) => a.cost - b.cost || a.name.localeCompare(b.name));
+    }
+    els.pileModalTitle.textContent = `${isDraw ? 'DRAW PILE' : 'DISCARD PILE'} (${pile.length})`;
+
+    if (pile.length === 0) {
+      els.pileModalList.innerHTML = `<div class="pile-empty-msg">No cards in ${isDraw ? 'Draw' : 'Discard'} pile.</div>`;
+    } else {
+      els.pileModalList.innerHTML = pile.map(c => `
+        <div class="pile-mini-card type-${c.type}">
+          <div class="pile-mini-top">
+            <span class="pile-mini-name">${c.name}</span>
+            <span class="pile-mini-cost">${c.cost}</span>
+          </div>
+          <div class="pile-mini-desc">${plainCardDescription(c)}</div>
+        </div>
+      `).join('');
+    }
+    els.pileModal.classList.add('open');
+  }
+
+  function closeModals() {
+    els.endgameModal.classList.remove('open');
+    els.pileModal.classList.remove('open');
+  }
+
+  /* =====================================================
+     CONTROLS & KEYBOARD PARITY
+     ===================================================== */
+  els.btnEndTurn.addEventListener('click', () => { els.btnEndTurn.blur(); endTurn(); });
+  els.btnReset.addEventListener('click', () => { els.btnReset.blur(); resetCombat(); });
+  els.btnPlayAgain.addEventListener('click', () => { els.btnPlayAgain.blur(); resetCombat(); });
+  els.btnDrawPile.addEventListener('click', () => { els.btnDrawPile.blur(); openPileModal('draw'); });
+  els.btnDiscardPile.addEventListener('click', () => { els.btnDiscardPile.blur(); openPileModal('discard'); });
+  els.btnClosePile.addEventListener('click', closeModals);
+  els.pileModal.addEventListener('click', (ev) => {
+    if (ev.target === els.pileModal) closeModals();
+  });
+
+  window.addEventListener('keydown', (ev) => {
+    const key = ev.key;
+
+    if (key === 'Escape') {
+      if (drag.active) {
+        cancelDragVisuals();
+        renderHand();
+      }
+      if (els.pileModal.classList.contains('open')) {
+        closeModals();
+      } else {
+        state.focusedIndex = -1;
+        state.hoveredCard = null;
+        stage.hero.stance = 'neutral';
+        clearBossPreview();
+        renderHand();
+      }
+      return;
+    }
+
+    if (els.pileModal.classList.contains('open')) return;
+
+    if (state.over) {
+      if (key === 'Enter' || key === ' ' || key.toLowerCase() === 'r') {
+        ev.preventDefault();
+        resetCombat();
+      }
+      return;
+    }
+
+    if (key.toLowerCase() === 'r') {
+      ev.preventDefault();
+      resetCombat();
+      return;
+    }
+
+    if (key.toLowerCase() === 'e' || key === ' ') {
+      ev.preventDefault();
+      endTurn();
+      return;
+    }
+
+    // Direct 1-6 card hotkeys
+    if (/^[1-6]$/.test(key)) {
+      const idx = parseInt(key, 10) - 1;
+      if (idx < state.hand.length) {
+        ev.preventDefault();
+        const cardEl = els.handCards.querySelector(`.card[data-index="${idx}"]`);
+        playCard(idx, cardEl);
+      }
+      return;
+    }
+
+    // Arrow / A-D focus navigation + Enter play
+    if (key === 'ArrowRight' || key.toLowerCase() === 'd') {
+      if (state.hand.length === 0) return;
+      ev.preventDefault();
+      state.focusedIndex = (state.focusedIndex + 1) % state.hand.length;
+      renderHand();
+      onCardInspect(state.focusedIndex);
+      return;
+    }
+
+    if (key === 'ArrowLeft' || key.toLowerCase() === 'a') {
+      if (state.hand.length === 0) return;
+      ev.preventDefault();
+      state.focusedIndex = state.focusedIndex <= 0 ? state.hand.length - 1 : state.focusedIndex - 1;
+      renderHand();
+      onCardInspect(state.focusedIndex);
+      return;
+    }
+
+    if (key === 'Enter' && state.focusedIndex >= 0 && state.focusedIndex < state.hand.length) {
+      ev.preventDefault();
+      const cardEl = els.handCards.querySelector(`.card[data-index="${state.focusedIndex}"]`);
+      playCard(state.focusedIndex, cardEl);
+    }
+  });
+
+  window.addEventListener('resize', resizeCanvas);
+
+  /* =====================================================
+     BOOT
+     ===================================================== */
+  initMotes();
+  resizeCanvas();
+  resetCombat();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

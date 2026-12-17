@@ -1,0 +1,4206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SKYWRIGHT GUILD — Expedition Contracts &amp; Crew Roster</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;0,800;1,500&family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ink-deep: #2B1D14;
+      --ink-body: #473224;
+      --ink-muted: #725843;
+      --vellum-light: #FAF2E1;
+      --vellum-base: #F3E5CA;
+      --vellum-mid: #E8D5B2;
+      --vellum-deep: #D8BF94;
+      --timber-dark: #3B2518;
+      --timber-mid: #5A3A26;
+      --timber-light: #7E5538;
+      --brass-bright: #E4B85B;
+      --brass-mid: #C28C32;
+      --brass-dark: #875C1B;
+      --vermilion: #B53D29;
+      --vermilion-dark: #87291A;
+      --verdigris: #2B7666;
+      --verdigris-soft: #DCEBE4;
+      --ochre-warn: #B8721E;
+      --ochre-soft: #F7E7C8;
+      --crimson-soft: #F4DCD5;
+      --sky-slate: #2D5C72;
+      --ease-snap: cubic-bezier(0.2, 0.9, 0.3, 1);
+      --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
+      --font-ui: 'Alegreya Sans', 'Trebuchet MS', sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: #E8D4AC;
+      color: var(--ink-deep);
+      font-family: var(--font-ui);
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    button:focus, [role="button"]:focus {
+      outline: none;
+    }
+
+    button:focus-visible, [role="button"]:focus-visible {
+      outline: 2.5px solid var(--brass-mid);
+      outline-offset: 2px;
+    }
+
+    /* Full-bleed sunlit sky-harbor world canvas */
+    #harbor-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+      z-index: 0;
+    }
+
+    /* Main 2-Zone UI Shell */
+    .guild-shell {
+      position: relative;
+      z-index: 2;
+      width: 100vw;
+      height: 100vh;
+      display: grid;
+      grid-template-columns: 1fr minmax(410px, 496px);
+      gap: clamp(14px, 2vw, 28px);
+      padding: clamp(14px, 2.2vh, 24px) clamp(16px, 2.4vw, 30px);
+      pointer-events: none;
+    }
+
+    /* ZONE 1: Open Sky-Harbor Stage Overlays (Minimal Diegetic Chrome) */
+    .stage-column {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-width: 0;
+      min-height: 0;
+      pointer-events: none;
+    }
+
+    .guild-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      pointer-events: none;
+    }
+
+    .guild-crest-plate {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      background: linear-gradient(180deg, #4B3020 0%, #352014 100%);
+      border: 2px solid var(--brass-mid);
+      outline: 1px solid rgba(250, 232, 186, 0.28);
+      outline-offset: -4px;
+      border-radius: 5px;
+      padding: 8px 16px 8px 12px;
+      box-shadow: 0 8px 22px rgba(45, 26, 12, 0.28), inset 0 1px 0 rgba(244, 212, 140, 0.35);
+      position: relative;
+    }
+
+    .crest-rivet {
+      position: absolute;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #F7D88A, #8C5E18);
+      box-shadow: 0 1px 1px rgba(0, 0, 0, 0.5);
+    }
+    .crest-rivet.tl { top: 4px; left: 4px; }
+    .crest-rivet.tr { top: 4px; right: 4px; }
+    .crest-rivet.bl { bottom: 4px; left: 4px; }
+    .crest-rivet.br { bottom: 4px; right: 4px; }
+
+    .guild-crest-emblem {
+      width: 34px;
+      height: 34px;
+      flex-shrink: 0;
+      filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35));
+    }
+
+    .guild-title-wrap {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.05;
+    }
+
+    .guild-title {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: clamp(18px, 1.9vw, 23px);
+      letter-spacing: 0.06em;
+      color: #FDF3DA;
+      text-shadow: 0 2px 0 #24140B;
+    }
+
+    .guild-subtitle {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #E3BD70;
+      margin-top: 2px;
+    }
+
+    .purse-cluster {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .purse-plate {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: linear-gradient(180deg, var(--vellum-light) 0%, var(--vellum-base) 100%);
+      border: 2px solid var(--timber-mid);
+      box-shadow: 0 6px 16px rgba(45, 26, 12, 0.22), inset 0 0 0 1px rgba(255, 252, 240, 0.7);
+      border-radius: 5px;
+      padding: 6px 13px 6px 9px;
+      color: var(--ink-deep);
+    }
+
+    .purse-amount {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 18px;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.01em;
+    }
+
+    .purse-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ink-muted);
+    }
+
+    .audio-btn {
+      width: 38px;
+      height: 38px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(180deg, var(--vellum-light) 0%, var(--vellum-mid) 100%);
+      border: 2px solid var(--timber-mid);
+      border-radius: 5px;
+      color: var(--timber-dark);
+      cursor: pointer;
+      box-shadow: 0 5px 14px rgba(45, 26, 12, 0.2);
+      transition: transform 95ms var(--ease-snap), background-color 95ms var(--ease-snap), border-color 95ms var(--ease-snap);
+    }
+
+    .audio-btn:hover {
+      transform: translateY(-3px);
+      border-color: var(--brass-mid);
+    }
+
+    .audio-btn:active {
+      transform: scale(0.975);
+    }
+
+    .audio-btn.muted {
+      color: var(--ink-muted);
+      background: var(--vellum-mid);
+    }
+
+    /* Live Voyage Banner (appears smoothly only during launch flight) */
+    .voyage-banner {
+      align-self: center;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: linear-gradient(180deg, #4B3020 0%, #352014 100%);
+      border: 2px solid var(--brass-bright);
+      border-radius: 5px;
+      padding: 9px 18px;
+      color: #FDF3DA;
+      box-shadow: 0 10px 26px rgba(45, 26, 12, 0.34);
+      opacity: 0;
+      transform: translateY(-10px) scale(0.97);
+      transition: opacity 220ms var(--ease-snap), transform 220ms var(--ease-snap);
+      pointer-events: none;
+    }
+
+    .voyage-banner.visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    .voyage-banner-text {
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .voyage-progress-track {
+      width: 112px;
+      height: 8px;
+      background: rgba(20, 11, 5, 0.55);
+      border: 1px solid var(--brass-mid);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .voyage-progress-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, var(--brass-mid), var(--brass-bright));
+      transition: width 120ms linear;
+    }
+
+    /* Bottom-left diegetic keyboard legend & moored ship nameplate */
+    .stage-footer {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      pointer-events: none;
+    }
+
+    .keybind-strip {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      background: linear-gradient(180deg, rgba(250, 242, 225, 0.96) 0%, rgba(235, 217, 184, 0.96) 100%);
+      border: 2px solid var(--timber-mid);
+      border-radius: 5px;
+      padding: 6px 12px;
+      box-shadow: 0 6px 16px rgba(45, 26, 12, 0.24);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ink-body);
+    }
+
+    .key-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .keycap {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 22px;
+      height: 20px;
+      padding: 0 5px;
+      background: linear-gradient(180deg, #523422 0%, #3A2316 100%);
+      border: 1px solid var(--brass-mid);
+      border-bottom-width: 2px;
+      border-radius: 3px;
+      color: #FBECC9;
+      font-family: var(--font-ui);
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+
+    .ship-nameplate {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      background: linear-gradient(180deg, #4B3020 0%, #352014 100%);
+      border: 2px solid var(--brass-mid);
+      border-radius: 5px;
+      padding: 6px 13px;
+      color: #FBECC9;
+      box-shadow: 0 6px 16px rgba(45, 26, 12, 0.26);
+    }
+
+    .ship-name-title {
+      font-family: var(--font-display);
+      font-size: 13.5px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+    }
+
+    .ship-name-state {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--brass-bright);
+    }
+
+    /* ZONE 2: Hand-Bound Guild Ledger Folio */
+    .ledger-column {
+      pointer-events: auto;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      height: 100%;
+    }
+
+    /* Physical index tabs */
+    .ledger-tabs {
+      display: flex;
+      align-items: flex-end;
+      gap: 6px;
+      padding: 0 12px;
+      position: relative;
+      z-index: 3;
+      flex-shrink: 0;
+    }
+
+    .ledger-tab {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 40px;
+      padding: 0 18px;
+      background: linear-gradient(180deg, #D9C299 0%, #C8AD7E 100%);
+      border: 2px solid var(--timber-dark);
+      border-bottom: none;
+      border-radius: 6px 6px 0 0;
+      color: var(--ink-body);
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      transform: translateY(2px);
+      transition: transform 95ms var(--ease-snap), background 120ms var(--ease-snap), color 95ms var(--ease-snap);
+      box-shadow: inset 0 1px 0 rgba(255, 248, 228, 0.45);
+    }
+
+    .ledger-tab:hover:not(.active) {
+      transform: translateY(-2px);
+      background: linear-gradient(180deg, #E8D5B2 0%, #D9C196 100%);
+      color: var(--ink-deep);
+    }
+
+    .ledger-tab:active {
+      transform: scale(0.975) translateY(1px);
+    }
+
+    .ledger-tab.active {
+      height: 44px;
+      transform: translateY(2px);
+      background: linear-gradient(180deg, var(--vellum-light) 0%, var(--vellum-base) 100%);
+      color: var(--ink-deep);
+      z-index: 4;
+      box-shadow: 0 -3px 10px rgba(45, 26, 12, 0.14), inset 0 2px 0 var(--brass-bright);
+    }
+
+    .ledger-tab.active::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -2px;
+      height: 4px;
+      background: var(--vellum-base);
+    }
+
+    .berth-pips {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin-left: 2px;
+    }
+
+    .berth-pip {
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
+      border: 1.5px solid var(--timber-mid);
+      background: rgba(90, 58, 38, 0.12);
+      transform: rotate(45deg);
+      transition: background-color 140ms var(--ease-snap), border-color 140ms var(--ease-snap);
+    }
+
+    .berth-pip.filled {
+      background: var(--verdigris);
+      border-color: #1D5347;
+    }
+
+    .tab-shortcut-hint {
+      margin-left: auto;
+      align-self: center;
+      margin-bottom: 5px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(59, 37, 24, 0.9);
+      border: 1px solid var(--brass-mid);
+      border-radius: 4px;
+      padding: 3px 8px;
+      color: #FBECC9;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    /* Main Parchment Folio Board */
+    .ledger-board {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      background-color: var(--vellum-base);
+      background-image:
+        radial-gradient(circle at 12% 10%, rgba(255, 251, 240, 0.65) 0%, transparent 45%),
+        radial-gradient(circle at 88% 92%, rgba(195, 160, 108, 0.34) 0%, transparent 50%),
+        repeating-linear-gradient(0deg, rgba(120, 86, 52, 0.025) 0px, rgba(120, 86, 52, 0.025) 1px, transparent 1px, transparent 6px);
+      border: 3px solid var(--timber-dark);
+      border-radius: 7px;
+      box-shadow:
+        0 16px 38px rgba(42, 24, 11, 0.32),
+        inset 0 0 0 2px var(--vellum-light),
+        inset 0 0 0 4px rgba(138, 94, 48, 0.22);
+      overflow: hidden;
+    }
+
+    /* Decorative brass corner clasps on folio */
+    .corner-clasp {
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      border-color: var(--brass-mid);
+      border-style: solid;
+      pointer-events: none;
+      z-index: 5;
+    }
+    .corner-clasp.tl { top: 6px; left: 6px; border-width: 2.5px 0 0 2.5px; }
+    .corner-clasp.tr { top: 6px; right: 6px; border-width: 2.5px 2.5px 0 0; }
+    .corner-clasp.bl { bottom: 6px; left: 6px; border-width: 0 0 2.5px 2.5px; }
+    .corner-clasp.br { bottom: 6px; right: 6px; border-width: 0 2.5px 2.5px 0; }
+
+    /* Tab Panels with smooth 190ms transitions */
+    .tab-panel {
+      display: none;
+      flex: 1;
+      min-height: 0;
+      flex-direction: column;
+      padding: clamp(12px, 1.8vh, 18px) clamp(14px, 1.8vw, 18px);
+      gap: clamp(9px, 1.3vh, 13px);
+      opacity: 0;
+      transform: translateY(6px);
+    }
+
+    .tab-panel.active {
+      display: flex;
+      animation: panelReveal 200ms var(--ease-snap) forwards;
+    }
+
+    @keyframes panelReveal {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .section-bar {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      border-bottom: 1.5px solid rgba(114, 88, 67, 0.28);
+      padding-bottom: 6px;
+      flex-shrink: 0;
+    }
+
+    .section-heading {
+      font-family: var(--font-display);
+      font-size: clamp(16px, 1.5vw, 19px);
+      font-weight: 700;
+      color: var(--ink-deep);
+    }
+
+    .section-meta {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ink-muted);
+      letter-spacing: 0.03em;
+    }
+
+    /* ================= CONTRACTS TAB ================= */
+    .contracts-list {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-rows: repeat(3, minmax(0, 1fr));
+      gap: clamp(8px, 1.15vh, 12px);
+    }
+
+    .contract-card {
+      position: relative;
+      display: grid;
+      grid-template-columns: 92px 1fr;
+      gap: 12px;
+      align-items: center;
+      padding: clamp(8px, 1.1vh, 12px) 13px;
+      background: linear-gradient(180deg, #FCF6E9 0%, #F2E4C9 100%);
+      border: 2px solid #BDA37B;
+      border-left: 5px solid var(--tier-color, var(--brass-mid));
+      border-radius: 5px;
+      cursor: pointer;
+      text-align: left;
+      box-shadow: 0 3px 8px rgba(59, 37, 24, 0.09);
+      transition: transform 95ms var(--ease-snap), border-color 95ms var(--ease-snap), box-shadow 95ms var(--ease-snap), background 110ms var(--ease-snap);
+      min-height: 0;
+    }
+
+    .contract-card[data-tier="standard"] { --tier-color: var(--verdigris); }
+    .contract-card[data-tier="silver"]   { --tier-color: var(--ochre-warn); }
+    .contract-card[data-tier="royal"]    { --tier-color: var(--vermilion); }
+
+    .contract-card:hover {
+      transform: translateX(4px);
+      border-color: var(--timber-mid);
+      box-shadow: 0 6px 14px rgba(59, 37, 24, 0.16);
+    }
+
+    .contract-card:active {
+      transform: scale(0.985) translateX(2px);
+    }
+
+    .contract-card.selected {
+      background: linear-gradient(180deg, #FFFBF1 0%, #F7E9CA 100%);
+      border-color: var(--timber-dark);
+      box-shadow:
+        0 6px 18px rgba(59, 37, 24, 0.2),
+        inset 0 0 0 1px rgba(228, 184, 91, 0.7);
+      transform: translateX(4px);
+    }
+
+    .contract-card.kb-focus {
+      outline: 2.5px solid var(--brass-mid);
+      outline-offset: 2px;
+    }
+
+    .route-vignette {
+      width: 92px;
+      height: 100%;
+      max-height: 76px;
+      border-radius: 4px;
+      border: 1.5px solid var(--timber-mid);
+      overflow: hidden;
+      background: #E8D5B2;
+      box-shadow: inset 0 0 0 1px rgba(255, 250, 236, 0.45);
+      flex-shrink: 0;
+    }
+
+    .route-vignette svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .contract-body {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .contract-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .contract-name {
+      font-family: var(--font-display);
+      font-size: clamp(14.5px, 1.35vw, 16.5px);
+      font-weight: 700;
+      color: var(--ink-deep);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .reward-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #FFF6DF;
+      border: 1.5px solid var(--brass-mid);
+      border-radius: 4px;
+      padding: 2px 7px 2px 5px;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 13.5px;
+      font-variant-numeric: tabular-nums;
+      color: #6B440E;
+      flex-shrink: 0;
+    }
+
+    .contract-meta-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .risk-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 7px;
+      border-radius: 3px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      border: 1px solid transparent;
+    }
+
+    .risk-badge.calm {
+      background: var(--verdigris-soft);
+      color: #1D594B;
+      border-color: rgba(43, 118, 102, 0.35);
+    }
+
+    .risk-badge.squall {
+      background: var(--ochre-soft);
+      color: #7D4A0E;
+      border-color: rgba(184, 114, 30, 0.4);
+    }
+
+    .risk-badge.tempest {
+      background: var(--crimson-soft);
+      color: #822618;
+      border-color: rgba(181, 61, 41, 0.42);
+    }
+
+    .risk-pips {
+      display: inline-flex;
+      gap: 2px;
+    }
+
+    .risk-pip {
+      width: 5px;
+      height: 8px;
+      border-radius: 1px;
+      background: currentColor;
+      opacity: 0.22;
+    }
+
+    .risk-pip.on {
+      opacity: 1;
+    }
+
+    .manifest-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-body);
+    }
+
+    .manifest-chip svg {
+      flex-shrink: 0;
+    }
+
+    .contract-desc {
+      font-size: 12px;
+      line-height: 1.28;
+      color: var(--ink-muted);
+      display: -webkit-box;
+      -webkit-line-clamp: 1;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    /* Live Expedition Preview & Launch Strip */
+    .launch-dock {
+      flex-shrink: 0;
+      background: linear-gradient(180deg, #EFE0C1 0%, #E3CCA0 100%);
+      border: 2px solid var(--timber-mid);
+      border-radius: 6px;
+      padding: clamp(10px, 1.4vh, 13px) 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      box-shadow: inset 0 1px 0 rgba(255, 250, 236, 0.65);
+    }
+
+    .briefing-top {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .odds-block {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .odds-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .odds-label {
+      font-size: 11.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ink-body);
+    }
+
+    .odds-value-wrap {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 6px;
+    }
+
+    .odds-value {
+      font-family: var(--font-display);
+      font-size: 19px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-deep);
+    }
+
+    .odds-bonus-note {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--verdigris);
+    }
+
+    .odds-meter {
+      width: 100%;
+      height: 10px;
+      background: rgba(59, 37, 24, 0.16);
+      border: 1.5px solid var(--timber-mid);
+      border-radius: 3px;
+      overflow: hidden;
+      position: relative;
+      display: flex;
+    }
+
+    .odds-fill-base {
+      height: 100%;
+      background: linear-gradient(90deg, #B5812F, #D8A74B);
+      transition: width 220ms var(--ease-snap);
+    }
+
+    .odds-fill-crew {
+      height: 100%;
+      background: linear-gradient(90deg, #27705F, #3E9984);
+      transition: width 220ms var(--ease-snap);
+    }
+
+    .mini-crew-dock {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mini-berth-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 5px;
+      border: 2px dashed rgba(90, 58, 38, 0.45);
+      background: rgba(250, 242, 225, 0.65);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      overflow: hidden;
+      padding: 0;
+      color: var(--ink-muted);
+      transition: transform 95ms var(--ease-snap), border-color 95ms var(--ease-snap);
+    }
+
+    .mini-berth-btn.filled {
+      border-style: solid;
+      border-color: var(--timber-dark);
+      background: var(--vellum-light);
+    }
+
+    .mini-berth-btn:hover {
+      transform: translateY(-2px);
+      border-color: var(--brass-mid);
+    }
+
+    .mini-berth-btn:active {
+      transform: scale(0.975);
+    }
+
+    .mini-berth-btn svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .launch-action-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .route-hazard-callout {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      font-size: 12px;
+      color: var(--ink-body);
+    }
+
+    .route-hazard-title {
+      font-weight: 800;
+      color: var(--ink-deep);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .route-hazard-sub {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .launch-btn {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 10px 18px;
+      background: linear-gradient(180deg, #C74A33 0%, #9E3120 100%);
+      border: 2px solid #59180E;
+      border-radius: 5px;
+      box-shadow:
+        0 4px 0 #59180E,
+        0 7px 16px rgba(89, 24, 14, 0.28),
+        inset 0 1px 0 rgba(255, 218, 178, 0.45);
+      color: #FFF7E4;
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      transition: transform 95ms var(--ease-snap), box-shadow 95ms var(--ease-snap), filter 95ms var(--ease-snap);
+    }
+
+    .launch-btn:hover:not(:disabled) {
+      transform: translateY(-3px);
+      box-shadow:
+        0 7px 0 #59180E,
+        0 11px 20px rgba(89, 24, 14, 0.34),
+        inset 0 1px 0 rgba(255, 228, 194, 0.6);
+      filter: brightness(1.05);
+    }
+
+    .launch-btn:active:not(:disabled) {
+      transform: translateY(1px) scale(0.975);
+      box-shadow: 0 2px 0 #59180E, 0 3px 8px rgba(89, 24, 14, 0.24);
+    }
+
+    .launch-btn:disabled {
+      opacity: 0.65;
+      cursor: default;
+      filter: saturate(0.7);
+    }
+
+    .launch-enter-badge {
+      font-family: var(--font-ui);
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 2px 5px;
+      background: rgba(48, 13, 8, 0.45);
+      border: 1px solid rgba(255, 224, 176, 0.4);
+      border-radius: 3px;
+      color: #FDE7BF;
+    }
+
+    /* ================= CREW TAB ================= */
+    .berths-tray {
+      flex-shrink: 0;
+      background: linear-gradient(180deg, #EEDEC0 0%, #E1C89B 100%);
+      border: 2px solid var(--timber-mid);
+      border-radius: 6px;
+      padding: 9px 11px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: inset 0 1px 0 rgba(255, 250, 236, 0.6);
+    }
+
+    .berths-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .berths-title {
+      font-family: var(--font-display);
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink-deep);
+    }
+
+    .live-bonus-readout {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--ink-body);
+    }
+
+    .bonus-figure {
+      padding: 2px 7px;
+      border-radius: 3px;
+      background: var(--verdigris-soft);
+      border: 1px solid rgba(43, 118, 102, 0.45);
+      color: #1A5749;
+      font-variant-numeric: tabular-nums;
+      transition: transform 140ms var(--ease-snap);
+    }
+
+    .bonus-figure.pop {
+      transform: scale(1.1);
+    }
+
+    .berths-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+    }
+
+    .berth-slot {
+      position: relative;
+      height: clamp(72px, 10.6vh, 86px);
+      border-radius: 5px;
+      border: 2px dashed #93714D;
+      background: rgba(250, 242, 225, 0.56);
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 7px 9px;
+      cursor: pointer;
+      transition: transform 95ms var(--ease-snap), border-color 95ms var(--ease-snap), background-color 110ms var(--ease-snap), box-shadow 110ms var(--ease-snap);
+    }
+
+    .berth-slot.occupied {
+      border-style: solid;
+      border-color: var(--timber-dark);
+      background: linear-gradient(180deg, #FFFBF2 0%, #F4E6CA 100%);
+      box-shadow: 0 3px 9px rgba(59, 37, 24, 0.14);
+    }
+
+    .berth-slot.drag-over {
+      border-style: solid;
+      border-color: var(--verdigris);
+      background: #E2F1EA;
+      transform: scale(1.02);
+      box-shadow: 0 0 0 2px rgba(43, 118, 102, 0.35);
+    }
+
+    .berth-slot.occupied:hover {
+      transform: translateY(-2px);
+      border-color: var(--vermilion);
+    }
+
+    .berth-slot.occupied:active {
+      transform: scale(0.975);
+    }
+
+    .berth-empty-content {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      color: var(--ink-muted);
+    }
+
+    .berth-socket-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 4px;
+      border: 1.5px dashed #A88762;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      background: rgba(154, 120, 82, 0.08);
+    }
+
+    .berth-empty-labels {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .berth-slot-name {
+      font-family: var(--font-display);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink-body);
+    }
+
+    .berth-slot-hint {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-muted);
+    }
+
+    .berth-portrait {
+      width: 52px;
+      height: 52px;
+      border-radius: 4px;
+      border: 1.5px solid var(--timber-dark);
+      overflow: hidden;
+      flex-shrink: 0;
+      background: var(--vellum-light);
+    }
+
+    .berth-portrait svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .berth-crew-info {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      flex: 1;
+      gap: 2px;
+    }
+
+    .berth-crew-name {
+      font-family: var(--font-display);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink-deep);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .berth-crew-role {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .berth-crew-bonus {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--verdigris);
+    }
+
+    .berth-remove-x {
+      position: absolute;
+      top: 4px;
+      right: 5px;
+      width: 18px;
+      height: 18px;
+      border-radius: 3px;
+      border: 1px solid rgba(114, 88, 67, 0.35);
+      background: var(--vellum-base);
+      color: var(--ink-muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 800;
+      line-height: 1;
+      transition: background-color 90ms var(--ease-snap), color 90ms var(--ease-snap);
+    }
+
+    .berth-slot.occupied:hover .berth-remove-x {
+      background: var(--vermilion);
+      border-color: var(--vermilion-dark);
+      color: #FFF7E4;
+    }
+
+    /* 4 Illustrated Sky-Crew Cards Grid */
+    .crew-grid {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 1fr 1fr;
+      gap: clamp(8px, 1.2vh, 11px);
+    }
+
+    .crew-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: clamp(8px, 1.15vh, 11px) 10px 9px;
+      background: linear-gradient(180deg, #FCF6E9 0%, #F1E2C5 100%);
+      border: 2px solid #BEA37A;
+      border-top: 4px solid var(--rank-color, var(--brass-mid));
+      border-radius: 5px;
+      cursor: grab;
+      min-height: 0;
+      box-shadow: 0 3px 8px rgba(59, 37, 24, 0.1);
+      transition: transform 95ms var(--ease-snap), border-color 95ms var(--ease-snap), box-shadow 95ms var(--ease-snap), background 100ms var(--ease-snap);
+    }
+
+    .crew-card[data-rank="master"]    { --rank-color: #C28C32; }
+    .crew-card[data-rank="artificer"] { --rank-color: #2D677B; }
+    .crew-card[data-rank="ace"]       { --rank-color: #B54E2A; }
+    .crew-card[data-rank="veteran"]   { --rank-color: #2B7666; }
+
+    .crew-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--timber-mid);
+      box-shadow: 0 7px 16px rgba(59, 37, 24, 0.18);
+    }
+
+    .crew-card:active {
+      transform: scale(0.975);
+      cursor: grabbing;
+    }
+
+    .crew-card.assigned {
+      background: linear-gradient(180deg, #F3F8F5 0%, #E2EFE8 100%);
+      border-color: var(--verdigris);
+    }
+
+    .crew-card.dragging-source {
+      opacity: 0.42;
+      transform: scale(0.97);
+    }
+
+    .crew-card.kb-focus {
+      outline: 2.5px solid var(--brass-mid);
+      outline-offset: 2px;
+    }
+
+    .crew-bookmark-ribbon {
+      position: absolute;
+      top: -4px;
+      left: 10px;
+      width: 14px;
+      height: 15px;
+      background: var(--brass-bright);
+      border: 1px solid var(--brass-dark);
+      border-top: none;
+      clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%);
+      opacity: 0;
+      transform: translateY(-4px);
+      transition: opacity 130ms var(--ease-snap), transform 130ms var(--ease-snap);
+      pointer-events: none;
+    }
+
+    .crew-card.favorited .crew-bookmark-ribbon {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .star-btn {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 26px;
+      height: 26px;
+      border-radius: 4px;
+      border: 1.5px solid rgba(135, 92, 27, 0.35);
+      background: rgba(255, 250, 238, 0.85);
+      color: #9A7A50;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 3;
+      transition: transform 95ms var(--ease-snap), background-color 95ms var(--ease-snap), border-color 95ms var(--ease-snap), color 95ms var(--ease-snap);
+    }
+
+    .star-btn:hover {
+      transform: scale(1.1);
+      border-color: var(--brass-mid);
+      color: var(--brass-mid);
+    }
+
+    .star-btn:active {
+      transform: scale(0.92);
+    }
+
+    .star-btn.active {
+      background: #FFF2C9;
+      border-color: var(--brass-mid);
+      color: #C98617;
+    }
+
+    .crew-card-top {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding-right: 24px;
+      min-height: 0;
+    }
+
+    .crew-portrait-frame {
+      width: clamp(54px, 7.6vh, 66px);
+      height: clamp(54px, 7.6vh, 66px);
+      border-radius: 5px;
+      border: 2px solid var(--timber-dark);
+      overflow: hidden;
+      flex-shrink: 0;
+      background: #EEDEC0;
+      box-shadow: inset 0 0 0 1px rgba(255, 250, 236, 0.5);
+    }
+
+    .crew-portrait-frame svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .crew-identity {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      gap: 2px;
+    }
+
+    .crew-name {
+      font-family: var(--font-display);
+      font-size: clamp(13px, 1.15vw, 14.5px);
+      font-weight: 700;
+      line-height: 1.12;
+      color: var(--ink-deep);
+    }
+
+    .crew-role-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink-muted);
+    }
+
+    .crew-rank-line {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .rank-tag {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 1px 5px;
+      border-radius: 3px;
+      background: rgba(90, 58, 38, 0.1);
+      color: var(--ink-body);
+    }
+
+    .readiness-pips {
+      display: inline-flex;
+      gap: 2px;
+    }
+
+    .readiness-pip {
+      width: 5px;
+      height: 5px;
+      border-radius: 1px;
+      background: rgba(90, 58, 38, 0.2);
+    }
+
+    .readiness-pip.on {
+      background: var(--brass-mid);
+    }
+
+    .crew-card-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-top: 6px;
+      padding-top: 6px;
+      border-top: 1px dashed rgba(114, 88, 67, 0.28);
+    }
+
+    .crew-bonus-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--ink-deep);
+    }
+
+    .synergy-badge {
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 3px;
+      background: var(--verdigris-soft);
+      border: 1px solid rgba(43, 118, 102, 0.4);
+      color: #195447;
+    }
+
+    .berth-status-tag {
+      font-size: 10.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 2px 6px;
+      border-radius: 3px;
+      background: rgba(90, 58, 38, 0.1);
+      color: var(--ink-muted);
+    }
+
+    .crew-card.assigned .berth-status-tag {
+      background: var(--verdigris);
+      color: #FFFDF6;
+    }
+
+    /* Fixed Non-Jumping Inspect Strip at bottom of Crew tab */
+    .crew-inspect-strip {
+      flex-shrink: 0;
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 0 11px;
+      background: #E8D5B2;
+      border: 1.5px solid #B59970;
+      border-radius: 5px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-body);
+    }
+
+    .inspect-text {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .inspect-cta {
+      flex-shrink: 0;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--timber-mid);
+    }
+
+    /* Floating Pointer Drag Ghost */
+    .drag-ghost {
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 50;
+      pointer-events: none;
+      display: none;
+      align-items: center;
+      gap: 9px;
+      padding: 7px 12px 7px 8px;
+      background: linear-gradient(180deg, #FFFBF2 0%, #F4E4C4 100%);
+      border: 2px solid var(--timber-dark);
+      border-radius: 5px;
+      box-shadow: 0 14px 28px rgba(42, 24, 11, 0.34);
+      transform-origin: center center;
+    }
+
+    .drag-ghost.active {
+      display: flex;
+    }
+
+    .drag-ghost-portrait {
+      width: 42px;
+      height: 42px;
+      border-radius: 4px;
+      border: 1.5px solid var(--timber-dark);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .drag-ghost-portrait svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .drag-ghost-label {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+
+    .drag-ghost-name {
+      font-family: var(--font-display);
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink-deep);
+    }
+
+    .drag-ghost-sub {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--verdigris);
+    }
+
+    /* Post-Departure Stamped Receipt Overlay (fits cleanly inside Ledger Board) */
+    .dispatch-receipt {
+      position: absolute;
+      inset: 0;
+      z-index: 12;
+      background: linear-gradient(180deg, #FAF1DF 0%, #EBD9B7 100%);
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      text-align: center;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(10px);
+      transition: opacity 220ms var(--ease-snap), transform 220ms var(--ease-snap);
+    }
+
+    .dispatch-receipt.visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+
+    .wax-seal-stamp {
+      width: 72px;
+      height: 72px;
+      margin-top: 6px;
+      animation: sealStamp 260ms var(--ease-snap);
+    }
+
+    @keyframes sealStamp {
+      0% { transform: scale(1.45) rotate(-14deg); opacity: 0; }
+      70% { transform: scale(0.95) rotate(2deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+
+    .receipt-kicker {
+      font-size: 11.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--vermilion);
+    }
+
+    .receipt-title {
+      font-family: var(--font-display);
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--ink-deep);
+      margin-top: 2px;
+    }
+
+    .receipt-route {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink-muted);
+      margin-top: 3px;
+    }
+
+    .receipt-ledger-box {
+      width: 100%;
+      background: #FFF9EC;
+      border: 2px solid #BFA47B;
+      border-radius: 5px;
+      padding: 12px 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      text-align: left;
+    }
+
+    .receipt-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink-body);
+    }
+
+    .receipt-row.total {
+      padding-top: 8px;
+      border-top: 1.5px dashed #BFA47B;
+      font-family: var(--font-display);
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--ink-deep);
+    }
+
+    .receipt-payout {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      color: #84530E;
+    }
+
+    .receipt-note {
+      font-size: 13px;
+      line-height: 1.38;
+      color: var(--ink-body);
+      max-width: 360px;
+    }
+
+    .dock-next-btn {
+      width: 100%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 12px 18px;
+      background: linear-gradient(180deg, #338775 0%, #246456 100%);
+      border: 2px solid #154037;
+      border-radius: 5px;
+      box-shadow: 0 4px 0 #154037, 0 8px 18px rgba(21, 64, 55, 0.25);
+      color: #FFFBF0;
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 95ms var(--ease-snap), box-shadow 95ms var(--ease-snap);
+    }
+
+    .dock-next-btn:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 7px 0 #154037, 0 11px 22px rgba(21, 64, 55, 0.3);
+    }
+
+    .dock-next-btn:active {
+      transform: translateY(1px) scale(0.975);
+      box-shadow: 0 2px 0 #154037;
+    }
+
+    @media (max-width: 980px) {
+      .guild-shell {
+        grid-template-columns: 1fr minmax(370px, 430px);
+        padding: 12px 14px;
+        gap: 12px;
+      }
+      .route-vignette {
+        width: 78px;
+      }
+      .contract-card {
+        grid-template-columns: 78px 1fr;
+        gap: 10px;
+      }
+      .ship-nameplate {
+        display: none;
+      }
+    }
+
+    @media (max-height: 670px) {
+      .guild-shell {
+        padding: 10px 16px;
+      }
+      .contract-desc {
+        display: none;
+      }
+      .berth-slot {
+        height: 66px;
+      }
+      .crew-inspect-strip {
+        height: 34px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="harbor-canvas" aria-hidden="true"></canvas>
+
+  <main class="guild-shell" role="application" aria-label="Skywright Guild Expedition Contracts and Crew Roster">
+    <!-- ZONE 1: Open Sky-Harbor World & Minimal Diegetic Header/Footer -->
+    <section class="stage-column" aria-label="Sunlit Sky Harbor">
+      <header class="guild-header">
+        <div class="guild-crest-plate">
+          <span class="crest-rivet tl"></span>
+          <span class="crest-rivet tr"></span>
+          <span class="crest-rivet bl"></span>
+          <span class="crest-rivet br"></span>
+          <svg class="guild-crest-emblem" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+            <circle cx="20" cy="20" r="17" fill="#2A180E" stroke="#E4B85B" stroke-width="2" />
+            <path d="M5 19C9 15 14 14 20 15C26 14 31 15 35 19C31 20 27 21 20 20C13 21 9 20 5 19Z" fill="#E4B85B" />
+            <path d="M8 23C12 21 16 21 20 22C24 21 28 21 32 23C28 25 24 25 20 24C16 25 12 25 8 23Z" fill="#C28C32" />
+            <polygon points="20,6 23,19 20,34 17,19" fill="#FDF3DA" stroke="#875C1B" stroke-width="1.2" />
+            <circle cx="20" cy="20" r="3.4" fill="#B53D29" stroke="#FDF3DA" stroke-width="1.2" />
+          </svg>
+          <div class="guild-title-wrap">
+            <h1 class="guild-title">SKYWRIGHT GUILD</h1>
+            <span class="guild-subtitle">Sky-Harbor Dispatch Ledger</span>
+          </div>
+        </div>
+
+        <div class="purse-cluster">
+          <div class="purse-plate" aria-label="Guild Treasury">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" fill="#E6B64B" stroke="#7A4F10" stroke-width="2" />
+              <circle cx="12" cy="12" r="7" fill="none" stroke="#FFF2C2" stroke-width="1.2" stroke-dasharray="2 2" />
+              <polygon points="12,6.8 13.7,10.2 17.4,10.7 14.7,13.3 15.3,17 12,15.2 8.7,17 9.3,13.3 6.6,10.7 10.3,10.2" fill="#8C5910" />
+            </svg>
+            <span class="purse-amount" id="purse-amount">1,250</span>
+            <span class="purse-label">Coins</span>
+          </div>
+          <button class="audio-btn" id="audio-toggle" type="button" title="Toggle Harbor Chimes" aria-label="Toggle Harbor Sound">
+            <svg id="audio-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+              <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="voyage-banner" id="voyage-banner" role="status" aria-live="polite">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="12" r="9.5" stroke="#E4B85B" stroke-width="1.8" />
+          <polygon points="12,5 14.5,12 12,19 9.5,12" fill="#E4B85B" />
+          <circle cx="12" cy="12" r="2" fill="#352014" />
+        </svg>
+        <span class="voyage-banner-text" id="voyage-banner-text">Casting off mooring lines</span>
+        <div class="voyage-progress-track">
+          <div class="voyage-progress-fill" id="voyage-progress-fill"></div>
+        </div>
+      </div>
+
+      <footer class="stage-footer">
+        <div class="keybind-strip" aria-label="Keyboard Controls">
+          <span class="key-item"><kbd class="keycap">Tab</kbd> Switch Tab</span>
+          <span class="key-item"><kbd class="keycap">W</kbd><kbd class="keycap">S</kbd> Navigate</span>
+          <span class="key-item"><kbd class="keycap">Enter</kbd> <span id="key-enter-label">Launch</span></span>
+          <span class="key-item"><kbd class="keycap">Esc</kbd> <span id="key-esc-label">Harbor</span></span>
+        </div>
+
+        <div class="ship-nameplate">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M3 11C5 7 10 5 16 6C19.5 6.6 21.5 8.5 22 10.5C21.5 12.5 19.5 14 16 14.5C10 15.2 5 13.8 3 11Z" fill="#E4B85B" stroke="#24140B" stroke-width="1.4" />
+            <path d="M9 15L10.5 19H16.5L18 15" stroke="#FBECC9" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+            <line x1="12" y1="14.5" x2="12" y2="17" stroke="#FBECC9" stroke-width="1.4" />
+            <line x1="15.5" y1="14.5" x2="15.5" y2="17" stroke="#FBECC9" stroke-width="1.4" />
+          </svg>
+          <div>
+            <div class="ship-name-title">M.S. Sunlark</div>
+            <div class="ship-name-state" id="ship-state-label">Moored at Pier Four</div>
+          </div>
+        </div>
+      </footer>
+    </section>
+
+    <!-- ZONE 2: Tactile Hand-Bound Guild Ledger Folio -->
+    <aside class="ledger-column" aria-label="Guild Expedition Ledger">
+      <div class="ledger-tabs" role="tablist" aria-label="Ledger Sections">
+        <button class="ledger-tab active" id="tab-contracts" role="tab" aria-selected="true" aria-controls="panel-contracts" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v15.5a2.5 2.5 0 0 1-2.5 2.5H4V5.5Z" />
+            <line x1="8" y1="8" x2="15" y2="8" />
+            <line x1="8" y1="12" x2="15" y2="12" />
+            <circle cx="13.5" cy="16.5" r="2" fill="#B53D29" stroke="#87291A" stroke-width="1.2" />
+          </svg>
+          Contracts
+        </button>
+
+        <button class="ledger-tab" id="tab-crew" role="tab" aria-selected="false" aria-controls="panel-crew" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="8.5" />
+            <circle cx="12" cy="12" r="2.2" />
+            <line x1="12" y1="3.5" x2="12" y2="9.8" />
+            <line x1="12" y1="14.2" x2="12" y2="20.5" />
+            <line x1="3.5" y1="12" x2="9.8" y2="12" />
+            <line x1="14.2" y1="12" x2="20.5" y2="12" />
+          </svg>
+          Crew
+          <span class="berth-pips" aria-label="Assigned Crew Berths">
+            <span class="berth-pip" id="tab-pip-0"></span>
+            <span class="berth-pip" id="tab-pip-1"></span>
+          </span>
+        </button>
+
+        <span class="tab-shortcut-hint" aria-hidden="true">Tab Switch</span>
+      </div>
+
+      <div class="ledger-board">
+        <span class="corner-clasp tl"></span>
+        <span class="corner-clasp tr"></span>
+        <span class="corner-clasp bl"></span>
+        <span class="corner-clasp br"></span>
+
+        <!-- PANEL 1: CONTRACTS -->
+        <section class="tab-panel active" id="panel-contracts" role="tabpanel" aria-labelledby="tab-contracts">
+          <div class="section-bar">
+            <h2 class="section-heading">Expedition Contracts</h2>
+            <span class="section-meta" id="contracts-meta">3 Dawn Charters Posted</span>
+          </div>
+
+          <div class="contracts-list" id="contracts-list" role="listbox" aria-label="Available Expedition Contracts"></div>
+
+          <div class="launch-dock" aria-label="Selected Route Briefing and Launch Controls">
+            <div class="briefing-top">
+              <div class="odds-block">
+                <div class="odds-header">
+                  <span class="odds-label">Success Forecast</span>
+                  <span class="odds-value-wrap">
+                    <span class="odds-bonus-note" id="preview-crew-bonus">Base Charter</span>
+                    <span class="odds-value" id="preview-success-pct">72%</span>
+                  </span>
+                </div>
+                <div class="odds-meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="72" id="odds-meter">
+                  <div class="odds-fill-base" id="odds-fill-base" style="width: 72%;"></div>
+                  <div class="odds-fill-crew" id="odds-fill-crew" style="width: 0%;"></div>
+                </div>
+              </div>
+
+              <div class="mini-crew-dock" title="Open Crew Roster to assign berths">
+                <button class="mini-berth-btn" id="mini-berth-0" type="button" aria-label="Forward Berth"></button>
+                <button class="mini-berth-btn" id="mini-berth-1" type="button" aria-label="Aft Berth"></button>
+              </div>
+            </div>
+
+            <div class="launch-action-row">
+              <div class="route-hazard-callout">
+                <span class="route-hazard-title" id="preview-route-title">Sunlit Windmill Isles</span>
+                <span class="route-hazard-sub" id="preview-route-sub">Assign sky-crew to counter Crosswind Gusts</span>
+              </div>
+              <button class="launch-btn" id="launch-btn" type="button">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M5 12h14" />
+                  <path d="m13 6 6 6-6 6" />
+                </svg>
+                <span>Launch Airship</span>
+                <span class="launch-enter-badge">Enter</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- PANEL 2: CREW ROSTER -->
+        <section class="tab-panel" id="panel-crew" role="tabpanel" aria-labelledby="tab-crew">
+          <div class="berths-tray" aria-label="Active Ship Berths">
+            <div class="berths-header">
+              <span class="berths-title">Active Ship Berths</span>
+              <div class="live-bonus-readout">
+                <span id="crew-route-ref">Sunlit Windmill Isles</span>
+                <span class="bonus-figure" id="crew-live-bonus">+0% Bonus</span>
+              </div>
+            </div>
+
+            <div class="berths-grid">
+              <div class="berth-slot" id="berth-slot-0" data-berth="0" role="button" tabindex="0" aria-label="Forward Ship Berth"></div>
+              <div class="berth-slot" id="berth-slot-1" data-berth="1" role="button" tabindex="0" aria-label="Aft Ship Berth"></div>
+            </div>
+          </div>
+
+          <div class="section-bar">
+            <h2 class="section-heading">Guild Sky-Crew</h2>
+            <span class="section-meta">Drag to Berth or Click to Assign</span>
+          </div>
+
+          <div class="crew-grid" id="crew-grid" role="listbox" aria-label="Guild Sky Crew Members"></div>
+
+          <div class="crew-inspect-strip" id="crew-inspect-strip" aria-live="polite">
+            <span class="inspect-text" id="inspect-text">Select or drag a crew member into an active ship berth</span>
+            <span class="inspect-cta" id="inspect-cta">F Bookmark</span>
+          </div>
+        </section>
+
+        <!-- POST-LAUNCH DISPATCH RECEIPT -->
+        <div class="dispatch-receipt" id="dispatch-receipt" role="dialog" aria-modal="false" aria-labelledby="receipt-title">
+          <svg class="wax-seal-stamp" id="receipt-seal" viewBox="0 0 80 80" fill="none" aria-hidden="true">
+            <path d="M40 5L47 10L56 8L60 16L69 18L69 27L76 33L72 41L76 49L69 55L69 64L60 66L56 74L47 72L40 77L33 72L24 74L20 66L11 64L11 55L4 49L8 41L4 33L11 27L11 18L20 16L24 8L33 10L40 5Z" fill="#B53D29" stroke="#6E1D11" stroke-width="2.2" />
+            <circle cx="40" cy="41" r="24" fill="#9E3120" stroke="#E8B86B" stroke-width="1.6" stroke-dasharray="3 2" />
+            <path d="M29 42L37 50L53 33" stroke="#FDF3DA" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+
+          <div>
+            <div class="receipt-kicker" id="receipt-kicker">Harbor Dispatch Logged</div>
+            <h2 class="receipt-title" id="receipt-title">Voyage Completed</h2>
+            <div class="receipt-route" id="receipt-route">Sunlit Windmill Isles</div>
+          </div>
+
+          <div class="receipt-ledger-box">
+            <div class="receipt-row">
+              <span>Assigned Crew</span>
+              <span id="receipt-crew">Solo Pilot</span>
+            </div>
+            <div class="receipt-row">
+              <span>Forecast Odds</span>
+              <span id="receipt-odds">72%</span>
+            </div>
+            <div class="receipt-row">
+              <span>Cargo Delivered</span>
+              <span id="receipt-cargo">Saffron Silk Bales</span>
+            </div>
+            <div class="receipt-row total">
+              <span>Guild Bounty Earned</span>
+              <span class="receipt-payout" id="receipt-payout">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10" fill="#E6B64B" stroke="#7A4F10" stroke-width="2" />
+                  <polygon points="12,7 13.5,10.2 17,10.7 14.5,13.1 15.1,16.5 12,14.8 8.9,16.5 9.5,13.1 7,10.7 10.5,10.2" fill="#8C5910" />
+                </svg>
+                <span id="receipt-coins">+420</span>
+              </span>
+            </div>
+          </div>
+
+          <p class="receipt-note" id="receipt-note">Smooth sunlit tailwinds brought the M.S. Sunlark home ahead of schedule with every crate intact.</p>
+
+          <button class="dock-next-btn" id="dock-next-btn" type="button">
+            <span>Dock Next Airship</span>
+            <span class="launch-enter-badge">Enter</span>
+          </button>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Custom Pointer Drag Ghost -->
+  <div class="drag-ghost" id="drag-ghost" aria-hidden="true">
+    <div class="drag-ghost-portrait" id="drag-ghost-portrait"></div>
+    <div class="drag-ghost-label">
+      <span class="drag-ghost-name" id="drag-ghost-name"></span>
+      <span class="drag-ghost-sub" id="drag-ghost-sub"></span>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* =====================================================================
+         1. BESPOKE SVG ARTWORK LIBRARY (Zero Emojis, Storybook Hand-Crafted)
+      ===================================================================== */
+      const ICONS = {
+        coin: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="12" r="9.5" fill="#E6B64B" stroke="#7A4F10" stroke-width="2"/>
+          <circle cx="12" cy="12" r="6" fill="none" stroke="#FFF4CE" stroke-width="1.2"/>
+          <polygon points="12,7.3 13.4,10.2 16.6,10.7 14.3,12.9 14.8,16 12,14.5 9.2,16 9.7,12.9 7.4,10.7 10.6,10.2" fill="#8A5710"/>
+        </svg>`,
+
+        cargoSilk: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5A3A26" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="7" width="18" height="12" rx="2" fill="#E8C688"/>
+          <path d="M8 7v12M16 7v12M3 13h18"/>
+          <path d="M9 4h6l1 3H8l1-3Z" fill="#B53D29" stroke="#6E1E12"/>
+        </svg>`,
+
+        cargoLens: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5A3A26" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="12,3 20,9 17,20 7,20 4,9" fill="#F2BE54"/>
+          <polyline points="12,3 14.5,10 12,20"/>
+          <polyline points="4,9 14.5,10 20,9"/>
+        </svg>`,
+
+        cargoRelic: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5A3A26" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="6" y="4" width="12" height="16" rx="3" fill="#D5E4E8"/>
+          <path d="M5 7h14M5 17h14" stroke="#875C1B" stroke-width="2.4"/>
+          <polyline points="13,7 10,12 13.5,12 11,17" stroke="#C27B1A" stroke-width="2"/>
+        </svg>`,
+
+        hazardWind: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#2D5C72" stroke-width="2.1" stroke-linecap="round" aria-hidden="true">
+          <path d="M3 9h11.5a2.5 2.5 0 1 0-2.5-2.5"/>
+          <path d="M3 14h15a2.5 2.5 0 1 1-2.5 2.5"/>
+          <path d="M5 18h6"/>
+        </svg>`,
+
+        hazardFog: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#875417" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="4,17 9,7 13,13 16,9 20,17" fill="#D9B480"/>
+          <path d="M3 20h18M5 14h6M14 14h5"/>
+        </svg>`,
+
+        hazardStorm: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#87291A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M6.5 15h11a3.5 3.5 0 0 0 .6-6.9A5 5 0 0 0 8.2 7.2 3.8 3.8 0 0 0 6.5 15Z" fill="#D9B29A"/>
+          <polyline points="12.5,12 10,17 13,17 11,21" stroke="#B53D29" stroke-width="2.2"/>
+        </svg>`,
+
+        specHelm: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="6.5"/>
+          <circle cx="12" cy="12" r="2"/>
+          <path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22M4.9 4.9l2.5 2.5M16.6 16.6l2.5 2.5M19.1 4.9l-2.5 2.5M7.4 16.6l-2.5 2.5"/>
+        </svg>`,
+
+        specCompass: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"/>
+          <polygon points="15.5,8.5 13.2,13.2 8.5,15.5 10.8,10.8" fill="currentColor"/>
+        </svg>`,
+
+        specWrench: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M14.7 6.3a4.5 4.5 0 0 0-5.8 5.8L4 17a2.1 2.1 0 1 0 3 3l4.9-4.9a4.5 4.5 0 0 0 5.8-5.8l-2.4 2.4-2.8-2.8 2.2-2.6Z"/>
+        </svg>`,
+
+        specSpyglass: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m3 17 4 4 13-13-4-4L3 17Z"/>
+          <line x1="12" y1="8" x2="16" y2="12"/>
+          <line x1="7.5" y1="12.5" x2="11.5" y2="16.5"/>
+        </svg>`,
+
+        star: (filled) => `<svg width="15" height="15" viewBox="0 0 24 24" fill="${filled ? '#E5A82E' : 'none'}" stroke="${filled ? '#8A5610' : 'currentColor'}" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="12,3 14.9,8.9 21.4,9.8 16.7,14.4 17.8,20.9 12,17.8 6.2,20.9 7.3,14.4 2.6,9.8 9.1,8.9"/>
+        </svg>`,
+
+        berthEmpty: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8C6E4D" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="7" r="3"/>
+          <path d="M12 10v10"/>
+          <path d="M6 15a6 6 0 0 0 12 0"/>
+          <line x1="8.5" y1="12.5" x2="15.5" y2="12.5"/>
+        </svg>`
+      };
+
+      const ROUTE_VIGNETTES = {
+        windmill: `<svg viewBox="0 0 120 84" fill="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="vg1" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#6DAAD4"/>
+              <stop offset="65%" stop-color="#E7D8B4"/>
+              <stop offset="100%" stop-color="#F8DBA0"/>
+            </linearGradient>
+          </defs>
+          <rect width="120" height="84" fill="url(#vg1)"/>
+          <circle cx="24" cy="22" r="11" fill="#FFF4C9"/>
+          <ellipse cx="94" cy="65" rx="28" ry="10" fill="#FFF6E2" opacity="0.85"/>
+          <ellipse cx="22" cy="70" rx="24" ry="9" fill="#FFF4DA" opacity="0.82"/>
+          <path d="M35 48C46 43 74 43 86 49L76 66L62 73L46 66L35 48Z" fill="#9A724E" stroke="#4D321E" stroke-width="1.6"/>
+          <path d="M34 48C48 41 72 41 87 49C76 53 45 53 34 48Z" fill="#6F9A58" stroke="#3F5C31" stroke-width="1.4"/>
+          <path d="M55 46L58 24H65L68 46H55Z" fill="#F4E7CC" stroke="#4D321E" stroke-width="1.5"/>
+          <path d="M56 25L61.5 17L67 25H56Z" fill="#B84B32" stroke="#4D321E" stroke-width="1.4"/>
+          <g stroke="#5A3A26" stroke-width="1.8" stroke-linecap="round">
+            <line x1="61.5" y1="26" x2="46" y2="14"/>
+            <line x1="61.5" y1="26" x2="77" y2="38"/>
+            <line x1="61.5" y1="26" x2="74" y2="12"/>
+            <line x1="61.5" y1="26" x2="49" y2="40"/>
+          </g>
+          <polygon points="48,16 54,19 52,22 46,18" fill="#FAF0D8" stroke="#5A3A26" stroke-width="0.9"/>
+          <polygon points="72,14 68,20 71,22 75,16" fill="#FAF0D8" stroke="#5A3A26" stroke-width="0.9"/>
+          <circle cx="61.5" cy="26" r="2.5" fill="#E4B85B" stroke="#4D321E" stroke-width="1.2"/>
+        </svg>`,
+
+        canyon: `<svg viewBox="0 0 120 84" fill="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="vg2" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#5A8FB8"/>
+              <stop offset="55%" stop-color="#DFBE8B"/>
+              <stop offset="100%" stop-color="#F2BD70"/>
+            </linearGradient>
+          </defs>
+          <rect width="120" height="84" fill="url(#vg2)"/>
+          <polygon points="28,0 58,0 82,84 52,84" fill="#FFF3CA" opacity="0.26"/>
+          <path d="M6 34L28 24L44 42L36 74L12 68L6 34Z" fill="#B56E42" stroke="#572E17" stroke-width="1.6"/>
+          <path d="M80 28L108 20L116 48L102 74L76 62L80 28Z" fill="#A65E35" stroke="#572E17" stroke-width="1.6"/>
+          <path d="M44 50L58 44L72 52L64 72L49 69L44 50Z" fill="#C7824E" stroke="#572E17" stroke-width="1.5"/>
+          <polygon points="56,48 61,32 66,48" fill="#F8C84B" stroke="#7A4C10" stroke-width="1.3"/>
+          <polygon points="48,51 51,40 55,51" fill="#FDE084" stroke="#7A4C10" stroke-width="1.1"/>
+          <ellipse cx="32" cy="70" rx="34" ry="11" fill="#FCECD1" opacity="0.88"/>
+          <ellipse cx="90" cy="72" rx="34" ry="10" fill="#F9DFBA" opacity="0.86"/>
+        </svg>`,
+
+        spire: `<svg viewBox="0 0 120 84" fill="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="vg3" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#4A6B88"/>
+              <stop offset="58%" stop-color="#BE9A79"/>
+              <stop offset="100%" stop-color="#E6AE6E"/>
+            </linearGradient>
+          </defs>
+          <rect width="120" height="84" fill="url(#vg3)"/>
+          <path d="M10 38C14 26 28 22 39 27C46 18 65 18 72 28C86 24 102 30 106 42H10Z" fill="#6F7A8A" opacity="0.62"/>
+          <polyline points="87,12 79,28 86,28 76,46" stroke="#FFE087" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M38 48L58 41L80 48L68 74L58 79L48 72L38 48Z" fill="#6E5748" stroke="#36241B" stroke-width="1.6"/>
+          <rect x="50" y="25" width="18" height="20" fill="#E6D2B0" stroke="#36241B" stroke-width="1.5"/>
+          <path d="M48 25C48 15 70 15 70 25H48Z" fill="#B86B3B" stroke="#36241B" stroke-width="1.5"/>
+          <line x1="59" y1="15" x2="59" y2="7" stroke="#E4B85B" stroke-width="2"/>
+          <circle cx="59" cy="7" r="2.3" fill="#FFF0AE"/>
+          <ellipse cx="26" cy="73" rx="30" ry="10" fill="#E8C69E" opacity="0.85"/>
+          <ellipse cx="96" cy="71" rx="28" ry="10" fill="#DFB68A" opacity="0.82"/>
+        </svg>`
+      };
+
+      const CREW_PORTRAITS = {
+        pilot: `<svg viewBox="0 0 80 80" fill="none" aria-hidden="true">
+          <rect width="80" height="80" fill="#E9D6B0"/>
+          <circle cx="40" cy="42" r="34" fill="#F6E8CA"/>
+          <path d="M14 78C16 61 26 55 40 55C54 55 64 61 66 78H14Z" fill="#5A3925" stroke="#2B1D14" stroke-width="2"/>
+          <path d="M27 56C33 63 47 63 53 56L56 64C46 69 34 69 24 64L27 56Z" fill="#FAF0D7" stroke="#2B1D14" stroke-width="1.8"/>
+          <path d="M51 60L66 57L62 66L50 64Z" fill="#F2E2BE" stroke="#2B1D14" stroke-width="1.6"/>
+          <ellipse cx="40" cy="40" rx="14.5" ry="16.5" fill="#F0C099" stroke="#2B1D14" stroke-width="2"/>
+          <circle cx="33" cy="44" r="3" fill="#E08B73" opacity="0.5"/>
+          <circle cx="47" cy="44" r="3" fill="#E08B73" opacity="0.5"/>
+          <path d="M24 34C24 20 31 14 40 14C49 14 56 20 56 34C51 30 29 30 24 34Z" fill="#6D4329" stroke="#2B1D14" stroke-width="2"/>
+          <rect x="25" y="21" width="30" height="9" rx="3" fill="#3D2618"/>
+          <circle cx="33" cy="25.5" r="5.5" fill="#89C2D9" stroke="#D9A343" stroke-width="2.4"/>
+          <circle cx="47" cy="25.5" r="5.5" fill="#89C2D9" stroke="#D9A343" stroke-width="2.4"/>
+          <line x1="38.5" y1="25.5" x2="41.5" y2="25.5" stroke="#D9A343" stroke-width="2.2"/>
+          <circle cx="31.5" cy="24" r="1.4" fill="#FFFFFF"/>
+          <circle cx="45.5" cy="24" r="1.4" fill="#FFFFFF"/>
+          <circle cx="34.5" cy="39" r="1.8" fill="#2B1D14"/>
+          <circle cx="45.5" cy="39" r="1.8" fill="#2B1D14"/>
+          <path d="M40 40V44" stroke="#B67B57" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M26 47C31 44 36 45 40 47.5C44 45 49 44 54 47C51 52 44 52 40 49.5C36 52 29 52 26 47Z" fill="#8F4926" stroke="#2B1D14" stroke-width="1.6"/>
+        </svg>`,
+
+        navigator: `<svg viewBox="0 0 80 80" fill="none" aria-hidden="true">
+          <rect width="80" height="80" fill="#D4E3E4"/>
+          <circle cx="40" cy="42" r="34" fill="#E8F1F0"/>
+          <path d="M12 78C15 59 25 53 40 53C55 53 65 59 68 78H12Z" fill="#254E61" stroke="#182C36" stroke-width="2"/>
+          <path d="M24 55L40 66L56 55" stroke="#E4B85B" stroke-width="2.2" fill="none"/>
+          <circle cx="40" cy="66" r="3.4" fill="#E4B85B" stroke="#182C36" stroke-width="1.4"/>
+          <path d="M22 39C22 22 30 14 40 14C50 14 58 22 58 39L55 52H25L22 39Z" fill="#2A2633" stroke="#182C36" stroke-width="1.8"/>
+          <ellipse cx="40" cy="40" rx="13" ry="15.5" fill="#E9BE9F" stroke="#2B1D14" stroke-width="2"/>
+          <path d="M27 33C31 24 46 23 53 33C46 30 34 30 27 33Z" fill="#2A2633"/>
+          <path d="M20 26C25 14 54 13 60 25C51 23 29 23 20 26Z" fill="#2B5B70" stroke="#182C36" stroke-width="1.8"/>
+          <polygon points="48,18 49.5,21 53,21.4 50.4,23.5 51,26.8 48,25 45,26.8 45.6,23.5 43,21.4 46.5,21" fill="#E4B85B"/>
+          <circle cx="35" cy="39.5" r="1.7" fill="#2B1D14"/>
+          <circle cx="45.5" cy="39.5" r="5" fill="#BEE3EC" fill-opacity="0.55" stroke="#D9A343" stroke-width="2"/>
+          <circle cx="45.5" cy="39.5" r="1.7" fill="#2B1D14"/>
+          <line x1="50.5" y1="41" x2="54" y2="54" stroke="#D9A343" stroke-width="1.3"/>
+          <path d="M36.5 48C39 49.6 41.5 49.6 43.5 48" stroke="#7A4435" stroke-width="1.7" stroke-linecap="round"/>
+        </svg>`,
+
+        engineer: `<svg viewBox="0 0 80 80" fill="none" aria-hidden="true">
+          <rect width="80" height="80" fill="#EED9BF"/>
+          <circle cx="40" cy="42" r="34" fill="#F9EBCE"/>
+          <path d="M55 24L65 34L54 55L46 50L55 24Z" fill="#A68B6B" stroke="#2B1D14" stroke-width="1.8"/>
+          <circle cx="60" cy="27" r="4.5" fill="#E4B85B" stroke="#2B1D14" stroke-width="1.6"/>
+          <path d="M15 78C17 61 27 56 40 56C53 56 63 61 65 78H15Z" fill="#8C4A27" stroke="#2B1D14" stroke-width="2"/>
+          <path d="M29 56L40 65L51 56Z" fill="#B53D29" stroke="#2B1D14" stroke-width="1.7"/>
+          <path d="M23 36C21 23 29 14 40 15C51 14 58 23 56 36Z" fill="#C45C28" stroke="#2B1D14" stroke-width="1.8"/>
+          <path d="M31 17L35 11L40 16L46 11L49 18" fill="#C45C28" stroke="#2B1D14" stroke-width="1.7" stroke-linejoin="round"/>
+          <ellipse cx="40" cy="41" rx="14" ry="15" fill="#F2C8A4" stroke="#2B1D14" stroke-width="2"/>
+          <ellipse cx="47" cy="46.5" rx="3.2" ry="2" fill="#54443B" opacity="0.48"/>
+          <circle cx="33.5" cy="40" r="6" fill="#FAF5E6" stroke="#C28C32" stroke-width="2.2"/>
+          <circle cx="46.5" cy="40" r="6" fill="#FAF5E6" stroke="#C28C32" stroke-width="2.2"/>
+          <line x1="39.5" y1="40" x2="40.5" y2="40" stroke="#C28C32" stroke-width="2"/>
+          <circle cx="34" cy="40" r="2" fill="#2B1D14"/>
+          <circle cx="46" cy="40" r="2" fill="#2B1D14"/>
+          <path d="M35 49.5C38 52.5 42 52.5 45 49.5" stroke="#2B1D14" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>`,
+
+        spotter: `<svg viewBox="0 0 80 80" fill="none" aria-hidden="true">
+          <rect width="80" height="80" fill="#DAE6D6"/>
+          <circle cx="40" cy="42" r="34" fill="#EEF4E6"/>
+          <path d="M13 78C16 61 26 55 40 55C54 55 64 61 67 78H13Z" fill="#3F6E58" stroke="#1E382C" stroke-width="2"/>
+          <path d="M22 57C28 65 52 65 58 57L62 65C49 71 31 71 18 65L22 57Z" fill="#C98E3E" stroke="#2B1D14" stroke-width="1.6"/>
+          <path d="M57 52C57 46 62 44 66 47L69 49L65 51L66 58H58L57 52Z" fill="#9E6235" stroke="#2B1D14" stroke-width="1.5" stroke-linejoin="round"/>
+          <circle cx="63.5" cy="48.2" r="1" fill="#2B1D14"/>
+          <path d="M26 42L21 57H28L31 44Z" fill="#8C3E24" stroke="#2B1D14" stroke-width="1.6"/>
+          <path d="M54 42L58 56H51L49 44Z" fill="#8C3E24" stroke="#2B1D14" stroke-width="1.6"/>
+          <ellipse cx="40" cy="40" rx="13.5" ry="15" fill="#F1C6A3" stroke="#2B1D14" stroke-width="2"/>
+          <path d="M24 34C24 20 31 15 40 15C49 15 56 20 56 34C49 27 31 27 24 34Z" fill="#8C3E24" stroke="#2B1D14" stroke-width="1.8"/>
+          <path d="M27 22C34 14 48 14 54 22L57 14C46 11 33 12 24 17L27 22Z" fill="#2E6F5E" stroke="#1E382C" stroke-width="1.6"/>
+          <circle cx="34.5" cy="39.5" r="1.8" fill="#2B1D14"/>
+          <circle cx="45.5" cy="39.5" r="1.8" fill="#2B1D14"/>
+          <circle cx="32" cy="44" r="0.9" fill="#B5744F"/>
+          <circle cx="34.5" cy="45" r="0.9" fill="#B5744F"/>
+          <circle cx="45.5" cy="45" r="0.9" fill="#B5744F"/>
+          <circle cx="48" cy="44" r="0.9" fill="#B5744F"/>
+          <path d="M36 48.5C38.5 50.5 41.5 50.5 44 48.5" stroke="#2B1D14" stroke-width="1.7" stroke-linecap="round"/>
+          <path d="M26 65L50 58L52 63L28 70Z" fill="#D9A343" stroke="#2B1D14" stroke-width="1.6"/>
+        </svg>`
+      };
+
+      /* =====================================================================
+         2. GAME DATA (Contracts & Sky-Crew)
+      ===================================================================== */
+      const CONTRACTS = [
+        {
+          id: 'windmill',
+          name: 'Sunlit Windmill Isles',
+          leagues: '14 Leagues',
+          tier: 'standard',
+          risk: 'Calm',
+          riskKey: 'calm',
+          riskLevel: 1,
+          reward: 420,
+          baseSuccess: 72,
+          cargo: 'Saffron Silk Bales',
+          cargoIcon: 'cargoSilk',
+          hazard: 'Crosswind Gusts',
+          hazardKey: 'wind',
+          hazardIcon: 'hazardWind',
+          vignette: 'windmill',
+          description: 'Gentle trade winds between the flour-mill spires, with sudden ridge updrafts.',
+          pennantColor: '#2B7666',
+          skyTheme: {
+            top: [92, 155, 200],
+            mid: [232, 214, 174],
+            horizon: [250, 220, 162],
+            windSpeed: 1.0,
+            stormFlash: 0,
+            targetIsland: 0
+          }
+        },
+        {
+          id: 'canyon',
+          name: 'Amberglass Canyons',
+          leagues: '26 Leagues',
+          tier: 'silver',
+          risk: 'Squall',
+          riskKey: 'squall',
+          riskLevel: 2,
+          reward: 780,
+          baseSuccess: 58,
+          cargo: 'Sunstone Lenses',
+          cargoIcon: 'cargoLens',
+          hazard: 'Fogbound Reefs',
+          hazardKey: 'fog',
+          hazardIcon: 'hazardFog',
+          vignette: 'canyon',
+          description: 'Ochre sky-gorges veiled in sunlit mist where magnetic veins sway compasses.',
+          pennantColor: '#C27E22',
+          skyTheme: {
+            top: [82, 136, 178],
+            mid: [224, 194, 146],
+            horizon: [245, 194, 122],
+            windSpeed: 1.45,
+            stormFlash: 0,
+            targetIsland: 1
+          }
+        },
+        {
+          id: 'spire',
+          name: 'Thunderhead Spire',
+          leagues: '41 Leagues',
+          tier: 'royal',
+          risk: 'Tempest',
+          riskKey: 'tempest',
+          riskLevel: 3,
+          reward: 1350,
+          baseSuccess: 44,
+          cargo: 'Storm-Glass Relics',
+          cargoIcon: 'cargoRelic',
+          hazard: 'Copper Squalls',
+          hazardKey: 'storm',
+          hazardIcon: 'hazardStorm',
+          vignette: 'spire',
+          description: 'High copper thunderheads ringing the old observatory; demands steady boiler lift.',
+          pennantColor: '#B53D29',
+          skyTheme: {
+            top: [72, 108, 140],
+            mid: [198, 164, 128],
+            horizon: [236, 182, 118],
+            windSpeed: 2.05,
+            stormFlash: 1,
+            targetIsland: 2
+          }
+        }
+      ];
+
+      const CREW = [
+        {
+          id: 'pilot',
+          name: 'Barnaby Rook',
+          role: 'Pilot',
+          rank: 'Master',
+          rankKey: 'master',
+          readiness: 5,
+          baseBonus: 15,
+          synergyHazards: ['wind', 'storm'],
+          synergyBonus: 10,
+          specIcon: 'specHelm',
+          portrait: 'pilot',
+          favorite: true,
+          tip: 'Steady helm hand. +15% base and +10% extra in Crosswind Gusts or Copper Squalls.'
+        },
+        {
+          id: 'navigator',
+          name: 'Aurelia Vane',
+          role: 'Navigator',
+          rank: 'Artificer',
+          rankKey: 'artificer',
+          readiness: 5,
+          baseBonus: 14,
+          synergyHazards: ['fog'],
+          synergyBonus: 12,
+          specIcon: 'specCompass',
+          portrait: 'navigator',
+          favorite: false,
+          tip: 'Astrolabe cartographer. +14% base and +12% extra charting Fogbound Reefs.'
+        },
+        {
+          id: 'engineer',
+          name: 'Pippin Brasskettle',
+          role: 'Engineer',
+          rank: 'Ace',
+          rankKey: 'ace',
+          readiness: 4,
+          baseBonus: 16,
+          synergyHazards: ['storm'],
+          synergyBonus: 12,
+          specIcon: 'specWrench',
+          portrait: 'engineer',
+          favorite: false,
+          tip: 'Boiler pressure tinker. +16% base and +12% extra powering through Copper Squalls.'
+        },
+        {
+          id: 'spotter',
+          name: 'Maren Finch',
+          role: 'Spotter',
+          rank: 'Veteran',
+          rankKey: 'veteran',
+          readiness: 5,
+          baseBonus: 13,
+          synergyHazards: ['wind', 'fog'],
+          synergyBonus: 10,
+          specIcon: 'specSpyglass',
+          portrait: 'spotter',
+          favorite: false,
+          tip: 'Crow-nest lookout. +13% base and +10% extra spotting Gusts and Fogbound Reefs.'
+        }
+      ];
+
+      /* =====================================================================
+         3. GAME STATE
+      ===================================================================== */
+      const state = {
+        activeTab: 'contracts', // 'contracts' | 'crew'
+        selectedContractIdx: 0,
+        focusedCrewIdx: 0,
+        berths: [null, null], // crew IDs in Berth 0 and Berth 1
+        coins: 1250,
+        displayedCoins: 1250,
+        muted: false,
+        phase: 'docked', // 'docked' | 'launching' | 'receipt' | 'arriving'
+        phaseTimer: 0,
+        lastOutcome: null,
+        keyboardMode: false
+      };
+
+      /* =====================================================================
+         4. SOFT TACTILE WEB AUDIO FOLEY (Gentle Wood, Paper, Brass Harmonics)
+      ===================================================================== */
+      const Sound = (() => {
+        let ctx = null;
+
+        function ensureCtx() {
+          if (state.muted) return null;
+          if (!ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return null;
+            ctx = new AudioCtx();
+          }
+          if (ctx.state === 'suspended') {
+            ctx.resume().catch(() => {});
+          }
+          return ctx;
+        }
+
+        function woodTick(freq = 240, gainPeak = 0.04) {
+          const ac = ensureCtx();
+          if (!ac) return;
+          const now = ac.currentTime;
+          const osc = ac.createOscillator();
+          const gain = ac.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+          osc.frequency.exponentialRampToValueAtTime(freq * 0.52, now + 0.032);
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(gainPeak, now + 0.004);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.036);
+          osc.connect(gain);
+          gain.connect(ac.destination);
+          osc.start(now);
+          osc.stop(now + 0.04);
+        }
+
+        function paperFlip() {
+          const ac = ensureCtx();
+          if (!ac) return;
+          const now = ac.currentTime;
+          const bufferSize = Math.floor(ac.sampleRate * 0.075);
+          const buffer = ac.createBuffer(1, bufferSize, ac.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            const env = Math.sin((i / bufferSize) * Math.PI);
+            data[i] = (Math.random() * 2 - 1) * env * 0.25;
+          }
+          const src = ac.createBufferSource();
+          src.buffer = buffer;
+          const filter = ac.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(1150, now);
+          filter.Q.setValueAtTime(1.2, now);
+          const gain = ac.createGain();
+          gain.gain.setValueAtTime(0.06, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+          src.connect(filter);
+          filter.connect(gain);
+          gain.connect(ac.destination);
+          src.start(now);
+        }
+
+        function brassChime(notes = [523.25, 659.25], step = 0.055, vol = 0.045) {
+          const ac = ensureCtx();
+          if (!ac) return;
+          const now = ac.currentTime;
+          notes.forEach((hz, idx) => {
+            const t = now + idx * step;
+            const osc = ac.createOscillator();
+            const gain = ac.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(hz, t);
+            gain.gain.setValueAtTime(0.0001, t);
+            gain.gain.linearRampToValueAtTime(vol, t + 0.008);
+            gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.24);
+            osc.connect(gain);
+            gain.connect(ac.destination);
+            osc.start(t);
+            osc.stop(t + 0.26);
+          });
+        }
+
+        function shipLaunch() {
+          const ac = ensureCtx();
+          if (!ac) return;
+          brassChime([392.0, 523.25, 659.25], 0.09, 0.055);
+          const now = ac.currentTime;
+          const dur = 0.9;
+          const buf = ac.createBuffer(1, Math.floor(ac.sampleRate * dur), ac.sampleRate);
+          const data = buf.getChannelData(0);
+          for (let i = 0; i < data.length; i++) {
+            const p = i / data.length;
+            data[i] = (Math.random() * 2 - 1) * Math.sin(p * Math.PI) * 0.35;
+          }
+          const src = ac.createBufferSource();
+          src.buffer = buf;
+          const lp = ac.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.frequency.setValueAtTime(420, now);
+          lp.frequency.exponentialRampToValueAtTime(1250, now + 0.45);
+          lp.frequency.exponentialRampToValueAtTime(320, now + dur);
+          const g = ac.createGain();
+          g.gain.setValueAtTime(0.055, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+          src.connect(lp);
+          lp.connect(g);
+          g.connect(ac.destination);
+          src.start(now);
+        }
+
+        return { woodTick, paperFlip, brassChime, shipLaunch };
+      })();
+
+      /* =====================================================================
+         5. CALCULATIONS & HELPERS
+      ===================================================================== */
+      function getSelectedContract() {
+        return CONTRACTS[state.selectedContractIdx];
+      }
+
+      function getCrewById(id) {
+        return CREW.find((c) => c.id === id) || null;
+      }
+
+      function getCrewContribution(crew, contract) {
+        const hasSynergy = crew.synergyHazards.includes(contract.hazardKey);
+        const total = crew.baseBonus + (hasSynergy ? crew.synergyBonus : 0);
+        return { base: crew.baseBonus, synergy: hasSynergy ? crew.synergyBonus : 0, total, hasSynergy };
+      }
+
+      function getExpeditionOdds(contract = getSelectedContract()) {
+        let crewBonus = 0;
+        let synergyCount = 0;
+        state.berths.forEach((crewId) => {
+          if (!crewId) return;
+          const member = getCrewById(crewId);
+          if (!member) return;
+          const contrib = getCrewContribution(member, contract);
+          crewBonus += contrib.total;
+          if (contrib.hasSynergy) synergyCount++;
+        });
+        const total = Math.min(99, contract.baseSuccess + crewBonus);
+        return {
+          base: contract.baseSuccess,
+          crewBonus,
+          synergyCount,
+          total
+        };
+      }
+
+      function formatCoins(n) {
+        return Math.round(n).toLocaleString('en-US');
+      }
+
+      /* =====================================================================
+         6. DOM ELEMENTS & RENDERING
+      ===================================================================== */
+      const dom = {
+        purseAmount: document.getElementById('purse-amount'),
+        audioToggle: document.getElementById('audio-toggle'),
+        audioIcon: document.getElementById('audio-icon'),
+        voyageBanner: document.getElementById('voyage-banner'),
+        voyageBannerText: document.getElementById('voyage-banner-text'),
+        voyageProgressFill: document.getElementById('voyage-progress-fill'),
+        shipStateLabel: document.getElementById('ship-state-label'),
+        keyEnterLabel: document.getElementById('key-enter-label'),
+        keyEscLabel: document.getElementById('key-esc-label'),
+        tabContracts: document.getElementById('tab-contracts'),
+        tabCrew: document.getElementById('tab-crew'),
+        tabPip0: document.getElementById('tab-pip-0'),
+        tabPip1: document.getElementById('tab-pip-1'),
+        panelContracts: document.getElementById('panel-contracts'),
+        panelCrew: document.getElementById('panel-crew'),
+        contractsList: document.getElementById('contracts-list'),
+        previewCrewBonus: document.getElementById('preview-crew-bonus'),
+        previewSuccessPct: document.getElementById('preview-success-pct'),
+        oddsMeter: document.getElementById('odds-meter'),
+        oddsFillBase: document.getElementById('odds-fill-base'),
+        oddsFillCrew: document.getElementById('odds-fill-crew'),
+        miniBerth0: document.getElementById('mini-berth-0'),
+        miniBerth1: document.getElementById('mini-berth-1'),
+        previewRouteTitle: document.getElementById('preview-route-title'),
+        previewRouteSub: document.getElementById('preview-route-sub'),
+        launchBtn: document.getElementById('launch-btn'),
+        crewRouteRef: document.getElementById('crew-route-ref'),
+        crewLiveBonus: document.getElementById('crew-live-bonus'),
+        berthSlots: [
+          document.getElementById('berth-slot-0'),
+          document.getElementById('berth-slot-1')
+        ],
+        crewGrid: document.getElementById('crew-grid'),
+        inspectText: document.getElementById('inspect-text'),
+        inspectCta: document.getElementById('inspect-cta'),
+        dragGhost: document.getElementById('drag-ghost'),
+        dragGhostPortrait: document.getElementById('drag-ghost-portrait'),
+        dragGhostName: document.getElementById('drag-ghost-name'),
+        dragGhostSub: document.getElementById('drag-ghost-sub'),
+        receipt: document.getElementById('dispatch-receipt'),
+        receiptKicker: document.getElementById('receipt-kicker'),
+        receiptTitle: document.getElementById('receipt-title'),
+        receiptRoute: document.getElementById('receipt-route'),
+        receiptCrew: document.getElementById('receipt-crew'),
+        receiptOdds: document.getElementById('receipt-odds'),
+        receiptCargo: document.getElementById('receipt-cargo'),
+        receiptCoins: document.getElementById('receipt-coins'),
+        receiptNote: document.getElementById('receipt-note'),
+        dockNextBtn: document.getElementById('dock-next-btn')
+      };
+
+      function renderContracts() {
+        dom.contractsList.innerHTML = CONTRACTS.map((c, idx) => {
+          const isSelected = idx === state.selectedContractIdx;
+          const kbClass = state.keyboardMode && state.activeTab === 'contracts' && isSelected ? ' kb-focus' : '';
+          const pips = [1, 2, 3].map((n) => `<span class="risk-pip${n <= c.riskLevel ? ' on' : ''}"></span>`).join('');
+          return `
+            <button
+              type="button"
+              class="contract-card${isSelected ? ' selected' : ''}${kbClass}"
+              data-tier="${c.tier}"
+              data-index="${idx}"
+              role="option"
+              aria-selected="${isSelected}"
+            >
+              <div class="route-vignette">${ROUTE_VIGNETTES[c.vignette]}</div>
+              <div class="contract-body">
+                <div class="contract-top-row">
+                  <span class="contract-name">${c.name}</span>
+                  <span class="reward-tag">${ICONS.coin} ${formatCoins(c.reward)}</span>
+                </div>
+                <div class="contract-meta-row">
+                  <span class="risk-badge ${c.riskKey}">
+                    <span class="risk-pips" aria-hidden="true">${pips}</span>
+                    ${c.risk}
+                  </span>
+                  <span class="manifest-chip">${ICONS[c.cargoIcon]} ${c.cargo}</span>
+                  <span class="manifest-chip">${ICONS[c.hazardIcon]} ${c.hazard}</span>
+                </div>
+                <p class="contract-desc">${c.description}</p>
+              </div>
+            </button>
+          `;
+        }).join('');
+
+        dom.contractsList.querySelectorAll('.contract-card').forEach((card) => {
+          card.addEventListener('click', () => {
+            const idx = Number(card.dataset.index);
+            if (state.phase !== 'docked') return;
+            state.keyboardMode = false;
+            if (state.selectedContractIdx !== idx) {
+              state.selectedContractIdx = idx;
+              Sound.woodTick(280, 0.045);
+              renderAll();
+            }
+          });
+        });
+      }
+
+      function renderPreviewDock() {
+        const contract = getSelectedContract();
+        const odds = getExpeditionOdds(contract);
+
+        dom.previewSuccessPct.textContent = `${odds.total}%`;
+        dom.previewCrewBonus.textContent = odds.crewBonus > 0 ? `+${odds.crewBonus}% Crew Bonus` : 'No Crew Assigned';
+        dom.previewCrewBonus.style.color = odds.crewBonus > 0 ? 'var(--verdigris)' : 'var(--ink-muted)';
+        dom.oddsMeter.setAttribute('aria-valuenow', String(odds.total));
+        dom.oddsFillBase.style.width = `${odds.base}%`;
+        dom.oddsFillCrew.style.width = `${Math.max(0, odds.total - odds.base)}%`;
+
+        dom.previewRouteTitle.textContent = `${contract.name} (${contract.cargo})`;
+        if (odds.synergyCount > 0) {
+          dom.previewRouteSub.textContent = `Crew counters ${contract.hazard} cleanly`;
+        } else if (state.berths.some(Boolean)) {
+          dom.previewRouteSub.textContent = `Watch for ${contract.hazard} along approach`;
+        } else {
+          dom.previewRouteSub.textContent = `Assign Crew to boost odds against ${contract.hazard}`;
+        }
+
+        [dom.miniBerth0, dom.miniBerth1].forEach((btn, idx) => {
+          const crewId = state.berths[idx];
+          const member = getCrewById(crewId);
+          if (member) {
+            btn.classList.add('filled');
+            btn.innerHTML = CREW_PORTRAITS[member.portrait];
+            btn.title = `${member.name} (${member.role}) — Open Crew Roster`;
+          } else {
+            btn.classList.remove('filled');
+            btn.innerHTML = ICONS.berthEmpty;
+            btn.title = `Empty Berth ${idx + 1} — Click to assign Crew`;
+          }
+        });
+
+        dom.launchBtn.disabled = state.phase !== 'docked';
+      }
+
+      function renderBerths() {
+        const contract = getSelectedContract();
+        const odds = getExpeditionOdds(contract);
+        const berthTitles = ['Forward Berth', 'Aft Berth'];
+
+        dom.crewRouteRef.textContent = contract.name;
+        dom.crewLiveBonus.textContent = `+${odds.crewBonus}% (${odds.total}% Total)`;
+
+        dom.tabPip0.classList.toggle('filled', Boolean(state.berths[0]));
+        dom.tabPip1.classList.toggle('filled', Boolean(state.berths[1]));
+
+        dom.berthSlots.forEach((slotEl, idx) => {
+          const crewId = state.berths[idx];
+          const member = getCrewById(crewId);
+          slotEl.classList.toggle('occupied', Boolean(member));
+
+          if (!member) {
+            slotEl.innerHTML = `
+              <div class="berth-empty-content">
+                <div class="berth-socket-icon">${ICONS.berthEmpty}</div>
+                <div class="berth-empty-labels">
+                  <span class="berth-slot-name">${berthTitles[idx]}</span>
+                  <span class="berth-slot-hint">Drop or click crew</span>
+                </div>
+              </div>
+            `;
+          } else {
+            const contrib = getCrewContribution(member, contract);
+            slotEl.innerHTML = `
+              <div class="berth-portrait">${CREW_PORTRAITS[member.portrait]}</div>
+              <div class="berth-crew-info">
+                <span class="berth-crew-name">${member.name}</span>
+                <span class="berth-crew-role">${member.role}</span>
+                <span class="berth-crew-bonus">+${contrib.total}%${contrib.hasSynergy ? ' Route Match' : ''}</span>
+              </div>
+              <span class="berth-remove-x" aria-hidden="true">&times;</span>
+            `;
+          }
+        });
+      }
+
+      function renderCrewGrid() {
+        const contract = getSelectedContract();
+
+        dom.crewGrid.innerHTML = CREW.map((member, idx) => {
+          const berthIndex = state.berths.indexOf(member.id);
+          const isAssigned = berthIndex !== -1;
+          const contrib = getCrewContribution(member, contract);
+          const isKbFocus = state.keyboardMode && state.activeTab === 'crew' && state.focusedCrewIdx === idx;
+          const readinessDots = [1, 2, 3, 4, 5].map((n) => `<span class="readiness-pip${n <= member.readiness ? ' on' : ''}"></span>`).join('');
+
+          return `
+            <article
+              class="crew-card${isAssigned ? ' assigned' : ''}${member.favorite ? ' favorited' : ''}${isKbFocus ? ' kb-focus' : ''}"
+              data-crew-id="${member.id}"
+              data-index="${idx}"
+              data-rank="${member.rankKey}"
+              role="option"
+              aria-selected="${isAssigned}"
+              tabindex="-1"
+            >
+              <span class="crew-bookmark-ribbon" aria-hidden="true"></span>
+              <button
+                type="button"
+                class="star-btn${member.favorite ? ' active' : ''}"
+                data-star-id="${member.id}"
+                aria-label="Bookmark ${member.name}"
+                aria-pressed="${member.favorite}"
+                title="${member.favorite ? 'Remove bookmark' : 'Bookmark favorite crew'}"
+              >${ICONS.star(member.favorite)}</button>
+
+              <div class="crew-card-top">
+                <div class="crew-portrait-frame">${CREW_PORTRAITS[member.portrait]}</div>
+                <div class="crew-identity">
+                  <span class="crew-name">${member.name}</span>
+                  <span class="crew-role-row">${ICONS[member.specIcon]} ${member.role}</span>
+                  <span class="crew-rank-line">
+                    <span class="rank-tag">${member.rank}</span>
+                    <span class="readiness-pips" title="Crew Readiness ${member.readiness}/5">${readinessDots}</span>
+                  </span>
+                </div>
+              </div>
+
+              <div class="crew-card-bottom">
+                <span class="crew-bonus-pill">
+                  +${contrib.total}%
+                  ${contrib.hasSynergy ? '<span class="synergy-badge">Match</span>' : ''}
+                </span>
+                <span class="berth-status-tag">${isAssigned ? `Berth ${berthIndex + 1}` : 'Ready'}</span>
+              </div>
+            </article>
+          `;
+        }).join('');
+
+        dom.crewGrid.querySelectorAll('.star-btn').forEach((btn) => {
+          btn.addEventListener('pointerdown', (e) => e.stopPropagation());
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            toggleFavorite(btn.dataset.starId);
+          });
+        });
+
+        dom.crewGrid.querySelectorAll('.crew-card').forEach((card) => {
+          const idx = Number(card.dataset.index);
+          const crewId = card.dataset.crewId;
+          card.addEventListener('pointerenter', () => {
+            updateInspectStrip(CREW[idx]);
+          });
+          card.addEventListener('pointerdown', (e) => {
+            if (e.button !== 0 || e.target.closest('.star-btn')) return;
+            beginCrewPointerGesture(e, crewId, 'roster', card);
+          });
+        });
+
+        updateInspectStrip(CREW[state.focusedCrewIdx]);
+      }
+
+      function updateInspectStrip(member) {
+        if (!member) return;
+        const isAssigned = state.berths.includes(member.id);
+        dom.inspectText.textContent = `${member.name}: ${member.tip}`;
+        dom.inspectCta.textContent = isAssigned ? 'Enter Vacate' : 'Enter Assign';
+      }
+
+      function renderKeyHints() {
+        if (state.phase === 'receipt') {
+          dom.keyEnterLabel.textContent = 'Next Ship';
+          dom.keyEscLabel.textContent = 'Dock';
+        } else if (state.activeTab === 'contracts') {
+          dom.keyEnterLabel.textContent = 'Launch';
+          dom.keyEscLabel.textContent = 'Harbor';
+        } else {
+          dom.keyEnterLabel.textContent = 'Assign Berth';
+          dom.keyEscLabel.textContent = 'Contracts';
+        }
+      }
+
+      function renderTabs() {
+        const isContracts = state.activeTab === 'contracts';
+        dom.tabContracts.classList.toggle('active', isContracts);
+        dom.tabContracts.setAttribute('aria-selected', String(isContracts));
+        dom.tabCrew.classList.toggle('active', !isContracts);
+        dom.tabCrew.setAttribute('aria-selected', String(!isContracts));
+        dom.panelContracts.classList.toggle('active', isContracts);
+        dom.panelCrew.classList.toggle('active', !isContracts);
+      }
+
+      function renderAll() {
+        renderTabs();
+        renderContracts();
+        renderPreviewDock();
+        renderBerths();
+        renderCrewGrid();
+        renderKeyHints();
+      }
+
+      /* =====================================================================
+         7. INTERACTIONS: TABS, CREW BERTH ASSIGNMENT, BOOKMARK, DRAG & DROP
+      ===================================================================== */
+      function switchTab(nextTab) {
+        if (state.activeTab === nextTab || state.phase === 'launching') return;
+        state.activeTab = nextTab;
+        Sound.paperFlip();
+        renderAll();
+      }
+
+      function pulseBonusBadge() {
+        dom.crewLiveBonus.classList.remove('pop');
+        void dom.crewLiveBonus.offsetWidth;
+        dom.crewLiveBonus.classList.add('pop');
+        setTimeout(() => dom.crewLiveBonus.classList.remove('pop'), 180);
+      }
+
+      function toggleFavorite(crewId) {
+        const member = getCrewById(crewId);
+        if (!member) return;
+        member.favorite = !member.favorite;
+        Sound.brassChime(member.favorite ? [587.33, 880] : [440, 349.23], 0.045, 0.038);
+        renderCrewGrid();
+      }
+
+      function assignCrewToBerth(crewId, targetBerthIdx) {
+        if (state.phase !== 'docked') return;
+        const existingIdx = state.berths.indexOf(crewId);
+        if (existingIdx === targetBerthIdx) return;
+
+        if (existingIdx !== -1) {
+          // Swap berths
+          const displaced = state.berths[targetBerthIdx];
+          state.berths[targetBerthIdx] = crewId;
+          state.berths[existingIdx] = displaced;
+        } else {
+          state.berths[targetBerthIdx] = crewId;
+        }
+
+        Sound.woodTick(190, 0.055);
+        Sound.brassChime([523.25, 659.25], 0.04, 0.035);
+        spawnShipBurst(10);
+        pulseBonusBadge();
+        renderAll();
+      }
+
+      function unassignBerth(berthIdx) {
+        if (state.phase !== 'docked' || !state.berths[berthIdx]) return;
+        state.berths[berthIdx] = null;
+        Sound.woodTick(155, 0.045);
+        pulseBonusBadge();
+        renderAll();
+      }
+
+      function toggleCrewQuickAssign(crewId) {
+        if (state.phase !== 'docked') return;
+        const existingIdx = state.berths.indexOf(crewId);
+        if (existingIdx !== -1) {
+          unassignBerth(existingIdx);
+          return;
+        }
+        const openIdx = state.berths.indexOf(null);
+        const targetIdx = openIdx !== -1 ? openIdx : 1;
+        assignCrewToBerth(crewId, targetIdx);
+      }
+
+      /* Custom Smooth Pointer Drag-and-Drop */
+      const dragState = {
+        active: false,
+        started: false,
+        crewId: null,
+        sourceType: null, // 'roster' | 'berth'
+        sourceBerthIdx: -1,
+        sourceEl: null,
+        startX: 0,
+        startY: 0,
+        lastX: 0,
+        hoverBerth: -1,
+        shiftKey: false
+      };
+
+      function beginCrewPointerGesture(e, crewId, sourceType, sourceEl, sourceBerthIdx = -1) {
+        if (state.phase !== 'docked') return;
+        state.keyboardMode = false;
+        dragState.active = true;
+        dragState.started = false;
+        dragState.crewId = crewId;
+        dragState.sourceType = sourceType;
+        dragState.sourceBerthIdx = sourceBerthIdx;
+        dragState.sourceEl = sourceEl;
+        dragState.startX = e.clientX;
+        dragState.startY = e.clientY;
+        dragState.lastX = e.clientX;
+        dragState.hoverBerth = -1;
+        dragState.shiftKey = e.shiftKey;
+
+        window.addEventListener('pointermove', onPointerMove);
+        window.addEventListener('pointerup', onPointerUp);
+        window.addEventListener('pointercancel', cancelDrag);
+      }
+
+      function onPointerMove(e) {
+        if (!dragState.active) return;
+        const dx = e.clientX - dragState.startX;
+        const dy = e.clientY - dragState.startY;
+
+        if (!dragState.started && Math.hypot(dx, dy) > 6) {
+          dragState.started = true;
+          const member = getCrewById(dragState.crewId);
+          if (!member) return;
+          const contrib = getCrewContribution(member, getSelectedContract());
+          dom.dragGhostPortrait.innerHTML = CREW_PORTRAITS[member.portrait];
+          dom.dragGhostName.textContent = member.name;
+          dom.dragGhostSub.textContent = `+${contrib.total}% ${member.role}`;
+          dom.dragGhost.classList.add('active');
+          if (dragState.sourceEl) dragState.sourceEl.classList.add('dragging-source');
+          Sound.woodTick(260, 0.03);
+        }
+
+        if (!dragState.started) return;
+
+        const vx = e.clientX - dragState.lastX;
+        dragState.lastX = e.clientX;
+        const tilt = Math.max(-9, Math.min(9, vx * 0.45));
+        dom.dragGhost.style.transform = `translate3d(${e.clientX - 34}px, ${e.clientY - 28}px, 0) rotate(${tilt.toFixed(1)}deg)`;
+
+        let foundBerth = -1;
+        dom.berthSlots.forEach((slot, idx) => {
+          const rect = slot.getBoundingClientRect();
+          const inside = e.clientX >= rect.left - 8 && e.clientX <= rect.right + 8 && e.clientY >= rect.top - 8 && e.clientY <= rect.bottom + 8;
+          slot.classList.toggle('drag-over', inside);
+          if (inside) foundBerth = idx;
+        });
+        dragState.hoverBerth = foundBerth;
+      }
+
+      function onPointerUp() {
+        if (!dragState.active) return;
+        const { started, crewId, sourceType, sourceBerthIdx, hoverBerth } = dragState;
+        cleanupDrag();
+
+        if (!started) {
+          // Crisp click / Shift+Click direct assignment or unassignment
+          if (sourceType === 'roster') {
+            toggleCrewQuickAssign(crewId);
+          } else if (sourceType === 'berth') {
+            unassignBerth(sourceBerthIdx);
+          }
+          return;
+        }
+
+        if (hoverBerth !== -1) {
+          assignCrewToBerth(crewId, hoverBerth);
+        } else if (sourceType === 'berth') {
+          unassignBerth(sourceBerthIdx);
+        }
+      }
+
+      function cancelDrag() {
+        if (!dragState.active) return;
+        cleanupDrag();
+      }
+
+      function cleanupDrag() {
+        dragState.active = false;
+        dragState.started = false;
+        dom.dragGhost.classList.remove('active');
+        if (dragState.sourceEl) dragState.sourceEl.classList.remove('dragging-source');
+        dom.berthSlots.forEach((slot) => slot.classList.remove('drag-over'));
+        window.removeEventListener('pointermove', onPointerMove);
+        window.removeEventListener('pointerup', onPointerUp);
+        window.removeEventListener('pointercancel', cancelDrag);
+      }
+
+      /* =====================================================================
+         8. LAUNCH AIRSHIP DEPARTURE SEQUENCE & RECEIPT
+      ===================================================================== */
+      function launchAirship() {
+        if (state.phase !== 'docked') return;
+        state.phase = 'launching';
+        state.phaseTimer = 0;
+        const contract = getSelectedContract();
+
+        dom.launchBtn.disabled = true;
+        dom.voyageBanner.classList.add('visible');
+        dom.voyageBannerText.textContent = `Casting off for ${contract.name}`;
+        dom.voyageProgressFill.style.width = '6%';
+        dom.shipStateLabel.textContent = 'Under Full Steam';
+        Sound.shipLaunch();
+        renderKeyHints();
+      }
+
+      function completeVoyage() {
+        state.phase = 'receipt';
+        const contract = getSelectedContract();
+        const odds = getExpeditionOdds(contract);
+        const roll = Math.random() * 100;
+        const success = roll <= odds.total;
+        const earned = success ? contract.reward : Math.round(contract.reward * 0.45);
+        state.coins += earned;
+
+        const crewNames = state.berths
+          .map((id) => getCrewById(id))
+          .filter(Boolean)
+          .map((m) => m.name);
+
+        dom.voyageBanner.classList.remove('visible');
+        dom.shipStateLabel.textContent = success ? 'Charter Fulfilled' : 'Salvage Return';
+
+        dom.receiptKicker.textContent = success ? 'Harbor Dispatch Logged' : 'Squall Salvage Logged';
+        dom.receiptTitle.textContent = success ? 'Voyage Completed' : 'Rough Crossing';
+        dom.receiptRoute.textContent = contract.name;
+        dom.receiptCrew.textContent = crewNames.length ? crewNames.join(' & ') : 'Solo Harbor Pilot';
+        dom.receiptOdds.textContent = `${odds.total}%`;
+        dom.receiptCargo.textContent = contract.cargo;
+        dom.receiptCoins.textContent = `+${formatCoins(earned)}`;
+        dom.receiptNote.textContent = success
+          ? `Sunlit tailwinds carried the M.S. Sunlark safely across ${contract.name} with every crate intact.`
+          : `Heavy ${contract.hazard.toLowerCase()} slowed the crossing, yet your crew recovered partial cargo bounty.`;
+
+        dom.receipt.classList.add('visible');
+        Sound.brassChime(success ? [523.25, 659.25, 783.99, 1046.5] : [440, 392, 523.25], 0.065, 0.05);
+        renderKeyHints();
+      }
+
+      function dockNextAirship() {
+        if (state.phase !== 'receipt' && state.phase !== 'launching') return;
+        dom.receipt.classList.remove('visible');
+        dom.voyageBanner.classList.remove('visible');
+        state.phase = 'arriving';
+        state.phaseTimer = 0;
+        dom.shipStateLabel.textContent = 'Approaching Pier Four';
+        Sound.paperFlip();
+        renderKeyHints();
+      }
+
+      /* =====================================================================
+         9. EVENT BINDINGS & FULL KEYBOARD NAVIGATION
+      ===================================================================== */
+      dom.tabContracts.addEventListener('click', () => switchTab('contracts'));
+      dom.tabCrew.addEventListener('click', () => switchTab('crew'));
+
+      [dom.miniBerth0, dom.miniBerth1].forEach((btn) => {
+        btn.addEventListener('click', () => switchTab('crew'));
+      });
+
+      dom.berthSlots.forEach((slotEl, idx) => {
+        slotEl.addEventListener('pointerdown', (e) => {
+          if (e.button !== 0) return;
+          const crewId = state.berths[idx];
+          if (!crewId) return;
+          beginCrewPointerGesture(e, crewId, 'berth', slotEl, idx);
+        });
+        slotEl.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            e.stopPropagation();
+            if (state.berths[idx]) unassignBerth(idx);
+          }
+        });
+      });
+
+      dom.launchBtn.addEventListener('click', launchAirship);
+      dom.dockNextBtn.addEventListener('click', dockNextAirship);
+
+      dom.audioToggle.addEventListener('click', () => {
+        state.muted = !state.muted;
+        dom.audioToggle.classList.toggle('muted', state.muted);
+        dom.audioIcon.innerHTML = state.muted
+          ? `<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><line x1="3" y1="3" x2="21" y2="21"/>`
+          : `<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>`;
+        if (!state.muted) Sound.brassChime([587.33], 0.04, 0.035);
+      });
+
+      window.addEventListener('keydown', (e) => {
+        const key = e.key;
+
+        if (key === 'Tab') {
+          e.preventDefault();
+          state.keyboardMode = true;
+          if (state.phase === 'receipt') {
+            dockNextAirship();
+            return;
+          }
+          switchTab(state.activeTab === 'contracts' ? 'crew' : 'contracts');
+          return;
+        }
+
+        if (key === 'Escape') {
+          e.preventDefault();
+          if (dragState.active) {
+            cancelDrag();
+            return;
+          }
+          if (state.phase === 'receipt' || state.phase === 'launching') {
+            dockNextAirship();
+            return;
+          }
+          if (state.activeTab === 'crew') {
+            state.keyboardMode = true;
+            switchTab('contracts');
+            return;
+          }
+          state.keyboardMode = false;
+          renderAll();
+          return;
+        }
+
+        if (state.phase === 'receipt') {
+          if (key === 'Enter' || key === ' ') {
+            e.preventDefault();
+            dockNextAirship();
+          }
+          return;
+        }
+
+        if (state.phase !== 'docked') return;
+
+        const isUp = key === 'ArrowUp' || key === 'w' || key === 'W';
+        const isDown = key === 'ArrowDown' || key === 's' || key === 'S';
+        const isLeft = key === 'ArrowLeft' || key === 'a' || key === 'A';
+        const isRight = key === 'ArrowRight' || key === 'd' || key === 'D';
+
+        if (state.activeTab === 'contracts') {
+          if (isUp || isLeft) {
+            e.preventDefault();
+            state.keyboardMode = true;
+            state.selectedContractIdx = (state.selectedContractIdx + CONTRACTS.length - 1) % CONTRACTS.length;
+            Sound.woodTick(270, 0.04);
+            renderAll();
+          } else if (isDown || isRight) {
+            e.preventDefault();
+            state.keyboardMode = true;
+            state.selectedContractIdx = (state.selectedContractIdx + 1) % CONTRACTS.length;
+            Sound.woodTick(250, 0.04);
+            renderAll();
+          } else if (key === 'Enter') {
+            e.preventDefault();
+            launchAirship();
+          }
+        } else if (state.activeTab === 'crew') {
+          if (isUp || isLeft) {
+            e.preventDefault();
+            state.keyboardMode = true;
+            state.focusedCrewIdx = (state.focusedCrewIdx + CREW.length - 1) % CREW.length;
+            Sound.woodTick(270, 0.038);
+            renderCrewGrid();
+          } else if (isDown || isRight) {
+            e.preventDefault();
+            state.keyboardMode = true;
+            state.focusedCrewIdx = (state.focusedCrewIdx + 1) % CREW.length;
+            Sound.woodTick(250, 0.038);
+            renderCrewGrid();
+          } else if (key === 'Enter' || key === ' ') {
+            e.preventDefault();
+            state.keyboardMode = true;
+            const member = CREW[state.focusedCrewIdx];
+            if (member) toggleCrewQuickAssign(member.id);
+          } else if (key === 'f' || key === 'F') {
+            e.preventDefault();
+            state.keyboardMode = true;
+            const member = CREW[state.focusedCrewIdx];
+            if (member) toggleFavorite(member.id);
+          }
+        }
+      });
+
+      /* =====================================================================
+         10. ANIMATED SUNLIT SKY-HARBOR CANVAS ENGINE
+      ===================================================================== */
+      const canvas = document.getElementById('harbor-canvas');
+      const ctx = canvas.getContext('2d');
+
+      let cw = 1280;
+      let ch = 720;
+      let dpr = 1;
+
+      function resizeCanvas() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        cw = window.innerWidth;
+        ch = window.innerHeight;
+        canvas.width = Math.floor(cw * dpr);
+        canvas.height = Math.floor(ch * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+
+      // Smoothly interpolated sky palette
+      const skyCurrent = {
+        top: [92, 155, 200],
+        mid: [232, 214, 174],
+        horizon: [250, 220, 162],
+        windSpeed: 1.0,
+        flashAlpha: 0
+      };
+
+      // Drifting golden clouds (back & front layers)
+      const clouds = Array.from({ length: 14 }, (_, i) => ({
+        x: (i / 14) * 1.35 - 0.15,
+        y: i < 8 ? 0.12 + (i % 4) * 0.12 : 0.72 + (i % 3) * 0.08,
+        scale: i < 8 ? 0.65 + (i % 3) * 0.28 : 0.9 + (i % 3) * 0.25,
+        speed: i < 8 ? 0.008 + (i % 4) * 0.004 : 0.015 + (i % 3) * 0.005,
+        layer: i < 8 ? 'back' : 'front',
+        seed: i * 1.7 + 0.5
+      }));
+
+      // Soaring sunlit birds
+      const birds = Array.from({ length: 7 }, (_, i) => ({
+        x: 0.08 + i * 0.11,
+        y: 0.14 + (i % 3) * 0.075,
+        speed: 0.018 + (i % 3) * 0.005,
+        wingPhase: i * 1.3,
+        size: 4.5 + (i % 3) * 1.4
+      }));
+
+      // Steam & wake puffs + brass assignment sparkles from the airship
+      const steamPuffs = [];
+      const sparkles = [];
+      let steamEmitAccum = 0;
+      const stageColEl = document.querySelector('.stage-column');
+      let lastShipPos = { x: 340, y: 360 };
+
+      function spawnShipBurst(count = 10) {
+        for (let i = 0; i < count; i++) {
+          const ang = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+          const spd = 28 + Math.random() * 48;
+          sparkles.push({
+            x: lastShipPos.x + (Math.random() - 0.5) * 70,
+            y: lastShipPos.y + 38 + (Math.random() - 0.5) * 26,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 20,
+            size: 2.6 + Math.random() * 2.4,
+            alpha: 1,
+            color: i % 2 === 0 ? '#FFE694' : '#FAF2DE'
+          });
+        }
+      }
+
+      // Airship physics state
+      const ship = {
+        xOffset: 0,
+        yOffset: 0,
+        tilt: 0,
+        scaleMult: 1,
+        propAngle: 0,
+        mooringTension: 1, // 1 = tied, 0 = cast off
+        ropeDrop: 0
+      };
+
+      function lerp(a, b, t) {
+        return a + (b - a) * t;
+      }
+
+      function rgbStr(arr, alpha = 1) {
+        return `rgba(${Math.round(arr[0])}, ${Math.round(arr[1])}, ${Math.round(arr[2])}, ${alpha})`;
+      }
+
+      function drawCloud(x, y, scale, seed, isFront) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(scale, scale);
+
+        const puffs = [
+          { cx: -48, cy: 8, r: 24 },
+          { cx: -22, cy: -5, r: 32 },
+          { cx: 12, cy: -10, r: 36 },
+          { cx: 44, cy: 2, r: 28 },
+          { cx: 66, cy: 12, r: 20 }
+        ];
+
+        // Soft warm apricot-ochre cloud underside
+        ctx.fillStyle = isFront ? 'rgba(226, 191, 146, 0.72)' : 'rgba(222, 189, 152, 0.58)';
+        ctx.beginPath();
+        puffs.forEach((p) => {
+          ctx.moveTo(p.cx + p.r, p.cy + 8);
+          ctx.arc(p.cx, p.cy + 8, p.r * 0.96, 0, Math.PI * 2);
+        });
+        ctx.fill();
+
+        // Warm sunlit cream tops
+        ctx.fillStyle = isFront ? 'rgba(255, 248, 231, 0.92)' : 'rgba(255, 246, 226, 0.85)';
+        ctx.beginPath();
+        puffs.forEach((p, idx) => {
+          const wobble = Math.sin(seed + idx) * 2.5;
+          ctx.moveTo(p.cx + p.r, p.cy + wobble);
+          ctx.arc(p.cx, p.cy + wobble, p.r, 0, Math.PI * 2);
+        });
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      function drawFloatingIsland(x, y, scale, kind, time, isTarget) {
+        ctx.save();
+        const bob = Math.sin(time * 0.65 + scale * 4) * 3.5;
+        ctx.translate(x, y + bob);
+        ctx.scale(scale, scale);
+
+        // Subtle golden highlight ring behind targeted expedition destination
+        if (isTarget) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(255, 242, 198, 0.65)';
+          ctx.lineWidth = 2 / scale;
+          ctx.setLineDash([5 / scale, 5 / scale]);
+          ctx.beginPath();
+          ctx.arc(0, -10, 62, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Waterfall mist ribbon descending into sky
+        if (kind === 0 || kind === 1) {
+          const wfGrad = ctx.createLinearGradient(12, 8, 12, 92);
+          wfGrad.addColorStop(0, 'rgba(244, 250, 255, 0.72)');
+          wfGrad.addColorStop(1, 'rgba(244, 250, 255, 0)');
+          ctx.fillStyle = wfGrad;
+          ctx.fillRect(10, 8, 5, 80);
+        }
+
+        // Rock crag underside
+        ctx.fillStyle = kind === 2 ? '#7A6457' : (kind === 1 ? '#B87C4C' : '#967456');
+        ctx.beginPath();
+        ctx.moveTo(-48, 0);
+        ctx.lineTo(48, 2);
+        ctx.lineTo(31, 30);
+        ctx.lineTo(8, 50);
+        ctx.lineTo(-14, 38);
+        ctx.lineTo(-34, 24);
+        ctx.closePath();
+        ctx.fill();
+
+        // Shaded cliff facet
+        ctx.fillStyle = 'rgba(54, 34, 20, 0.22)';
+        ctx.beginPath();
+        ctx.moveTo(4, 2);
+        ctx.lineTo(48, 2);
+        ctx.lineTo(31, 30);
+        ctx.lineTo(8, 50);
+        ctx.closePath();
+        ctx.fill();
+
+        // Lush sunlit meadow cap
+        ctx.fillStyle = kind === 2 ? '#6E8565' : (kind === 1 ? '#879E59' : '#739D59');
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 50, 11, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (kind === 0) {
+          // Windmill Island
+          ctx.fillStyle = '#F5E7CC';
+          ctx.beginPath();
+          ctx.moveTo(-12, -2);
+          ctx.lineTo(-8, -32);
+          ctx.lineTo(4, -32);
+          ctx.lineTo(8, -2);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = '#B84B32';
+          ctx.beginPath();
+          ctx.moveTo(-10, -31);
+          ctx.lineTo(-2, -41);
+          ctx.lineTo(6, -31);
+          ctx.closePath();
+          ctx.fill();
+
+          // Turning windmill blades
+          ctx.save();
+          ctx.translate(-2, -28);
+          ctx.rotate(time * 0.75 * skyCurrent.windSpeed);
+          ctx.strokeStyle = '#573621';
+          ctx.lineWidth = 2.2;
+          for (let b = 0; b < 4; b++) {
+            ctx.rotate(Math.PI / 2);
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(0, -20);
+            ctx.stroke();
+            ctx.fillStyle = 'rgba(252, 244, 224, 0.88)';
+            ctx.fillRect(1, -19, 6, 13);
+          }
+          ctx.restore();
+
+          // Tiny cottage
+          ctx.fillStyle = '#F2DEC0';
+          ctx.fillRect(16, -12, 13, 10);
+          ctx.fillStyle = '#B84B32';
+          ctx.beginPath();
+          ctx.moveTo(14, -12);
+          ctx.lineTo(22.5, -19);
+          ctx.lineTo(31, -12);
+          ctx.closePath();
+          ctx.fill();
+        } else if (kind === 1) {
+          // Amberglass Canyon Mesa with shining amber crystals
+          ctx.fillStyle = '#C97F47';
+          ctx.beginPath();
+          ctx.moveTo(-26, -1);
+          ctx.lineTo(-18, -24);
+          ctx.lineTo(-4, -22);
+          ctx.lineTo(2, -1);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.fillStyle = '#F5C754';
+          ctx.beginPath();
+          ctx.moveTo(8, -2);
+          ctx.lineTo(15, -24);
+          ctx.lineTo(22, -2);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.fillStyle = '#FFE48C';
+          ctx.beginPath();
+          ctx.moveTo(20, -1);
+          ctx.lineTo(26, -16);
+          ctx.lineTo(31, -1);
+          ctx.closePath();
+          ctx.fill();
+        } else {
+          // Thunderhead Observatory Spire
+          ctx.fillStyle = '#E5D3B3';
+          ctx.fillRect(-11, -30, 22, 28);
+          ctx.fillStyle = '#B86A3B';
+          ctx.beginPath();
+          ctx.arc(0, -30, 12.5, Math.PI, 0);
+          ctx.fill();
+          ctx.strokeStyle = '#E4B85B';
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.moveTo(0, -42);
+          ctx.lineTo(0, -54);
+          ctx.stroke();
+          ctx.fillStyle = '#FFF2B8';
+          ctx.beginPath();
+          ctx.arc(0, -54, 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.restore();
+      }
+
+      function drawPennant(x, y, length, height, color, time, windMult) {
+        ctx.save();
+        ctx.translate(x, y);
+        const segs = 7;
+        const dx = length / segs;
+        ctx.fillStyle = color;
+        ctx.strokeStyle = 'rgba(43, 29, 20, 0.55)';
+        ctx.lineWidth = 1.1;
+
+        ctx.beginPath();
+        ctx.moveTo(0, -height * 0.5);
+        for (let i = 1; i <= segs; i++) {
+          const t = i / segs;
+          const wave = Math.sin(time * (4.8 * windMult) - i * 0.85) * (height * 0.34 * t);
+          const taper = 1 - t * 0.72;
+          ctx.lineTo(i * dx, -height * 0.5 * taper + wave);
+        }
+        // Swallowtail notch
+        const tailWave = Math.sin(time * (4.8 * windMult) - segs * 0.85) * (height * 0.34);
+        ctx.lineTo(length - dx * 0.7, tailWave);
+        for (let i = segs; i >= 0; i--) {
+          const t = i / segs;
+          const wave = Math.sin(time * (4.8 * windMult) - i * 0.85) * (height * 0.34 * t);
+          const taper = 1 - t * 0.72;
+          ctx.lineTo(i * dx, height * 0.5 * taper + wave);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawTimberPier(stageWidth, time, contract) {
+        const pierY = ch * 0.78;
+        const pierRight = Math.min(stageWidth * 0.74, cw * 0.44);
+
+        ctx.save();
+
+        // Deep wooden pilings reaching downward
+        const pilings = [pierRight * 0.14, pierRight * 0.42, pierRight * 0.68, pierRight * 0.92];
+        pilings.forEach((px) => {
+          ctx.fillStyle = '#4A2F1E';
+          ctx.fillRect(px - 11, pierY - 6, 22, ch - pierY + 20);
+          ctx.fillStyle = '#6B462D';
+          ctx.fillRect(px - 11, pierY - 6, 8, ch - pierY + 20);
+
+          // Rope wraps
+          ctx.strokeStyle = '#C7A370';
+          ctx.lineWidth = 2.4;
+          for (let r = 0; r < 3; r++) {
+            ctx.beginPath();
+            ctx.moveTo(px - 12, pierY + 26 + r * 5);
+            ctx.lineTo(px + 12, pierY + 28 + r * 5);
+            ctx.stroke();
+          }
+        });
+
+        // Diagonal cross-braces
+        ctx.strokeStyle = '#3E2618';
+        ctx.lineWidth = 7;
+        ctx.beginPath();
+        ctx.moveTo(pilings[0], pierY + 14);
+        ctx.lineTo(pilings[1], pierY + 86);
+        ctx.moveTo(pilings[1], pierY + 14);
+        ctx.lineTo(pilings[2], pierY + 86);
+        ctx.moveTo(pilings[2], pierY + 14);
+        ctx.lineTo(pilings[3], pierY + 86);
+        ctx.stroke();
+
+        // Main heavy timber deck beam
+        ctx.fillStyle = '#5C3A24';
+        ctx.fillRect(-10, pierY, pierRight + 22, 24);
+        ctx.fillStyle = '#84593B';
+        ctx.fillRect(-10, pierY - 7, pierRight + 26, 10);
+        ctx.strokeStyle = '#2B1D14';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(-10, pierY - 7, pierRight + 26, 31);
+
+        // Plank seams
+        ctx.strokeStyle = 'rgba(43, 29, 20, 0.35)';
+        ctx.lineWidth = 1.5;
+        for (let x = 20; x < pierRight + 10; x += 28) {
+          ctx.beginPath();
+          ctx.moveTo(x, pierY - 7);
+          ctx.lineTo(x - 6, pierY + 3);
+          ctx.stroke();
+        }
+
+        // Tall timber mooring flagpoles with fluttering guild pennants
+        const poles = [
+          { x: pierRight * 0.25, h: 108, color: '#B53D29' },
+          { x: pierRight * 0.89, h: 92, color: contract.pennantColor }
+        ];
+        poles.forEach((pole, idx) => {
+          ctx.fillStyle = '#4B2E1D';
+          ctx.fillRect(pole.x - 3.5, pierY - pole.h, 7, pole.h - 4);
+          ctx.fillStyle = '#E4B85B';
+          ctx.beginPath();
+          ctx.arc(pole.x, pierY - pole.h, 5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#3B2518';
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
+
+          drawPennant(pole.x + 3, pierY - pole.h + 12, 46 - idx * 6, 15, pole.color, time + idx * 1.4, skyCurrent.windSpeed);
+        });
+
+        // Brass mooring bollards on deck
+        const bollardA = { x: pierRight * 0.44, y: pierY - 12 };
+        const bollardB = { x: pierRight * 0.81, y: pierY - 12 };
+        [bollardA, bollardB].forEach((b) => {
+          ctx.fillStyle = '#B8832E';
+          ctx.strokeStyle = '#3B2518';
+          ctx.lineWidth = 1.8;
+          ctx.fillRect(b.x - 6, b.y - 6, 12, 13);
+          ctx.strokeRect(b.x - 6, b.y - 6, 12, 13);
+          ctx.fillStyle = '#E4B85B';
+          ctx.fillRect(b.x - 9, b.y - 9, 18, 5);
+          ctx.strokeRect(b.x - 9, b.y - 9, 18, 5);
+        });
+
+        // Supply crates & wooden barrel near left edge
+        const barrelX = pierRight * 0.12;
+        ctx.fillStyle = '#8F5E38';
+        ctx.strokeStyle = '#3B2518';
+        ctx.lineWidth = 1.8;
+        ctx.fillRect(barrelX, pierY - 34, 24, 28);
+        ctx.strokeRect(barrelX, pierY - 34, 24, 28);
+        ctx.fillStyle = '#4B3221';
+        ctx.fillRect(barrelX, pierY - 28, 24, 3.5);
+        ctx.fillRect(barrelX, pierY - 15, 24, 3.5);
+
+        ctx.fillStyle = '#B7834D';
+        ctx.fillRect(barrelX + 28, pierY - 26, 26, 20);
+        ctx.strokeRect(barrelX + 28, pierY - 26, 26, 20);
+        ctx.beginPath();
+        ctx.moveTo(barrelX + 28, pierY - 26);
+        ctx.lineTo(barrelX + 54, pierY - 6);
+        ctx.stroke();
+
+        // Warm harbor lantern post near pier tip
+        const lampX = pierRight * 0.96;
+        const lampTopY = pierY - 68;
+        ctx.strokeStyle = '#352014';
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.moveTo(lampX, pierY - 5);
+        ctx.lineTo(lampX, lampTopY);
+        ctx.lineTo(lampX + 16, lampTopY);
+        ctx.stroke();
+
+        const swing = Math.sin(time * 2.1 * skyCurrent.windSpeed) * 0.14;
+        ctx.save();
+        ctx.translate(lampX + 16, lampTopY);
+        ctx.rotate(swing);
+        ctx.fillStyle = '#FFE499';
+        ctx.strokeStyle = '#352014';
+        ctx.lineWidth = 1.5;
+        ctx.fillRect(-5, 4, 10, 13);
+        ctx.strokeRect(-5, 4, 10, 13);
+        ctx.fillStyle = '#5A3A26';
+        ctx.beginPath();
+        ctx.moveTo(-7, 4);
+        ctx.lineTo(0, -1);
+        ctx.lineTo(7, 4);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        ctx.restore();
+        return { bollardA, bollardB };
+      }
+
+      function drawAirship(cx, cy, scale, time, contract, bollards) {
+        const hasEngineer = state.berths.includes('engineer');
+        const hasPilot = state.berths.includes('pilot');
+        const hasNavigator = state.berths.includes('navigator');
+        const hasSpotter = state.berths.includes('spotter');
+
+        const bobAmp = state.phase === 'launching' ? 2.5 : (5.5 + skyCurrent.windSpeed * 2.2);
+        const bobY = Math.sin(time * (1.45 * Math.sqrt(skyCurrent.windSpeed))) * bobAmp;
+        const rock = Math.sin(time * 1.15) * (0.022 * skyCurrent.windSpeed);
+
+        const sx = cx + ship.xOffset;
+        const sy = cy + bobY + ship.yOffset;
+        const totalTilt = rock + ship.tilt;
+
+        // Draw catenary mooring ropes BEFORE the ship hull
+        if (ship.mooringTension > 0.02) {
+          const bowCleat = { x: sx + 78 * scale, y: sy + 56 * scale };
+          const sternCleat = { x: sx - 64 * scale, y: sy + 56 * scale };
+          ctx.save();
+          ctx.strokeStyle = `rgba(196, 159, 104, ${ship.mooringTension})`;
+          ctx.lineWidth = 2.4;
+          const drawRope = (from, to) => {
+            const sag = 24 + ship.ropeDrop * 60;
+            const endX = lerp(to.x, from.x - 10, ship.ropeDrop * 0.4);
+            const endY = lerp(to.y, from.y + 38, ship.ropeDrop);
+            ctx.beginPath();
+            ctx.moveTo(from.x, from.y);
+            ctx.quadraticCurveTo((from.x + endX) * 0.5, Math.max(from.y, endY) + sag, endX, endY);
+            ctx.stroke();
+          };
+          drawRope(bollards.bollardA, sternCleat);
+          drawRope(bollards.bollardB, bowCleat);
+          ctx.restore();
+        }
+
+        // Draw billowing boiler steam puffs behind the ship
+        steamPuffs.forEach((p) => {
+          ctx.save();
+          ctx.fillStyle = `rgba(255, 250, 238, ${p.alpha})`;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        });
+
+        ctx.save();
+        ctx.translate(sx, sy);
+        ctx.rotate(totalTilt);
+        ctx.scale(scale, scale);
+
+        // Rigging suspension cables from balloon to wooden gondola
+        ctx.strokeStyle = '#573822';
+        ctx.lineWidth = 1.6;
+        const cables = [
+          [-68, 22, -46, 56],
+          [-26, 30, -24, 58],
+          [24, 30, 26, 58],
+          [68, 22, 52, 55]
+        ];
+        cables.forEach(([x1, y1, x2, y2]) => {
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+        });
+
+        // Rear Tail Stabilizers & Rudder
+        ctx.fillStyle = '#EFE0BF';
+        ctx.strokeStyle = '#3B2518';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-98, -14);
+        ctx.lineTo(-142, -44);
+        ctx.lineTo(-132, -8);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(-98, 12);
+        ctx.lineTo(-136, 38);
+        ctx.lineTo(-124, 8);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Painted rudder stripe
+        ctx.fillStyle = contract.pennantColor;
+        ctx.beginPath();
+        ctx.moveTo(-116, -25);
+        ctx.lineTo(-138, -40);
+        ctx.lineTo(-134, -22);
+        ctx.closePath();
+        ctx.fill();
+
+        // Main Dirigible Balloon Envelope (Cream & Ochre Painted Silk)
+        const envGrad = ctx.createLinearGradient(0, -56, 0, 38);
+        envGrad.addColorStop(0, '#FFF8E6');
+        envGrad.addColorStop(0.45, '#F2DFB8');
+        envGrad.addColorStop(0.82, '#D7B580');
+        envGrad.addColorStop(1, '#B38852');
+
+        ctx.fillStyle = envGrad;
+        ctx.strokeStyle = '#352014';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(126, -4);
+        ctx.bezierCurveTo(122, -52, 24, -64, -60, -48);
+        ctx.bezierCurveTo(-108, -38, -128, -18, -128, -4);
+        ctx.bezierCurveTo(-128, 12, -104, 30, -56, 36);
+        ctx.bezierCurveTo(28, 44, 122, 34, 126, -4);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Ribbed silk envelope seams
+        ctx.strokeStyle = 'rgba(110, 74, 40, 0.34)';
+        ctx.lineWidth = 1.4;
+        [-30, -14, 4, 20].forEach((ry) => {
+          ctx.beginPath();
+          ctx.moveTo(-118, ry * 0.45);
+          ctx.quadraticCurveTo(0, ry, 120, ry * 0.25);
+          ctx.stroke();
+        });
+
+        // Guild Painted Chevron Band around Balloon
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(126, -4);
+        ctx.bezierCurveTo(122, -52, 24, -64, -60, -48);
+        ctx.bezierCurveTo(-108, -38, -128, -18, -128, -4);
+        ctx.bezierCurveTo(-128, 12, -104, 30, -56, 36);
+        ctx.bezierCurveTo(28, 44, 122, 34, 126, -4);
+        ctx.closePath();
+        ctx.clip();
+
+        ctx.fillStyle = contract.pennantColor;
+        ctx.fillRect(36, -65, 22, 115);
+        ctx.fillStyle = '#E4B85B';
+        ctx.fillRect(31, -65, 5, 115);
+        ctx.fillRect(58, -65, 5, 115);
+
+        // Leather harness straps wrapping balloon
+        ctx.strokeStyle = '#5C3922';
+        ctx.lineWidth = 4;
+        [-58, -14, 26, 72].forEach((hx) => {
+          ctx.beginPath();
+          ctx.moveTo(hx, -58);
+          ctx.quadraticCurveTo(hx + 7, -4, hx - 2, 42);
+          ctx.stroke();
+        });
+        ctx.restore();
+
+        // Brass Nose Cone Cap
+        ctx.fillStyle = '#DDA94B';
+        ctx.strokeStyle = '#352014';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(116, -20);
+        ctx.quadraticCurveTo(136, -4, 116, 12);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Masthead Pennant on top of envelope
+        ctx.strokeStyle = '#4B2E1D';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(-4, -54);
+        ctx.lineTo(-4, -84);
+        ctx.stroke();
+        drawPennant(-3, -78, 52, 14, contract.pennantColor, time + 0.6, skyCurrent.windSpeed + (state.phase === 'launching' ? 1.5 : 0));
+
+        // Crow's Nest Watch if Spotter is assigned
+        if (hasSpotter) {
+          ctx.fillStyle = '#6B4429';
+          ctx.strokeStyle = '#2B1D14';
+          ctx.lineWidth = 1.5;
+          ctx.fillRect(-11, -66, 14, 9);
+          ctx.strokeRect(-11, -66, 14, 9);
+          // Spyglass glint
+          const glint = 0.55 + Math.sin(time * 5) * 0.45;
+          ctx.fillStyle = `rgba(255, 248, 200, ${glint})`;
+          ctx.beginPath();
+          ctx.arc(8, -64, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Boiler Brass Funnels aft of Gondola
+        ctx.fillStyle = '#C99238';
+        ctx.strokeStyle = '#352014';
+        ctx.lineWidth = 1.8;
+        ctx.fillRect(-52, 34, 10, 24);
+        ctx.strokeRect(-52, 34, 10, 24);
+        ctx.fillStyle = '#4A2E1D';
+        ctx.fillRect(-54, 32, 14, 5);
+
+        // Loaded Contract Cargo Visible in Gondola Hold
+        if (contract.id === 'windmill') {
+          ctx.fillStyle = '#DFAD58';
+          ctx.strokeStyle = '#4A2E1D';
+          ctx.lineWidth = 1.4;
+          ctx.fillRect(-26, 44, 18, 12);
+          ctx.strokeRect(-26, 44, 18, 12);
+          ctx.fillStyle = '#B53D29';
+          ctx.fillRect(-20, 44, 6, 12);
+        } else if (contract.id === 'canyon') {
+          ctx.fillStyle = '#F7C94D';
+          ctx.strokeStyle = '#6E4510';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(-24, 56);
+          ctx.lineTo(-17, 40);
+          ctx.lineTo(-9, 56);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = '#CFE4E8';
+          ctx.strokeStyle = '#3B2518';
+          ctx.lineWidth = 1.5;
+          ctx.fillRect(-25, 41, 16, 15);
+          ctx.strokeRect(-25, 41, 16, 15);
+          ctx.strokeStyle = '#E4B85B';
+          ctx.beginPath();
+          ctx.moveTo(-18, 43);
+          ctx.lineTo(-14, 54);
+          ctx.stroke();
+        }
+
+        // Wooden Mahogany Gondola Hull
+        const hullGrad = ctx.createLinearGradient(0, 52, 0, 82);
+        hullGrad.addColorStop(0, '#8A5634');
+        hullGrad.addColorStop(0.55, '#613A22');
+        hullGrad.addColorStop(1, '#3D2314');
+
+        ctx.fillStyle = hullGrad;
+        ctx.strokeStyle = '#24140B';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(-64, 54);
+        ctx.lineTo(66, 54);
+        ctx.lineTo(84, 51);
+        ctx.quadraticCurveTo(64, 80, 32, 82);
+        ctx.lineTo(-42, 82);
+        ctx.quadraticCurveTo(-62, 78, -64, 54);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Brass Rail Trim & Glowing Cabin Portholes
+        ctx.strokeStyle = '#E4B85B';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(-61, 58);
+        ctx.lineTo(74, 58);
+        ctx.stroke();
+
+        [-34, -10, 14, 38].forEach((px) => {
+          ctx.fillStyle = '#FFE394';
+          ctx.strokeStyle = '#C28C32';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(px, 69, 5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        });
+
+        // Captain's Helm Wheel / Navigator Brass Compass Lantern on Deck
+        if (hasPilot) {
+          ctx.strokeStyle = '#E4B85B';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(44, 48, 6.5, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        if (hasNavigator) {
+          ctx.fillStyle = '#A7E6F0';
+          ctx.strokeStyle = '#E4B85B';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.arc(16, 48, 5.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        // Bowsprit & Hanging Brass Lantern
+        ctx.strokeStyle = '#5A3720';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(75, 56);
+        ctx.lineTo(104, 48);
+        ctx.stroke();
+
+        ctx.fillStyle = '#FFE496';
+        ctx.strokeStyle = '#3B2518';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(98, 56, 4.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Spinning Brass Side Propeller
+        ctx.save();
+        ctx.translate(-68, 66);
+        ctx.fillStyle = '#C99238';
+        ctx.strokeStyle = '#2B1D14';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        const bladeLen = 19;
+        const speedBlur = state.phase === 'launching' ? 0.55 : (hasEngineer ? 0.35 : 0.16);
+        ctx.fillStyle = `rgba(244, 212, 134, ${speedBlur})`;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 6, bladeLen, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        const bladeY = Math.sin(ship.propAngle) * bladeLen;
+        ctx.strokeStyle = '#52341F';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(0, -bladeY);
+        ctx.lineTo(0, bladeY);
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.restore();
+      }
+
+      let lastTime = performance.now();
+
+      function animate(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+        const time = now * 0.001;
+
+        const contract = getSelectedContract();
+        const theme = contract.skyTheme;
+
+        // Smooth coin counter roll
+        if (Math.abs(state.displayedCoins - state.coins) > 0.5) {
+          state.displayedCoins = lerp(state.displayedCoins, state.coins, Math.min(1, dt * 8));
+          dom.purseAmount.textContent = formatCoins(state.displayedCoins);
+        } else if (state.displayedCoins !== state.coins) {
+          state.displayedCoins = state.coins;
+          dom.purseAmount.textContent = formatCoins(state.coins);
+        }
+
+        // Smooth sky palette transition
+        for (let i = 0; i < 3; i++) {
+          skyCurrent.top[i] = lerp(skyCurrent.top[i], theme.top[i], dt * 3.2);
+          skyCurrent.mid[i] = lerp(skyCurrent.mid[i], theme.mid[i], dt * 3.2);
+          skyCurrent.horizon[i] = lerp(skyCurrent.horizon[i], theme.horizon[i], dt * 3.2);
+        }
+        skyCurrent.windSpeed = lerp(skyCurrent.windSpeed, theme.windSpeed, dt * 2.5);
+
+        // Occasional distant warm copper cloud glint for Tempest contract
+        if (theme.stormFlash > 0 && Math.random() < dt * 0.35) {
+          skyCurrent.flashAlpha = 0.22;
+        }
+        skyCurrent.flashAlpha = Math.max(0, skyCurrent.flashAlpha - dt * 0.9);
+
+        // Airship departure / arrival sequence
+        const hasEngineer = state.berths.includes('engineer');
+        const propSpinRate = state.phase === 'launching' ? 28 : (hasEngineer ? 15 : 8.5);
+        ship.propAngle += dt * propSpinRate;
+
+        const stageRect = stageColEl ? stageColEl.getBoundingClientRect() : { right: Math.max(360, cw - 520) };
+        const stageWidth = Math.max(340, stageRect.right);
+        const shipHomeX = Math.max(185, stageWidth * 0.48);
+        const shipHomeY = ch * 0.51;
+
+        // Distant floating archipelago islands
+        const islands = [
+          { x: stageWidth * 0.24, y: ch * 0.31, s: 0.72, kind: 0 },
+          { x: stageWidth * 0.78, y: ch * 0.31, s: 0.84, kind: 1 },
+          { x: stageWidth * 0.59, y: ch * 0.23, s: 0.66, kind: 2 }
+        ];
+        const targetIsl = islands[theme.targetIsland];
+
+        if (state.phase === 'docked') {
+          ship.xOffset = lerp(ship.xOffset, 0, dt * 4);
+          ship.yOffset = lerp(ship.yOffset, 0, dt * 4);
+          ship.tilt = lerp(ship.tilt, 0, dt * 4);
+          ship.scaleMult = lerp(ship.scaleMult, 1, dt * 4);
+          ship.mooringTension = lerp(ship.mooringTension, 1, dt * 5);
+          ship.ropeDrop = lerp(ship.ropeDrop, 0, dt * 5);
+        } else if (state.phase === 'launching') {
+          const prevTimer = state.phaseTimer;
+          state.phaseTimer += dt;
+          const totalLaunchDur = 3.1;
+          const p = Math.min(1, state.phaseTimer / totalLaunchDur);
+          dom.voyageProgressFill.style.width = `${Math.round(p * 100)}%`;
+
+          if (prevTimer < 0.05 && state.phaseTimer >= 0.05) {
+            spawnShipBurst(14);
+          }
+
+          if (p < 0.22) {
+            dom.voyageBannerText.textContent = 'Casting off mooring lines';
+            ship.ropeDrop = Math.min(1, p / 0.2);
+            ship.mooringTension = Math.max(0, 1 - p / 0.22);
+            ship.yOffset = -p * 72;
+            ship.tilt = -p * 0.16;
+            ship.scaleMult = 1;
+          } else {
+            const fp = (p - 0.22) / 0.78;
+            const eased = fp * fp * (3 - 2 * fp);
+            dom.voyageBannerText.textContent = fp < 0.55
+              ? `Ascending toward ${contract.name}`
+              : `Approaching ${contract.name}`;
+            ship.mooringTension = 0;
+            const destDx = targetIsl ? (targetIsl.x - shipHomeX) + cw * 0.18 : cw * 0.65;
+            const destDy = targetIsl ? (targetIsl.y - shipHomeY) - 24 : -ch * 0.32;
+            ship.xOffset = eased * destDx;
+            ship.yOffset = -16 + eased * destDy - Math.sin(fp * Math.PI) * 34;
+            ship.tilt = -0.09 * Math.sin(fp * Math.PI);
+            ship.scaleMult = lerp(1, 0.44, eased);
+          }
+
+          if (state.phaseTimer >= totalLaunchDur) {
+            completeVoyage();
+          }
+        } else if (state.phase === 'arriving') {
+          state.phaseTimer += dt;
+          const arriveDur = 1.15;
+          const p = Math.min(1, state.phaseTimer / arriveDur);
+          const easeOut = 1 - Math.pow(1 - p, 3);
+          ship.xOffset = lerp(-stageWidth * 0.85, 0, easeOut);
+          ship.yOffset = lerp(-ch * 0.16, 0, easeOut);
+          ship.tilt = lerp(0.06, 0, easeOut);
+          ship.scaleMult = lerp(0.84, 1, easeOut);
+          ship.mooringTension = p > 0.72 ? (p - 0.72) / 0.28 : 0;
+          ship.ropeDrop = 1 - ship.mooringTension;
+
+          if (p >= 1) {
+            state.phase = 'docked';
+            dom.shipStateLabel.textContent = 'Moored at Pier Four';
+            Sound.woodTick(180, 0.05);
+            renderAll();
+          }
+        }
+
+        // Emit soft boiler steam puffs
+        const emitInterval = state.phase === 'launching' ? 0.055 : (hasEngineer ? 0.16 : 0.28);
+        steamEmitAccum += dt;
+        const shipScale = Math.max(0.74, Math.min(1.06, stageWidth / 690)) * ship.scaleMult;
+        lastShipPos.x = shipHomeX + ship.xOffset;
+        lastShipPos.y = shipHomeY + ship.yOffset;
+        if (steamEmitAccum >= emitInterval && state.phase !== 'receipt') {
+          steamEmitAccum = 0;
+          steamPuffs.push({
+            x: shipHomeX + ship.xOffset - 48 * shipScale,
+            y: shipHomeY + ship.yOffset + 26 * shipScale,
+            vx: -28 * skyCurrent.windSpeed - (state.phase === 'launching' ? 50 : 0),
+            vy: -18 - Math.random() * 14,
+            r: (5 + Math.random() * 3) * ship.scaleMult,
+            alpha: 0.72
+          });
+        }
+
+        for (let i = steamPuffs.length - 1; i >= 0; i--) {
+          const pf = steamPuffs[i];
+          pf.x += pf.vx * dt;
+          pf.y += pf.vy * dt;
+          pf.r += dt * 11;
+          pf.alpha -= dt * 0.62;
+          if (pf.alpha <= 0.01) steamPuffs.splice(i, 1);
+        }
+
+        for (let i = sparkles.length - 1; i >= 0; i--) {
+          const sp = sparkles[i];
+          sp.x += sp.vx * dt;
+          sp.y += sp.vy * dt;
+          sp.vy += 32 * dt;
+          sp.alpha -= dt * 1.35;
+          if (sp.alpha <= 0.01) sparkles.splice(i, 1);
+        }
+
+        // ---- RENDER SKY-HARBOR ----
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, ch);
+        skyGrad.addColorStop(0, rgbStr(skyCurrent.top));
+        skyGrad.addColorStop(0.58, rgbStr(skyCurrent.mid));
+        skyGrad.addColorStop(1, rgbStr(skyCurrent.horizon));
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, cw, ch);
+
+        // Warm sunlit disc & gentle diagonal daylight shafts
+        const sunX = stageWidth * 0.15;
+        const sunY = ch * 0.20;
+        const sunHalo = ctx.createRadialGradient(sunX, sunY, 10, sunX, sunY, 175);
+        sunHalo.addColorStop(0, 'rgba(255, 249, 224, 0.92)');
+        sunHalo.addColorStop(0.28, 'rgba(255, 236, 184, 0.45)');
+        sunHalo.addColorStop(1, 'rgba(255, 224, 156, 0)');
+        ctx.fillStyle = sunHalo;
+        ctx.beginPath();
+        ctx.arc(sunX, sunY, 175, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Soft watercolor sunbeams
+        ctx.save();
+        ctx.fillStyle = 'rgba(255, 246, 214, 0.11)';
+        [0.06, 0.22, 0.40].forEach((offset, idx) => {
+          ctx.beginPath();
+          ctx.moveTo(sunX + offset * 200, 0);
+          ctx.lineTo(sunX + offset * 200 + 88 + idx * 14, 0);
+          ctx.lineTo(sunX + offset * 200 + 360, ch);
+          ctx.lineTo(sunX + offset * 200 + 230, ch);
+          ctx.closePath();
+          ctx.fill();
+        });
+        ctx.restore();
+
+        // Warm distant sheet flash on Tempest route
+        if (skyCurrent.flashAlpha > 0) {
+          ctx.fillStyle = `rgba(255, 228, 170, ${skyCurrent.flashAlpha})`;
+          ctx.fillRect(0, 0, cw, ch * 0.55);
+        }
+
+        // Back layer drifting golden clouds
+        clouds.filter((c) => c.layer === 'back').forEach((c) => {
+          c.x += c.speed * skyCurrent.windSpeed * dt;
+          if (c.x > 1.2) c.x = -0.2;
+          drawCloud(c.x * cw, c.y * ch, c.scale, c.seed, false);
+        });
+
+        // Cartographer's dotted flight arc from airship toward selected destination island
+        if (targetIsl && state.phase === 'docked') {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(255, 246, 218, 0.78)';
+          ctx.lineWidth = 2.1;
+          ctx.setLineDash([6, 7]);
+          ctx.lineDashOffset = -time * 18;
+          ctx.beginPath();
+          ctx.moveTo(shipHomeX + 85 * shipScale, shipHomeY - 12);
+          ctx.quadraticCurveTo(
+            (shipHomeX + targetIsl.x) * 0.5,
+            Math.min(shipHomeY, targetIsl.y) - 62,
+            targetIsl.x,
+            targetIsl.y - 10
+          );
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        islands.forEach((isl, idx) => {
+          drawFloatingIsland(isl.x, isl.y, isl.s, isl.kind, time, idx === theme.targetIsland);
+        });
+
+        // Diegetic cartographer parchment marker beneath selected destination island
+        if (targetIsl) {
+          const bob = Math.sin(time * 0.65 + targetIsl.s * 4) * 3.5;
+          const labelText = `${contract.name}  (${contract.leagues})`;
+          ctx.save();
+          ctx.font = '700 11.5px "Alegreya Sans", sans-serif';
+          const tw = ctx.measureText(labelText).width;
+          const bx = Math.max(16, Math.min(stageWidth - tw - 28, targetIsl.x - tw * 0.5 - 10));
+          const by = targetIsl.y + 42 * targetIsl.s + bob;
+          ctx.fillStyle = 'rgba(250, 242, 224, 0.94)';
+          ctx.strokeStyle = '#5A3A26';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          if (ctx.roundRect) ctx.roundRect(bx, by, tw + 20, 22, 3);
+          else ctx.rect(bx, by, tw + 20, 22);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#3B2518';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(labelText, bx + 10, by + 11.5);
+          ctx.restore();
+        }
+
+        // Soaring sunlit sky birds
+        ctx.strokeStyle = 'rgba(66, 43, 28, 0.68)';
+        ctx.lineWidth = 1.6;
+        ctx.lineCap = 'round';
+        birds.forEach((b) => {
+          b.x += b.speed * skyCurrent.windSpeed * dt;
+          if (b.x > 1.08) b.x = -0.06;
+          const bx = b.x * stageWidth * 1.15;
+          const by = b.y * ch + Math.sin(time * 1.8 + b.wingPhase) * 6;
+          const flap = Math.sin(time * 7.2 + b.wingPhase) * b.size * 0.65;
+          ctx.beginPath();
+          ctx.moveTo(bx - b.size, by - flap);
+          ctx.quadraticCurveTo(bx - b.size * 0.4, by - b.size * 0.5, bx, by);
+          ctx.quadraticCurveTo(bx + b.size * 0.4, by - b.size * 0.5, bx + b.size, by - flap);
+          ctx.stroke();
+        });
+
+        // Foreground sunlit timber pier
+        const bollards = drawTimberPier(stageWidth, time, contract);
+
+        // Hero brass-and-wood airship
+        if (state.phase !== 'receipt') {
+          drawAirship(shipHomeX, shipHomeY, shipScale, time, contract, bollards);
+        }
+
+        // Celebratory brass assignment & launch sparkles
+        sparkles.forEach((sp) => {
+          ctx.save();
+          ctx.translate(sp.x, sp.y);
+          ctx.globalAlpha = Math.max(0, sp.alpha);
+          ctx.fillStyle = sp.color;
+          ctx.beginPath();
+          ctx.moveTo(0, -sp.size);
+          ctx.lineTo(sp.size * 0.7, 0);
+          ctx.lineTo(0, sp.size);
+          ctx.lineTo(-sp.size * 0.7, 0);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        });
+
+        // Front low-altitude clouds drifting below the timber pier
+        clouds.filter((c) => c.layer === 'front').forEach((c) => {
+          c.x += c.speed * skyCurrent.windSpeed * dt;
+          if (c.x > 1.25) c.x = -0.25;
+          drawCloud(c.x * cw, c.y * ch + 46, c.scale * 1.15, c.seed, true);
+        });
+
+        requestAnimationFrame(animate);
+      }
+
+      // Initialize UI and animation loop
+      renderAll();
+      requestAnimationFrame(animate);
+    })();
+  </script>
+</body>
+</html>
