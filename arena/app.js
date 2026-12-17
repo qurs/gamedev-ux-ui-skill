@@ -30,6 +30,7 @@ const state = {
   battleResults: {},
   activePackId: null,
   battleIndex: 0,
+  gauntletRound: 0,
 };
 
 const els = {
@@ -214,6 +215,26 @@ function renderTagsBar() {
   }
 }
 
+function shuffleIndices(n) {
+  const arr = Array.from({ length: n }, (_, i) => i);
+  for (let i = arr.length - 1; i > 0; i--) {
+    let j;
+    if (window.crypto?.getRandomValues) {
+      const buf = new Uint32Array(1);
+      window.crypto.getRandomValues(buf);
+      j = buf[0] % (i + 1);
+    } else {
+      j = Math.floor(Math.random() * (i + 1));
+    }
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function isGauntletPack(pack) {
+  return Boolean(pack && pack.mode === 'gauntlet');
+}
+
 function getCurrentRecord() {
   if (state.stage === 'calibration') {
     const duel = DUELS[state.currentIndex];
@@ -223,6 +244,9 @@ function getCurrentRecord() {
   if (!pack) return null;
   const match = pack.matches[state.battleIndex];
   const res = state.battleResults[pack.id];
+  if (isGauntletPack(pack)) {
+    return res?.gauntlets?.[match.id]?.rounds?.[state.gauntletRound] || null;
+  }
   return res?.votes?.[match.id] || null;
 }
 
@@ -252,6 +276,40 @@ function renderProgressDots() {
 
   const pack = getActiveBattlePack();
   if (!pack) return;
+  if (isGauntletPack(pack)) {
+    const rec = ensureBattleResultRecord(pack);
+    pack.matches.forEach((m, mIdx) => {
+      const g = rec.gauntlets[m.id];
+      const totalRounds = Math.max(1, m.contenders.length - 1);
+      for (let r = 0; r < totalRounds; r++) {
+        const rd = g.rounds[r];
+        const dot = document.createElement('button');
+        dot.type = 'button';
+        dot.className = 'prog-dot';
+        if (r === 0 && mIdx > 0) dot.style.marginLeft = '7px';
+        dot.title = `${m.archetype || m.id} — Раунд ${r + 1}/${totalRounds}`;
+        if (!rd) {
+          dot.disabled = true;
+          dot.style.opacity = '0.32';
+          dot.style.cursor = 'not-allowed';
+        }
+        if (mIdx === state.battleIndex && r === state.gauntletRound) dot.classList.add('current');
+        if (rd?.choice === 'A') dot.classList.add('voted-a');
+        else if (rd?.choice === 'B') dot.classList.add('voted-b');
+        else if (rd?.choice === 'TIE') dot.classList.add('voted-tie');
+        else if (rd?.choice === 'SLOP') dot.classList.add('voted-slop');
+        dot.addEventListener('click', () => {
+          if (!g.rounds[r]) return;
+          state.battleIndex = mIdx;
+          state.gauntletRound = r;
+          renderCurrentItem();
+        });
+        els.progressDots.appendChild(dot);
+      }
+    });
+    return;
+  }
+
   const votes = state.battleResults[pack.id]?.votes || {};
   pack.matches.forEach((m, idx) => {
     const vote = votes[m.id];
@@ -322,17 +380,50 @@ function getActiveBattlePack() {
 
 function ensureBattleResultRecord(pack) {
   if (!state.battleResults[pack.id]) {
-    const assignments = {};
-    for (const m of pack.matches) {
-      const swapped = randCoinFlip();
-      assignments[m.id] = swapped ? { A: 1, B: 0 } : { A: 0, B: 1 };
+    if (isGauntletPack(pack)) {
+      const gauntlets = {};
+      for (const m of pack.matches) {
+        const queue = shuffleIndices(m.contenders.length);
+        gauntlets[m.id] = {
+          matchId: m.id,
+          archetype: m.archetype,
+          queue,
+          rounds: [
+            {
+              round: 0,
+              aIdx: queue[0],
+              bIdx: queue[1],
+              choice: null,
+              winnerIdx: null,
+              winnerSkill: null,
+              loserSkill: null,
+              tags: [],
+              note: '',
+            },
+          ],
+          championIdx: null,
+          championSkill: null,
+        };
+      }
+      state.battleResults[pack.id] = {
+        packId: pack.id,
+        packTitle: pack.title || pack.id,
+        mode: 'gauntlet',
+        gauntlets,
+      };
+    } else {
+      const assignments = {};
+      for (const m of pack.matches) {
+        const swapped = randCoinFlip();
+        assignments[m.id] = swapped ? { A: 1, B: 0 } : { A: 0, B: 1 };
+      }
+      state.battleResults[pack.id] = {
+        packId: pack.id,
+        packTitle: pack.title || pack.id,
+        assignments,
+        votes: {},
+      };
     }
-    state.battleResults[pack.id] = {
-      packId: pack.id,
-      packTitle: pack.title || pack.id,
-      assignments,
-      votes: {},
-    };
   }
   return state.battleResults[pack.id];
 }
@@ -389,6 +480,46 @@ function renderCurrentItem() {
 
   const rec = ensureBattleResultRecord(pack);
   const match = pack.matches[state.battleIndex];
+
+  if (isGauntletPack(pack)) {
+    const g = rec.gauntlets[match.id];
+    const totalRounds = Math.max(1, match.contenders.length - 1);
+    if (state.gauntletRound >= g.rounds.length) {
+      state.gauntletRound = g.rounds.length - 1;
+    }
+    const rd = g.rounds[state.gauntletRound];
+    const contenderA = match.contenders[rd.aIdx];
+    const contenderB = match.contenders[rd.bIdx];
+
+    const flatTotal = pack.matches.reduce((sum, m) => sum + Math.max(1, m.contenders.length - 1), 0);
+    let flatIndex = state.gauntletRound + 1;
+    for (let i = 0; i < state.battleIndex; i++) {
+      flatIndex += Math.max(1, pack.matches[i].contenders.length - 1);
+    }
+
+    els.duelIndex.textContent = String(flatIndex).padStart(2, '0');
+    els.duelTotal.textContent = String(flatTotal).padStart(2, '0');
+    els.contextBadge.textContent = `${match.archetype || 'GAUNTLET'} R${state.gauntletRound + 1}/${totalRounds}`;
+    els.contextHint.textContent = match.promptSummary || 'Царь горы: победитель идёт дальше против нового претендента.';
+    els.battlePromptPreview.textContent = match.prompt || '';
+    els.paneASub.textContent =
+      state.gauntletRound === 0 ? 'AGENT A (BLIND)' : `ПОБЕДИТЕЛЬ R${state.gauntletRound} (BLIND)`;
+    els.paneBSub.textContent =
+      state.gauntletRound === totalRounds - 1
+        ? 'ФИНАЛЬНЫЙ ПРЕТЕНДЕНТ (BLIND)'
+        : state.gauntletRound === 0
+        ? 'AGENT B (BLIND)'
+        : 'НОВЫЙ ПРЕТЕНДЕНТ (BLIND)';
+
+    els.mountA.innerHTML = `<iframe src="./battles/${encodeURIComponent(pack.id)}/${contenderA.entry}" title="Option A" sandbox="allow-scripts allow-same-origin allow-forms"></iframe>`;
+    els.mountB.innerHTML = `<iframe src="./battles/${encodeURIComponent(pack.id)}/${contenderB.entry}" title="Option B" sandbox="allow-scripts allow-same-origin allow-forms"></iframe>`;
+
+    renderProgressDots();
+    syncVerdictUI();
+    applyViewMode();
+    return;
+  }
+
   const assign = rec.assignments[match.id];
   const contenderA = match.contenders[assign.A];
   const contenderB = match.contenders[assign.B];
@@ -453,6 +584,58 @@ function recordVote(choice) {
   if (!pack) return;
   const rec = ensureBattleResultRecord(pack);
   const match = pack.matches[state.battleIndex];
+
+  if (isGauntletPack(pack)) {
+    const g = rec.gauntlets[match.id];
+    const rd = g.rounds[state.gauntletRound];
+    const totalRounds = Math.max(1, match.contenders.length - 1);
+    const survivorIdx = choice === 'B' ? rd.bIdx : rd.aIdx;
+    const eliminatedIdx = choice === 'B' ? rd.aIdx : rd.bIdx;
+
+    rd.choice = choice;
+    rd.winnerIdx = survivorIdx;
+    rd.winnerSkill =
+      choice === 'A' || choice === 'B'
+        ? match.contenders[survivorIdx].skillVersion
+        : choice;
+    rd.loserSkill =
+      choice === 'A' || choice === 'B'
+        ? match.contenders[eliminatedIdx].skillVersion
+        : `${match.contenders[rd.aIdx].skillVersion} vs ${match.contenders[rd.bIdx].skillVersion}`;
+    rd.note = els.duelNote.value.trim();
+    rd.timestamp = new Date().toISOString();
+
+    const nextRoundIdx = state.gauntletRound + 1;
+    if (nextRoundIdx < totalRounds) {
+      const existingNext = g.rounds[nextRoundIdx];
+      if (!existingNext || existingNext.aIdx !== survivorIdx) {
+        g.rounds.length = nextRoundIdx;
+        g.rounds.push({
+          round: nextRoundIdx,
+          aIdx: survivorIdx,
+          bIdx: g.queue[nextRoundIdx + 1],
+          choice: null,
+          winnerIdx: null,
+          winnerSkill: null,
+          loserSkill: null,
+          tags: [],
+          note: '',
+        });
+        g.championIdx = null;
+        g.championSkill = null;
+      }
+    } else {
+      g.championIdx = survivorIdx;
+      g.championSkill =
+        choice === 'SLOP' ? 'SLOP' : match.contenders[survivorIdx].skillVersion;
+    }
+
+    renderProgressDots();
+    syncVerdictUI();
+    persistBattlePack(pack.id);
+    return;
+  }
+
   const assign = rec.assignments[match.id];
   const prev = rec.votes[match.id] || { tags: [], note: '' };
 
@@ -509,6 +692,16 @@ function toggleTag(tagId) {
   if (!pack) return;
   const rec = ensureBattleResultRecord(pack);
   const match = pack.matches[state.battleIndex];
+  if (isGauntletPack(pack)) {
+    const rd = rec.gauntlets[match.id].rounds[state.gauntletRound];
+    const set = new Set(rd.tags || []);
+    if (set.has(tagId)) set.delete(tagId);
+    else set.add(tagId);
+    rd.tags = [...set];
+    syncVerdictUI();
+    persistBattlePack(pack.id);
+    return;
+  }
   const prev = rec.votes[match.id] || { matchId: match.id, choice: null, tags: [], note: '' };
   const set = new Set(prev.tags || []);
   if (set.has(tagId)) set.delete(tagId);
@@ -541,6 +734,12 @@ function updateNoteFromInput() {
   if (!pack) return;
   const rec = ensureBattleResultRecord(pack);
   const match = pack.matches[state.battleIndex];
+  if (isGauntletPack(pack)) {
+    const rd = rec.gauntlets[match.id].rounds[state.gauntletRound];
+    rd.note = text.trim();
+    persistBattlePack(pack.id);
+    return;
+  }
   const prev = rec.votes[match.id] || { matchId: match.id, choice: null, tags: [], note: '' };
   prev.note = text.trim();
   rec.votes[match.id] = prev;
@@ -555,6 +754,21 @@ function goDelta(delta) {
   } else {
     const pack = getActiveBattlePack();
     if (!pack || !pack.matches.length) return;
+    if (isGauntletPack(pack)) {
+      const rec = ensureBattleResultRecord(pack);
+      const curMatch = pack.matches[state.battleIndex];
+      const curRounds = rec.gauntlets[curMatch.id].rounds;
+      const nextRound = state.gauntletRound + delta;
+      if (nextRound >= 0 && nextRound < curRounds.length) {
+        state.gauntletRound = nextRound;
+      } else {
+        state.battleIndex = (state.battleIndex + delta + pack.matches.length) % pack.matches.length;
+        const targetRounds = rec.gauntlets[pack.matches[state.battleIndex].id].rounds;
+        state.gauntletRound = delta < 0 ? targetRounds.length - 1 : 0;
+      }
+      renderCurrentItem();
+      return;
+    }
     state.battleIndex = (state.battleIndex + delta + pack.matches.length) % pack.matches.length;
     renderCurrentItem();
   }
@@ -578,6 +792,30 @@ function goNextUnvotedOrFinish() {
 
   const pack = getActiveBattlePack();
   if (!pack) return;
+  if (isGauntletPack(pack)) {
+    const rec = ensureBattleResultRecord(pack);
+    const curMatch = pack.matches[state.battleIndex];
+    const g = rec.gauntlets[curMatch.id];
+    if (state.gauntletRound + 1 < g.rounds.length && !g.rounds[state.gauntletRound + 1].choice) {
+      state.gauntletRound += 1;
+      renderCurrentItem();
+      return;
+    }
+    for (let offset = 0; offset < pack.matches.length; offset++) {
+      const mIdx = (state.battleIndex + 1 + offset) % pack.matches.length;
+      const mg = rec.gauntlets[pack.matches[mIdx].id];
+      const unvotedIdx = mg.rounds.findIndex((r) => !r.choice);
+      if (unvotedIdx >= 0) {
+        state.battleIndex = mIdx;
+        state.gauntletRound = unvotedIdx;
+        renderCurrentItem();
+        return;
+      }
+    }
+    persistBattlePack(pack.id, true).then(() => openRevealScreen());
+    return;
+  }
+
   const votes = state.battleResults[pack.id]?.votes || {};
   for (let offset = 1; offset <= pack.matches.length; offset++) {
     const idx = (state.battleIndex + offset) % pack.matches.length;
@@ -646,6 +884,79 @@ function openRevealScreen() {
   const pack = getActiveBattlePack();
   if (!pack) return;
   const rec = ensureBattleResultRecord(pack);
+
+  if (isGauntletPack(pack)) {
+    const crownsBySkill = {};
+    const roundWinsBySkill = {};
+    let totalVotedRounds = 0;
+    const totalPlannedRounds = pack.matches.reduce((s, m) => s + Math.max(1, m.contenders.length - 1), 0);
+
+    for (const m of pack.matches) {
+      const g = rec.gauntlets[m.id];
+      if (g.championSkill && g.championSkill !== 'SLOP') {
+        crownsBySkill[g.championSkill] = (crownsBySkill[g.championSkill] || 0) + 1;
+      }
+      for (const rd of g.rounds) {
+        if (!rd.choice) continue;
+        totalVotedRounds++;
+        if (rd.choice === 'A' || rd.choice === 'B') {
+          roundWinsBySkill[rd.winnerSkill] = (roundWinsBySkill[rd.winnerSkill] || 0) + 1;
+        }
+      }
+    }
+
+    els.revealTitle.textContent = `Турнир «Царь горы»: ${pack.title || pack.id}`;
+    els.revealSubtitle.textContent = 'Полная сетка сохранена в arena/data/battle-results.json.';
+
+    const allSkills = new Set([...Object.keys(crownsBySkill), ...Object.keys(roundWinsBySkill)]);
+    const scoreCards = [...allSkills]
+      .sort((a, b) => (crownsBySkill[b] || 0) - (crownsBySkill[a] || 0) || (roundWinsBySkill[b] || 0) - (roundWinsBySkill[a] || 0))
+      .map(
+        (sk) =>
+          `<div class="stat-card"><div class="stat-label">${escapeHtml(sk)}</div><div class="stat-val">${crownsBySkill[sk] || 0} ♛ · ${roundWinsBySkill[sk] || 0} R</div></div>`
+      )
+      .join('');
+
+    els.revealStats.innerHTML = `
+      <div class="stat-card"><div class="stat-label">Раундов пройдено</div><div class="stat-val">${totalVotedRounds} / ${totalPlannedRounds}</div></div>
+      ${scoreCards}
+    `;
+
+    const rows = [];
+    pack.matches.forEach((m, mIdx) => {
+      const g = rec.gauntlets[m.id];
+      const totalR = Math.max(1, m.contenders.length - 1);
+      for (let r = 0; r < totalR; r++) {
+        const rd = g.rounds[r];
+        let verdictHtml = '<span style="color:#6d7480">Не пройдено</span>';
+        if (rd?.choice === 'SLOP') verdictHtml = `<span class="badge-slop">ОБА СЛОП</span><br><span style="color:#777f8c;font-size:11px">${escapeHtml(rd.loserSkill)}</span>`;
+        else if (rd?.choice === 'TIE') verdictHtml = `<span class="badge-tie">НИЧЬЯ</span><br><span style="color:#777f8c;font-size:11px">${escapeHtml(rd.loserSkill)}</span>`;
+        else if (rd?.choice) {
+          const crown = r === totalR - 1 ? ' ♛ ЧЕМПИОН' : '';
+          verdictHtml = `<span class="badge-win">${escapeHtml(rd.winnerSkill)}${crown}</span><br><span style="color:#777f8c;font-size:11px">vs ${escapeHtml(rd.loserSkill)}</span>`;
+        }
+        const tags = (rd?.tags || []).map((id) => DIAGNOSTIC_TAGS.find((t) => t.id === id)?.label || id).join(', ');
+        rows.push(`
+          <tr>
+            <td style="font-family:var(--mono)">${String(mIdx + 1).padStart(2, '0')}·R${r + 1}</td>
+            <td><strong>${escapeHtml(m.archetype || m.id)}</strong></td>
+            <td>${verdictHtml}</td>
+            <td style="color:var(--text-dim)">${escapeHtml(tags || '—')}</td>
+            <td>${escapeHtml(rd?.note || '—')}</td>
+          </tr>
+        `);
+      }
+    });
+
+    els.revealTableWrap.innerHTML = `
+      <table class="reveal-table">
+        <thead><tr><th>Раунд</th><th>Игра</th><th>Победитель раунда</th><th>Теги</th><th>Заметка</th></tr></thead>
+        <tbody>${rows.join('')}</tbody>
+      </table>
+    `;
+    return;
+  }
+
   const votes = Object.values(rec.votes).filter((v) => v.choice);
   const winsBySkill = {};
   for (const v of votes) {
@@ -797,6 +1108,7 @@ function bindEvents() {
   els.battlePackSelect.addEventListener('change', () => {
     state.activePackId = els.battlePackSelect.value;
     state.battleIndex = 0;
+    state.gauntletRound = 0;
     renderCurrentItem();
   });
 
