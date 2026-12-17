@@ -204,6 +204,19 @@ async function main() {
         });
       }
 
+      // Monoculture 5 detector: Light-mode SaaS / Wellness-app pure white rounded cards
+      const pureWhiteCardBg = [...content.matchAll(/background(?:-color)?\s*:\s*(?:#fff(?:fff)?\b|linear-gradient\([^)]*#fff(?:fff)?)/gi)];
+      const softRoundedCards = [...content.matchAll(/border-radius\s*:\s*(?:[6-9]|1[0-4])px/gi)];
+      if (pureWhiteCardBg.length >= 4 && softRoundedCards.length >= 6) {
+        findings.push({
+          line: getLineNumber(content, pureWhiteCardBg[0].index),
+          severity: 'WARN',
+          id: 'light-mode-saas-cards',
+          message: `${pureWhiteCardBg.length} pure-white surfaces + ${softRoundedCards.length} rounded (6-14px) web cards detected. Avoid Notion/wellness-app SaaS card styling in light-mode games.`,
+          snippet: pureWhiteCardBg[0][0].slice(0, 64),
+        });
+      }
+
       // Font-family fragmentation (> 2 distinct loaded webfont families)
       const gfFamilies = [...content.matchAll(/family=([A-Za-z0-9+]+)/g)].map((m) => m[1]);
       const uniqueGf = new Set(gfFamilies);

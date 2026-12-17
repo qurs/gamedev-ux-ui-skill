@@ -9,7 +9,7 @@ description: >-
   server browsers, mod/pack managers, game launchers, or game/studio sites.
 ---
 
-# Gamedev UX & UI Craft (Anti-Slop Core v5.0)
+# Gamedev UX & UI Craft (Anti-Slop Core v5.1)
 
 Build interfaces that feel **unmistakably handcrafted for THIS specific game** — bold, tactile, breathable, and alive — NEVER a SaaS web app and NEVER one of the 4 repetitive AI visual monocultures.
 
@@ -17,17 +17,18 @@ Build interfaces that feel **unmistakably handcrafted for THIS specific game** �
 
 Never pick a style from a canned preset list and never recycle a house CSS template across different games. Before writing a single line of style or layout code, think like a human game art director and **invent a fresh visual identity directly from THIS game's world, era, lighting, and physical artifacts**:
 
-1. **Physical World Anchor**: What tangible material or artifact belongs to this world (weathered stone, painted timber, glass optics, silk/vellum, stamped aerospace aluminum, sunlit botanical paper, carved bone, CRT phosphor, etc.)? Let that determine how surfaces, edges, and depth are constructed — whether completely frameless over atmosphere, sculpted/beveled, cut-silhouette, or tactile object-based.
+1. **Physical World Anchor (Diegetic Craft Over Flat CSS Boxes)**: What tangible material or physical structure belongs to this world (machined hull steel & porthole bezels, painted timber, glazed celadon stoneware, etched glass optics, silk/vellum, stamped aerospace aluminum, carved bone, etc.)? Let that determine how surfaces, edges, and depth are physically built — **never falling back to plain `rgba()` rectangular badges or white rounded web-app cards**.
 2. **Deliberate Polarity & Original Palette**: Choose light, dark, or richly atmospheric polarity strictly for this game's mood and biome. Build a cohesive palette (ground, surface, ink, muted, and 1–2 earned accents) from scratch — **never reusing canned swatches**.
 3. **Unified Typographic Voice**: Select a typographic voice whose era, proportions, and stroke character genuinely fit the world, and keep **strict typographic DNA unity** across Main Menu, Settings, Controls, Tooltips, Modals, and numeric counters (max 2 closely related faces — never dropping into an unrelated office sans in Settings or Tooltips).
 4. **Focal Art Dominance**: Dedicate **45–55% of the viewport** to bespoke world artwork, character/object silhouette, or living environment that reacts naturally to player focus and action.
 
-### Explicitly Reject All 4 Repetitive LLM Visual Monocultures
+### Explicitly Reject All 5 Repetitive LLM Visual Monocultures
 Never let your design drift into ANY of these default AI clichés:
 1. **Cyber-Neon Glass Slop**: Dark navy + purple/cyan gradients + `backdrop-filter: blur` + `Inter`/`Roboto`/`Poppins` + `999px` pills.
 2. **Tactical Dark-Box Mono Slop**: Flat dark charcoal boxes + `1px` gray border + colored side-stripe + `//` / `·` metadata + fake `BUILD 0.9` / `SECTOR 04` / `ONLINE` eyebrows.
 3. **Muddy Coffee-Shop Slop**: Dark espresso brown + dull amber-gold + `Fraunces`/`Crimson Pro`.
 4. **Beige-Terracotta Neobrutalist Slop**: Warm cream/beige paper + terracotta orange-red + marigold yellow + thick `3px` black borders + `4px 4px 0` comic boxes stamped onto every panel and button.
+5. **Light-Mode SaaS / Wellness-App Slop**: Pure white `#ffffff` rounded cards (`border-radius: 6–12px`) + soft pastel backgrounds + thin `1px` muted borders + gentle CSS drop shadows (`0 4–14px rgba(...)`) + tiny rounded filter chips that look like Notion, a skincare store, or a meditation app instead of a video game.
 
 ## 2. Non-Negotiable Anti-Slop Laws
 
@@ -36,7 +37,10 @@ Breaking any rule below is an immediate failure:
 2. **No Decorative AI Punctuation**: NEVER concatenate metadata with middle dots (`·`) or decorative double slashes (`//`) in headings, HUD labels, cards, or footers.
 3. **No Static Accent Stripes & No Rubber-Stamp Badges**: Ban flat boxes with `border-left`/`border-top` colored stripes on panels, tooltips, or idle rows; ban tilted/boxed sticker stamps (`CLAIMED`, `RECIPE`, `ARMED`, `EQUIPPED`) and cheesy stamp-slam animations; express states organically through surface illumination, iconography, and quiet dimming of unselected items.
 4. **No Fake Chrome or Harsh Synth Beeps**: Ban unsolicited corner status pills (`ONLINE`, `BUILD 0.x`), redundant bottom keybind strips, walls of text, unwired hotkey hints, and raw `createOscillator()` buzzing browser beeps.
-5. **Strict Anti-Clutter Budget (`<= 2` Focal Zones, Cut 30% Before Shipping)**: Never crowd 3 heavy columns or pack Overview + Devlog + Press Kit into one cluttered viewport. Give the living focal artwork / world stage **45–55% breathing room**. Cap list rows to `<= 3` scannable data points.
+5. **Strict Anti-Clutter & Anti-Widget-Hoarding Budget (`<= 2` Focal Zones, Cut 30% Before Shipping)**:
+   - Never crowd 3 heavy columns or pack Overview + Devlog + Press Kit into one cluttered viewport.
+   - **Never hoard unsolicited sub-chrome inside a sidebar or panel** (do NOT stack unrequested filter pill bars + scrolling 15-tile mini-grids + detail footers + nested double-bordered plaques + lore paragraphs into one narrow column!).
+   - Give the living focal artwork / world stage **45–55% breathing room**. Cap list rows to `<= 3` scannable data points.
 6. **Clean View Architecture & Coupled State Integrity**:
    - Articles, Devlogs, and Deploy summaries MUST open in a **dedicated clean full-view page/reader overlay** with clear `← Back` navigation — NEVER squeezed inline inside a card grid.
    - Switching a global context (e.g., Game/District A <-> B on a site) MUST coherently update ALL coupled sections (Hero, palette, Devlog entries/filter, Press Kit facts & swatches).
