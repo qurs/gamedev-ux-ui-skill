@@ -1,16 +1,24 @@
 # Gamedev UX & UI Anti-Slop Skill
 
-A portable, empirically calibrated Agent Skill (`SKILL.md` standard) for building **anti-slop Game UX & UI** across any engine as well as gamedev websites, launchers, and item codices.
+A portable, empirically calibrated Agent Skill (`SKILL.md` standard) for building **Bold Indie-first, anti-slop Game UX & UI** across any engine as well as gamedev websites, launchers, and item codices.
+
+## Core Principles (v6.0)
+
+- **Bold Indie-Only Stance**: Zero preset genre-style buckets — every game starts from fearless, bespoke visual authorship invented directly from its real genre, mechanics, and emotional register.
+- **No "Skill Style" Cloning**: Explicitly bans defaulting to generic diagonal-slash/skewed "Indie" tropes alongside all other AI visual monocultures.
+- **Zero Hallucinated Settings**: Anchors art direction in the actual game's gameplay loop and tone — never fabricating lore from an incidental map, prop, or UI language.
+- **Anti-Reskin + Prototype-First Approval Gate**: Never cosmetically repaints an old layout skeleton; always delivers 3–5 structurally distinct Bold Indie prototypes for user approval before full implementation.
+- **Mandatory Subagent & Swarm Propagation**: Explicitly passes `SKILL.md`, `references/indie-art-direction.md`, and the user-approved visual contract to EVERY UI/design subagent or `/swarm` worker.
 
 ## Repository Structure
 
 ```text
 gamedev-ux-ui-skill/
-├── skill/gamedev-ui-ux/           # Ready-to-install cross-agent skill (v5.1)
-│   ├── SKILL.md                   # Core anti-slop laws, 2-zone clutter budget, routing & stop-gate
+├── skill/gamedev-ui-ux/           # Ready-to-install cross-agent skill (v6.0)
+│   ├── SKILL.md                   # Core pre-flight gates, Bold Indie craft, anti-slop laws & routing
 │   ├── references/
-│   │   ├── taste-profile.md       # Empirically calibrated defaults from Stage 1 + Stage 2
-│   │   ├── archetypes/            # tactical-scifi, voxel-sandbox, fantasy-rpg, stylized-indie, gamedev-web
+│   │   ├── indie-art-direction.md # Bold Indie art direction, Step 0 discovery, prototyping & swarm contract
+│   │   ├── taste-profile.md       # Empirically calibrated defaults from Stages 1–6
 │   │   ├── ux/                    # hud-ia, game-feel-motion, input-focus, responsive-screens, readability-l10n
 │   │   └── engines/               # web, godot, custom-lowlevel, horizon-rust
 │   └── scripts/

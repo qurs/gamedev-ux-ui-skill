@@ -11,7 +11,7 @@ Design every menu, inventory, crafting screen, and hub for effortless operation 
 - **Hover-to-Focus Sync**: Moving the mouse over a menu row or slot should cleanly transfer logical focus to it so switching between mouse and keyboard never produces two simultaneous "selected" highlights.
 
 ## 3. Focus Affordance Craft
-- Prefer **Left Accent Indicator Rail + Subtle Surface Elevation + Contextual Action Prompt Glyph** on the focused row/slot rather than blinding full-surface white inversion.
+- Craft an **unmistakable focus signifier native to the game's approved visual language** (deliberate physical shift/elevation, hairline framing, optical bracket, typographic contrast/weight lock, or surface luminance catch + contextual action glyph) — never a barely-visible opacity nudge, and never defaulting blindly to one canned left-bar or white-box recipe across every game.
 - On dense slot grids (inventories/hotbars), use a crisp high-contrast outer frame highlight that never clips or obscures item icons or stack counts.
 - Never suppress `:focus-visible` outlines without providing a stronger custom focus treatment.
 

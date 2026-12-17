@@ -4,7 +4,7 @@
 - **Anchor + Container First**: Never position responsive HUD/menu nodes with hardcoded pixel coordinates. Use `MarginContainer` (safe margins), `VBoxContainer`/`HBoxContainer`, `GridContainer` (inventories), and `PanelContainer` with proper `size_flags_horizontal` / `size_flags_vertical`.
 - **Single Source of Truth `Theme` Resource**: Define colors, fonts (`FontVariation` with spacing/kerning), `StyleBox` states (`normal`, `hover`, `pressed`, `focus`, `disabled`), and icon overrides inside a dedicated `.tres` `Theme` resource rather than scattering per-node theme overrides.
 - **Zero-Blur Material Craft**:
-  - For voxel/fantasy/crafted frames: use `StyleBoxTexture` with explicit 9-patch `texture_margin_*` and `axis_stretch_horizontal/vertical = TILE` or `STRETCH`, setting texture filter to `CanvasItem.TEXTURE_FILTER_NEAREST` for crisp pixel art.
+  - For pixel-art or textured handcrafted frames: use `StyleBoxTexture` with explicit 9-patch `texture_margin_*` and `axis_stretch_horizontal/vertical = TILE` or `STRETCH`, setting texture filter to `CanvasItem.TEXTURE_FILTER_NEAREST` for crisp pixel art.
   - For sharp/editorial frames: use `StyleBoxFlat` with deliberate `border_width_*`, crisp `corner_radius_*` (0–2px sharp or intentional subtle corner), subtle `shadow_size` grounding, and zero blurry `BackBufferCopy` glassmorphism shaders.
 
 ## 2. Game Feel & Motion in Godot

@@ -217,6 +217,19 @@ async function main() {
         });
       }
 
+      // Monoculture 6 detector: Generic "Stylized Indie" diagonal-slash / skewed-panel cliché
+      const skewTransforms = [...content.matchAll(/\bskew[XY]?\s*\([^)]+\)/gi)];
+      const polygonClips = [...content.matchAll(/clip-path\s*:\s*polygon\s*\([^)]+\)/gi)];
+      if (skewTransforms.length >= 3 && polygonClips.length >= 3) {
+        findings.push({
+          line: getLineNumber(content, skewTransforms[0].index),
+          severity: 'WARN',
+          id: 'diagonal-slash-indie-cliche',
+          message: `${skewTransforms.length} skew transforms + ${polygonClips.length} polygon clip-paths detected. Avoid reflexively defaulting to generic diagonal-slash "Indie" clichés unless explicitly approved for this game.`,
+          snippet: skewTransforms[0][0].slice(0, 64),
+        });
+      }
+
       // Font-family fragmentation (> 2 distinct loaded webfont families)
       const gfFamilies = [...content.matchAll(/family=([A-Za-z0-9+]+)/g)].map((m) => m[1]);
       const uniqueGf = new Set(gfFamilies);

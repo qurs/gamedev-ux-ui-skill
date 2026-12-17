@@ -15,5 +15,5 @@ Web browsers default toward SaaS document ergonomics. Actively override those de
 
 ## 3. Input, Focus & Audit
 - Wire genuine `keydown` handlers for every displayed shortcut (`W/S`/`Arrows`, `Enter`, `Escape`, `Q/E/R`, `Shift+Click`) and automatically guard against typing inside `<input>`/`<textarea>`/`<select>`.
-- Support `navigator.getGamepads()` polling or clean focus-index state arrays for controller-ready menus; always implement explicit `:focus-visible` styling matching the calibrated left-accent-rail + lift pattern.
+- Support `navigator.getGamepads()` polling or clean focus-index state arrays for controller-ready menus; always implement explicit `:focus-visible` styling with unmistakable physical feedback native to the approved visual direction.
 - Run `node scripts/audit-web-ui.mjs <target>` as the mandatory final gate.

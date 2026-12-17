@@ -1,4 +1,4 @@
-# UX System: Game Feel, Motion & Tactility (v5.0)
+# UX System: Game Feel, Motion & Tactility (v6.0)
 
 ## 1. World-Matched Arcade Tactility (Never Flat, Never One-Size-Fits-All)
 Game controls must feel **physically responsive and immediate**, with visual feedback crafted natively to the game's own material and aesthetic (never forcing one universal thick-bordered box animation onto every genre):
