@@ -1,0 +1,4038 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VERDANT GLASS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --font-display: 'Cormorant Garamond', 'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif;
+    --font-ui: 'Jost', 'Optima', 'Candara', 'Gill Sans', 'Trebuchet MS', sans-serif;
+
+    --vellum-base: #F6F0E3;
+    --vellum-bright: #FBF8F0;
+    --vellum-recessed: #EAE1CE;
+    --vellum-planted: #E2DAC8;
+    --vellum-soil: #DDD2BC;
+
+    --ink-primary: #1C2E24;
+    --ink-secondary: #485D50;
+    --ink-muted: #6A7C6F;
+
+    --border-hairline: #C7BA9E;
+    --border-strong: #A69574;
+    --brass: #AC843B;
+    --brass-bright: #C69B47;
+    --brass-soft: rgba(172, 132, 59, 0.28);
+
+    --emerald: #2E6A4C;
+    --emerald-hover: #24573D;
+    --emerald-active: #1D4732;
+    --emerald-text: #FAF6EC;
+
+    --terracotta: #B66A4A;
+    --terracotta-soft: rgba(182, 106, 74, 0.22);
+
+    --rarity-common: #55785D;
+    --rarity-uncommon: #A6792C;
+    --rarity-rare: #964A5B;
+    --rarity-heirloom: #3B5B82;
+
+    --ease-tactile: cubic-bezier(0.2, 0.9, 0.3, 1);
+    --t-control: 100ms;
+    --t-view: 200ms;
+
+    --shadow-panel: 0 14px 32px rgba(27, 45, 34, 0.14), 0 2px 6px rgba(27, 45, 34, 0.08);
+    --shadow-lift: 0 6px 14px rgba(27, 45, 34, 0.14);
+  }
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body {
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    background: #DCEAD9;
+    color: var(--ink-primary);
+    font-family: var(--font-ui);
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+
+  /* Full-bleed Morning Glasshouse Canvas */
+  #conservatory-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    display: block;
+    z-index: 0;
+  }
+
+  /* Main Interface Shell */
+  .shell {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  /* Top Header: Honest Static Brand + View Switcher */
+  .top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: clamp(12px, 1.8vh, 20px) clamp(18px, 2.8vw, 36px) 0;
+    pointer-events: none;
+  }
+
+  .brand-plate {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    pointer-events: none;
+  }
+
+  .brand-emblem {
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+  }
+
+  .brand-title {
+    font-family: var(--font-display);
+    font-size: clamp(21px, 2.2vw, 27px);
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    color: var(--ink-primary);
+    line-height: 1;
+    text-shadow: 0 1px 0 rgba(255, 252, 242, 0.75);
+  }
+
+  .view-switcher {
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: stretch;
+    background: var(--vellum-base);
+    border: 1px solid var(--border-hairline);
+    border-radius: 5px;
+    padding: 3px;
+    gap: 3px;
+    box-shadow: 0 6px 18px rgba(27, 45, 34, 0.11), inset 0 0 0 1px rgba(255, 252, 244, 0.65);
+  }
+
+  .view-tab {
+    appearance: none;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--ink-secondary);
+    font-family: var(--font-ui);
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    padding: 6px 14px;
+    border-radius: 3px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: background var(--t-control) var(--ease-tactile),
+                color var(--t-control) var(--ease-tactile),
+                border-color var(--t-control) var(--ease-tactile),
+                transform var(--t-control) var(--ease-tactile);
+  }
+
+  .view-tab:hover {
+    color: var(--ink-primary);
+    background: rgba(172, 132, 59, 0.1);
+  }
+
+  .view-tab:active {
+    transform: scale(0.975);
+  }
+
+  .view-tab[aria-selected="true"] {
+    background: var(--vellum-bright);
+    color: var(--ink-primary);
+    border-color: var(--border-hairline);
+    box-shadow: inset 0 -2px 0 var(--brass), 0 1px 3px rgba(27, 45, 34, 0.08);
+  }
+
+  .view-tab:focus-visible {
+    outline: 2px solid var(--brass);
+    outline-offset: 1px;
+  }
+
+  .journal-tally {
+    font-size: 11.5px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-muted);
+    padding: 1px 6px;
+    border-radius: 3px;
+    background: var(--vellum-recessed);
+    transition: background 220ms var(--ease-tactile), color 220ms var(--ease-tactile);
+  }
+
+  .view-tab[aria-selected="true"] .journal-tally {
+    background: #EFE7D4;
+    color: var(--ink-secondary);
+  }
+
+  .journal-tally.pulse {
+    background: #E9D9B0;
+    color: var(--ink-primary);
+  }
+
+  /* Quiet Discovery Toast (Solid Vellum, No Blur, No Stamp) */
+  .discovery-notice {
+    position: fixed;
+    top: clamp(14px, 2vh, 22px);
+    left: 50%;
+    transform: translate(-50%, -14px);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 20;
+    background: var(--vellum-bright);
+    border: 1px solid var(--brass);
+    border-radius: 5px;
+    padding: 7px 16px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    box-shadow: var(--shadow-panel), inset 0 0 0 1px rgba(172, 132, 59, 0.22);
+    transition: opacity 200ms var(--ease-tactile), transform 200ms var(--ease-tactile);
+  }
+
+  .discovery-notice.visible {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+
+  .discovery-notice-text {
+    font-family: var(--font-display);
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--ink-primary);
+    letter-spacing: 0.02em;
+  }
+
+  /* Focal Zone 1 Overlay: Botanical Specimen Plaque */
+  .specimen-plaque {
+    position: fixed;
+    left: clamp(18px, 2.8vw, 36px);
+    top: clamp(68px, 11vh, 102px);
+    width: clamp(220px, 21vw, 272px);
+    background: var(--vellum-base);
+    border: 1px solid var(--border-hairline);
+    border-radius: 5px;
+    padding: 13px 15px 12px;
+    box-shadow: var(--shadow-panel), inset 0 0 0 1px var(--brass-soft);
+    pointer-events: auto;
+    z-index: 4;
+    transition: transform var(--t-view) var(--ease-tactile),
+                opacity var(--t-view) var(--ease-tactile),
+                top var(--t-view) var(--ease-tactile),
+                bottom var(--t-view) var(--ease-tactile);
+  }
+
+  body.view-journal .specimen-plaque {
+    top: auto;
+    bottom: clamp(14px, 2.2vh, 24px);
+    left: calc((100vw - min(670px, 58vw) - clamp(18px, 2.8vw, 36px)) / 2);
+    transform: translateX(-50%);
+    width: clamp(224px, 23vw, 296px);
+  }
+
+  .plaque-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+
+  .plaque-rarity {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-secondary);
+  }
+
+  .rarity-diamond {
+    width: 8px;
+    height: 8px;
+    flex-shrink: 0;
+  }
+
+  .plaque-plate-num {
+    font-family: var(--font-display);
+    font-size: 12.5px;
+    font-style: italic;
+    color: var(--ink-muted);
+  }
+
+  .plaque-name {
+    font-family: var(--font-display);
+    font-size: clamp(21px, 2vw, 25px);
+    font-weight: 700;
+    line-height: 1.1;
+    color: var(--ink-primary);
+    margin-bottom: 2px;
+  }
+
+  .plaque-latin {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 14px;
+    color: var(--ink-secondary);
+    margin-bottom: 9px;
+  }
+
+  .plaque-rule {
+    height: 1px;
+    background: linear-gradient(90deg, var(--brass), rgba(172, 132, 59, 0.15));
+    margin-bottom: 9px;
+  }
+
+  .plaque-traits {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .plaque-trait-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12px;
+    line-height: 1.3;
+  }
+
+  .plaque-trait-key {
+    color: var(--ink-muted);
+    font-weight: 400;
+    flex-shrink: 0;
+  }
+
+  .plaque-trait-val {
+    color: var(--ink-primary);
+    font-weight: 500;
+    text-align: right;
+  }
+
+  .specimen-plaque.morphing .plaque-name,
+  .specimen-plaque.morphing .plaque-latin,
+  .specimen-plaque.morphing .plaque-traits {
+    opacity: 0.35;
+    transform: translateY(3px);
+  }
+
+  .plaque-name, .plaque-latin, .plaque-traits {
+    transition: opacity 180ms var(--ease-tactile), transform 180ms var(--ease-tactile);
+  }
+
+  /* Focal Zone 2 (Terrarium): Unified Botanical Potting Bench */
+  .bench-wrap {
+    position: fixed;
+    left: 50%;
+    bottom: clamp(12px, 2vh, 22px);
+    transform: translateX(-50%);
+    width: min(1120px, calc(100vw - 28px));
+    z-index: 6;
+    pointer-events: auto;
+    transition: opacity var(--t-view) var(--ease-tactile),
+                transform var(--t-view) var(--ease-tactile);
+  }
+
+  body.view-journal .bench-wrap {
+    opacity: 0;
+    transform: translate(-50%, 24px);
+    pointer-events: none;
+  }
+
+  /* Anchored Non-Jumping Seed Tooltip */
+  .seed-tooltip {
+    position: absolute;
+    bottom: calc(100% + 9px);
+    left: 0;
+    width: 248px;
+    background: var(--vellum-bright);
+    border: 1px solid var(--border-strong);
+    border-radius: 5px;
+    padding: 9px 12px;
+    box-shadow: var(--shadow-panel), inset 0 0 0 1px var(--brass-soft);
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(4px);
+    transition: opacity 105ms var(--ease-tactile), transform 105ms var(--ease-tactile);
+    z-index: 12;
+  }
+
+  .seed-tooltip.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .tooltip-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 3px;
+  }
+
+  .tooltip-name {
+    font-family: var(--font-display);
+    font-size: 16.5px;
+    font-weight: 700;
+    color: var(--ink-primary);
+  }
+
+  .tooltip-rarity {
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .tooltip-trait {
+    font-size: 12px;
+    color: var(--ink-secondary);
+    line-height: 1.35;
+    margin-bottom: 5px;
+  }
+
+  .tooltip-hint {
+    font-size: 11px;
+    color: var(--ink-muted);
+    border-top: 1px solid rgba(199, 186, 158, 0.55);
+    padding-top: 4px;
+  }
+
+  /* Potting Bench Frame */
+  .potting-bench {
+    background: var(--vellum-base);
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    padding: clamp(10px, 1.4vh, 14px) clamp(12px, 1.6vw, 18px) clamp(8px, 1.1vh, 11px);
+    box-shadow: var(--shadow-panel), inset 0 0 0 1px var(--brass-soft);
+    display: flex;
+    flex-direction: column;
+    gap: clamp(7px, 1vh, 10px);
+  }
+
+  .bench-main {
+    display: grid;
+    grid-template-columns: minmax(0, 1.62fr) 1px minmax(295px, 1fr);
+    gap: clamp(12px, 1.5vw, 18px);
+    align-items: stretch;
+  }
+
+  .bench-divider {
+    background: linear-gradient(180deg, rgba(172, 132, 59, 0.12), var(--border-hairline), rgba(172, 132, 59, 0.12));
+    align-self: stretch;
+  }
+
+  .section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 8px;
+    min-height: 26px;
+  }
+
+  .section-title {
+    font-family: var(--font-display);
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--ink-primary);
+    letter-spacing: 0.02em;
+  }
+
+  .planter-status {
+    font-size: 12px;
+    color: var(--ink-secondary);
+    font-weight: 500;
+  }
+
+  /* Idempotent Multi-Mode Sort Bar */
+  .sort-bar {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .sort-label {
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--ink-muted);
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .sort-group {
+    display: inline-flex;
+    background: var(--vellum-recessed);
+    border: 1px solid var(--border-hairline);
+    border-radius: 4px;
+    padding: 2px;
+    gap: 2px;
+  }
+
+  .sort-btn {
+    appearance: none;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--ink-secondary);
+    font-family: var(--font-ui);
+    font-size: 11.5px;
+    font-weight: 500;
+    padding: 3px 9px;
+    border-radius: 3px;
+    cursor: pointer;
+    transition: background var(--t-control) var(--ease-tactile),
+                color var(--t-control) var(--ease-tactile),
+                border-color var(--t-control) var(--ease-tactile),
+                transform var(--t-control) var(--ease-tactile);
+  }
+
+  .sort-btn:hover {
+    color: var(--ink-primary);
+    background: rgba(251, 248, 240, 0.65);
+  }
+
+  .sort-btn:active {
+    transform: scale(0.975);
+  }
+
+  .sort-btn[aria-pressed="true"] {
+    background: var(--vellum-bright);
+    color: var(--ink-primary);
+    border-color: var(--border-hairline);
+    box-shadow: inset 0 -1.5px 0 var(--brass);
+  }
+
+  .sort-btn:focus-visible {
+    outline: 2px solid var(--brass);
+    outline-offset: 1px;
+  }
+
+  /* 6-Slot Seed Tray */
+  .seed-grid {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: clamp(6px, 0.8vw, 10px);
+  }
+
+  .seed-slot {
+    position: relative;
+    height: clamp(98px, 14.5vh, 118px);
+    background: var(--vellum-bright);
+    border: 1px solid var(--border-hairline);
+    border-radius: 5px;
+    padding: 6px 5px 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    cursor: grab;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 1px 2px rgba(27, 45, 34, 0.06);
+    transition: transform var(--t-control) var(--ease-tactile),
+                border-color var(--t-control) var(--ease-tactile),
+                background var(--t-control) var(--ease-tactile),
+                box-shadow var(--t-control) var(--ease-tactile);
+    touch-action: none;
+  }
+
+  .seed-slot:hover {
+    transform: translateY(-2px);
+    border-color: var(--brass);
+    box-shadow: var(--shadow-lift), inset 0 0 0 1px rgba(172, 132, 59, 0.22);
+  }
+
+  .seed-slot:active {
+    transform: scale(0.975);
+    cursor: grabbing;
+  }
+
+  .seed-slot:focus-visible {
+    outline: 2px solid var(--brass);
+    outline-offset: 2px;
+    border-color: var(--brass);
+  }
+
+  .seed-slot.is-planted {
+    background: var(--vellum-planted);
+    border-color: #B6A98D;
+    box-shadow: inset 0 2px 6px rgba(45, 62, 50, 0.1);
+  }
+
+  .seed-slot.is-planted .seed-art {
+    opacity: 0.62;
+  }
+
+  .seed-slot.is-dragging {
+    opacity: 0.45;
+  }
+
+  .seed-top-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 2px;
+  }
+
+  .rarity-pips {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+  }
+
+  .rarity-pip {
+    width: 5px;
+    height: 5px;
+    transform: rotate(45deg);
+    border-radius: 1px;
+  }
+
+  .fav-btn {
+    appearance: none;
+    border: none;
+    background: transparent;
+    width: 22px;
+    height: 22px;
+    margin: -3px -3px 0 0;
+    border-radius: 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: var(--ink-muted);
+    transition: transform var(--t-control) var(--ease-tactile),
+                background var(--t-control) var(--ease-tactile),
+                color var(--t-control) var(--ease-tactile);
+  }
+
+  .fav-btn:hover {
+    background: rgba(172, 132, 59, 0.14);
+    color: var(--brass);
+  }
+
+  .fav-btn:active {
+    transform: scale(0.9);
+  }
+
+  .fav-btn[aria-pressed="true"] {
+    color: #C28F2C;
+  }
+
+  .fav-btn:focus-visible {
+    outline: 2px solid var(--brass);
+    outline-offset: 0;
+  }
+
+  .seed-art {
+    width: clamp(42px, 5.2vh, 52px);
+    height: clamp(42px, 5.2vh, 52px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    transition: opacity var(--t-control) var(--ease-tactile);
+  }
+
+  .seed-name {
+    font-size: clamp(11px, 0.95vw, 12px);
+    font-weight: 500;
+    color: var(--ink-primary);
+    text-align: center;
+    line-height: 1.15;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+    pointer-events: none;
+  }
+
+  /* Subtle Engraved Planter Mark (Organic, Not a Sticker Badge) */
+  .seed-bed-mark {
+    position: absolute;
+    left: 6px;
+    bottom: 22px;
+    font-family: var(--font-display);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--emerald);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 140ms var(--ease-tactile);
+  }
+
+  .seed-slot.is-planted .seed-bed-mark {
+    opacity: 1;
+  }
+
+  /* Cross-Breed Planter Slots & Action */
+  .planter-area {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .planter-row {
+    display: flex;
+    align-items: stretch;
+    gap: clamp(7px, 0.8vw, 10px);
+    flex: 1;
+  }
+
+  .planter-slot {
+    position: relative;
+    flex: 1;
+    height: clamp(98px, 14.5vh, 118px);
+    background: var(--vellum-recessed);
+    border: 1.5px dashed #B5A586;
+    border-radius: 5px;
+    padding: 7px 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    cursor: default;
+    box-shadow: inset 0 2px 7px rgba(45, 58, 46, 0.09);
+    transition: transform var(--t-control) var(--ease-tactile),
+                border-color var(--t-control) var(--ease-tactile),
+                background var(--t-control) var(--ease-tactile),
+                box-shadow var(--t-control) var(--ease-tactile);
+    touch-action: none;
+  }
+
+  .planter-slot.has-seed {
+    background: var(--vellum-bright);
+    border-style: solid;
+    border-color: var(--terracotta);
+    box-shadow: inset 0 0 0 1px var(--terracotta-soft), 0 2px 6px rgba(27, 45, 34, 0.08);
+    cursor: grab;
+  }
+
+  .planter-slot.has-seed:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-lift), inset 0 0 0 1px var(--terracotta-soft);
+  }
+
+  .planter-slot:active {
+    transform: scale(0.975);
+  }
+
+  .planter-slot:focus-visible {
+    outline: 2px solid var(--brass);
+    outline-offset: 2px;
+  }
+
+  .planter-slot.drop-ready {
+    border-color: var(--brass);
+    background: #F4ECD9;
+  }
+
+  .planter-slot.drop-over {
+    border-style: solid;
+    border-color: var(--emerald);
+    background: #EAF2E7;
+    transform: translateY(-2px);
+  }
+
+  .planter-bed-label {
+    position: absolute;
+    top: 5px;
+    left: 7px;
+    font-family: var(--font-display);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink-muted);
+    letter-spacing: 0.04em;
+  }
+
+  .planter-clear-icon {
+    position: absolute;
+    top: 5px;
+    right: 6px;
+    width: 16px;
+    height: 16px;
+    color: var(--ink-muted);
+    opacity: 0;
+    transition: opacity var(--t-control) var(--ease-tactile), color var(--t-control) var(--ease-tactile);
+  }
+
+  .planter-slot.has-seed:hover .planter-clear-icon,
+  .planter-slot.has-seed:focus-visible .planter-clear-icon {
+    opacity: 0.85;
+  }
+
+  .planter-empty-glyph {
+    width: 34px;
+    height: 34px;
+    opacity: 0.55;
+  }
+
+  .planter-empty-text {
+    font-size: 11px;
+    color: var(--ink-muted);
+    font-weight: 500;
+  }
+
+  .planter-seed-art {
+    width: clamp(44px, 5.4vh, 54px);
+    height: clamp(44px, 5.4vh, 54px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 6px;
+  }
+
+  .planter-seed-name {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--ink-primary);
+    text-align: center;
+    line-height: 1.1;
+  }
+
+  .graft-bridge {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    flex-shrink: 0;
+    color: var(--border-strong);
+    transition: color 180ms var(--ease-tactile), transform 180ms var(--ease-tactile);
+  }
+
+  .graft-bridge.active {
+    color: var(--brass);
+    transform: scale(1.08);
+  }
+
+  /* Cross-Breed Tactile Action Button */
+  .breed-btn {
+    appearance: none;
+    flex: 0 0 clamp(106px, 10.5vw, 128px);
+    height: clamp(98px, 14.5vh, 118px);
+    border-radius: 5px;
+    border: 1px solid var(--border-hairline);
+    background: var(--vellum-recessed);
+    color: var(--ink-muted);
+    font-family: var(--font-display);
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px;
+    cursor: not-allowed;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
+    transition: background var(--t-control) var(--ease-tactile),
+                color var(--t-control) var(--ease-tactile),
+                border-color var(--t-control) var(--ease-tactile),
+                transform var(--t-control) var(--ease-tactile),
+                box-shadow var(--t-control) var(--ease-tactile);
+  }
+
+  .breed-btn.ready {
+    background: var(--emerald);
+    border-color: #1F4D36;
+    color: var(--emerald-text);
+    cursor: pointer;
+    box-shadow: inset 0 0 0 1px rgba(215, 184, 112, 0.42), 0 6px 16px rgba(32, 78, 55, 0.24);
+  }
+
+  .breed-btn.ready:hover {
+    background: var(--emerald-hover);
+    transform: translateY(-2px);
+    box-shadow: inset 0 0 0 1px rgba(235, 204, 132, 0.6), 0 9px 20px rgba(32, 78, 55, 0.28);
+  }
+
+  .breed-btn.ready:active {
+    background: var(--emerald-active);
+    transform: scale(0.975);
+  }
+
+  .breed-btn:focus-visible {
+    outline: 2px solid var(--brass);
+    outline-offset: 2px;
+  }
+
+  .breed-btn-icon {
+    width: 26px;
+    height: 26px;
+    transition: transform 220ms var(--ease-tactile);
+  }
+
+  .breed-btn.ready:hover .breed-btn-icon {
+    transform: rotate(12deg) scale(1.06);
+  }
+
+  .breed-btn.synthesizing {
+    background: #3F7A5B;
+    border-color: var(--brass);
+    color: var(--emerald-text);
+    cursor: wait;
+  }
+
+  /* Quiet Integrated Key Hints Footer */
+  .bench-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    border-top: 1px solid rgba(199, 186, 158, 0.55);
+    padding-top: 6px;
+    font-size: 11px;
+    color: var(--ink-muted);
+  }
+
+  .key-hints {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+
+  .key-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .keycap {
+    display: inline-block;
+    padding: 1px 5px;
+    border: 1px solid var(--border-hairline);
+    border-radius: 3px;
+    background: var(--vellum-bright);
+    color: var(--ink-secondary);
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  /* Focal Zone 2 (Journal View): Botanical Herbarium Folio */
+  .journal-folio {
+    position: fixed;
+    right: clamp(18px, 2.8vw, 36px);
+    top: clamp(64px, 9.5vh, 80px);
+    bottom: clamp(16px, 2.6vh, 28px);
+    width: min(670px, 58vw);
+    background: var(--vellum-base);
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    padding: clamp(14px, 1.8vh, 20px) clamp(16px, 2vw, 24px) clamp(12px, 1.5vh, 16px);
+    box-shadow: var(--shadow-panel), inset 0 0 0 1px var(--brass-soft);
+    display: flex;
+    flex-direction: column;
+    gap: clamp(10px, 1.4vh, 14px);
+    z-index: 7;
+    opacity: 0;
+    transform: translateX(26px);
+    pointer-events: none;
+    transition: opacity var(--t-view) var(--ease-tactile),
+                transform var(--t-view) var(--ease-tactile);
+  }
+
+  body.view-journal .journal-folio {
+    opacity: 1;
+    transform: translateX(0);
+    pointer-events: auto;
+  }
+
+  .journal-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    border-bottom: 1px solid var(--border-hairline);
+    padding-bottom: 9px;
+  }
+
+  .journal-title {
+    font-family: var(--font-display);
+    font-size: clamp(22px, 2.2vw, 27px);
+    font-weight: 700;
+    color: var(--ink-primary);
+    line-height: 1.1;
+  }
+
+  .journal-progress {
+    font-size: 12.5px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-secondary);
+  }
+
+  .journal-grid {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(5, minmax(0, 1fr));
+    gap: clamp(6px, 0.9vh, 10px);
+  }
+
+  .journal-card {
+    appearance: none;
+    text-align: left;
+    background: var(--vellum-recessed);
+    border: 1px solid var(--border-hairline);
+    border-radius: 5px;
+    padding: clamp(5px, 0.8vh, 8px) clamp(7px, 0.9vw, 10px);
+    display: flex;
+    align-items: center;
+    gap: clamp(7px, 0.9vw, 10px);
+    cursor: default;
+    color: var(--ink-muted);
+    transition: transform var(--t-control) var(--ease-tactile),
+                border-color var(--t-control) var(--ease-tactile),
+                background var(--t-control) var(--ease-tactile),
+                box-shadow var(--t-control) var(--ease-tactile);
+  }
+
+  .journal-card.discovered {
+    background: var(--vellum-bright);
+    color: var(--ink-primary);
+    cursor: pointer;
+    box-shadow: 0 1px 3px rgba(27, 45, 34, 0.06);
+  }
+
+  .journal-card.discovered:hover {
+    transform: translateY(-2px);
+    border-color: var(--brass);
+    box-shadow: var(--shadow-lift);
+  }
+
+  .journal-card.discovered:active {
+    transform: scale(0.975);
+  }
+
+  .journal-card.discovered.is-displayed {
+    border-color: var(--emerald);
+    background: #F4F8F1;
+    box-shadow: inset 0 0 0 1px rgba(46, 106, 76, 0.25), 0 2px 8px rgba(27, 45, 34, 0.09);
+  }
+
+  .journal-card:focus-visible {
+    outline: 2px solid var(--brass);
+    outline-offset: 2px;
+  }
+
+  .journal-plate-art {
+    width: clamp(34px, 4.4vh, 46px);
+    height: clamp(34px, 4.4vh, 46px);
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--vellum-base);
+    border: 1px solid rgba(199, 186, 158, 0.65);
+    border-radius: 4px;
+  }
+
+  .journal-card:not(.discovered) .journal-plate-art {
+    background: rgba(234, 225, 206, 0.6);
+    border-style: dashed;
+  }
+
+  .journal-card-meta {
+    min-width: 0;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .journal-card-name {
+    font-family: var(--font-display);
+    font-size: clamp(14px, 1.35vw, 16px);
+    font-weight: 700;
+    line-height: 1.1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .journal-card-parents {
+    font-size: clamp(10px, 0.85vw, 11px);
+    color: var(--ink-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .journal-card-rarity {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .journal-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--ink-muted);
+    border-top: 1px solid rgba(199, 186, 158, 0.55);
+    padding-top: 6px;
+  }
+
+  /* Custom Pointer Drag Ghost */
+  .drag-ghost {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 88px;
+    height: 92px;
+    background: var(--vellum-bright);
+    border: 1.5px solid var(--brass);
+    border-radius: 5px;
+    padding: 8px 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    box-shadow: 0 16px 32px rgba(27, 45, 34, 0.24), inset 0 0 0 1px rgba(172, 132, 59, 0.28);
+    pointer-events: none;
+    z-index: 50;
+    opacity: 0;
+    will-change: transform;
+  }
+
+  .drag-ghost.active {
+    opacity: 0.96;
+  }
+
+  .drag-ghost-name {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ink-primary);
+  }
+
+  @media (max-width: 980px) {
+    .bench-main {
+      grid-template-columns: minmax(0, 1.45fr) 1px minmax(265px, 1fr);
+      gap: 10px;
+    }
+    .specimen-plaque {
+      width: 212px;
+      padding: 10px 12px;
+    }
+    .journal-folio {
+      width: min(580px, 62vw);
+    }
+  }
+</style>
+</head>
+<body class="view-terrarium">
+
+<canvas id="conservatory-canvas" aria-label="Morning sunlit glasshouse conservatory with blooming botanical specimen"></canvas>
+
+<div class="discovery-notice" id="discovery-notice" role="status" aria-live="polite">
+  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+    <path d="M8 1.5L9.7 6.3L14.5 8L9.7 9.7L8 14.5L6.3 9.7L1.5 8L6.3 6.3L8 1.5Z" fill="#C69B47" stroke="#8A6421" stroke-width="0.8"/>
+  </svg>
+  <span class="discovery-notice-text" id="discovery-notice-text"></span>
+</div>
+
+<div class="shell">
+  <!-- Top Bar -->
+  <header class="top-bar">
+    <div class="brand-plate">
+      <svg class="brand-emblem" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+        <path d="M4 23V12C4 6.5 8.5 3 14 3C19.5 3 24 6.5 24 12V23" stroke="#2D4A3A" stroke-width="1.5"/>
+        <path d="M14 3V23" stroke="#AC843B" stroke-width="1.1"/>
+        <path d="M4 13H24" stroke="#AC843B" stroke-width="1"/>
+        <path d="M14 19C14 14.8 17 11.8 20.5 11C19.5 14.8 17.4 17.8 14 19Z" fill="#3B7A58"/>
+        <path d="M14 21C14 17 11.4 14.2 8 13.5C9 17 11 19.6 14 21Z" fill="#5D9874"/>
+        <line x1="2.5" y1="23" x2="25.5" y2="23" stroke="#2D4A3A" stroke-width="1.5"/>
+      </svg>
+      <h1 class="brand-title">VERDANT GLASS</h1>
+    </div>
+
+    <nav class="view-switcher" role="tablist" aria-label="Conservatory views">
+      <button type="button" class="view-tab" id="tab-terrarium" role="tab" aria-selected="true" data-view="terrarium" data-nav="tab">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <path d="M8 14V7.5" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/>
+          <path d="M8 8.5C8 5.2 10.6 3 13.5 2.8C13.2 5.8 11 8.2 8 8.5Z" stroke="currentColor" stroke-width="1.25" fill="none"/>
+          <path d="M8 10.2C8 7.5 5.6 5.8 3 5.7C3.3 8.2 5.2 9.9 8 10.2Z" stroke="currentColor" stroke-width="1.25" fill="none"/>
+          <path d="M4.5 14H11.5" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/>
+        </svg>
+        <span>Terrarium</span>
+      </button>
+      <button type="button" class="view-tab" id="tab-journal" role="tab" aria-selected="false" data-view="journal" data-nav="tab">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <path d="M3 2.5H11.5C12.3 2.5 13 3.2 13 4V13.5H4.5C3.7 13.5 3 12.8 3 12V2.5Z" stroke="currentColor" stroke-width="1.25"/>
+          <path d="M5.5 2.5V13.5" stroke="currentColor" stroke-width="1.1"/>
+          <path d="M7.5 6.2H11M7.5 8.8H10.5" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/>
+        </svg>
+        <span>Journal</span>
+        <span class="journal-tally" id="journal-tally">0 of 15</span>
+      </button>
+    </nav>
+  </header>
+</div>
+
+<!-- Focal Zone 1 Overlay: Current Specimen Plaque -->
+<aside class="specimen-plaque" id="specimen-plaque" aria-live="polite">
+  <div class="plaque-header">
+    <span class="plaque-rarity" id="plaque-rarity">
+      <svg class="rarity-diamond" viewBox="0 0 10 10" aria-hidden="true"><rect x="5" y="0.6" width="6.2" height="6.2" transform="rotate(45 5 0.6)" fill="currentColor"/></svg>
+      <span id="plaque-rarity-text">Conservatory Starter</span>
+    </span>
+    <span class="plaque-plate-num" id="plaque-plate-num">Specimen</span>
+  </div>
+  <h2 class="plaque-name" id="plaque-name">Glasshouse Maidenhair</h2>
+  <p class="plaque-latin" id="plaque-latin">Adiantum conservatorium</p>
+  <div class="plaque-rule"></div>
+  <ul class="plaque-traits" id="plaque-traits">
+    <li class="plaque-trait-row"><span class="plaque-trait-key">Foliage</span><span class="plaque-trait-val">Sunlit Frond</span></li>
+    <li class="plaque-trait-row"><span class="plaque-trait-key">Habit</span><span class="plaque-trait-val">Morning Dew</span></li>
+    <li class="plaque-trait-row"><span class="plaque-trait-key">Lineage</span><span class="plaque-trait-val">Wild Conservatory</span></li>
+  </ul>
+</aside>
+
+<!-- Focal Zone 2 (Terrarium): Unified Potting Bench -->
+<section class="bench-wrap" id="bench-wrap" aria-label="Botanical cross-breeding workbench">
+  <!-- Anchored Non-Jumping Tooltip -->
+  <div class="seed-tooltip" id="seed-tooltip" role="tooltip">
+    <div class="tooltip-top">
+      <span class="tooltip-name" id="tooltip-name"></span>
+      <span class="tooltip-rarity" id="tooltip-rarity"></span>
+    </div>
+    <p class="tooltip-trait" id="tooltip-trait"></p>
+    <p class="tooltip-hint" id="tooltip-hint">Drag or Shift+Click to plant</p>
+  </div>
+
+  <div class="potting-bench">
+    <div class="bench-main">
+      <!-- Compact 6-Slot Seed Tray -->
+      <div class="tray-area">
+        <div class="section-head">
+          <h2 class="section-title">Seed Tray</h2>
+          <div class="sort-bar" aria-label="Sort seed tray">
+            <span class="sort-label">
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+                <path d="M2 3H10M3.5 6H8.5M5 9H7" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+              </svg>
+              Sort
+            </span>
+            <div class="sort-group" role="group" aria-label="Sort order">
+              <button type="button" class="sort-btn" data-sort="rarity" aria-pressed="false" data-nav="sort">Rarity</button>
+              <button type="button" class="sort-btn" data-sort="starred" aria-pressed="false" data-nav="sort">Starred</button>
+              <button type="button" class="sort-btn" data-sort="name" aria-pressed="false" data-nav="sort">Name</button>
+            </div>
+          </div>
+        </div>
+        <div class="seed-grid" id="seed-grid" role="list" aria-label="Six botanical seeds"></div>
+      </div>
+
+      <div class="bench-divider" aria-hidden="true"></div>
+
+      <!-- 2 Planter Slots + Cross-Breed Action -->
+      <div class="planter-area">
+        <div class="section-head">
+          <h2 class="section-title">Cross-Breed Planters</h2>
+          <span class="planter-status" id="planter-status">Place two seeds</span>
+        </div>
+        <div class="planter-row">
+          <div class="planter-slot" id="planter-0" data-planter="0" tabindex="0" role="button" aria-label="Planter Bed I, empty" data-nav="planter"></div>
+
+          <div class="graft-bridge" id="graft-bridge" aria-hidden="true">
+            <svg width="16" height="28" viewBox="0 0 16 28" fill="none">
+              <path d="M2 14H14" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+              <path d="M8 8V20" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+              <circle cx="8" cy="14" r="2.2" fill="currentColor"/>
+            </svg>
+          </div>
+
+          <div class="planter-slot" id="planter-1" data-planter="1" tabindex="0" role="button" aria-label="Planter Bed II, empty" data-nav="planter"></div>
+
+          <button type="button" class="breed-btn" id="breed-btn" aria-disabled="true" data-nav="breed">
+            <svg class="breed-btn-icon" viewBox="0 0 26 26" fill="none" aria-hidden="true">
+              <path d="M13 4C14.8 7.5 16.5 9.8 13 13C9.5 9.8 11.2 7.5 13 4Z" stroke="currentColor" stroke-width="1.4"/>
+              <path d="M22 13C18.5 14.8 16.2 16.5 13 13C16.2 9.5 18.5 11.2 22 13Z" stroke="currentColor" stroke-width="1.4"/>
+              <path d="M13 22C11.2 18.5 9.5 16.2 13 13C16.5 16.2 14.8 18.5 13 22Z" stroke="currentColor" stroke-width="1.4"/>
+              <path d="M4 13C7.5 11.2 9.8 9.5 13 13C9.8 16.5 7.5 14.8 4 13Z" stroke="currentColor" stroke-width="1.4"/>
+              <circle cx="13" cy="13" r="2" fill="currentColor"/>
+            </svg>
+            <span>Cross-Breed</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="bench-footer">
+      <div class="key-hints">
+        <span class="key-item"><span class="keycap">Drag</span> or <span class="keycap">Shift</span>+<span class="keycap">Click</span> Plant</span>
+        <span class="key-item"><span class="keycap">WASD</span> / <span class="keycap">Arrows</span> Navigate</span>
+        <span class="key-item"><span class="keycap">Enter</span> Select</span>
+        <span class="key-item"><span class="keycap">F</span> Favorite</span>
+        <span class="key-item"><span class="keycap">Tab</span> Switch Group</span>
+        <span class="key-item"><span class="keycap">Esc</span> Clear</span>
+      </div>
+      <span id="bench-discovery-summary">0 of 15 hybrids pressed</span>
+    </div>
+  </div>
+</section>
+
+<!-- Focal Zone 2 (Journal): Herbarium Journal Folio -->
+<section class="journal-folio" id="journal-folio" aria-label="Discovered hybrids botanical journal" aria-hidden="true">
+  <div class="journal-head">
+    <h2 class="journal-title">Herbarium Journal</h2>
+    <span class="journal-progress" id="journal-progress">0 of 15 Hybrids Discovered</span>
+  </div>
+  <div class="journal-grid" id="journal-grid" role="grid" aria-label="Fifteen hybrid botanical plates"></div>
+  <div class="journal-footer">
+    <span>Select a pressed hybrid to bloom it in the sunlit pot</span>
+    <span class="key-item"><span class="keycap">Esc</span> Return to Terrarium</span>
+  </div>
+</section>
+
+<!-- Pointer Drag Ghost -->
+<div class="drag-ghost" id="drag-ghost" aria-hidden="true">
+  <div id="drag-ghost-art"></div>
+  <span class="drag-ghost-name" id="drag-ghost-name"></span>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================================
+     BOTANICAL DATA: 6 BASE SEEDS & 15 HANDCRAFTED CROSS-BREED HYBRIDS
+     ========================================================================= */
+
+  const RARITY_META = {
+    common:   { label: 'Common',   rank: 1, color: '#55785D', pips: 1 },
+    uncommon: { label: 'Uncommon', rank: 2, color: '#A6792C', pips: 2 },
+    rare:     { label: 'Rare',     rank: 3, color: '#964A5B', pips: 3 },
+    heirloom: { label: 'Heirloom', rank: 4, color: '#3B5B82', pips: 4 }
+  };
+
+  const SEEDS = [
+    {
+      id: 'coralfern',
+      name: 'Coralfern',
+      fullName: 'Coralfern Spore',
+      rarity: 'uncommon',
+      trait: 'Feathered terracotta fronds with warm apricot spore plumes.',
+      tint: '#DE8A63',
+      favorite: false
+    },
+    {
+      id: 'sunbell',
+      name: 'Sunbell',
+      fullName: 'Sunbell Bulb',
+      rarity: 'common',
+      trait: 'Honey-gold nodding bell cups warmed by morning light.',
+      tint: '#E6B84C',
+      favorite: false
+    },
+    {
+      id: 'glassorchid',
+      name: 'Glass Orchid',
+      fullName: 'Glass Orchid Pod',
+      rarity: 'rare',
+      trait: 'Translucent opal wings interlaced with fine celadon veins.',
+      tint: '#8CC4BE',
+      favorite: true
+    },
+    {
+      id: 'mistlily',
+      name: 'Mistlily',
+      fullName: 'Mistlily Rhizome',
+      rarity: 'common',
+      trait: 'Dew-cupped ivory petals rising from broad heart leaves.',
+      tint: '#9CC7AD',
+      favorite: false
+    },
+    {
+      id: 'emberpeony',
+      name: 'Ember Peony',
+      fullName: 'Ember Peony Pip',
+      rarity: 'heirloom',
+      trait: 'Multi-layered carmine and saffron crown with bronze foliage.',
+      tint: '#CF5D50',
+      favorite: false
+    },
+    {
+      id: 'velvetiris',
+      name: 'Velvet Iris',
+      fullName: 'Velvet Iris Corm',
+      rarity: 'uncommon',
+      trait: 'Sculpted rose-plum falls brushed with antique gold beards.',
+      tint: '#B86D82',
+      favorite: false
+    }
+  ];
+
+  const SEED_MAP = Object.fromEntries(SEEDS.map(s => [s.id, s]));
+
+  const STARTER_SPECIMEN = {
+    id: 'starter',
+    plate: 'Specimen',
+    name: 'Glasshouse Maidenhair',
+    latin: 'Adiantum conservatorium',
+    rarity: 'common',
+    rarityLabel: 'Conservatory Starter',
+    parents: null,
+    traits: [
+      ['Foliage', 'Sunlit Frond'],
+      ['Habit', 'Morning Dew'],
+      ['Lineage', 'Wild Conservatory']
+    ],
+    bloomType: 'starter',
+    foliageType: 'fern',
+    palette: {
+      petalMain: '#F2F5E8',
+      petalInner: '#D6E7D1',
+      petalEdge: '#8EB594',
+      stamen: '#D9BC6C',
+      leafDark: '#3E6B4D',
+      leafLight: '#6DA078',
+      stem: '#466E51',
+      pollen: '#F3DF98'
+    }
+  };
+
+  const HYBRIDS = [
+    {
+      pair: ['mistlily', 'sunbell'],
+      plate: 'Plate I',
+      name: 'Dewbell Chalice',
+      latin: 'Campanula roscida',
+      rarity: 'uncommon',
+      traits: [
+        ['Blossom', 'Dew-Filled Cups'],
+        ['Fragrance', 'Honeyed Mist'],
+        ['Lineage', 'Sunbell & Mistlily']
+      ],
+      bloomType: 'chalice',
+      foliageType: 'cordate',
+      palette: {
+        petalMain: '#FAF3DC',
+        petalInner: '#ECC25E',
+        petalEdge: '#DFB14B',
+        stamen: '#C48124',
+        leafDark: '#477656',
+        leafLight: '#7CAF86',
+        stem: '#4C7657',
+        pollen: '#F7DC88'
+      }
+    },
+    {
+      pair: ['coralfern', 'sunbell'],
+      plate: 'Plate II',
+      name: 'Saffron Plume',
+      latin: 'Pteris aurelia',
+      rarity: 'uncommon',
+      traits: [
+        ['Blossom', 'Sun-Warm Plume'],
+        ['Foliage', 'Feathered Fronds'],
+        ['Lineage', 'Sunbell & Coralfern']
+      ],
+      bloomType: 'plume',
+      foliageType: 'fern',
+      palette: {
+        petalMain: '#F1AF52',
+        petalInner: '#E27E55',
+        petalEdge: '#FCE6AF',
+        stamen: '#FFF1B8',
+        leafDark: '#496E4B',
+        leafLight: '#7DA26D',
+        stem: '#55734E',
+        pollen: '#FAD27A'
+      }
+    },
+    {
+      pair: ['sunbell', 'velvetiris'],
+      plate: 'Plate III',
+      name: 'Gilded Silk Iris',
+      latin: 'Iris aurata',
+      rarity: 'rare',
+      traits: [
+        ['Blossom', 'Gold-Veined Falls'],
+        ['Fragrance', 'Warm Nectar'],
+        ['Lineage', 'Sunbell & Velvet Iris']
+      ],
+      bloomType: 'iris',
+      foliageType: 'sword',
+      palette: {
+        petalMain: '#B66B82',
+        petalInner: '#E8BA55',
+        petalEdge: '#F5E1E4',
+        stamen: '#F7D774',
+        leafDark: '#3E6552',
+        leafLight: '#6A947C',
+        stem: '#456B57',
+        pollen: '#F7D87C'
+      }
+    },
+    {
+      pair: ['glassorchid', 'sunbell'],
+      plate: 'Plate IV',
+      name: 'Sunveil Orchid',
+      latin: 'Phalaenopsis vitrea',
+      rarity: 'rare',
+      traits: [
+        ['Blossom', 'Translucent Wings'],
+        ['Luminance', 'Sunbeam Prism'],
+        ['Lineage', 'Sunbell & Glass Orchid']
+      ],
+      bloomType: 'orchid',
+      foliageType: 'broad',
+      palette: {
+        petalMain: '#F8F3DF',
+        petalInner: '#98C7BF',
+        petalEdge: '#DFAA46',
+        stamen: '#D99B32',
+        leafDark: '#3D6F63',
+        leafLight: '#71A696',
+        stem: '#47766A',
+        pollen: '#F9E6A2'
+      }
+    },
+    {
+      pair: ['emberpeony', 'sunbell'],
+      plate: 'Plate V',
+      name: 'Solstice Crown',
+      latin: 'Paeonia solis',
+      rarity: 'heirloom',
+      traits: [
+        ['Blossom', 'Sun-Gilded Crown'],
+        ['Pollen', 'Radiant Amber'],
+        ['Lineage', 'Sunbell & Ember Peony']
+      ],
+      bloomType: 'peony',
+      foliageType: 'lobed',
+      palette: {
+        petalMain: '#EFA948',
+        petalInner: '#D15947',
+        petalEdge: '#FBF0D2',
+        stamen: '#FFE382',
+        leafDark: '#476546',
+        leafLight: '#769668',
+        stem: '#526B4A',
+        pollen: '#FFD973'
+      }
+    },
+    {
+      pair: ['coralfern', 'mistlily'],
+      plate: 'Plate VI',
+      name: 'Apricot Mistfern',
+      latin: 'Adiantum nebula',
+      rarity: 'uncommon',
+      traits: [
+        ['Blossom', 'Apricot Lotus Cup'],
+        ['Foliage', 'Vapor Fronds'],
+        ['Lineage', 'Mistlily & Coralfern']
+      ],
+      bloomType: 'lotus',
+      foliageType: 'fern',
+      palette: {
+        petalMain: '#F4C5AC',
+        petalInner: '#F9F6EE',
+        petalEdge: '#DE8866',
+        stamen: '#D47B53',
+        leafDark: '#43735C',
+        leafLight: '#79AA8E',
+        stem: '#4B7963',
+        pollen: '#F7D3B5'
+      }
+    },
+    {
+      pair: ['mistlily', 'velvetiris'],
+      plate: 'Plate VII',
+      name: 'Moonblush Lily',
+      latin: 'Lilium sericum',
+      rarity: 'rare',
+      traits: [
+        ['Blossom', 'Recurved Star'],
+        ['Texture', 'Silken Dew'],
+        ['Lineage', 'Mistlily & Velvet Iris']
+      ],
+      bloomType: 'starlily',
+      foliageType: 'cordate',
+      palette: {
+        petalMain: '#F7F1F1',
+        petalInner: '#C97E93',
+        petalEdge: '#E8BAC5',
+        stamen: '#CE9B48',
+        leafDark: '#416D5B',
+        leafLight: '#76A491',
+        stem: '#487260',
+        pollen: '#F4DCE0'
+      }
+    },
+    {
+      pair: ['glassorchid', 'mistlily'],
+      plate: 'Plate VIII',
+      name: 'Celadon Mirrorbloom',
+      latin: 'Nelumbo pellucida',
+      rarity: 'rare',
+      traits: [
+        ['Blossom', 'Glass-Clear Cup'],
+        ['Fragrance', 'Still Dew'],
+        ['Lineage', 'Mistlily & Glass Orchid']
+      ],
+      bloomType: 'lotus',
+      foliageType: 'cordate',
+      palette: {
+        petalMain: '#CBE6DB',
+        petalInner: '#F8FCF9',
+        petalEdge: '#66A598',
+        stamen: '#DEC272',
+        leafDark: '#366E64',
+        leafLight: '#6CA99D',
+        stem: '#3F766B',
+        pollen: '#E5F5EC'
+      }
+    },
+    {
+      pair: ['emberpeony', 'mistlily'],
+      plate: 'Plate IX',
+      name: 'Dawnwater Peony',
+      latin: 'Paeonia aurora',
+      rarity: 'heirloom',
+      traits: [
+        ['Blossom', 'Layered Dawn Cup'],
+        ['Habit', 'Morning Mist'],
+        ['Lineage', 'Mistlily & Ember Peony']
+      ],
+      bloomType: 'peony',
+      foliageType: 'cordate',
+      palette: {
+        petalMain: '#E89690',
+        petalInner: '#C95450',
+        petalEdge: '#FBF2EB',
+        stamen: '#EFC25B',
+        leafDark: '#3E6E58',
+        leafLight: '#73A48A',
+        stem: '#4E7560',
+        pollen: '#F9DEC5'
+      }
+    },
+    {
+      pair: ['coralfern', 'velvetiris'],
+      plate: 'Plate X',
+      name: 'Copperwing Iris',
+      latin: 'Iris pteris',
+      rarity: 'rare',
+      traits: [
+        ['Blossom', 'Copper-Edged Falls'],
+        ['Foliage', 'Bronze Tendrils'],
+        ['Lineage', 'Coralfern & Velvet Iris']
+      ],
+      bloomType: 'iris',
+      foliageType: 'fern',
+      palette: {
+        petalMain: '#CC6F54',
+        petalInner: '#9B546E',
+        petalEdge: '#E8B372',
+        stamen: '#F2CE74',
+        leafDark: '#4D694D',
+        leafLight: '#82996E',
+        stem: '#596F50',
+        pollen: '#F3C784'
+      }
+    },
+    {
+      pair: ['coralfern', 'glassorchid'],
+      plate: 'Plate XI',
+      name: 'Opal Frond Orchid',
+      latin: 'Cattleya opalina',
+      rarity: 'rare',
+      traits: [
+        ['Blossom', 'Fringed Labellum'],
+        ['Luminance', 'Opaline Sheen'],
+        ['Lineage', 'Coralfern & Glass Orchid']
+      ],
+      bloomType: 'orchid',
+      foliageType: 'fern',
+      palette: {
+        petalMain: '#A9D2CC',
+        petalInner: '#E28C6C',
+        petalEdge: '#F8F4EA',
+        stamen: '#CA6D4E',
+        leafDark: '#3E7266',
+        leafLight: '#75A89A',
+        stem: '#48786C',
+        pollen: '#F5DFC2'
+      }
+    },
+    {
+      pair: ['coralfern', 'emberpeony'],
+      plate: 'Plate XII',
+      name: 'Terracotta Crown',
+      latin: 'Paeonia rubra',
+      rarity: 'heirloom',
+      traits: [
+        ['Blossom', 'Kiln-Fired Plume'],
+        ['Pollen', 'Spore Halo'],
+        ['Lineage', 'Coralfern & Ember Peony']
+      ],
+      bloomType: 'plume',
+      foliageType: 'fern',
+      palette: {
+        petalMain: '#CA5843',
+        petalInner: '#E9A249',
+        petalEdge: '#F9E6CD',
+        stamen: '#FFE084',
+        leafDark: '#4B6345',
+        leafLight: '#7D9468',
+        stem: '#5B6948',
+        pollen: '#FCD486'
+      }
+    },
+    {
+      pair: ['glassorchid', 'velvetiris'],
+      plate: 'Plate XIII',
+      name: 'Gossamer Fleur',
+      latin: 'Iris vitrea',
+      rarity: 'heirloom',
+      traits: [
+        ['Blossom', 'Gossamer Falls'],
+        ['Texture', 'Crystalline Veins'],
+        ['Lineage', 'Velvet Iris & Glass Orchid']
+      ],
+      bloomType: 'iris',
+      foliageType: 'sword',
+      palette: {
+        petalMain: '#BA9CB9',
+        petalInner: '#82B9B4',
+        petalEdge: '#F6F7FA',
+        stamen: '#E2B658',
+        leafDark: '#3D6A68',
+        leafLight: '#74A3A0',
+        stem: '#44706D',
+        pollen: '#E8E3F2'
+      }
+    },
+    {
+      pair: ['emberpeony', 'velvetiris'],
+      plate: 'Plate XIV',
+      name: 'Sovereign Rose',
+      latin: 'Paeonia regina',
+      rarity: 'heirloom',
+      traits: [
+        ['Blossom', 'Velvet Ruffle'],
+        ['Fragrance', 'Regal Claret'],
+        ['Lineage', 'Velvet Iris & Ember Peony']
+      ],
+      bloomType: 'peony',
+      foliageType: 'lobed',
+      palette: {
+        petalMain: '#A64258',
+        petalInner: '#DF8B94',
+        petalEdge: '#F4D5D9',
+        stamen: '#ECC059',
+        leafDark: '#425B4A',
+        leafLight: '#6F8B72',
+        stem: '#4B5F4E',
+        pollen: '#F5D88B'
+      }
+    },
+    {
+      pair: ['emberpeony', 'glassorchid'],
+      plate: 'Plate XV',
+      name: 'Prism Sovereign',
+      latin: 'Aurelia prismata',
+      rarity: 'heirloom',
+      traits: [
+        ['Blossom', 'Prismatic Wings'],
+        ['Crown', 'Golden Heart'],
+        ['Lineage', 'Glass Orchid & Ember Peony']
+      ],
+      bloomType: 'prism',
+      foliageType: 'broad',
+      palette: {
+        petalMain: '#F8F5EC',
+        petalInner: '#DA6859',
+        petalEdge: '#6FA9A2',
+        stamen: '#F2C357',
+        leafDark: '#366D62',
+        leafLight: '#6EA699',
+        stem: '#417367',
+        pollen: '#FDE89F'
+      }
+    }
+  ];
+
+  const HYBRID_BY_KEY = {};
+  HYBRIDS.forEach((h, idx) => {
+    h.id = h.pair.slice().sort().join('+');
+    h.index = idx;
+    HYBRID_BY_KEY[h.id] = h;
+  });
+
+  /* =========================================================================
+     CUSTOM ILLUSTRATED BOTANICAL SVGs (ZERO EMOJIS)
+     ========================================================================= */
+
+  function getSeedSVG(seedId, size = 48) {
+    switch (seedId) {
+      case 'sunbell':
+        return `<svg width="${size}" height="${size}" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+          <path d="M24 37C17 37 14 31.5 15.5 26C17 20.5 21.5 18 24 14C26.5 18 31 20.5 32.5 26C34 31.5 31 37 24 37Z" fill="#DFB04F" stroke="#5E461C" stroke-width="1.2"/>
+          <path d="M24 16C21.5 21 20 26.5 20.5 35M24 16C26.5 21 28 26.5 27.5 35" stroke="#FFF4D2" stroke-width="1" stroke-linecap="round" opacity="0.7"/>
+          <path d="M24 15C24 10 27 7 31 6.5" stroke="#4D7856" stroke-width="1.4" stroke-linecap="round"/>
+          <path d="M31 6.5C34.5 7 36.2 10 35.4 13.5C32.2 12.6 29.8 12.8 27.4 14C27.2 10.6 28.4 7.8 31 6.5Z" fill="#F2C85B" stroke="#6E511B" stroke-width="1.1"/>
+          <path d="M23.5 16C21 12.5 17.5 11.2 14 12.2C15.5 15.2 18.8 16.8 23.5 16Z" fill="#6D9B74" stroke="#36573E" stroke-width="1"/>
+          <path d="M20 37.5L18.5 41M24 37.5V41.5M28 37.5L29.5 41" stroke="#8C734B" stroke-width="1.1" stroke-linecap="round"/>
+        </svg>`;
+      case 'mistlily':
+        return `<svg width="${size}" height="${size}" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+          <path d="M13 33C14 29 19 27 25 27.5C31 28 36 30.5 35 34.5C34 38 28 39 22 38.2C16 37.5 12 36.2 13 33Z" fill="#B9CEB8" stroke="#3E614B" stroke-width="1.2"/>
+          <path d="M17 31.5C21 30.5 26 31 31 33" stroke="#EBF4E8" stroke-width="1" stroke-linecap="round"/>
+          <path d="M24 28C21.5 21 15 17 13 13C17.5 12.5 22 15.8 24 20.5Z" fill="#77A688" stroke="#335943" stroke-width="1.1"/>
+          <path d="M24 28C26.5 20.5 32.5 16.5 35.5 13C31 12.2 26.2 15.5 24 20.5Z" fill="#8EBC9E" stroke="#335943" stroke-width="1.1"/>
+          <path d="M24 27C20 22 19.5 14 24 9C28.5 14 28 22 24 27Z" fill="#F8FBF5" stroke="#4D755C" stroke-width="1.2"/>
+          <circle cx="24" cy="17.5" r="2.1" fill="#CBE5D3"/>
+        </svg>`;
+      case 'coralfern':
+        return `<svg width="${size}" height="${size}" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+          <path d="M18 40C17.5 30 18.5 20 24 14C28.5 9.2 34.5 11.2 34.8 16.2C35 20.4 31.2 23 27.8 21.8C25.2 20.8 24.8 17.8 26.8 16.2C28.3 15 30.2 15.8 30.2 17.4" stroke="#C76748" stroke-width="2.6" stroke-linecap="round"/>
+          <path d="M18 40C17.5 30 18.5 20 24 14C28.5 9.2 34.5 11.2 34.8 16.2" stroke="#F0A583" stroke-width="1" stroke-linecap="round"/>
+          <path d="M18 34C14 31.5 11.5 28 11 25C14.5 25.8 17 28 18 31Z" fill="#63906A" stroke="#35573C" stroke-width="1"/>
+          <path d="M18.5 27C15 24.2 13 21 13 18.2C16.2 19.2 18 21.5 18.5 24Z" fill="#77A57B" stroke="#35573C" stroke-width="1"/>
+          <path d="M19 36C23 33.5 26.5 32.5 30 33.5C27.5 36.2 23.8 37.5 19 36Z" fill="#55825E" stroke="#35573C" stroke-width="1"/>
+          <circle cx="30" cy="17.5" r="2" fill="#E99A72"/>
+        </svg>`;
+      case 'velvetiris':
+        return `<svg width="${size}" height="${size}" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+          <path d="M16 33C16 28 20 25 24 25C28 25 32 28 32 33C32 37.5 28.5 39.5 24 39.5C19.5 39.5 16 37.5 16 33Z" fill="#9A716A" stroke="#4D3538" stroke-width="1.2"/>
+          <path d="M24 25.5L21 13L24 9L27 13L24 25.5Z" fill="#608E71" stroke="#32523F" stroke-width="1"/>
+          <path d="M24 24C19.5 21 14 21 12 24.5C14.5 27.5 19.5 27.5 24 24Z" fill="#B86B82" stroke="#5E3041" stroke-width="1.1"/>
+          <path d="M24 24C28.5 21 34 21 36 24.5C33.5 27.5 28.5 27.5 24 24Z" fill="#B86B82" stroke="#5E3041" stroke-width="1.1"/>
+          <path d="M24 24C20.5 18 20.5 12 24 8.5C27.5 12 27.5 18 24 24Z" fill="#D998AB" stroke="#5E3041" stroke-width="1.1"/>
+          <path d="M22.5 20.5L24 16L25.5 20.5" stroke="#E5B64C" stroke-width="1.4" stroke-linecap="round"/>
+        </svg>`;
+      case 'glassorchid':
+        return `<svg width="${size}" height="${size}" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+          <path d="M24 39C20.5 36.5 19.5 31 21 26.5L24 23L27 26.5C28.5 31 27.5 36.5 24 39Z" fill="#77ACA4" stroke="#2D5C56" stroke-width="1.2"/>
+          <path d="M24 24V38" stroke="#E8F6F3" stroke-width="1" opacity="0.8"/>
+          <path d="M24 23C17.5 22 11.5 18.5 10.5 13C15.5 11.5 21 15 24 20Z" fill="#DDF0EC" stroke="#3B726B" stroke-width="1.15"/>
+          <path d="M24 23C30.5 22 36.5 18.5 37.5 13C32.5 11.5 27 15 24 20Z" fill="#DDF0EC" stroke="#3B726B" stroke-width="1.15"/>
+          <path d="M24 21C21.2 15.5 21.5 10.2 24 7.5C26.5 10.2 26.8 15.5 24 21Z" fill="#F6FBF9" stroke="#3B726B" stroke-width="1.15"/>
+          <path d="M24 20L27 24L24 27L21 24L24 20Z" fill="#46857E" stroke="#28524D" stroke-width="1"/>
+          <circle cx="24" cy="23.5" r="1.4" fill="#E8C66B"/>
+        </svg>`;
+      case 'emberpeony':
+      default:
+        return `<svg width="${size}" height="${size}" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+          <path d="M24 39.5C19 39.5 16.5 35.5 17.5 30.8C18.5 26.5 21.8 24.5 24 23.5C26.2 24.5 29.5 26.5 30.5 30.8C31.5 35.5 29 39.5 24 39.5Z" fill="#8D453F" stroke="#4D2220" stroke-width="1.2"/>
+          <path d="M20.5 34.5C21.5 31 23 28.5 24 26.5" stroke="#DF9685" stroke-width="1" stroke-linecap="round" opacity="0.7"/>
+          <circle cx="24" cy="18.5" r="9.5" fill="#CF594E" stroke="#6B2824" stroke-width="1.15"/>
+          <path d="M16.5 18C18 13.5 21.5 11.5 24 12.5C26.5 11.5 30 13.5 31.5 18C29.5 22 26.5 23.5 24 22.8C21.5 23.5 18.5 22 16.5 18Z" fill="#E47E6A" stroke="#7A322C" stroke-width="1"/>
+          <circle cx="24" cy="17.8" r="3.6" fill="#F0BD53" stroke="#9B6E1F" stroke-width="0.9"/>
+          <path d="M15 26C12 24 10.5 21.2 11 19C13.8 19.8 16 21.8 17 24.5" fill="#5A7A54" stroke="#324B31" stroke-width="1"/>
+          <path d="M33 26C36 24 37.5 21.2 37 19C34.2 19.8 32 21.8 31 24.5" fill="#5A7A54" stroke="#324B31" stroke-width="1"/>
+        </svg>`;
+    }
+  }
+
+  function getHybridPlateSVG(hybrid, size = 38) {
+    const p = hybrid.palette;
+    const type = hybrid.bloomType;
+    let bloomMarkup = '';
+
+    if (type === 'chalice') {
+      bloomMarkup = `
+        <path d="M20 34V21" stroke="${p.stem}" stroke-width="1.6" stroke-linecap="round"/>
+        <path d="M20 27C14 26 11 21 10 17C14.5 17 18.5 20.5 20 25Z" fill="${p.leafLight}" stroke="${p.leafDark}" stroke-width="0.9"/>
+        <path d="M20 29C26 28 29 23 30 19C25.5 19 21.5 22.5 20 27Z" fill="${p.leafDark}" opacity="0.85"/>
+        <path d="M12 13C12 19.5 15.5 23.5 20 23.5C24.5 23.5 28 19.5 28 13C25.5 14.5 22.8 14.5 20 12.2C17.2 14.5 14.5 14.5 12 13Z" fill="${p.petalMain}" stroke="${p.petalEdge}" stroke-width="1.1"/>
+        <path d="M15.2 14.5C16.2 19 18 21.5 20 21.5C22 21.5 23.8 19 24.8 14.5" fill="${p.petalInner}" opacity="0.85"/>
+        <circle cx="20" cy="14" r="2.2" fill="${p.stamen}"/>`;
+    } else if (type === 'plume') {
+      bloomMarkup = `
+        <path d="M20 34V20" stroke="${p.stem}" stroke-width="1.6" stroke-linecap="round"/>
+        <path d="M20 28C14 26 10 23 9 20C13.5 20.5 17.5 22.8 20 26Z" fill="${p.leafLight}"/>
+        <path d="M20 28C26 26 30 23 31 20C26.5 20.5 22.5 22.8 20 26Z" fill="${p.leafDark}"/>
+        <g stroke="${p.petalMain}" stroke-width="2.1" stroke-linecap="round">
+          <line x1="20" y1="18" x2="20" y2="7"/>
+          <line x1="20" y1="18" x2="11" y2="11"/>
+          <line x1="20" y1="18" x2="29" y2="11"/>
+          <line x1="20" y1="18" x2="10" y2="18"/>
+          <line x1="20" y1="18" x2="30" y2="18"/>
+          <line x1="20" y1="18" x2="14" y2="8"/>
+          <line x1="20" y1="18" x2="26" y2="8"/>
+        </g>
+        <circle cx="20" cy="17.5" r="4.8" fill="${p.petalInner}"/>
+        <circle cx="20" cy="17.5" r="2.4" fill="${p.stamen}"/>`;
+    } else if (type === 'iris') {
+      bloomMarkup = `
+        <path d="M20 34V21" stroke="${p.stem}" stroke-width="1.6" stroke-linecap="round"/>
+        <path d="M18 34L14 19L19 29Z" fill="${p.leafDark}"/>
+        <path d="M22 34L26 20L21 29Z" fill="${p.leafLight}"/>
+        <path d="M20 18C14 17 9 19.5 10 23.5C13.5 25 18 23.5 20 19.5Z" fill="${p.petalMain}" stroke="${p.petalEdge}" stroke-width="0.9"/>
+        <path d="M20 18C26 17 31 19.5 30 23.5C26.5 25 22 23.5 20 19.5Z" fill="${p.petalMain}" stroke="${p.petalEdge}" stroke-width="0.9"/>
+        <path d="M20 19C16.5 13 16.5 8.5 20 6.5C23.5 8.5 23.5 13 20 19Z" fill="${p.petalInner}" stroke="${p.petalEdge}" stroke-width="0.9"/>
+        <circle cx="20" cy="18" r="2.2" fill="${p.stamen}"/>`;
+    } else if (type === 'orchid') {
+      bloomMarkup = `
+        <path d="M20 34V21" stroke="${p.stem}" stroke-width="1.5" stroke-linecap="round"/>
+        <path d="M20 31C14 29 10 25 10 22C14.5 23 18 26 20 29Z" fill="${p.leafLight}"/>
+        <path d="M20 31C26 29 30 25 30 22C25.5 23 22 26 20 29Z" fill="${p.leafDark}"/>
+        <ellipse cx="13" cy="16" rx="6.2" ry="4.4" transform="rotate(-18 13 16)" fill="${p.petalMain}" stroke="${p.petalEdge}" stroke-width="0.9"/>
+        <ellipse cx="27" cy="16" rx="6.2" ry="4.4" transform="rotate(18 27 16)" fill="${p.petalMain}" stroke="${p.petalEdge}" stroke-width="0.9"/>
+        <ellipse cx="20" cy="11.5" rx="4" ry="5.5" fill="${p.petalMain}" stroke="${p.petalEdge}" stroke-width="0.9"/>
+        <path d="M20 14.5L23.2 18.8L20 23L16.8 18.8Z" fill="${p.petalInner}" stroke="${p.petalEdge}" stroke-width="0.8"/>
+        <circle cx="20" cy="17.8" r="1.7" fill="${p.stamen}"/>`;
+    } else if (type === 'lotus') {
+      bloomMarkup = `
+        <path d="M20 34V24" stroke="${p.stem}" stroke-width="1.6" stroke-linecap="round"/>
+        <ellipse cx="20" cy="27.5" rx="11" ry="3.2" fill="${p.leafLight}" stroke="${p.leafDark}" stroke-width="0.9"/>
+        <path d="M20 24C12 22 9 16.5 11.5 13C15.5 14 18.5 18 20 24Z" fill="${p.petalMain}" stroke="${p.petalEdge}" stroke-width="0.9"/>
+        <path d="M20 24C28 22 31 16.5 28.5 13C24.5 14 21.5 18 20 24Z" fill="${p.petalMain}" stroke="${p.petalEdge}" stroke-width="0.9"/>
+        <path d="M20 24C15.5 19.5 15.5 12 20 8.5C24.5 12 24.5 19.5 20 24Z" fill="${p.petalInner}" stroke="${p.petalEdge}" stroke-width="0.95"/>
+        <circle cx="20" cy="18" r="2.2" fill="${p.stamen}"/>`;
+    } else if (type === 'starlily') {
+      bloomMarkup = `
+        <path d="M20 34V20" stroke="${p.stem}" stroke-width="1.6" stroke-linecap="round"/>
+        <path d="M20 29C14.5 28 11 24 10.5 21C14.5 21.5 18 24.5 20 27.5Z" fill="${p.leafLight}"/>
+        <path d="M20 17L20 7M20 17L11 12M20 17L29 12M20 17L12 23M20 17L28 23" stroke="${p.petalEdge}" stroke-width="4.4" stroke-linecap="round"/>
+        <path d="M20 17L20 7.5M20 17L11.5 12.2M20 17L28.5 12.2M20 17L12.5 22.5M20 17L27.5 22.5" stroke="${p.petalMain}" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="20" cy="17" r="3.4" fill="${p.petalInner}"/>
+        <circle cx="20" cy="17" r="1.6" fill="${p.stamen}"/>`;
+    } else if (type === 'prism') {
+      bloomMarkup = `
+        <path d="M20 34V22" stroke="${p.stem}" stroke-width="1.6" stroke-linecap="round"/>
+        <path d="M20 30C13.5 28.5 9.5 24 9.5 21C14 22 18 25 20 28Z" fill="${p.leafLight}"/>
+        <path d="M20 30C26.5 28.5 30.5 24 30.5 21C26 22 22 25 20 28Z" fill="${p.leafDark}"/>
+        <ellipse cx="12" cy="16.5" rx="6.8" ry="4.5" transform="rotate(-15 12 16.5)" fill="${p.petalMain}" stroke="${p.petalEdge}" stroke-width="1"/>
+        <ellipse cx="28" cy="16.5" rx="6.8" ry="4.5" transform="rotate(15 28 16.5)" fill="${p.petalMain}" stroke="${p.petalEdge}" stroke-width="1"/>
+        <circle cx="20" cy="16.5" r="6.8" fill="${p.petalInner}" stroke="${p.petalMain}" stroke-width="1"/>
+        <circle cx="20" cy="16.5" r="3.2" fill="${p.stamen}"/>`;
+    } else {
+      // peony
+      bloomMarkup = `
+        <path d="M20 34V22" stroke="${p.stem}" stroke-width="1.6" stroke-linecap="round"/>
+        <path d="M20 29C14 27.5 10.5 24 10.5 21C14.5 22 18 24.5 20 27.5Z" fill="${p.leafLight}"/>
+        <path d="M20 29C26 27.5 29.5 24 29.5 21C25.5 22 22 24.5 20 27.5Z" fill="${p.leafDark}"/>
+        <circle cx="20" cy="16.5" r="9.2" fill="${p.petalMain}" stroke="${p.petalEdge}" stroke-width="1"/>
+        <circle cx="17.5" cy="15.5" r="5" fill="${p.petalInner}" opacity="0.85"/>
+        <circle cx="22.5" cy="16" r="4.8" fill="${p.petalInner}" opacity="0.85"/>
+        <circle cx="20" cy="16.5" r="3.4" fill="${p.stamen}"/>`;
+    }
+
+    return `<svg width="${size}" height="${size}" viewBox="0 0 40 40" fill="none" aria-hidden="true">${bloomMarkup}</svg>`;
+  }
+
+  const UNDISCOVERED_SVG = `<svg width="30" height="30" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+    <path d="M16 27V15" stroke="#9C9078" stroke-width="1.2" stroke-linecap="round" stroke-dasharray="2 2"/>
+    <path d="M16 17C12 15.5 10 12 11 9C14 9.5 16 12.5 16 17Z" stroke="#9C9078" stroke-width="1.1"/>
+    <path d="M16 19C20 17.5 22 14 21 11C18 11.5 16 14.5 16 19Z" stroke="#9C9078" stroke-width="1.1"/>
+  </svg>`;
+
+  const STAR_SVG_EMPTY = `<svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+    <path d="M8 1.8L9.8 5.6L14 6.2L10.9 9.1L11.7 13.3L8 11.3L4.3 13.3L5.1 9.1L2 6.2L6.2 5.6L8 1.8Z" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"/>
+  </svg>`;
+
+  const STAR_SVG_FILLED = `<svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+    <path d="M8 1.8L9.8 5.6L14 6.2L10.9 9.1L11.7 13.3L8 11.3L4.3 13.3L5.1 9.1L2 6.2L6.2 5.6L8 1.8Z" fill="currentColor" stroke="#8C641E" stroke-width="1" stroke-linejoin="round"/>
+  </svg>`;
+
+  const EMPTY_PLANTER_SVG = `<svg class="planter-empty-glyph" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+    <path d="M9 18H27L24.5 29H11.5L9 18Z" stroke="#8B7E64" stroke-width="1.25" stroke-linejoin="round"/>
+    <path d="M7.5 15H28.5V18H7.5V15Z" stroke="#8B7E64" stroke-width="1.25" stroke-linejoin="round"/>
+    <path d="M18 15V9.5M18 11.5C15.8 9.2 13.8 8.8 12.2 9.5M18 12.5C20.2 10.2 22.2 9.8 23.8 10.5" stroke="#8B7E64" stroke-width="1.2" stroke-linecap="round"/>
+  </svg>`;
+
+  /* =========================================================================
+     APPLICATION STATE
+     ========================================================================= */
+
+  const state = {
+    view: 'terrarium', // 'terrarium' | 'journal'
+    seedOrder: SEEDS.map(s => s.id),
+    sortMode: null, // null | 'rarity' | 'starred' | 'name'
+    planters: [null, null], // [seedId | null, seedId | null]
+    discovered: new Set(),
+    currentSpecimen: STARTER_SPECIMEN,
+    isSynthesizing: false,
+    tooltipSeedId: null,
+    noticeTimer: null
+  };
+
+  /* =========================================================================
+     DOM REFERENCES
+     ========================================================================= */
+
+  const dom = {
+    canvas: document.getElementById('conservatory-canvas'),
+    tabTerrarium: document.getElementById('tab-terrarium'),
+    tabJournal: document.getElementById('tab-journal'),
+    journalTally: document.getElementById('journal-tally'),
+    discoveryNotice: document.getElementById('discovery-notice'),
+    discoveryNoticeText: document.getElementById('discovery-notice-text'),
+    plaque: document.getElementById('specimen-plaque'),
+    plaqueRarity: document.getElementById('plaque-rarity'),
+    plaqueRarityText: document.getElementById('plaque-rarity-text'),
+    plaquePlateNum: document.getElementById('plaque-plate-num'),
+    plaqueName: document.getElementById('plaque-name'),
+    plaqueLatin: document.getElementById('plaque-latin'),
+    plaqueTraits: document.getElementById('plaque-traits'),
+    benchWrap: document.getElementById('bench-wrap'),
+    seedTooltip: document.getElementById('seed-tooltip'),
+    tooltipName: document.getElementById('tooltip-name'),
+    tooltipRarity: document.getElementById('tooltip-rarity'),
+    tooltipTrait: document.getElementById('tooltip-trait'),
+    tooltipHint: document.getElementById('tooltip-hint'),
+    seedGrid: document.getElementById('seed-grid'),
+    sortButtons: Array.from(document.querySelectorAll('.sort-btn')),
+    planterEls: [document.getElementById('planter-0'), document.getElementById('planter-1')],
+    planterStatus: document.getElementById('planter-status'),
+    graftBridge: document.getElementById('graft-bridge'),
+    breedBtn: document.getElementById('breed-btn'),
+    benchSummary: document.getElementById('bench-discovery-summary'),
+    journalFolio: document.getElementById('journal-folio'),
+    journalProgress: document.getElementById('journal-progress'),
+    journalGrid: document.getElementById('journal-grid'),
+    dragGhost: document.getElementById('drag-ghost'),
+    dragGhostArt: document.getElementById('drag-ghost-art'),
+    dragGhostName: document.getElementById('drag-ghost-name')
+  };
+
+  /* =========================================================================
+     MORNING SUNLIT GLASSHOUSE CANVAS ENGINE & LIVE MORPHING SPECIMEN
+     ========================================================================= */
+
+  const canvasEngine = (() => {
+    const ctx = dom.canvas.getContext('2d');
+    let W = window.innerWidth;
+    let H = window.innerHeight;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    // Smooth camera & specimen animation state
+    let potXRatio = 0.5;
+    let targetPotXRatio = 0.5;
+    let potYRatio = 0.57;
+    let targetPotYRatio = 0.57;
+
+    let activeSpecimen = STARTER_SPECIMEN;
+    let prevSpecimen = null;
+    let bloomProgress = 1; // 0 -> 1 unfurl animation
+    let morphTimer = 0;
+    let morphDuration = 1.35;
+    let isMorphing = false;
+    let swayTime = 0;
+
+    // Floating sunlit pollen motes
+    const motes = [];
+    for (let i = 0; i < 44; i++) {
+      motes.push({
+        x: Math.random(),
+        y: Math.random(),
+        r: 1.1 + Math.random() * 2.1,
+        vx: 0.004 + Math.random() * 0.008,
+        vy: -0.003 - Math.random() * 0.006,
+        phase: Math.random() * Math.PI * 2,
+        alpha: 0.25 + Math.random() * 0.45
+      });
+    }
+
+    // Drifting burst petals & synthesis pollen particles
+    const burstParticles = [];
+
+    function resize() {
+      W = window.innerWidth;
+      H = window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      dom.canvas.width = Math.round(W * dpr);
+      dom.canvas.height = Math.round(H * dpr);
+      dom.canvas.style.width = W + 'px';
+      dom.canvas.style.height = H + 'px';
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function setViewMode(mode) {
+      if (mode === 'journal') {
+        const folioW = Math.min(670, W * 0.58);
+        const rightMargin = Math.max(18, Math.min(36, W * 0.028));
+        targetPotXRatio = Math.max(0.18, ((W - folioW - rightMargin) / 2) / W);
+        targetPotYRatio = 0.57;
+      } else {
+        targetPotXRatio = 0.5;
+        targetPotYRatio = 0.56;
+      }
+    }
+
+    function triggerSpecimenMorph(nextSpecimen, withPetalRelease = true) {
+      prevSpecimen = activeSpecimen;
+      activeSpecimen = nextSpecimen;
+      isMorphing = true;
+      morphTimer = 0;
+      bloomProgress = 0;
+
+      const potX = W * potXRatio;
+      const potY = H * potYRatio;
+
+      if (withPetalRelease && prevSpecimen) {
+        const oldColor = prevSpecimen.palette.petalMain;
+        const oldEdge = prevSpecimen.palette.petalEdge;
+        for (let i = 0; i < 16; i++) {
+          burstParticles.push({
+            kind: 'petal',
+            x: potX + (Math.random() - 0.5) * 95,
+            y: potY - 90 - Math.random() * 90,
+            vx: 18 + Math.random() * 44,
+            vy: -24 - Math.random() * 34,
+            rot: Math.random() * Math.PI * 2,
+            vrot: (Math.random() - 0.5) * 3.2,
+            size: 5 + Math.random() * 6,
+            color: i % 2 === 0 ? oldColor : oldEdge,
+            life: 0,
+            maxLife: 1.5 + Math.random() * 0.9
+          });
+        }
+      }
+
+      // Luminous morning pollen swirl rising from pot soil
+      const pollenA = nextSpecimen.palette.pollen;
+      const pollenB = nextSpecimen.palette.petalInner;
+      for (let i = 0; i < 34; i++) {
+        const angle = (i / 34) * Math.PI * 2;
+        burstParticles.push({
+          kind: 'pollen',
+          x: potX + Math.cos(angle) * (18 + Math.random() * 38),
+          y: potY - 26 + (Math.random() - 0.5) * 14,
+          vx: Math.cos(angle) * (12 + Math.random() * 24),
+          vy: -42 - Math.random() * 75,
+          swirl: (Math.random() - 0.5) * 3.5,
+          size: 1.8 + Math.random() * 2.8,
+          color: i % 3 === 0 ? pollenB : pollenA,
+          life: 0,
+          maxLife: 1.1 + Math.random() * 0.85
+        });
+      }
+    }
+
+    function easeOutBack(t) {
+      const c1 = 1.35;
+      const c3 = c1 + 1;
+      return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+    }
+
+    function easeOutCubic(t) {
+      return 1 - Math.pow(1 - t, 3);
+    }
+
+    /* ----- Conservatory Backdrop Layers ----- */
+
+    function drawSkyAndGlassArches(t) {
+      // Luminous morning conservatory sky
+      const sky = ctx.createRadialGradient(W * 0.22, H * 0.08, 30, W * 0.5, H * 0.45, Math.max(W, H) * 0.92);
+      sky.addColorStop(0, '#FFFBF0');
+      sky.addColorStop(0.28, '#F6F4E4');
+      sky.addColorStop(0.62, '#DFECE0');
+      sky.addColorStop(1, '#C5DAC7');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, W, H);
+
+      // Subtle warm glass reflections in upper vault
+      const archCenterX = W * 0.5;
+      const archBaseY = H * 0.68;
+      const mainRadius = Math.min(W * 0.42, H * 0.58);
+
+      ctx.save();
+      // Distant conservatory structural roof ribs
+      ctx.strokeStyle = 'rgba(104, 130, 114, 0.22)';
+      ctx.lineWidth = 1.5;
+      for (let i = -4; i <= 4; i++) {
+        const rx = archCenterX + i * (W * 0.125);
+        ctx.beginPath();
+        ctx.moveTo(rx, 0);
+        ctx.quadraticCurveTo(archCenterX + i * (W * 0.145), H * 0.36, archCenterX + i * (W * 0.15), H * 0.82);
+        ctx.stroke();
+      }
+
+      // Horizontal curved glass transoms
+      for (let r = 0.28; r <= 0.95; r += 0.22) {
+        ctx.beginPath();
+        ctx.strokeStyle = 'rgba(104, 130, 114, 0.18)';
+        ctx.lineWidth = 1.25;
+        ctx.arc(archCenterX, archBaseY, mainRadius * r + 90, Math.PI * 1.06, Math.PI * 1.94);
+        ctx.stroke();
+      }
+
+      // Main Victorian Conservatory Grand Arch (Framing the central stage)
+      const drawIronArch = (cx, cy, rad, weight, alpha) => {
+        ctx.strokeStyle = `rgba(82, 108, 93, ${alpha})`;
+        ctx.lineWidth = weight;
+        ctx.beginPath();
+        ctx.arc(cx, cy, rad, Math.PI, 0);
+        ctx.lineTo(cx + rad, H);
+        ctx.moveTo(cx - rad, cy);
+        ctx.lineTo(cx - rad, H);
+        ctx.stroke();
+
+        // Sunlit warm cream inner rim on the iron arch
+        ctx.strokeStyle = `rgba(255, 251, 236, ${alpha * 0.72})`;
+        ctx.lineWidth = Math.max(1, weight * 0.32);
+        ctx.beginPath();
+        ctx.arc(cx, cy, rad - weight * 0.55, Math.PI * 1.02, Math.PI * 1.72);
+        ctx.stroke();
+      };
+
+      drawIronArch(archCenterX, archBaseY, mainRadius, 5, 0.34);
+      drawIronArch(archCenterX, archBaseY, mainRadius - 14, 1.5, 0.28);
+
+      // Flanking conservatory side arches
+      drawIronArch(archCenterX - mainRadius * 1.52, archBaseY + 18, mainRadius * 0.66, 3.2, 0.24);
+      drawIronArch(archCenterX + mainRadius * 1.52, archBaseY + 18, mainRadius * 0.66, 3.2, 0.24);
+
+      // Radial fanlight mullions in the grand arch crown
+      ctx.strokeStyle = 'rgba(92, 118, 102, 0.2)';
+      ctx.lineWidth = 1.2;
+      for (let a = 1; a < 9; a++) {
+        const theta = Math.PI + (a / 9) * Math.PI;
+        ctx.beginPath();
+        ctx.moveTo(archCenterX + Math.cos(theta) * (mainRadius * 0.34), archBaseY + Math.sin(theta) * (mainRadius * 0.34));
+        ctx.lineTo(archCenterX + Math.cos(theta) * mainRadius, archBaseY + Math.sin(theta) * mainRadius);
+        ctx.stroke();
+      }
+
+      // Delicate central skylight rose-oculus
+      const oculusY = Math.max(82, archBaseY - mainRadius * 0.68);
+      ctx.strokeStyle = 'rgba(96, 122, 106, 0.22)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(archCenterX, oculusY, mainRadius * 0.14, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Subtle hanging conservatory fern silhouettes in upper side vaults
+      const drawHangingBasket = (bx, by, len, phase) => {
+        const sway = Math.sin(t * 0.72 + phase) * 3.5;
+        ctx.save();
+        ctx.strokeStyle = 'rgba(96, 122, 106, 0.24)';
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.moveTo(bx, 0);
+        ctx.lineTo(bx + sway, by);
+        ctx.stroke();
+
+        ctx.translate(bx + sway, by);
+        ctx.fillStyle = 'rgba(128, 158, 134, 0.26)';
+        ctx.beginPath();
+        ctx.arc(0, 6, 16, 0, Math.PI);
+        ctx.fill();
+        for (let f = -3; f <= 3; f++) {
+          ctx.beginPath();
+          ctx.moveTo(f * 4, 8);
+          ctx.quadraticCurveTo(f * 13, 24, f * 17 + sway * 0.4, len);
+          ctx.quadraticCurveTo(f * 8, 22, f * 2, 8);
+          ctx.fill();
+        }
+        ctx.restore();
+      };
+      drawHangingBasket(W * 0.17, H * 0.13, 52, 0.5);
+      drawHangingBasket(W * 0.83, H * 0.15, 56, 2.4);
+      ctx.restore();
+
+      // Distant misted botanical silhouettes along greenhouse perimeter
+      drawDistantFoliage(t);
+
+      // Soft morning mist horizon band
+      const mist = ctx.createLinearGradient(0, H * 0.42, 0, H * 0.85);
+      mist.addColorStop(0, 'rgba(246, 249, 240, 0)');
+      mist.addColorStop(0.52, 'rgba(244, 248, 238, 0.46)');
+      mist.addColorStop(1, 'rgba(216, 230, 214, 0.72)');
+      ctx.fillStyle = mist;
+      ctx.fillRect(0, H * 0.42, W, H * 0.58);
+
+      // Slow drifting horizontal mist ribbons
+      ctx.save();
+      for (let i = 0; i < 3; i++) {
+        const mx = ((t * (10 + i * 5) + i * 380) % (W + 460)) - 230;
+        const my = H * (0.56 + i * 0.085);
+        const mg = ctx.createRadialGradient(mx, my, 12, mx, my, 240);
+        mg.addColorStop(0, 'rgba(255, 253, 244, 0.24)');
+        mg.addColorStop(1, 'rgba(255, 253, 244, 0)');
+        ctx.fillStyle = mg;
+        ctx.fillRect(mx - 240, my - 70, 480, 140);
+      }
+      ctx.restore();
+    }
+
+    function drawDistantFoliage(t) {
+      ctx.save();
+      const drawPalm = (baseX, baseY, scale, flip, phase) => {
+        ctx.save();
+        ctx.translate(baseX, baseY);
+        ctx.scale(flip * scale, scale);
+        const sway = Math.sin(t * 0.65 + phase) * 0.035;
+        ctx.rotate(sway);
+        ctx.fillStyle = 'rgba(143, 174, 149, 0.28)';
+        for (let i = 0; i < 5; i++) {
+          ctx.save();
+          ctx.rotate(-0.65 + i * 0.34);
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.quadraticCurveTo(38, -60, 14, -155);
+          ctx.quadraticCurveTo(-18, -78, 0, 0);
+          ctx.fill();
+          ctx.restore();
+        }
+        ctx.restore();
+      };
+
+      drawPalm(W * 0.09, H * 0.76, 1.05, 1, 0.3);
+      drawPalm(W * 0.21, H * 0.78, 0.78, 1, 1.5);
+      drawPalm(W * 0.89, H * 0.76, 1.1, -1, 2.2);
+      drawPalm(W * 0.78, H * 0.79, 0.82, -1, 0.9);
+      ctx.restore();
+    }
+
+    function drawSunbeams(t) {
+      ctx.save();
+      const beams = [
+        { x: W * 0.14, w: W * 0.13, a: 0.22, p: 0.0 },
+        { x: W * 0.33, w: W * 0.17, a: 0.26, p: 1.4 },
+        { x: W * 0.54, w: W * 0.11, a: 0.17, p: 2.7 },
+        { x: W * 0.72, w: W * 0.12, a: 0.13, p: 4.1 }
+      ];
+      beams.forEach(b => {
+        const pulse = 0.82 + 0.18 * Math.sin(t * 0.45 + b.p);
+        const shift = Math.sin(t * 0.22 + b.p) * 14;
+        const x0 = b.x + shift;
+        const dx = W * 0.26;
+        const grad = ctx.createLinearGradient(x0, 0, x0 + dx * 0.65, H * 0.84);
+        grad.addColorStop(0, `rgba(255, 249, 224, ${b.a * pulse})`);
+        grad.addColorStop(0.55, `rgba(255, 244, 204, ${b.a * 0.55 * pulse})`);
+        grad.addColorStop(1, 'rgba(255, 244, 204, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(x0, -20);
+        ctx.lineTo(x0 + b.w, -20);
+        ctx.lineTo(x0 + b.w + dx, H * 0.88);
+        ctx.lineTo(x0 + dx, H * 0.88);
+        ctx.closePath();
+        ctx.fill();
+      });
+      ctx.restore();
+    }
+
+    function drawForegroundLeaves(t) {
+      // Gently swaying peripheral greenhouse leaves (never intruding on central pot or UI)
+      const drawSpray = (x, y, side, scale, phase) => {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(side * scale, scale);
+        const sway = Math.sin(t * 0.9 + phase) * 0.045;
+        ctx.rotate(sway);
+
+        // Soft sunlit leaf fronds
+        const leaves = [
+          { ang: -0.35, len: 112, wid: 26, col: 'rgba(92, 134, 102, 0.36)' },
+          { ang: 0.08,  len: 130, wid: 30, col: 'rgba(72, 114, 84, 0.42)' },
+          { ang: 0.46,  len: 98,  wid: 22, col: 'rgba(108, 148, 112, 0.34)' }
+        ];
+        leaves.forEach((lf, i) => {
+          ctx.save();
+          ctx.rotate(lf.ang + Math.sin(t * 1.15 + phase + i) * 0.025);
+          ctx.fillStyle = lf.col;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.quadraticCurveTo(lf.len * 0.48, -lf.wid, lf.len, 0);
+          ctx.quadraticCurveTo(lf.len * 0.48, lf.wid * 0.85, 0, 0);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(246, 250, 236, 0.28)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(lf.len * 0.88, 0);
+          ctx.stroke();
+          ctx.restore();
+        });
+        ctx.restore();
+      };
+
+      drawSpray(-12, H * 0.22, 1, 0.95, 0.2);
+      drawSpray(W + 12, H * 0.24, -1, 1.0, 1.9);
+      drawSpray(W + 16, H * 0.5, -1, 0.82, 3.1);
+    }
+
+    /* ----- Central Conservatory Plinth, Pot & Live Specimen ----- */
+
+    function drawPlinthAndPot(cx, cy, scale) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(scale, scale);
+
+      // Carved limestone conservatory pedestal table
+      const plinthGrad = ctx.createLinearGradient(-120, 44, 120, 96);
+      plinthGrad.addColorStop(0, '#F5EFE0');
+      plinthGrad.addColorStop(0.55, '#E7DEC9');
+      plinthGrad.addColorStop(1, '#D5C8AE');
+
+      // Plinth column shadow
+      ctx.fillStyle = 'rgba(130, 122, 102, 0.34)';
+      ctx.fillRect(-74, 72, 148, 220);
+      const colGrad = ctx.createLinearGradient(-74, 72, 74, 72);
+      colGrad.addColorStop(0, '#EBE3D0');
+      colGrad.addColorStop(0.45, '#DFD5BE');
+      colGrad.addColorStop(1, '#C5B89E');
+      ctx.fillStyle = colGrad;
+      ctx.fillRect(-70, 72, 140, 220);
+
+      // Pedestal tabletop slab
+      ctx.fillStyle = plinthGrad;
+      ctx.beginPath();
+      ctx.roundRect(-114, 48, 228, 24, 4);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(132, 118, 92, 0.55)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      // Sunlit top bevel highlight on pedestal
+      ctx.strokeStyle = 'rgba(255, 253, 245, 0.85)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(-110, 50);
+      ctx.lineTo(106, 50);
+      ctx.stroke();
+
+      // Grounded soft shadow beneath terracotta saucer & pot
+      const shadowGrad = ctx.createRadialGradient(5, 54, 10, 5, 54, 72);
+      shadowGrad.addColorStop(0, 'rgba(35, 52, 40, 0.32)');
+      shadowGrad.addColorStop(1, 'rgba(35, 52, 40, 0)');
+      ctx.fillStyle = shadowGrad;
+      ctx.beginPath();
+      ctx.ellipse(5, 55, 72, 12, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Shallow hand-thrown terracotta drip saucer
+      const saucerGrad = ctx.createLinearGradient(-52, 44, 52, 56);
+      saucerGrad.addColorStop(0, '#D48763');
+      saucerGrad.addColorStop(0.55, '#B66646');
+      saucerGrad.addColorStop(1, '#8C4B32');
+      ctx.fillStyle = saucerGrad;
+      ctx.beginPath();
+      ctx.moveTo(-51, 45);
+      ctx.quadraticCurveTo(0, 54, 51, 45);
+      ctx.lineTo(44, 54);
+      ctx.quadraticCurveTo(0, 61, -44, 54);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#753D27';
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+
+      // Hand-thrown conservatory pot (Glazed celadon-cream body + terracotta rim)
+      const bodyGrad = ctx.createLinearGradient(-56, -16, 58, 46);
+      bodyGrad.addColorStop(0, '#F6EFE0');
+      bodyGrad.addColorStop(0.35, '#DFD5BE');
+      bodyGrad.addColorStop(0.75, '#C4B395');
+      bodyGrad.addColorStop(1, '#A99677');
+
+      ctx.fillStyle = bodyGrad;
+      ctx.beginPath();
+      ctx.moveTo(-54, -16);
+      ctx.quadraticCurveTo(-50, 26, -37, 50);
+      ctx.quadraticCurveTo(0, 58, 37, 50);
+      ctx.quadraticCurveTo(50, 26, 54, -16);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#7D6A50';
+      ctx.lineWidth = 1.3;
+      ctx.stroke();
+
+      // Delicate conservatory botanical band etched on pot
+      ctx.strokeStyle = 'rgba(138, 108, 62, 0.45)';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(-49, 4);
+      ctx.quadraticCurveTo(0, 11, 49, 4);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(-46, 15);
+      ctx.quadraticCurveTo(0, 22, 46, 15);
+      ctx.stroke();
+
+      // Terracotta pot collar rim
+      const rimGrad = ctx.createLinearGradient(-62, -30, 62, -12);
+      rimGrad.addColorStop(0, '#D78A65');
+      rimGrad.addColorStop(0.45, '#BF6E4C');
+      rimGrad.addColorStop(1, '#965036');
+      ctx.fillStyle = rimGrad;
+      ctx.beginPath();
+      ctx.roundRect(-60, -28, 120, 15, 5);
+      ctx.fill();
+      ctx.strokeStyle = '#733D28';
+      ctx.lineWidth = 1.25;
+      ctx.stroke();
+
+      // Sunlit rim specular line
+      ctx.strokeStyle = 'rgba(255, 237, 212, 0.65)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(-54, -25.5);
+      ctx.lineTo(18, -25.5);
+      ctx.stroke();
+
+      // Rich damp potting soil ellipse
+      const soilGrad = ctx.createRadialGradient(-8, -28, 4, 0, -28, 52);
+      soilGrad.addColorStop(0, '#5A4738');
+      soilGrad.addColorStop(1, '#3D2F25');
+      ctx.fillStyle = soilGrad;
+      ctx.beginPath();
+      ctx.ellipse(0, -27, 50, 9.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Subtle living seed resonance sprouts when planters hold seeds
+      if (state.planters[0] || state.planters[1]) {
+        state.planters.forEach((sid, idx) => {
+          if (!sid) return;
+          const s = SEED_MAP[sid];
+          const sx = idx === 0 ? -24 : 24;
+          const pulse = 0.65 + 0.35 * Math.sin(swayTime * 2.6 + idx * 1.8);
+          ctx.save();
+          ctx.translate(sx, -28);
+          ctx.fillStyle = s.tint;
+          ctx.globalAlpha = 0.55 * pulse;
+          ctx.beginPath();
+          ctx.arc(0, -6 - Math.sin(swayTime * 2 + idx) * 2, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        });
+      }
+
+      ctx.restore();
+    }
+
+    function drawLeaf(x, y, angle, length, width, darkCol, lightCol, type) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+
+      const grad = ctx.createLinearGradient(0, 0, length, 0);
+      grad.addColorStop(0, darkCol);
+      grad.addColorStop(0.65, lightCol);
+      grad.addColorStop(1, lightCol);
+
+      if (type === 'fern') {
+        // Feathered botanical fern frond
+        ctx.strokeStyle = darkCol;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(length * 0.5, -width * 0.18, length, width * 0.08);
+        ctx.stroke();
+
+        const pairs = 7;
+        for (let i = 1; i <= pairs; i++) {
+          const f = i / (pairs + 0.5);
+          const px = length * f;
+          const py = -width * 0.14 * Math.sin(f * Math.PI);
+          const pinnaLen = width * (1.15 - f * 0.72);
+          ctx.fillStyle = i % 2 === 0 ? lightCol : darkCol;
+          for (const dir of [-1, 1]) {
+            ctx.beginPath();
+            ctx.moveTo(px, py);
+            ctx.quadraticCurveTo(px + pinnaLen * 0.35, py + dir * pinnaLen * 0.7, px + pinnaLen * 0.62, py + dir * pinnaLen);
+            ctx.quadraticCurveTo(px + pinnaLen * 0.1, py + dir * pinnaLen * 0.55, px - 2, py);
+            ctx.fill();
+          }
+        }
+      } else if (type === 'cordate') {
+        // Broad heart-shaped mistlily leaf
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.bezierCurveTo(length * 0.18, -width * 1.15, length * 0.78, -width * 0.82, length, 0);
+        ctx.bezierCurveTo(length * 0.78, width * 0.82, length * 0.18, width * 1.15, 0, 0);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(34, 58, 43, 0.35)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        // Midrib
+        ctx.strokeStyle = 'rgba(242, 248, 236, 0.45)';
+        ctx.beginPath();
+        ctx.moveTo(4, 0);
+        ctx.lineTo(length * 0.86, 0);
+        ctx.stroke();
+      } else if (type === 'sword') {
+        // Architectural iris sword blade
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(0, -width * 0.24);
+        ctx.quadraticCurveTo(length * 0.55, -width * 0.36, length, 0);
+        ctx.quadraticCurveTo(length * 0.55, width * 0.36, 0, width * 0.24);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(34, 58, 43, 0.32)';
+        ctx.lineWidth = 0.9;
+        ctx.stroke();
+      } else if (type === 'lobed') {
+        // Sculpted peony lobed leaf
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(length * 0.32, -width * 0.9, length * 0.52, -width * 0.42);
+        ctx.quadraticCurveTo(length * 0.78, -width * 0.75, length, 0);
+        ctx.quadraticCurveTo(length * 0.78, width * 0.75, length * 0.52, width * 0.42);
+        ctx.quadraticCurveTo(length * 0.32, width * 0.9, 0, 0);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(34, 58, 43, 0.32)';
+        ctx.lineWidth = 0.95;
+        ctx.stroke();
+      } else {
+        // Glossy broad arched orchid leaf
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(length * 0.46, -width * 0.78, length, 0);
+        ctx.quadraticCurveTo(length * 0.46, width * 0.72, 0, 0);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(248, 252, 244, 0.45)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(6, 0);
+        ctx.lineTo(length * 0.84, 0);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    function drawBlossom(x, y, radius, rot, specimen, openT) {
+      const p = specimen.palette;
+      const type = specimen.bloomType;
+      const open = Math.max(0.05, openT);
+
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rot);
+      ctx.scale(open, open);
+
+      if (type === 'starter') {
+        // Tiny luminous conservatory morning buds
+        for (let i = 0; i < 5; i++) {
+          ctx.save();
+          ctx.rotate((i / 5) * Math.PI * 2);
+          ctx.fillStyle = p.petalMain;
+          ctx.strokeStyle = p.petalEdge;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.ellipse(0, -radius * 0.45, radius * 0.26, radius * 0.48, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+        ctx.fillStyle = p.stamen;
+        ctx.beginPath();
+        ctx.arc(0, 0, radius * 0.22, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (type === 'chalice') {
+        // Nodding sunlit bell chalice
+        const grad = ctx.createLinearGradient(0, -radius, 0, radius * 0.9);
+        grad.addColorStop(0, p.petalInner);
+        grad.addColorStop(0.55, p.petalMain);
+        grad.addColorStop(1, p.petalEdge);
+        ctx.fillStyle = grad;
+        ctx.strokeStyle = 'rgba(72, 58, 30, 0.38)';
+        ctx.lineWidth = 1.2;
+
+        // Back petal flare
+        ctx.beginPath();
+        ctx.moveTo(-radius * 0.85, -radius * 0.15);
+        ctx.quadraticCurveTo(0, -radius * 1.15, radius * 0.85, -radius * 0.15);
+        ctx.quadraticCurveTo(radius * 0.95, radius * 0.72, 0, radius * 0.82);
+        ctx.quadraticCurveTo(-radius * 0.95, radius * 0.72, -radius * 0.85, -radius * 0.15);
+        ctx.fill();
+        ctx.stroke();
+
+        // Inner scalloped cup highlight
+        ctx.fillStyle = p.petalInner;
+        ctx.globalAlpha = 0.75;
+        ctx.beginPath();
+        ctx.ellipse(0, -radius * 0.05, radius * 0.56, radius * 0.42, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+
+        // Dew stamens
+        for (let i = -2; i <= 2; i++) {
+          ctx.strokeStyle = p.stamen;
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.moveTo(0, radius * 0.2);
+          ctx.quadraticCurveTo(i * 4, -radius * 0.2, i * 6.5, -radius * 0.55);
+          ctx.stroke();
+          ctx.fillStyle = p.stamen;
+          ctx.beginPath();
+          ctx.arc(i * 6.5, -radius * 0.55, 2.4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (type === 'plume') {
+        // Radiating feathery starburst botanical plume
+        const rays = 14;
+        for (let i = 0; i < rays; i++) {
+          const ang = (i / rays) * Math.PI * 2;
+          ctx.save();
+          ctx.rotate(ang);
+          const len = radius * (i % 2 === 0 ? 1.12 : 0.86);
+          const grad = ctx.createLinearGradient(0, 0, 0, -len);
+          grad.addColorStop(0, p.petalInner);
+          grad.addColorStop(0.65, p.petalMain);
+          grad.addColorStop(1, p.petalEdge);
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.moveTo(-3.2, 0);
+          ctx.quadraticCurveTo(-5, -len * 0.55, 0, -len);
+          ctx.quadraticCurveTo(5, -len * 0.55, 3.2, 0);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+        ctx.fillStyle = p.petalInner;
+        ctx.beginPath();
+        ctx.arc(0, 0, radius * 0.34, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = p.stamen;
+        for (let i = 0; i < 8; i++) {
+          const a = (i / 8) * Math.PI * 2;
+          ctx.beginPath();
+          ctx.arc(Math.cos(a) * radius * 0.24, Math.sin(a) * radius * 0.24, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (type === 'iris') {
+        // Sculpted 3-fall / 3-standard iris
+        for (let i = 0; i < 3; i++) {
+          ctx.save();
+          ctx.rotate((i / 3) * Math.PI * 2 + Math.PI / 6);
+          const fallGrad = ctx.createLinearGradient(0, 0, 0, radius * 1.15);
+          fallGrad.addColorStop(0, p.petalInner);
+          fallGrad.addColorStop(0.45, p.petalMain);
+          fallGrad.addColorStop(1, p.petalEdge);
+          ctx.fillStyle = fallGrad;
+          ctx.strokeStyle = 'rgba(54, 34, 46, 0.35)';
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.bezierCurveTo(-radius * 0.52, radius * 0.4, -radius * 0.45, radius * 1.08, 0, radius * 1.15);
+          ctx.bezierCurveTo(radius * 0.45, radius * 1.08, radius * 0.52, radius * 0.4, 0, 0);
+          ctx.fill();
+          ctx.stroke();
+
+          // Golden beard vein
+          ctx.strokeStyle = p.stamen;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(0, radius * 0.12);
+          ctx.lineTo(0, radius * 0.58);
+          ctx.stroke();
+          ctx.restore();
+        }
+        // Upright inner standards
+        for (let i = 0; i < 3; i++) {
+          ctx.save();
+          ctx.rotate((i / 3) * Math.PI * 2 - Math.PI / 2);
+          ctx.fillStyle = p.petalInner;
+          ctx.strokeStyle = p.petalEdge;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.bezierCurveTo(-radius * 0.4, -radius * 0.45, -radius * 0.25, -radius * 0.92, 0, -radius * 0.88);
+          ctx.bezierCurveTo(radius * 0.25, -radius * 0.92, radius * 0.4, -radius * 0.45, 0, 0);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+        ctx.fillStyle = p.stamen;
+        ctx.beginPath();
+        ctx.arc(0, 0, radius * 0.16, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (type === 'orchid') {
+        // Winged moth-orchid with translucent veining & ornate labellum
+        // Dorsal & ventral sepals
+        for (const ang of [-Math.PI / 2, Math.PI / 4, (3 * Math.PI) / 4]) {
+          ctx.save();
+          ctx.rotate(ang);
+          ctx.fillStyle = p.petalMain;
+          ctx.strokeStyle = p.petalEdge;
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          ctx.ellipse(radius * 0.55, 0, radius * 0.56, radius * 0.34, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+        // Broad lateral sweeping wings
+        for (const side of [-1, 1]) {
+          ctx.save();
+          ctx.scale(side, 1);
+          const wingGrad = ctx.createRadialGradient(radius * 0.3, -4, 4, radius * 0.55, 0, radius * 0.85);
+          wingGrad.addColorStop(0, p.petalInner);
+          wingGrad.addColorStop(0.55, p.petalMain);
+          wingGrad.addColorStop(1, '#FFFFFF');
+          ctx.fillStyle = wingGrad;
+          ctx.strokeStyle = p.petalEdge;
+          ctx.lineWidth = 1.15;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.bezierCurveTo(radius * 0.35, -radius * 0.72, radius * 1.18, -radius * 0.58, radius * 1.12, 0);
+          ctx.bezierCurveTo(radius * 1.05, radius * 0.55, radius * 0.35, radius * 0.45, 0, 0);
+          ctx.fill();
+          ctx.stroke();
+
+          // Translucent botanical veins
+          ctx.strokeStyle = p.petalEdge;
+          ctx.globalAlpha = 0.35;
+          ctx.lineWidth = 0.8;
+          ctx.beginPath();
+          ctx.moveTo(4, 0);
+          ctx.quadraticCurveTo(radius * 0.5, -radius * 0.18, radius * 0.92, -radius * 0.12);
+          ctx.moveTo(4, 0);
+          ctx.quadraticCurveTo(radius * 0.5, radius * 0.12, radius * 0.85, radius * 0.16);
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+          ctx.restore();
+        }
+        // Ornate central labellum
+        ctx.fillStyle = p.petalInner;
+        ctx.strokeStyle = p.petalEdge;
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.moveTo(0, -radius * 0.14);
+        ctx.bezierCurveTo(radius * 0.36, radius * 0.12, radius * 0.32, radius * 0.58, 0, radius * 0.72);
+        ctx.bezierCurveTo(-radius * 0.32, radius * 0.58, -radius * 0.36, radius * 0.12, 0, -radius * 0.14);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = p.stamen;
+        ctx.beginPath();
+        ctx.arc(0, radius * 0.08, radius * 0.16, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (type === 'lotus') {
+        // Multi-tiered cupped water-lily / lotus
+        const drawRing = (count, len, wid, offset, fillCol) => {
+          for (let i = 0; i < count; i++) {
+            ctx.save();
+            ctx.rotate((i / count) * Math.PI * 2 + offset);
+            ctx.fillStyle = fillCol;
+            ctx.strokeStyle = p.petalEdge;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.bezierCurveTo(-wid, -len * 0.35, -wid * 0.75, -len * 0.86, 0, -len);
+            ctx.bezierCurveTo(wid * 0.75, -len * 0.86, wid, -len * 0.35, 0, 0);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+          }
+        };
+        drawRing(7, radius * 1.08, radius * 0.38, 0, p.petalMain);
+        drawRing(6, radius * 0.78, radius * 0.3, Math.PI / 6, p.petalInner);
+        ctx.fillStyle = p.stamen;
+        ctx.beginPath();
+        ctx.arc(0, 0, radius * 0.24, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (type === 'starlily') {
+        // 6 elongated recurved star petals with painted speckles
+        for (let i = 0; i < 6; i++) {
+          ctx.save();
+          ctx.rotate((i / 6) * Math.PI * 2);
+          const grad = ctx.createLinearGradient(0, 0, 0, -radius * 1.18);
+          grad.addColorStop(0, p.petalInner);
+          grad.addColorStop(0.5, p.petalMain);
+          grad.addColorStop(1, p.petalEdge);
+          ctx.fillStyle = grad;
+          ctx.strokeStyle = 'rgba(94, 58, 70, 0.35)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.bezierCurveTo(-radius * 0.32, -radius * 0.42, -radius * 0.24, -radius * 0.92, 0, -radius * 1.18);
+          ctx.bezierCurveTo(radius * 0.24, -radius * 0.92, radius * 0.32, -radius * 0.42, 0, 0);
+          ctx.fill();
+          ctx.stroke();
+
+          // Botanical speckles near throat
+          ctx.fillStyle = p.petalInner;
+          ctx.beginPath();
+          ctx.arc(-2.5, -radius * 0.34, 1.3, 0, Math.PI * 2);
+          ctx.arc(2.8, -radius * 0.44, 1.2, 0, Math.PI * 2);
+          ctx.arc(0, -radius * 0.56, 1.1, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        // Curving anthers
+        for (let i = 0; i < 6; i++) {
+          const a = (i / 6) * Math.PI * 2 + 0.25;
+          ctx.strokeStyle = p.stamen;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(Math.cos(a) * radius * 0.42, Math.sin(a) * radius * 0.42);
+          ctx.stroke();
+          ctx.fillStyle = p.stamen;
+          ctx.beginPath();
+          ctx.arc(Math.cos(a) * radius * 0.44, Math.sin(a) * radius * 0.44, 2.3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (type === 'prism') {
+        // Crowning Prism Sovereign: glass orchid outer wings + layered golden-coral peony heart
+        for (const side of [-1, 1]) {
+          ctx.save();
+          ctx.scale(side, 1);
+          ctx.fillStyle = p.petalMain;
+          ctx.strokeStyle = p.petalEdge;
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.bezierCurveTo(radius * 0.45, -radius * 0.85, radius * 1.42, -radius * 0.65, radius * 1.35, 0.08 * radius);
+          ctx.bezierCurveTo(radius * 1.2, radius * 0.68, radius * 0.45, radius * 0.52, 0, 0);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+        // Upper & lower opal sepals
+        for (const dir of [-1, 1]) {
+          ctx.fillStyle = p.petalMain;
+          ctx.strokeStyle = p.petalEdge;
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          ctx.ellipse(0, dir * radius * 0.64, radius * 0.44, radius * 0.58, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+        // Layered coral-gold peony heart
+        for (let ring = 0; ring < 2; ring++) {
+          const cnt = ring === 0 ? 8 : 6;
+          const dist = ring === 0 ? radius * 0.44 : radius * 0.24;
+          const pr = ring === 0 ? radius * 0.34 : radius * 0.24;
+          for (let i = 0; i < cnt; i++) {
+            const a = (i / cnt) * Math.PI * 2 + ring * 0.4;
+            ctx.fillStyle = ring === 0 ? p.petalInner : '#F4AE7A';
+            ctx.strokeStyle = 'rgba(130, 52, 42, 0.32)';
+            ctx.lineWidth = 0.9;
+            ctx.beginPath();
+            ctx.arc(Math.cos(a) * dist, Math.sin(a) * dist, pr, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          }
+        }
+        ctx.fillStyle = p.stamen;
+        ctx.beginPath();
+        ctx.arc(0, 0, radius * 0.22, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        // Opulent double-layered peony crown
+        const layers = [
+          { count: 9, dist: radius * 0.56, r: radius * 0.42, col: p.petalMain },
+          { count: 7, dist: radius * 0.36, r: radius * 0.34, col: p.petalInner },
+          { count: 5, dist: radius * 0.18, r: radius * 0.24, col: p.petalEdge }
+        ];
+        layers.forEach((L, li) => {
+          for (let i = 0; i < L.count; i++) {
+            const a = (i / L.count) * Math.PI * 2 + li * 0.5;
+            ctx.fillStyle = L.col;
+            ctx.strokeStyle = 'rgba(72, 34, 34, 0.26)';
+            ctx.lineWidth = 0.95;
+            ctx.beginPath();
+            ctx.arc(Math.cos(a) * L.dist, Math.sin(a) * L.dist, L.r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          }
+        });
+        ctx.fillStyle = p.stamen;
+        ctx.beginPath();
+        ctx.arc(0, 0, radius * 0.23, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Delicate morning dewdrop shimmer
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+      ctx.beginPath();
+      ctx.arc(-radius * 0.18, -radius * 0.18, Math.max(1.4, radius * 0.065), 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function drawSpecimenPlant(cx, cy, scale, t) {
+      const sp = activeSpecimen;
+      const p = sp.palette;
+
+      const foliageT = easeOutCubic(Math.min(1, bloomProgress * 1.35));
+      const stemT = easeOutCubic(Math.min(1, Math.max(0, (bloomProgress - 0.08) * 1.35)));
+      const flowerT = easeOutBack(Math.min(1, Math.max(0, (bloomProgress - 0.24) * 1.32)));
+
+      ctx.save();
+      ctx.translate(cx, cy - 26 * scale);
+      ctx.scale(scale, scale);
+
+      const gentleSway = Math.sin(t * 1.15) * 4.5;
+
+      // Back Foliage Layer (Organic multi-angle crown)
+      const backLeaves = [
+        { ang: -2.55, len: 112, wid: 26 },
+        { ang: -2.08, len: 124, wid: 28 },
+        { ang: -1.06, len: 120, wid: 28 },
+        { ang: -0.58, len: 108, wid: 25 }
+      ];
+      backLeaves.forEach((lf, i) => {
+        const sway = Math.sin(t * 1.1 + i * 0.9) * 0.045;
+        drawLeaf(
+          (i - 1.5) * 9,
+          2,
+          lf.ang + sway,
+          lf.len * foliageT,
+          lf.wid * foliageT,
+          p.leafDark,
+          p.leafLight,
+          sp.foliageType
+        );
+      });
+
+      // Organic Curving Botanical Stems + Blossoms
+      const stems = sp.bloomType === 'starter'
+        ? [
+            { x0: -14, cx: -48, cy: -86, x1: -56 + gentleSway, y1: -124, r: 16, rot: -0.35 },
+            { x0: 0,   cx: 6,   cy: -102, x1: 4 + gentleSway * 1.15, y1: -152, r: 19, rot: 0.08 },
+            { x0: 14,  cx: 50,  cy: -80, x1: 58 + gentleSway, y1: -116, r: 15, rot: 0.32 }
+          ]
+        : [
+            { x0: -12, cx: -62, cy: -84,  x1: -66 + gentleSway,      y1: -128, r: 28, rot: -0.28 },
+            { x0: 12,  cx: 62,  cy: -76,  x1: 68 + gentleSway,       y1: -118, r: 26, rot: 0.26 },
+            { x0: 0,   cx: -8,  cy: -112, x1: 2 + gentleSway * 1.25, y1: -168, r: 40, rot: 0.04 }
+          ];
+
+      stems.forEach((st, idx) => {
+        const tx = st.x0 + (st.x1 - st.x0) * stemT;
+        const ty = st.y1 * stemT;
+        const cpx = st.x0 + (st.cx - st.x0) * stemT;
+        const cpy = st.cy * stemT;
+
+        ctx.strokeStyle = p.stem;
+        ctx.lineWidth = idx === 2 ? 4.2 : 3.2;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(st.x0, 2);
+        ctx.quadraticCurveTo(cpx, cpy, tx, ty);
+        ctx.stroke();
+
+        // Sunlit stem rim
+        ctx.strokeStyle = 'rgba(244, 250, 232, 0.35)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(st.x0 - 1, 0);
+        ctx.quadraticCurveTo(cpx - 1, cpy, tx - 1, ty);
+        ctx.stroke();
+      });
+
+      // Front Foreground Leaves tucking naturally around the pot rim
+      const frontLeaves = [
+        { x: -16, ang: -2.85, len: 88, wid: 24 },
+        { x: 16,  ang: -0.28, len: 86, wid: 24 },
+        { x: -4,  ang: -1.78, len: 78, wid: 21 }
+      ];
+      frontLeaves.forEach((lf, i) => {
+        const sway = Math.sin(t * 1.25 + i * 1.4) * 0.04;
+        drawLeaf(
+          lf.x,
+          4,
+          lf.ang + sway,
+          lf.len * foliageT,
+          lf.wid * foliageT,
+          p.leafDark,
+          p.leafLight,
+          sp.foliageType
+        );
+      });
+
+      // Blossoms (rendered last so hero flower crowns the silhouette)
+      if (flowerT > 0.02) {
+        stems.forEach((st, idx) => {
+          const tx = st.x0 + (st.x1 - st.x0) * stemT;
+          const ty = st.y1 * stemT;
+          const localOpen = idx === 2
+            ? flowerT
+            : easeOutBack(Math.min(1, Math.max(0, (bloomProgress - 0.32 - idx * 0.06) * 1.45)));
+          const rotSway = Math.sin(t * 1.15 + idx * 1.1) * 0.05;
+          drawBlossom(tx, ty, st.r, st.rot + rotSway, sp, localOpen);
+        });
+      }
+
+      ctx.restore();
+    }
+
+    function updateAndDrawParticles(dt, t) {
+      // Ambient drifting sunlit pollen motes
+      ctx.save();
+      motes.forEach(m => {
+        m.x += m.vx * dt;
+        m.y += m.vy * dt;
+        if (m.x > 1.04) m.x = -0.04;
+        if (m.y < -0.04) m.y = 1.02;
+
+        const px = m.x * W + Math.sin(t * 0.9 + m.phase) * 12;
+        const py = m.y * H + Math.cos(t * 0.7 + m.phase) * 8;
+        const twinkle = 0.65 + 0.35 * Math.sin(t * 2.1 + m.phase);
+        ctx.fillStyle = `rgba(255, 246, 206, ${m.alpha * twinkle})`;
+        ctx.beginPath();
+        ctx.arc(px, py, m.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Burst petals & rising pollen from cross-breeding
+      for (let i = burstParticles.length - 1; i >= 0; i--) {
+        const bp = burstParticles[i];
+        bp.life += dt;
+        if (bp.life >= bp.maxLife) {
+          burstParticles.splice(i, 1);
+          continue;
+        }
+        const progress = bp.life / bp.maxLife;
+        const alpha = progress < 0.2 ? progress / 0.2 : (1 - progress) / 0.8;
+
+        if (bp.kind === 'petal') {
+          bp.x += bp.vx * dt;
+          bp.y += bp.vy * dt;
+          bp.vy += 26 * dt; // gentle morning float
+          bp.rot += bp.vrot * dt;
+
+          ctx.save();
+          ctx.translate(bp.x, bp.y);
+          ctx.rotate(bp.rot);
+          ctx.globalAlpha = alpha * 0.88;
+          ctx.fillStyle = bp.color;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, bp.size, bp.size * 0.54, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        } else {
+          bp.x += (bp.vx + Math.sin(bp.life * 5 + bp.swirl) * 28) * dt;
+          bp.y += bp.vy * dt;
+          bp.vy *= 0.985;
+
+          ctx.save();
+          ctx.globalAlpha = alpha * 0.82;
+          ctx.fillStyle = bp.color;
+          ctx.beginPath();
+          ctx.arc(bp.x, bp.y, bp.size, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+      ctx.restore();
+    }
+
+    let lastTime = performance.now();
+    function frame(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      swayTime += dt;
+
+      // Smoothly interpolate pot framing between Terrarium and Journal views
+      const lerpFactor = 1 - Math.exp(-8.5 * dt);
+      potXRatio += (targetPotXRatio - potXRatio) * lerpFactor;
+      potYRatio += (targetPotYRatio - potYRatio) * lerpFactor;
+
+      if (isMorphing) {
+        morphTimer += dt;
+        bloomProgress = Math.min(1, morphTimer / morphDuration);
+        if (bloomProgress >= 1) {
+          isMorphing = false;
+        }
+      }
+
+      drawSkyAndGlassArches(swayTime);
+      drawSunbeams(swayTime);
+
+      // Compute responsive specimen scale & framing across all viewport ratios
+      const availH = Math.max(240, H - 275);
+      const specScale = Math.max(0.7, Math.min(1.14, availH / 385));
+      const potX = W * potXRatio;
+      const potY = Math.max(205, Math.min(H * 0.62, H - 262));
+
+      // Gentle natural morning sunbeam swell during cross-breed bloom
+      if (isMorphing) {
+        const swell = Math.sin(bloomProgress * Math.PI);
+        const sunSwell = ctx.createRadialGradient(potX, potY - 120 * specScale, 12, potX, potY - 110 * specScale, 195 * specScale);
+        sunSwell.addColorStop(0, `rgba(255, 249, 220, ${0.38 * swell})`);
+        sunSwell.addColorStop(1, 'rgba(255, 249, 220, 0)');
+        ctx.fillStyle = sunSwell;
+        ctx.beginPath();
+        ctx.arc(potX, potY - 110 * specScale, 195 * specScale, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      drawPlinthAndPot(potX, potY, specScale);
+      drawSpecimenPlant(potX, potY, specScale, swayTime);
+      drawForegroundLeaves(swayTime);
+      updateAndDrawParticles(dt, swayTime);
+
+      requestAnimationFrame(frame);
+    }
+
+    resize();
+    window.addEventListener('resize', () => {
+      resize();
+      setViewMode(state.view);
+    });
+    requestAnimationFrame(frame);
+
+    return {
+      setViewMode,
+      triggerSpecimenMorph
+    };
+  })();
+
+  /* =========================================================================
+     UI RENDERING: SEED TRAY, PLANTERS, PLAQUE, TOOLTIP & JOURNAL
+     ========================================================================= */
+
+  const seedSlotNodes = new Map();
+
+  function buildSeedTrayOnce() {
+    dom.seedGrid.innerHTML = '';
+    SEEDS.forEach(seed => {
+      const rarity = RARITY_META[seed.rarity];
+      const slot = document.createElement('div');
+      slot.className = 'seed-slot';
+      slot.dataset.seedId = seed.id;
+      slot.dataset.nav = 'seed';
+      slot.setAttribute('role', 'listitem');
+      slot.tabIndex = 0;
+
+      const pipsHtml = Array.from({ length: rarity.pips }, () =>
+        `<span class="rarity-pip" style="background:${rarity.color}"></span>`
+      ).join('');
+
+      slot.innerHTML = `
+        <div class="seed-top-row">
+          <span class="rarity-pips" title="${rarity.label}">${pipsHtml}</span>
+          <button type="button" class="fav-btn" aria-label="Favorite ${seed.name}" aria-pressed="${seed.favorite}">
+            ${seed.favorite ? STAR_SVG_FILLED : STAR_SVG_EMPTY}
+          </button>
+        </div>
+        <div class="seed-art">${getSeedSVG(seed.id, 46)}</div>
+        <span class="seed-bed-mark" aria-hidden="true"></span>
+        <span class="seed-name">${seed.name}</span>
+      `;
+
+      // Favorite toggle — strictly IN PLACE, never re-sorts under cursor
+      const favBtn = slot.querySelector('.fav-btn');
+      favBtn.addEventListener('pointerdown', e => {
+        e.stopPropagation();
+      });
+      favBtn.addEventListener('click', e => {
+        e.stopPropagation();
+        toggleFavoriteInPlace(seed.id);
+      });
+
+      // Hover & Focus anchored non-jumping tooltip
+      slot.addEventListener('pointerenter', () => {
+        if (!drag.active) showSeedTooltip(seed.id, slot);
+      });
+      slot.addEventListener('pointerleave', () => {
+        if (document.activeElement !== slot) hideSeedTooltip();
+      });
+      slot.addEventListener('focus', () => {
+        showSeedTooltip(seed.id, slot);
+      });
+      slot.addEventListener('blur', () => {
+        if (state.tooltipSeedId === seed.id) hideSeedTooltip();
+      });
+
+      // Double-click convenience & Shift+Click quick transfer
+      slot.addEventListener('click', e => {
+        if (e.target.closest('.fav-btn')) return;
+        if (drag.justDragged) {
+          drag.justDragged = false;
+          return;
+        }
+        if (e.shiftKey) {
+          quickTransferSeed(seed.id);
+        } else {
+          slot.focus();
+          showSeedTooltip(seed.id, slot);
+        }
+      });
+
+      slot.addEventListener('dblclick', e => {
+        if (e.target.closest('.fav-btn')) return;
+        quickTransferSeed(seed.id);
+      });
+
+      // Pointer drag initiation (skip when Shift is held so Shift+Click stays instant)
+      slot.addEventListener('pointerdown', e => {
+        if (e.button !== 0 || e.shiftKey || e.target.closest('.fav-btn')) return;
+        beginPotentialDrag(e, { source: 'tray', seedId: seed.id, sourceEl: slot });
+      });
+
+      seedSlotNodes.set(seed.id, slot);
+      dom.seedGrid.appendChild(slot);
+    });
+    updateSeedSlotsState();
+  }
+
+  function updateSeedSlotsState() {
+    state.seedOrder.forEach(seedId => {
+      const seed = SEED_MAP[seedId];
+      const slot = seedSlotNodes.get(seedId);
+      if (!slot) return;
+
+      const planterIdx = state.planters.indexOf(seedId);
+      const isPlanted = planterIdx !== -1;
+      slot.classList.toggle('is-planted', isPlanted);
+
+      const bedMark = slot.querySelector('.seed-bed-mark');
+      bedMark.textContent = isPlanted ? (planterIdx === 0 ? 'I' : 'II') : '';
+
+      const favBtn = slot.querySelector('.fav-btn');
+      favBtn.setAttribute('aria-pressed', String(seed.favorite));
+      favBtn.innerHTML = seed.favorite ? STAR_SVG_FILLED : STAR_SVG_EMPTY;
+
+      const rarity = RARITY_META[seed.rarity].label;
+      const plantedDesc = isPlanted ? `, planted in Bed ${planterIdx === 0 ? 'I' : 'II'}` : '';
+      const favDesc = seed.favorite ? ', favorited' : '';
+      slot.setAttribute('aria-label', `${seed.fullName}, ${rarity}${favDesc}${plantedDesc}`);
+    });
+  }
+
+  function toggleFavoriteInPlace(seedId) {
+    const seed = SEED_MAP[seedId];
+    if (!seed) return;
+    seed.favorite = !seed.favorite;
+    // Update ONLY this slot's star & aria state — zero reordering!
+    updateSeedSlotsState();
+  }
+
+  /* ----- Idempotent Multi-Mode Sort (FLIP animating ONLY moved slots) ----- */
+
+  function computeSortedSeedOrder(mode) {
+    const list = state.seedOrder.slice();
+    list.sort((aId, bId) => {
+      const a = SEED_MAP[aId];
+      const b = SEED_MAP[bId];
+      if (mode === 'rarity') {
+        const diff = RARITY_META[b.rarity].rank - RARITY_META[a.rarity].rank;
+        if (diff !== 0) return diff;
+        return a.name.localeCompare(b.name);
+      }
+      if (mode === 'starred') {
+        if (a.favorite !== b.favorite) return a.favorite ? -1 : 1;
+        const diff = RARITY_META[b.rarity].rank - RARITY_META[a.rarity].rank;
+        if (diff !== 0) return diff;
+        return a.name.localeCompare(b.name);
+      }
+      // 'name'
+      return a.name.localeCompare(b.name);
+    });
+    return list;
+  }
+
+  function applySort(mode) {
+    state.sortMode = mode;
+    dom.sortButtons.forEach(btn => {
+      btn.setAttribute('aria-pressed', String(btn.dataset.sort === mode));
+    });
+
+    const oldOrder = state.seedOrder.slice();
+    const newOrder = computeSortedSeedOrder(mode);
+
+    // Strictly idempotent: if order is identical, touch nothing!
+    const changed = newOrder.some((id, idx) => id !== oldOrder[idx]);
+    if (!changed) return;
+
+    // Preserve active keyboard focus if a seed slot was focused
+    const activeEl = document.activeElement;
+
+    // 1. Measure First positions
+    const firstRects = new Map();
+    oldOrder.forEach((id, idx) => {
+      const el = seedSlotNodes.get(id);
+      firstRects.set(id, { rect: el.getBoundingClientRect(), oldIdx: idx });
+    });
+
+    // 2. Reorder DOM nodes
+    state.seedOrder = newOrder;
+    newOrder.forEach(id => {
+      dom.seedGrid.appendChild(seedSlotNodes.get(id));
+    });
+
+    if (activeEl && dom.seedGrid.contains(activeEl)) {
+      activeEl.focus({ preventScroll: true });
+    }
+
+    // 3. Invert & Play ONLY for slots whose index actually moved
+    const flipToken = String(Date.now());
+    newOrder.forEach((id, newIdx) => {
+      const info = firstRects.get(id);
+      if (info.oldIdx === newIdx) return; // unmoved slot stays rock still!
+
+      const el = seedSlotNodes.get(id);
+      const lastRect = el.getBoundingClientRect();
+      const dx = info.rect.left - lastRect.left;
+      const dy = info.rect.top - lastRect.top;
+
+      if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return;
+
+      el.dataset.flipToken = flipToken;
+      el.style.transition = 'none';
+      el.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+      void el.offsetWidth;
+      el.style.transition = 'transform 220ms cubic-bezier(0.2, 0.9, 0.3, 1)';
+      el.style.transform = 'translate3d(0, 0, 0)';
+
+      const cleanup = () => {
+        if (el.dataset.flipToken === flipToken) {
+          el.style.transition = '';
+          el.style.transform = '';
+        }
+        el.removeEventListener('transitionend', cleanup);
+      };
+      el.addEventListener('transitionend', cleanup);
+    });
+
+    // Refresh tooltip anchor if currently shown
+    if (state.tooltipSeedId) {
+      const anchoredSlot = seedSlotNodes.get(state.tooltipSeedId);
+      if (anchoredSlot) positionTooltipAboveSlot(anchoredSlot);
+    }
+  }
+
+  /* ----- Anchored Non-Jumping Tooltip ----- */
+
+  function positionTooltipAboveSlot(slotEl) {
+    const benchRect = dom.benchWrap.getBoundingClientRect();
+    const slotRect = slotEl.getBoundingClientRect();
+    const tipWidth = 248;
+    const rawLeft = (slotRect.left - benchRect.left) + (slotRect.width / 2) - (tipWidth / 2);
+    const clampedLeft = Math.max(8, Math.min(benchRect.width - tipWidth - 8, rawLeft));
+    dom.seedTooltip.style.left = `${clampedLeft}px`;
+  }
+
+  function showSeedTooltip(seedId, slotEl) {
+    const seed = SEED_MAP[seedId];
+    if (!seed) return;
+    state.tooltipSeedId = seedId;
+    const rarity = RARITY_META[seed.rarity];
+    dom.tooltipName.textContent = seed.fullName;
+    dom.tooltipRarity.textContent = rarity.label;
+    dom.tooltipRarity.style.color = rarity.color;
+    dom.tooltipTrait.textContent = seed.trait;
+
+    const plantedIdx = state.planters.indexOf(seedId);
+    dom.tooltipHint.textContent = plantedIdx !== -1
+      ? `Planted in Bed ${plantedIdx === 0 ? 'I' : 'II'} (Shift+Click or Enter to remove)`
+      : 'Drag to a planter, or press Shift+Click or Enter';
+
+    positionTooltipAboveSlot(slotEl);
+    dom.seedTooltip.classList.add('visible');
+  }
+
+  function hideSeedTooltip() {
+    state.tooltipSeedId = null;
+    dom.seedTooltip.classList.remove('visible');
+  }
+
+  /* ----- Planter Slots & Cross-Breed Synthesis ----- */
+
+  function quickTransferSeed(seedId) {
+    if (state.isSynthesizing) return;
+    const existingIdx = state.planters.indexOf(seedId);
+    if (existingIdx !== -1) {
+      state.planters[existingIdx] = null;
+    } else if (state.planters[0] === null) {
+      state.planters[0] = seedId;
+    } else if (state.planters[1] === null) {
+      state.planters[1] = seedId;
+    } else {
+      state.planters[1] = seedId;
+    }
+    renderPlanters();
+    updateSeedSlotsState();
+    if (state.tooltipSeedId === seedId) {
+      const slot = seedSlotNodes.get(seedId);
+      if (slot) showSeedTooltip(seedId, slot);
+    }
+  }
+
+  function placeSeedInPlanter(seedId, targetIdx) {
+    if (state.isSynthesizing) return;
+    const otherIdx = targetIdx === 0 ? 1 : 0;
+    if (state.planters[otherIdx] === seedId) {
+      // Swap cleanly between the two planter beds
+      state.planters[otherIdx] = state.planters[targetIdx];
+    }
+    state.planters[targetIdx] = seedId;
+    renderPlanters();
+    updateSeedSlotsState();
+  }
+
+  function clearPlanter(idx) {
+    if (state.isSynthesizing) return;
+    if (state.planters[idx] === null) return;
+    state.planters[idx] = null;
+    renderPlanters();
+    updateSeedSlotsState();
+  }
+
+  function renderPlanters() {
+    const labels = ['Bed I', 'Bed II'];
+    dom.planterEls.forEach((el, idx) => {
+      const seedId = state.planters[idx];
+      if (seedId) {
+        const seed = SEED_MAP[seedId];
+        el.classList.add('has-seed');
+        el.setAttribute('aria-label', `Planter ${labels[idx]}, ${seed.fullName}. Press Enter or click to remove.`);
+        el.innerHTML = `
+          <span class="planter-bed-label">${labels[idx]}</span>
+          <svg class="planter-clear-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M4.5 4.5L11.5 11.5M11.5 4.5L4.5 11.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+          </svg>
+          <div class="planter-seed-art">${getSeedSVG(seed.id, 48)}</div>
+          <span class="planter-seed-name">${seed.name}</span>
+        `;
+      } else {
+        el.classList.remove('has-seed');
+        el.setAttribute('aria-label', `Planter ${labels[idx]}, empty`);
+        el.innerHTML = `
+          <span class="planter-bed-label">${labels[idx]}</span>
+          ${EMPTY_PLANTER_SVG}
+          <span class="planter-empty-text">Drop seed</span>
+        `;
+      }
+    });
+
+    const filledCount = state.planters.filter(Boolean).length;
+    const ready = filledCount === 2 && !state.isSynthesizing;
+
+    dom.graftBridge.classList.toggle('active', filledCount === 2);
+    dom.breedBtn.classList.toggle('ready', ready);
+    dom.breedBtn.classList.toggle('synthesizing', state.isSynthesizing);
+    dom.breedBtn.setAttribute('aria-disabled', String(!ready));
+
+    if (state.isSynthesizing) {
+      dom.planterStatus.textContent = 'Blooming hybrid';
+    } else if (filledCount === 0) {
+      dom.planterStatus.textContent = 'Place two seeds';
+    } else if (filledCount === 1) {
+      dom.planterStatus.textContent = 'Add one more seed';
+    } else {
+      const key = state.planters.slice().sort().join('+');
+      const hybrid = HYBRID_BY_KEY[key];
+      dom.planterStatus.textContent = state.discovered.has(hybrid.id)
+        ? hybrid.name
+        : 'New hybrid ready';
+    }
+  }
+
+  function updateSpecimenPlaque(specimen, animate = false) {
+    const apply = () => {
+      const rarityMeta = RARITY_META[specimen.rarity] || RARITY_META.common;
+      dom.plaqueRarity.style.color = specimen.rarityLabel ? '#55785D' : rarityMeta.color;
+      dom.plaqueRarityText.textContent = specimen.rarityLabel || `${rarityMeta.label} Hybrid`;
+      dom.plaquePlateNum.textContent = specimen.plate;
+      dom.plaqueName.textContent = specimen.name;
+      dom.plaqueLatin.textContent = specimen.latin;
+      dom.plaqueTraits.innerHTML = specimen.traits
+        .map(([k, v]) => `<li class="plaque-trait-row"><span class="plaque-trait-key">${k}</span><span class="plaque-trait-val">${v}</span></li>`)
+        .join('');
+    };
+
+    if (!animate) {
+      apply();
+      return;
+    }
+
+    dom.plaque.classList.add('morphing');
+    setTimeout(() => {
+      apply();
+      dom.plaque.classList.remove('morphing');
+    }, 180);
+  }
+
+  function showDiscoveryNotice(message) {
+    dom.discoveryNoticeText.textContent = message;
+    dom.discoveryNotice.classList.add('visible');
+    clearTimeout(state.noticeTimer);
+    state.noticeTimer = setTimeout(() => {
+      dom.discoveryNotice.classList.remove('visible');
+    }, 2800);
+  }
+
+  function triggerCrossBreed() {
+    if (state.isSynthesizing) return;
+    if (!state.planters[0] || !state.planters[1]) return;
+
+    const key = state.planters.slice().sort().join('+');
+    const hybrid = HYBRID_BY_KEY[key];
+    if (!hybrid) return;
+
+    state.isSynthesizing = true;
+    hideSeedTooltip();
+    renderPlanters();
+
+    const isNew = !state.discovered.has(hybrid.id);
+    state.currentSpecimen = hybrid;
+
+    // Trigger lush live visual transformation on the central sunlit pot
+    canvasEngine.triggerSpecimenMorph(hybrid, true);
+    updateSpecimenPlaque(hybrid, true);
+
+    if (isNew) {
+      state.discovered.add(hybrid.id);
+      updateDiscoveryCounts(true);
+      showDiscoveryNotice(`Pressed in Journal: ${hybrid.name}`);
+    } else {
+      showDiscoveryNotice(`Bloomed: ${hybrid.name}`);
+    }
+
+    renderJournal();
+
+    setTimeout(() => {
+      state.isSynthesizing = false;
+      // Clear planters smoothly so the bench is immediately ready for the next cross
+      state.planters = [null, null];
+      renderPlanters();
+      updateSeedSlotsState();
+    }, 950);
+  }
+
+  function updateDiscoveryCounts(pulse = false) {
+    const count = state.discovered.size;
+    dom.journalTally.textContent = `${count} of 15`;
+    dom.benchSummary.textContent = `${count} of 15 hybrids pressed`;
+    dom.journalProgress.textContent = `${count} of 15 Hybrids Discovered`;
+    if (pulse) {
+      dom.journalTally.classList.add('pulse');
+      setTimeout(() => dom.journalTally.classList.remove('pulse'), 650);
+    }
+  }
+
+  /* ----- Journal Folio Rendering ----- */
+
+  function renderJournal() {
+    dom.journalGrid.innerHTML = '';
+    HYBRIDS.forEach((hybrid, idx) => {
+      const isFound = state.discovered.has(hybrid.id);
+      const isDisplayed = state.currentSpecimen.id === hybrid.id;
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'journal-card' + (isFound ? ' discovered' : '') + (isFound && isDisplayed ? ' is-displayed' : '');
+      card.dataset.nav = 'journal';
+      card.dataset.journalIndex = String(idx);
+      card.dataset.hybridId = hybrid.id;
+
+      if (isFound) {
+        const rarity = RARITY_META[hybrid.rarity];
+        const p1 = SEED_MAP[hybrid.pair[0]].name;
+        const p2 = SEED_MAP[hybrid.pair[1]].name;
+        card.setAttribute('aria-label', `${hybrid.name}, ${rarity.label}, ${p1} and ${p2}`);
+        card.innerHTML = `
+          <div class="journal-plate-art">${getHybridPlateSVG(hybrid, 36)}</div>
+          <div class="journal-card-meta">
+            <span class="journal-card-name">${hybrid.name}</span>
+            <span class="journal-card-parents">${p1} + ${p2}</span>
+            <span class="journal-card-rarity" style="color:${rarity.color}">
+              <span class="rarity-pip" style="background:${rarity.color}"></span>
+              ${rarity.label}
+            </span>
+          </div>
+        `;
+        card.addEventListener('click', () => {
+          displayJournalHybrid(hybrid);
+        });
+      } else {
+        card.setAttribute('aria-label', `${hybrid.plate}, undiscovered hybrid`);
+        card.innerHTML = `
+          <div class="journal-plate-art">${UNDISCOVERED_SVG}</div>
+          <div class="journal-card-meta">
+            <span class="journal-card-name">${hybrid.plate}</span>
+            <span class="journal-card-parents">Undiscovered</span>
+          </div>
+        `;
+      }
+
+      dom.journalGrid.appendChild(card);
+    });
+  }
+
+  function displayJournalHybrid(hybrid) {
+    if (state.currentSpecimen.id === hybrid.id) return;
+    state.currentSpecimen = hybrid;
+    canvasEngine.triggerSpecimenMorph(hybrid, true);
+    updateSpecimenPlaque(hybrid, true);
+    renderJournal();
+    // Restore keyboard focus to the selected plate
+    const matching = dom.journalGrid.querySelector(`[data-hybrid-id="${hybrid.id}"]`);
+    if (matching) matching.focus({ preventScroll: true });
+  }
+
+  /* ----- View Switching (Terrarium <-> Journal) ----- */
+
+  function setView(nextView) {
+    if (state.view === nextView) return;
+    state.view = nextView;
+    hideSeedTooltip();
+
+    const isJournal = nextView === 'journal';
+    document.body.classList.toggle('view-journal', isJournal);
+    document.body.classList.toggle('view-terrarium', !isJournal);
+    dom.tabTerrarium.setAttribute('aria-selected', String(!isJournal));
+    dom.tabJournal.setAttribute('aria-selected', String(isJournal));
+    dom.journalFolio.setAttribute('aria-hidden', String(!isJournal));
+    dom.journalFolio.inert = !isJournal;
+    dom.benchWrap.inert = isJournal;
+    canvasEngine.setViewMode(nextView);
+
+    if (isJournal) {
+      renderJournal();
+    }
+  }
+
+  /* =========================================================================
+     DIRECT MANIPULATION: POINTER DRAG-AND-DROP
+     ========================================================================= */
+
+  const drag = {
+    pending: false,
+    active: false,
+    justDragged: false,
+    pointerId: null,
+    startX: 0,
+    startY: 0,
+    source: null, // 'tray' | 'planter'
+    planterIdx: -1,
+    seedId: null,
+    sourceEl: null,
+    overPlanterIdx: -1
+  };
+
+  function beginPotentialDrag(e, info) {
+    if (state.isSynthesizing) return;
+    drag.pending = true;
+    drag.active = false;
+    drag.pointerId = e.pointerId;
+    drag.startX = e.clientX;
+    drag.startY = e.clientY;
+    drag.source = info.source;
+    drag.planterIdx = info.planterIdx ?? -1;
+    drag.seedId = info.seedId;
+    drag.sourceEl = info.sourceEl;
+    drag.overPlanterIdx = -1;
+  }
+
+  function startDragVisual(x, y) {
+    drag.active = true;
+    hideSeedTooltip();
+    const seed = SEED_MAP[drag.seedId];
+    dom.dragGhostArt.innerHTML = getSeedSVG(seed.id, 46);
+    dom.dragGhostName.textContent = seed.name;
+    dom.dragGhost.classList.add('active');
+    moveDragGhost(x, y);
+
+    if (drag.sourceEl) drag.sourceEl.classList.add('is-dragging');
+    dom.planterEls.forEach(el => el.classList.add('drop-ready'));
+  }
+
+  function moveDragGhost(x, y) {
+    dom.dragGhost.style.transform = `translate3d(${Math.round(x - 44)}px, ${Math.round(y - 46)}px, 0)`;
+
+    let hitIdx = -1;
+    dom.planterEls.forEach((el, idx) => {
+      const r = el.getBoundingClientRect();
+      const hit = x >= r.left - 8 && x <= r.right + 8 && y >= r.top - 8 && y <= r.bottom + 8;
+      el.classList.toggle('drop-over', hit);
+      if (hit) hitIdx = idx;
+    });
+    drag.overPlanterIdx = hitIdx;
+  }
+
+  function endDrag(cancelled = false) {
+    if (!drag.pending && !drag.active) return;
+
+    const wasActive = drag.active;
+    const hitIdx = drag.overPlanterIdx;
+    const seedId = drag.seedId;
+    const source = drag.source;
+    const fromPlanterIdx = drag.planterIdx;
+
+    if (drag.sourceEl) drag.sourceEl.classList.remove('is-dragging');
+    dom.dragGhost.classList.remove('active');
+    dom.planterEls.forEach(el => {
+      el.classList.remove('drop-ready', 'drop-over');
+    });
+
+    drag.pending = false;
+    drag.active = false;
+    drag.pointerId = null;
+    drag.overPlanterIdx = -1;
+
+    if (!wasActive) return;
+
+    drag.justDragged = true;
+    setTimeout(() => { drag.justDragged = false; }, 40);
+
+    if (cancelled) return;
+
+    if (hitIdx !== -1) {
+      placeSeedInPlanter(seedId, hitIdx);
+    } else if (source === 'planter' && fromPlanterIdx !== -1) {
+      // Dragged out of a planter into open air or tray: return seed to tray
+      clearPlanter(fromPlanterIdx);
+    }
+  }
+
+  window.addEventListener('pointermove', e => {
+    if (!drag.pending || e.pointerId !== drag.pointerId) return;
+    const dist = Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY);
+    if (!drag.active && dist > 8) {
+      startDragVisual(e.clientX, e.clientY);
+    }
+    if (drag.active) {
+      moveDragGhost(e.clientX, e.clientY);
+    }
+  });
+
+  window.addEventListener('pointerup', e => {
+    if (!drag.pending || e.pointerId !== drag.pointerId) return;
+    endDrag(false);
+  });
+
+  window.addEventListener('pointercancel', () => {
+    endDrag(true);
+  });
+
+  // Planter click-to-remove & pointer drag-out/swap
+  dom.planterEls.forEach((el, idx) => {
+    el.addEventListener('pointerdown', e => {
+      if (e.button !== 0 || !state.planters[idx]) return;
+      beginPotentialDrag(e, {
+        source: 'planter',
+        planterIdx: idx,
+        seedId: state.planters[idx],
+        sourceEl: el
+      });
+    });
+
+    el.addEventListener('click', () => {
+      if (drag.justDragged) {
+        drag.justDragged = false;
+        return;
+      }
+      if (state.planters[idx]) {
+        clearPlanter(idx);
+      }
+    });
+  });
+
+  /* =========================================================================
+     BUTTON EVENTS & FULL KEYBOARD NAVIGATION (WASD / ARROWS / ENTER / TAB / ESC)
+     ========================================================================= */
+
+  dom.tabTerrarium.addEventListener('click', () => setView('terrarium'));
+  dom.tabJournal.addEventListener('click', () => setView('journal'));
+
+  dom.sortButtons.forEach(btn => {
+    btn.addEventListener('click', () => applySort(btn.dataset.sort));
+  });
+
+  dom.breedBtn.addEventListener('click', triggerCrossBreed);
+
+  function getOrderedSeedEls() {
+    return state.seedOrder.map(id => seedSlotNodes.get(id)).filter(Boolean);
+  }
+
+  function getJournalCards() {
+    return Array.from(dom.journalGrid.querySelectorAll('.journal-card'));
+  }
+
+  function focusEl(el) {
+    if (el) el.focus({ preventScroll: true });
+  }
+
+  document.addEventListener('keydown', e => {
+    const key = e.key;
+    const lower = key.toLowerCase();
+
+    // Cancel drag immediately on Escape
+    if (key === 'Escape') {
+      if (drag.active) {
+        e.preventDefault();
+        endDrag(true);
+        return;
+      }
+      if (state.view === 'journal') {
+        e.preventDefault();
+        setView('terrarium');
+        focusEl(getOrderedSeedEls()[0]);
+        return;
+      }
+      if (state.planters[0] || state.planters[1]) {
+        e.preventDefault();
+        state.planters = [null, null];
+        renderPlanters();
+        updateSeedSlotsState();
+        return;
+      }
+      hideSeedTooltip();
+      return;
+    }
+
+    const rawActive = document.activeElement;
+    const isFavFocused = rawActive && rawActive.classList && rawActive.classList.contains('fav-btn');
+    const active = rawActive && rawActive.closest ? rawActive.closest('[data-nav]') : null;
+    const navType = active && active.dataset ? active.dataset.nav : null;
+
+    // Favorite hotkey on focused seed slot
+    if (lower === 'f' && state.view === 'terrarium' && navType === 'seed') {
+      e.preventDefault();
+      toggleFavoriteInPlace(active.dataset.seedId);
+      return;
+    }
+
+    // Enter / Space activation for custom interactive slots
+    if (key === 'Enter' || key === ' ') {
+      if (isFavFocused) return; // let native favorite button handle Enter/Space
+      if (navType === 'seed') {
+        e.preventDefault();
+        quickTransferSeed(active.dataset.seedId);
+        return;
+      }
+      if (navType === 'planter') {
+        e.preventDefault();
+        clearPlanter(Number(active.dataset.planter));
+        return;
+      }
+      if (navType === 'breed') {
+        e.preventDefault();
+        triggerCrossBreed();
+        return;
+      }
+    }
+
+    // Directional navigation: W/S/A/D or Arrow keys
+    const dirMap = {
+      arrowleft: 'left', a: 'left',
+      arrowright: 'right', d: 'right',
+      arrowup: 'up', w: 'up',
+      arrowdown: 'down', s: 'down'
+    };
+    const dir = dirMap[lower];
+    if (!dir) return;
+
+    e.preventDefault();
+
+    // If nothing meaningful is focused yet, land cleanly on the primary zone
+    if (!navType) {
+      if (state.view === 'journal') {
+        focusEl(getJournalCards()[0]);
+      } else {
+        focusEl(getOrderedSeedEls()[0]);
+      }
+      return;
+    }
+
+    // Top view switcher navigation
+    if (navType === 'tab') {
+      if (dir === 'left' || dir === 'right') {
+        focusEl(active === dom.tabTerrarium ? dom.tabJournal : dom.tabTerrarium);
+      } else if (dir === 'down') {
+        if (state.view === 'journal') {
+          focusEl(getJournalCards()[0]);
+        } else {
+          focusEl(dom.sortButtons[0]);
+        }
+      }
+      return;
+    }
+
+    // Journal 3x5 Grid navigation
+    if (state.view === 'journal' && navType === 'journal') {
+      const cards = getJournalCards();
+      const idx = cards.indexOf(active);
+      const cols = 3;
+      if (dir === 'left') focusEl(cards[(idx - 1 + cards.length) % cards.length]);
+      else if (dir === 'right') focusEl(cards[(idx + 1) % cards.length]);
+      else if (dir === 'up') {
+        if (idx < cols) focusEl(dom.tabJournal);
+        else focusEl(cards[idx - cols]);
+      } else if (dir === 'down') {
+        if (idx + cols < cards.length) focusEl(cards[idx + cols]);
+      }
+      return;
+    }
+
+    // Terrarium Workbench spatial navigation
+    if (navType === 'sort') {
+      const sIdx = dom.sortButtons.indexOf(active);
+      if (dir === 'left') focusEl(dom.sortButtons[(sIdx - 1 + dom.sortButtons.length) % dom.sortButtons.length]);
+      else if (dir === 'right') focusEl(dom.sortButtons[(sIdx + 1) % dom.sortButtons.length]);
+      else if (dir === 'up') focusEl(dom.tabTerrarium);
+      else if (dir === 'down') focusEl(getOrderedSeedEls()[0]);
+      return;
+    }
+
+    // Unified horizontal bench row: 6 seeds + Planter I + Planter II + Cross-Breed
+    const rowItems = [
+      ...getOrderedSeedEls(),
+      dom.planterEls[0],
+      dom.planterEls[1],
+      dom.breedBtn
+    ];
+    const rowIdx = rowItems.indexOf(active);
+    if (rowIdx !== -1) {
+      if (dir === 'left') {
+        focusEl(rowItems[(rowIdx - 1 + rowItems.length) % rowItems.length]);
+      } else if (dir === 'right') {
+        focusEl(rowItems[(rowIdx + 1) % rowItems.length]);
+      } else if (dir === 'up') {
+        if (rowIdx < 6) focusEl(dom.sortButtons[0]);
+        else focusEl(dom.tabTerrarium);
+      }
+    }
+  });
+
+  /* =========================================================================
+     INITIALIZATION
+     ========================================================================= */
+
+  buildSeedTrayOnce();
+  renderPlanters();
+  updateSpecimenPlaque(STARTER_SPECIMEN, false);
+  updateDiscoveryCounts(false);
+  renderJournal();
+  dom.journalFolio.inert = true;
+  dom.benchWrap.inert = false;
+})();
+</script>
+</body>
+</html>

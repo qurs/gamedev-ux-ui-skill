@@ -1,0 +1,3689 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>BATHYSPHERE 9</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --hull-deep: #0b1014;
+    --hull-base: #141b20;
+    --hull-mid: #1c252b;
+    --hull-edge: #2b373f;
+    --hull-highlight: #3d4d57;
+    --well-bg: #0d1216;
+    --brass-dim: #7c5e2b;
+    --brass-mid: #b38942;
+    --brass-warm: #d9b468;
+    --brass-bright: #ecd194;
+    --sonar-dim: #4c7b6d;
+    --sonar-mid: #74ac9a;
+    --sonar-bright: #9bd1bf;
+    --ochre-warn: #cc7b34;
+    --vermilion: #c25536;
+    --ink-primary: #e2d8c5;
+    --ink-secondary: #a49c8d;
+    --ink-muted: #706c63;
+
+    --rarity-relic: #d8cfc0;
+    --rarity-bio: #7ec2aa;
+    --rarity-rare: #e5b961;
+    --rarity-hadal: #df7f54;
+
+    --ease-snap: cubic-bezier(0.2, 0.9, 0.3, 1);
+    --font-display: 'Barlow Condensed', 'Bahnschrift', 'Arial Narrow', sans-serif;
+    --font-body: 'Barlow', 'Segoe UI', system-ui, sans-serif;
+    --font-num: 'IBM Plex Mono', 'Consolas', monospace;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body {
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    background: var(--hull-deep);
+    color: var(--ink-primary);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+
+  /* Subtle painted-iron grain across the hull without flat plastic sheen */
+  .cockpit {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(336px, 31vw, 424px);
+    overflow: hidden;
+    background: var(--hull-deep);
+  }
+
+  .cockpit::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.04;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+    z-index: 50;
+  }
+
+  /* ============================================================
+     FOCAL ZONE 1: ABYSSAL VIEWPORT & INTEGRATED HULL SILL
+     ============================================================ */
+  .viewport-zone {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    padding: clamp(10px, 1.5vh, 18px) clamp(10px, 1.4vw, 18px) clamp(8px, 1.2vh, 14px);
+    background:
+      radial-gradient(ellipse at 44% 44%, #1e282f 0%, #131a1f 66%, #0c1115 100%);
+    border-right: 3px solid #070a0d;
+    box-shadow: inset -1px 0 0 rgba(217, 180, 104, 0.14);
+  }
+
+  .porthole-casing {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    border-radius: 14px;
+    background: #060a0e;
+    border: 4px solid #28333b;
+    outline: 2px solid #090d10;
+    box-shadow:
+      inset 0 0 0 1px rgba(217, 180, 104, 0.22),
+      0 10px 26px rgba(0, 0, 0, 0.65);
+    overflow: hidden;
+  }
+
+  /* Brass corner flange rivets on the pressure window frame */
+  .casing-rivet {
+    position: absolute;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #c8a258 0%, #6d5225 65%, #2b2110 100%);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+    pointer-events: none;
+    z-index: 6;
+  }
+  .casing-rivet.tl { top: 8px; left: 8px; }
+  .casing-rivet.tr { top: 8px; right: 8px; }
+  .casing-rivet.bl { bottom: 8px; left: 8px; }
+  .casing-rivet.br { bottom: 8px; right: 8px; }
+
+  #oceanCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: crosshair;
+  }
+
+  /* Optical sightline etchings projected cleanly onto the viewport glass */
+  .glass-depth-etch {
+    position: absolute;
+    top: 18px;
+    left: 24px;
+    pointer-events: none;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .glass-depth-num {
+    font-family: var(--font-display);
+    font-size: clamp(26px, 3.2vw, 38px);
+    font-weight: 700;
+    line-height: 0.95;
+    letter-spacing: 0.06em;
+    color: rgba(236, 209, 148, 0.92);
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .glass-depth-stratum {
+    font-family: var(--font-display);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: rgba(186, 208, 202, 0.78);
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+  }
+
+  .glass-heading-etch {
+    position: absolute;
+    top: 18px;
+    right: 24px;
+    pointer-events: none;
+    z-index: 5;
+    text-align: right;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 3px;
+  }
+
+  .glass-heading-val {
+    font-family: var(--font-num);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: rgba(226, 216, 197, 0.76);
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+  }
+
+  .glass-temp-val {
+    font-family: var(--font-num);
+    font-size: 11px;
+    color: rgba(155, 209, 191, 0.7);
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+  }
+
+  /* Transient grounded viewport alert banner (no neon glow, carved brass plate) */
+  .viewport-notice {
+    position: absolute;
+    left: 50%;
+    bottom: 18px;
+    transform: translate(-50%, 8px);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 8;
+    padding: 7px 14px;
+    background: #141c21;
+    border: 1px solid var(--brass-mid);
+    outline: 1px solid #080c0f;
+    border-radius: 3px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.75);
+    font-family: var(--font-display);
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--brass-bright);
+    white-space: nowrap;
+    transition: opacity 180ms var(--ease-snap), transform 180ms var(--ease-snap);
+  }
+
+  .viewport-notice.visible {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+
+  /* Integrated lower hull sill: Specimen Locker & Keybind Legend */
+  .hull-sill {
+    flex: 0 0 auto;
+    margin-top: clamp(8px, 1.1vh, 12px);
+    padding: 7px 12px;
+    background: #11171b;
+    border: 1px solid #263138;
+    border-top-color: #36454f;
+    border-radius: 3px;
+    box-shadow: inset 0 2px 7px rgba(0, 0, 0, 0.6);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 46px;
+  }
+
+  .specimen-tray-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .sill-plate-label {
+    font-family: var(--font-display);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-secondary);
+    white-space: nowrap;
+  }
+
+  .sill-count {
+    font-family: var(--font-num);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--brass-warm);
+    min-width: 34px;
+  }
+
+  .specimen-slots {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .specimen-depth-group {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding-right: 8px;
+    border-right: 1px solid #253037;
+  }
+
+  .specimen-depth-group:last-child {
+    padding-right: 0;
+    border-right: none;
+  }
+
+  .specimen-slot {
+    position: relative;
+    width: 28px;
+    height: 28px;
+    border-radius: 2px;
+    background: #0a0f12;
+    border: 1px solid #242e35;
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.75);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #313d45;
+    cursor: default;
+    transition: transform 95ms var(--ease-snap), border-color 120ms ease, background-color 120ms ease;
+    padding: 0;
+  }
+
+  .specimen-slot.logged {
+    background: #1a2328;
+    border-color: var(--brass-dim);
+    box-shadow: inset 0 1px 0 rgba(236, 209, 148, 0.16), 0 2px 4px rgba(0, 0, 0, 0.5);
+    cursor: pointer;
+  }
+
+  .specimen-slot.logged:hover,
+  .specimen-slot.logged:focus-visible {
+    transform: translateY(-3px);
+    border-color: var(--brass-warm);
+    outline: none;
+  }
+
+  .specimen-slot.logged:active {
+    transform: scale(0.975);
+  }
+
+  .specimen-slot.just-logged {
+    animation: slotLatch 460ms var(--ease-snap);
+  }
+
+  @keyframes slotLatch {
+    0% { transform: scale(1.22); border-color: var(--brass-bright); background: #2d3834; }
+    100% { transform: scale(1); }
+  }
+
+  .specimen-slot svg {
+    width: 15px;
+    height: 15px;
+    display: block;
+  }
+
+  .manifest-complete-seal {
+    display: none;
+    font-family: var(--font-display);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--brass-bright);
+    background: #232016;
+    border: 1px solid var(--brass-mid);
+    padding: 3px 7px;
+    border-radius: 2px;
+    white-space: nowrap;
+  }
+
+  .manifest-complete-seal.visible {
+    display: inline-block;
+  }
+
+  /* Discreet etched keyboard legend */
+  .key-legend {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+
+  .key-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    color: var(--ink-secondary);
+    white-space: nowrap;
+  }
+
+  .keycap {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 19px;
+    padding: 0 5px;
+    border-radius: 2px;
+    background: #1b2329;
+    border: 1px solid #35434c;
+    border-bottom: 2px solid #0b0f12;
+    font-family: var(--font-num);
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--ink-primary);
+    line-height: 1;
+  }
+
+  /* Carved Tooltip inheriting parent bulkhead materiality (no colored border-left/top stripe) */
+  .specimen-tooltip {
+    position: absolute;
+    bottom: 66px;
+    left: 20px;
+    width: 274px;
+    padding: 10px 12px;
+    background: #151d22;
+    border: 1px solid #59482c;
+    outline: 2px solid #080c0f;
+    border-radius: 3px;
+    box-shadow:
+      0 10px 24px rgba(0, 0, 0, 0.8),
+      inset 0 1px 0 rgba(236, 209, 148, 0.14),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.55);
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(4px);
+    transition: opacity 110ms var(--ease-snap), transform 110ms var(--ease-snap);
+    z-index: 25;
+  }
+
+  .specimen-tooltip.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .tooltip-head {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-bottom: 4px;
+  }
+
+  .tooltip-emblem {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+  }
+
+  .tooltip-title {
+    font-family: var(--font-display);
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    line-height: 1.1;
+  }
+
+  .tooltip-meta {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--font-num);
+    font-size: 10px;
+    color: var(--ink-secondary);
+    padding-bottom: 5px;
+    margin-bottom: 5px;
+    border-bottom: 1px solid #263138;
+  }
+
+  .tooltip-body {
+    font-size: 12px;
+    line-height: 1.38;
+    color: var(--ink-primary);
+  }
+
+  /* ============================================================
+     FOCAL ZONE 2: HELM & SONAR BULKHEAD STATION
+     ============================================================ */
+  .helm-zone {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    padding: clamp(10px, 1.4vh, 16px) clamp(12px, 1.3vw, 18px);
+    gap: clamp(8px, 1.15vh, 12px);
+    background: linear-gradient(176deg, #1a2328 0%, #141b20 52%, #101519 100%);
+    box-shadow: inset 1px 0 0 rgba(236, 209, 148, 0.07);
+    overflow: hidden;
+  }
+
+  /* Stamped Brass Nameplate Header */
+  .helm-header {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-bottom: clamp(7px, 0.9vh, 10px);
+    border-bottom: 1px solid #273239;
+  }
+
+  .nameplate {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+  }
+
+  .nameplate-crest {
+    width: 30px;
+    height: 30px;
+    flex-shrink: 0;
+    border-radius: 3px;
+    background: #10161a;
+    border: 1px solid var(--brass-dim);
+    box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.7);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--brass-warm);
+  }
+
+  .nameplate-title {
+    font-family: var(--font-display);
+    font-size: clamp(20px, 2.2vw, 25px);
+    font-weight: 700;
+    letter-spacing: 0.11em;
+    line-height: 1;
+    color: var(--brass-bright);
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+    white-space: nowrap;
+  }
+
+  .header-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .mech-btn-sm {
+    height: 30px;
+    padding: 0 10px;
+    border-radius: 2px;
+    background: linear-gradient(180deg, #242f36 0%, #192127 100%);
+    border: 1px solid #394750;
+    border-bottom: 2px solid #0b0f12;
+    color: var(--ink-primary);
+    font-family: var(--font-display);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    transition: transform 95ms var(--ease-snap), border-color 95ms ease, background-color 95ms ease, color 95ms ease;
+  }
+
+  .mech-btn-sm.icon-only {
+    width: 30px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .mech-btn-sm:hover,
+  .mech-btn-sm:focus-visible {
+    transform: translateY(-2px);
+    border-color: var(--brass-mid);
+    color: var(--brass-bright);
+    outline: none;
+  }
+
+  .mech-btn-sm:active {
+    transform: scale(0.975) translateY(1px);
+  }
+
+  .mech-btn-sm.muted {
+    color: var(--ink-muted);
+    border-color: #2a343b;
+  }
+
+  /* Recessed Vitals Instrument Well (Asymmetric Dial + Dual Sight-Glass Tubes) */
+  .vitals-well {
+    flex: 0 0 auto;
+    display: grid;
+    grid-template-columns: 1.18fr 1fr;
+    gap: 10px;
+    padding: clamp(8px, 1vh, 11px) 10px;
+    background: var(--well-bg);
+    border: 1px solid #263138;
+    border-bottom-color: #36444d;
+    border-radius: 3px;
+    box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.72);
+  }
+
+  .pressure-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border-right: 1px solid #1e282e;
+    padding-right: 8px;
+  }
+
+  .pressure-dial-svg {
+    width: 100%;
+    max-width: 152px;
+    height: auto;
+    display: block;
+    overflow: visible;
+  }
+
+  .gauge-caption {
+    font-family: var(--font-display);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-secondary);
+    margin-top: 2px;
+  }
+
+  .tubes-cell {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    align-items: stretch;
+  }
+
+  .sight-tube-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+  }
+
+  .tube-top-row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .tube-label {
+    font-family: var(--font-display);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-secondary);
+  }
+
+  .caution-jewel {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #271b16;
+    border: 1px solid #443129;
+    transition: background-color 180ms ease, border-color 180ms ease;
+  }
+
+  .caution-jewel.warn {
+    background: var(--ochre-warn);
+    border-color: var(--brass-bright);
+  }
+
+  .caution-jewel.crit {
+    background: var(--vermilion);
+    border-color: #ef9c7f;
+  }
+
+  .sight-glass {
+    position: relative;
+    width: 24px;
+    height: clamp(54px, 7.6vh, 72px);
+    background: #070b0e;
+    border: 1px solid #35434c;
+    border-radius: 2px;
+    box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.85);
+    overflow: hidden;
+  }
+
+  .sight-fill {
+    position: absolute;
+    left: 2px;
+    right: 2px;
+    bottom: 2px;
+    max-height: calc(100% - 4px);
+    height: 100%;
+    border-radius: 1px;
+    transition: height 280ms var(--ease-snap), background-color 220ms ease;
+  }
+
+  .sight-fill.oxygen {
+    background: linear-gradient(180deg, #8ec5b2 0%, #568a7a 100%);
+  }
+
+  .sight-fill.oxygen.warn {
+    background: linear-gradient(180deg, #df9c4d 0%, #9b5c22 100%);
+  }
+
+  .sight-fill.oxygen.crit {
+    background: linear-gradient(180deg, #d86e4c 0%, #8f3520 100%);
+  }
+
+  .sight-fill.ballast {
+    background: linear-gradient(180deg, #98a9b2 0%, #4b6270 100%);
+  }
+
+  /* Calibration ticks etched across sight glass */
+  .sight-ticks {
+    position: absolute;
+    inset: 4px 0;
+    pointer-events: none;
+    background: repeating-linear-gradient(
+      to bottom,
+      rgba(226, 216, 197, 0.34) 0px,
+      rgba(226, 216, 197, 0.34) 1px,
+      transparent 1px,
+      transparent 11px
+    );
+    width: 8px;
+  }
+
+  .tube-readout {
+    font-family: var(--font-num);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-primary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Depth Ballast Selector */
+  .section-bar {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 6px;
+  }
+
+  .section-title {
+    font-family: var(--font-display);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--ink-secondary);
+  }
+
+  .section-hint {
+    font-family: var(--font-num);
+    font-size: 11px;
+    color: var(--brass-warm);
+  }
+
+  .depth-bank {
+    flex: 0 0 auto;
+  }
+
+  .depth-switches {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 7px;
+  }
+
+  .depth-btn {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    padding: 8px 9px 7px;
+    border-radius: 3px;
+    background: linear-gradient(180deg, #212b32 0%, #171f24 100%);
+    border: 1px solid #323f48;
+    border-bottom: 2px solid #0b0f12;
+    color: var(--ink-primary);
+    cursor: pointer;
+    text-align: left;
+    transition: transform 95ms var(--ease-snap), border-color 110ms ease, background 110ms ease;
+  }
+
+  .depth-btn:hover,
+  .depth-btn:focus-visible {
+    transform: translateY(-3px);
+    border-color: var(--brass-mid);
+    outline: none;
+  }
+
+  .depth-btn:active {
+    transform: scale(0.975) translateY(1px);
+  }
+
+  .depth-btn.active {
+    background: linear-gradient(180deg, #252b28 0%, #19201e 100%);
+    border-color: var(--brass-warm);
+    box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.5);
+  }
+
+  .depth-btn-top {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .depth-btn-num {
+    font-family: var(--font-display);
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    line-height: 1;
+    color: var(--ink-primary);
+  }
+
+  .depth-btn.active .depth-btn-num {
+    color: var(--brass-bright);
+  }
+
+  .depth-btn-sub {
+    font-size: 11px;
+    color: var(--ink-secondary);
+    letter-spacing: 0.03em;
+  }
+
+  .depth-btn.active .depth-btn-sub {
+    color: var(--sonar-bright);
+  }
+
+  .depth-pip {
+    width: 100%;
+    height: 2px;
+    margin-top: 4px;
+    background: #10161a;
+    border-radius: 1px;
+    overflow: hidden;
+  }
+
+  .depth-btn.active .depth-pip {
+    background: var(--brass-warm);
+  }
+
+  /* Sonar Actuator & Contact Deck */
+  .sonar-bank {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .sonar-trigger {
+    position: relative;
+    width: 100%;
+    height: clamp(38px, 5vh, 44px);
+    padding: 0 13px;
+    border-radius: 3px;
+    background: linear-gradient(180deg, #1f322f 0%, #162523 100%);
+    border: 1px solid #4c7b6d;
+    border-bottom: 2px solid #0b1412;
+    color: #d6ede4;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    overflow: hidden;
+    transition: transform 95ms var(--ease-snap), border-color 110ms ease, background 110ms ease;
+  }
+
+  .sonar-trigger:hover,
+  .sonar-trigger:focus-visible {
+    transform: translateY(-3px);
+    border-color: var(--sonar-bright);
+    background: linear-gradient(180deg, #253c38 0%, #1a2d2a 100%);
+    outline: none;
+  }
+
+  .sonar-trigger:active {
+    transform: scale(0.975) translateY(1px);
+  }
+
+  .sonar-trigger-left {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    z-index: 2;
+  }
+
+  .sonar-trigger-label {
+    font-family: var(--font-display);
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  .sonar-progress {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    height: 3px;
+    width: 0%;
+    background: var(--sonar-bright);
+    pointer-events: none;
+  }
+
+  .contact-deck {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-height: clamp(122px, 16.5vh, 144px);
+  }
+
+  .contact-standby {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 12px 16px;
+    background: var(--well-bg);
+    border: 1px dashed #2d3a42;
+    border-radius: 3px;
+    text-align: center;
+    color: var(--ink-secondary);
+  }
+
+  .contact-standby svg {
+    width: 24px;
+    height: 24px;
+    color: var(--sonar-dim);
+  }
+
+  .contact-standby p {
+    font-size: 12px;
+    line-height: 1.35;
+    max-width: 250px;
+  }
+
+  .contact-row {
+    position: relative;
+    width: 100%;
+    display: grid;
+    grid-template-columns: 24px 20px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    padding: clamp(7px, 0.95vh, 9px) 10px;
+    background: linear-gradient(180deg, #1b242a 0%, #151c21 100%);
+    border: 1px solid #2b3740;
+    border-radius: 3px;
+    color: var(--ink-primary);
+    cursor: pointer;
+    text-align: left;
+    transition:
+      transform 95ms var(--ease-snap),
+      border-color 110ms ease,
+      background 110ms ease;
+  }
+
+  .contact-row.just-revealed {
+    animation: contactReveal 220ms var(--ease-snap) both;
+  }
+
+  @keyframes contactReveal {
+    0% { opacity: 0; transform: translateX(-8px); }
+    100% { opacity: 1; transform: translateX(0); }
+  }
+
+  .contact-row:hover,
+  .contact-row:focus-visible {
+    transform: translateX(4px);
+    border-color: var(--brass-mid);
+    outline: none;
+  }
+
+  .contact-row:active {
+    transform: scale(0.975);
+  }
+
+  .contact-row.selected {
+    background: linear-gradient(180deg, #272d29 0%, #1d2320 100%);
+    border-color: var(--brass-warm);
+    box-shadow: inset 0 1px 0 rgba(236, 209, 148, 0.16);
+    transform: translateX(4px);
+  }
+
+  .contact-idx {
+    font-family: var(--font-num);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ink-muted);
+  }
+
+  .contact-row.selected .contact-idx {
+    color: var(--brass-bright);
+  }
+
+  .contact-icon {
+    width: 16px;
+    height: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .contact-name {
+    font-family: var(--font-display);
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .contact-right {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .contact-bearing {
+    font-family: var(--font-num);
+    font-size: 11px;
+    color: var(--ink-secondary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .logged-seal {
+    width: 18px;
+    height: 18px;
+    border-radius: 2px;
+    background: #1b2822;
+    border: 1px solid var(--sonar-mid);
+    color: var(--sonar-bright);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Telemetry & Probe Bay */
+  .telemetry-bay {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+    padding: clamp(9px, 1.15vh, 12px);
+    background: var(--well-bg);
+    border: 1px solid #29343c;
+    border-radius: 3px;
+    box-shadow: inset 0 2px 9px rgba(0, 0, 0, 0.65);
+  }
+
+  .telemetry-content {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-height: 0;
+    transition: opacity 180ms var(--ease-snap);
+  }
+
+  .telemetry-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-bottom: 5px;
+    border-bottom: 1px solid #202a30;
+  }
+
+  .telemetry-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+  }
+
+  .telemetry-emblem {
+    width: 17px;
+    height: 17px;
+    flex-shrink: 0;
+  }
+
+  .telemetry-title {
+    font-family: var(--font-display);
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .telemetry-class {
+    font-family: var(--font-display);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-secondary);
+    flex-shrink: 0;
+  }
+
+  .telemetry-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .stat-cell {
+    background: #131a1f;
+    border: 1px solid #222c33;
+    border-radius: 2px;
+    padding: 4px 6px;
+  }
+
+  .stat-k {
+    display: block;
+    font-family: var(--font-display);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+
+  .stat-v {
+    display: block;
+    font-family: var(--font-num);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ink-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .telemetry-note {
+    font-size: 12.5px;
+    line-height: 1.4;
+    color: #c9c0b1;
+  }
+
+  /* Primary Probe Actuator */
+  .probe-trigger {
+    position: relative;
+    width: 100%;
+    height: clamp(38px, 5.1vh, 45px);
+    padding: 0 13px;
+    border-radius: 3px;
+    background: linear-gradient(180deg, #9a7432 0%, #745520 100%);
+    border: 1px solid var(--brass-bright);
+    border-bottom: 2px solid #2b1f0b;
+    color: #14110b;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    overflow: hidden;
+    transition: transform 95ms var(--ease-snap), filter 110ms ease, background 140ms ease, border-color 140ms ease;
+  }
+
+  .probe-trigger:hover:not(:disabled),
+  .probe-trigger:focus-visible:not(:disabled) {
+    transform: translateY(-3px);
+    filter: brightness(1.08);
+    outline: none;
+  }
+
+  .probe-trigger:active:not(:disabled) {
+    transform: scale(0.975) translateY(1px);
+  }
+
+  .probe-trigger:disabled {
+    background: #182026;
+    border-color: #2b363e;
+    border-bottom-color: #0e1317;
+    color: var(--ink-muted);
+    cursor: not-allowed;
+    transform: none;
+    filter: none;
+  }
+
+  .probe-trigger.logged-state:disabled {
+    background: #172420;
+    border-color: var(--sonar-dim);
+    color: var(--sonar-bright);
+  }
+
+  .probe-trigger.depleted-state:disabled {
+    background: #251916;
+    border-color: #6b392b;
+    color: #db896f;
+  }
+
+  .probe-trigger.deploying-state:disabled {
+    background: #221d14;
+    border-color: var(--brass-warm);
+    color: var(--brass-bright);
+  }
+
+  .probe-trigger-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    z-index: 2;
+  }
+
+  .probe-trigger-label {
+    font-family: var(--font-display);
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  .probe-trigger .keycap {
+    z-index: 2;
+    background: rgba(16, 13, 8, 0.72);
+    border-color: rgba(236, 209, 148, 0.45);
+    color: var(--brass-bright);
+  }
+
+  .probe-trigger:disabled .keycap {
+    opacity: 0.35;
+    background: #11161a;
+    border-color: #2a343b;
+    color: var(--ink-muted);
+  }
+
+  .probe-progress {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 0%;
+    background: rgba(217, 180, 104, 0.28);
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  /* Compact vertical screen safeguard */
+  @media (max-height: 670px) {
+    .helm-zone {
+      gap: 6px;
+      padding: 8px 12px;
+    }
+    .vitals-well {
+      padding: 6px 8px;
+    }
+    .pressure-dial-svg {
+      max-width: 126px;
+    }
+    .sight-glass {
+      height: 48px;
+    }
+    .depth-btn {
+      padding: 6px 7px 5px;
+    }
+    .depth-btn-num {
+      font-size: 16px;
+    }
+    .contact-deck {
+      min-height: 108px;
+      gap: 4px;
+    }
+    .contact-row {
+      padding: 5px 8px;
+    }
+    .telemetry-bay {
+      padding: 7px 9px;
+      gap: 6px;
+    }
+    .telemetry-note {
+      font-size: 11.5px;
+      line-height: 1.32;
+    }
+    .hull-sill {
+      padding: 5px 10px;
+      min-height: 40px;
+    }
+  }
+
+  @media (max-width: 1180px) {
+    .key-legend {
+      gap: 6px;
+    }
+    .key-item span.key-text {
+      display: none;
+    }
+    .manifest-complete-seal {
+      display: none !important;
+    }
+  }
+</style>
+</head>
+<body>
+<main class="cockpit" id="cockpit">
+  <!-- FOCAL ZONE 1: ABYSSAL OBSERVATION VIEWPORT & INTEGRATED SILL -->
+  <section class="viewport-zone" aria-label="Abyssal Observation Viewport">
+    <div class="porthole-casing" id="portholeCasing">
+      <span class="casing-rivet tl"></span>
+      <span class="casing-rivet tr"></span>
+      <span class="casing-rivet bl"></span>
+      <span class="casing-rivet br"></span>
+
+      <canvas id="oceanCanvas"></canvas>
+
+      <div class="glass-depth-etch" aria-live="polite">
+        <span class="glass-depth-num" id="glassDepthNum">500 M</span>
+        <span class="glass-depth-stratum" id="glassDepthStratum">TWILIGHT SHELF</span>
+      </div>
+
+      <div class="glass-heading-etch">
+        <span class="glass-heading-val" id="glassHeadingVal">HDG 194°</span>
+        <span class="glass-temp-val" id="glassTempVal">9.4 °C</span>
+      </div>
+
+      <div class="viewport-notice" id="viewportNotice" role="status" aria-live="polite"></div>
+    </div>
+
+    <!-- Carved Brass Specimen Tooltip -->
+    <div class="specimen-tooltip" id="specimenTooltip" role="tooltip" aria-hidden="true">
+      <div class="tooltip-head">
+        <span class="tooltip-emblem" id="tooltipEmblem"></span>
+        <span class="tooltip-title" id="tooltipTitle"></span>
+      </div>
+      <div class="tooltip-meta">
+        <span id="tooltipDepth"></span>
+        <span id="tooltipClass"></span>
+      </div>
+      <div class="tooltip-body" id="tooltipBody"></div>
+    </div>
+
+    <!-- Integrated Lower Hull Sill: Specimen Bay + Keybind Etching -->
+    <div class="hull-sill">
+      <div class="specimen-tray-wrap">
+        <span class="sill-plate-label">Specimens</span>
+        <span class="sill-count" id="specimenCount">0 / 9</span>
+        <div class="specimen-slots" id="specimenSlots" aria-label="Recovered Specimen Bays"></div>
+        <span class="manifest-complete-seal" id="manifestCompleteSeal">Manifest Complete</span>
+      </div>
+
+      <div class="key-legend" aria-label="Keyboard Controls">
+        <span class="key-item"><kbd class="keycap">1-3</kbd><span class="key-text">Depth</span></span>
+        <span class="key-item"><kbd class="keycap">Space</kbd><span class="key-text">Ping</span></span>
+        <span class="key-item"><kbd class="keycap">W/S</kbd><span class="key-text">Target</span></span>
+        <span class="key-item"><kbd class="keycap">Enter</kbd><span class="key-text">Probe</span></span>
+        <span class="key-item"><kbd class="keycap">Esc</kbd><span class="key-text">Clear</span></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOCAL ZONE 2: HELM & SONAR BULKHEAD STATION -->
+  <aside class="helm-zone" aria-label="Bathysphere Helm Console">
+    <header class="helm-header">
+      <div class="nameplate">
+        <div class="nameplate-crest" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 4h6" />
+            <path d="M12 4v3" />
+            <circle cx="12" cy="14" r="7" />
+            <circle cx="12" cy="14" r="3" />
+            <path d="M5 14h2M17 14h2" />
+          </svg>
+        </div>
+        <h1 class="nameplate-title">BATHYSPHERE 9</h1>
+      </div>
+
+      <div class="header-controls">
+        <button type="button" class="mech-btn-sm icon-only" id="audioToggleBtn" title="Toggle Hydrophone Audio" aria-label="Toggle Hydrophone Audio" aria-pressed="true">
+          <svg id="audioIcon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+            <path d="M18.8 5.5a9 9 0 0 1 0 13" />
+          </svg>
+        </button>
+        <button type="button" class="mech-btn-sm" id="resetBtn" title="Reset Expedition">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+            <path d="M3 3v5h5" />
+          </svg>
+          <span>Reset</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Asymmetric Hull Vitals Well: Pressure Dial + O2 & Ballast Sight-Glasses -->
+    <div class="vitals-well" aria-label="Hull Pressure, Oxygen, and Ballast Gauges">
+      <div class="pressure-cell">
+        <svg class="pressure-dial-svg" viewBox="0 0 156 108" aria-hidden="true">
+          <!-- Exact polar dial arcs & ticks generated in JS -->
+          <g id="pressureArcs"></g>
+          <g id="pressureTicks"></g>
+          <!-- Rotating Brass Needle pivoted at (78, 62) -->
+          <g id="pressureNeedle" transform="rotate(-107 78 62)">
+            <line x1="78" y1="62" x2="78" y2="20" stroke="#d9b468" stroke-width="2.3" stroke-linecap="round" />
+            <line x1="78" y1="62" x2="78" y2="70" stroke="#7d5f29" stroke-width="2.3" stroke-linecap="round" />
+          </g>
+          <circle cx="78" cy="62" r="5" fill="#b38942" stroke="#10161a" stroke-width="1.8" />
+          <!-- Clear Numeric Readout inside open dial mouth -->
+          <text id="pressureAtmText" x="78" y="88" text-anchor="middle" fill="#e8dcc6" font-family="IBM Plex Mono, monospace" font-size="13.5" font-weight="600">51 ATM</text>
+          <text id="pressureMpaText" x="78" y="102" text-anchor="middle" fill="#8b9496" font-family="IBM Plex Mono, monospace" font-size="10">5.1 MPa</text>
+        </svg>
+        <span class="gauge-caption">Hull Pressure</span>
+      </div>
+
+      <div class="tubes-cell">
+        <div class="sight-tube-col">
+          <div class="tube-top-row">
+            <span class="tube-label">O₂</span>
+            <span class="caution-jewel" id="o2Jewel" title="Oxygen Reserve Indicator"></span>
+          </div>
+          <div class="sight-glass" role="progressbar" aria-label="Oxygen Level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" id="o2BarRole">
+            <div class="sight-fill oxygen" id="o2Fill" style="height: 100%;"></div>
+            <div class="sight-ticks"></div>
+          </div>
+          <span class="tube-readout" id="o2Text">100%</span>
+        </div>
+
+        <div class="sight-tube-col">
+          <div class="tube-top-row">
+            <span class="tube-label">Ballast</span>
+          </div>
+          <div class="sight-glass" role="progressbar" aria-label="Ballast Flood Level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="28" id="ballastBarRole">
+            <div class="sight-fill ballast" id="ballastFill" style="height: 28%;"></div>
+            <div class="sight-ticks"></div>
+          </div>
+          <span class="tube-readout" id="ballastText">28%</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Interactive Depth Control -->
+    <div class="depth-bank">
+      <div class="section-bar">
+        <span class="section-title">Depth Control</span>
+        <span class="section-hint" id="depthStatusHint">Trimmed 500m</span>
+      </div>
+      <div class="depth-switches" role="radiogroup" aria-label="Dive Depth Selection">
+        <button type="button" class="depth-btn active" data-depth-idx="0" role="radio" aria-checked="true">
+          <span class="depth-btn-top">
+            <span class="depth-btn-num">500m</span>
+            <kbd class="keycap">1</kbd>
+          </span>
+          <span class="depth-btn-sub">Twilight</span>
+          <span class="depth-pip"></span>
+        </button>
+
+        <button type="button" class="depth-btn" data-depth-idx="1" role="radio" aria-checked="false">
+          <span class="depth-btn-top">
+            <span class="depth-btn-num">2,400m</span>
+            <kbd class="keycap">2</kbd>
+          </span>
+          <span class="depth-btn-sub">Midnight</span>
+          <span class="depth-pip"></span>
+        </button>
+
+        <button type="button" class="depth-btn" data-depth-idx="2" role="radio" aria-checked="false">
+          <span class="depth-btn-top">
+            <span class="depth-btn-num">6,000m</span>
+            <kbd class="keycap">3</kbd>
+          </span>
+          <span class="depth-btn-sub">Trench</span>
+          <span class="depth-pip"></span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Sonar Actuator & Selectable Anomaly Contacts -->
+    <div class="sonar-bank">
+      <button type="button" class="sonar-trigger" id="sonarBtn">
+        <span class="sonar-trigger-left">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="6" cy="12" r="2" fill="currentColor" />
+            <path d="M11 8.5a5.5 5.5 0 0 1 0 7" />
+            <path d="M15 5.5a10 10 0 0 1 0 13" />
+            <path d="M19 3a14 14 0 0 1 0 18" />
+          </svg>
+          <span class="sonar-trigger-label" id="sonarBtnLabel">Sonar Ping</span>
+        </span>
+        <kbd class="keycap">Space</kbd>
+        <span class="sonar-progress" id="sonarProgress"></span>
+      </button>
+
+      <div class="contact-deck" id="contactDeck" role="listbox" aria-label="Detected Underwater Anomalies"></div>
+    </div>
+
+    <!-- Telemetry & Probe Deployment Bay -->
+    <div class="telemetry-bay">
+      <div class="telemetry-content" id="telemetryContent"></div>
+
+      <button type="button" class="probe-trigger" id="probeBtn" disabled>
+        <span class="probe-progress" id="probeProgress"></span>
+        <span class="probe-trigger-left">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3v8" />
+            <rect x="8" y="11" width="8" height="5" rx="1" />
+            <path d="M9 16l-2 5M15 16l2 5" />
+          </svg>
+          <span class="probe-trigger-label" id="probeBtnLabel">Lock Contact to Deploy</span>
+        </span>
+        <kbd class="keycap">Enter</kbd>
+      </button>
+    </div>
+  </aside>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ============================================================
+     EXPEDITION DATA: 3 DEPTH STRATA, 9 HANDCRAFTED ANOMALIES
+     ============================================================ */
+  const ICONS = {
+    wreck: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16l16-4 2 4-15 3z"/><path d="M8 14l2-5 5-1 1 4"/><path d="M5 20h14"/></svg>`,
+    fauna: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4c4 0 6.5 3 6.5 6.5 0 2.5-1.5 4-3.5 4.5h-6c-2-.5-3.5-2-3.5-4.5C5.5 7 8 4 12 4z"/><path d="M9 15v5M12 15v6M15 15v5"/></svg>`,
+    artifact: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="5" width="8" height="11" rx="1"/><path d="M12 2v3M12 16v5M7 21h10"/><circle cx="12" cy="10.5" r="1.5" fill="currentColor"/></svg>`,
+    ecology: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18c2-7 5-11 8-11s6 4 8 11"/><path d="M8 18c1-4 2.5-6 4-6s3 2 4 6"/><path d="M3 18h18"/></svg>`,
+    vent: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 21l3-10h4l3 10H7z"/><path d="M12 11c-2-2-1-4 1-5s2-3 0-4"/><path d="M9.5 8c-1.5-1.5-.8-3 .5-4"/></svg>`,
+    geology: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 3 19 9 17 20 7 20 5 9 12 3"/><path d="M12 3v17M5 9h14"/></svg>`,
+    check: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="5 13 10 18 19 7"/></svg>`,
+    radar: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12l6.2-6.2"/></svg>`
+  };
+
+  const RARITY_COLOR = {
+    relic: '#d8cfc0',
+    bio: '#7ec2aa',
+    rare: '#e5b961',
+    hadal: '#df7f54'
+  };
+
+  const DEPTHS = [
+    {
+      id: 'twilight',
+      meters: 500,
+      label: '500m',
+      stratum: 'TWILIGHT SHELF',
+      shortName: 'Twilight',
+      pressureAtm: 51,
+      ballastBase: 28,
+      tempC: 9.4,
+      visibility: '42m Pelagic Haze',
+      o2DrainPerSec: 0.08,
+      ambientNote: 'Residual surface light filters across the limestone terrace. Active hydrophone clear for sweep.',
+      colors: {
+        top: [26, 77, 94],
+        mid: [13, 45, 59],
+        bot: [6, 23, 33]
+      },
+      anomalies: [
+        {
+          id: 'meridia-stern',
+          code: '01',
+          name: 'SS Meridia Stern',
+          specimen: 'Meridia Brass Telegraph',
+          category: 'Wreck',
+          icon: 'wreck',
+          rarity: 'relic',
+          bearing: '242°',
+          range: '185m',
+          signature: 'Steel Hull',
+          x: 0.27,
+          y: 0.63,
+          shape: 'shipwreck',
+          note: '1958 freighter stern resting on a limestone shelf. Bridge engine telegraph remains sealed in silt.'
+        },
+        {
+          id: 'glass-siphonophore',
+          code: '02',
+          name: 'Glass Siphonophore',
+          specimen: 'Nectophore Bell Sample',
+          category: 'Fauna',
+          icon: 'fauna',
+          rarity: 'bio',
+          bearing: '018°',
+          range: '94m',
+          signature: 'Organic Drift',
+          x: 0.56,
+          y: 0.32,
+          shape: 'siphonophore',
+          note: 'Fourteen-meter colonial siphonophore pulsing warm amber luminescence along its drifting bells.'
+        },
+        {
+          id: 'sunken-buoy',
+          code: '03',
+          name: 'Shelf Mooring Array',
+          specimen: 'Sealed Hydrophone Reel',
+          category: 'Artifact',
+          icon: 'artifact',
+          rarity: 'rare',
+          bearing: '112°',
+          range: '140m',
+          signature: 'Metal Beacon',
+          x: 0.75,
+          y: 0.57,
+          shape: 'buoy',
+          note: 'Snapped oceanographic mooring anchored to the drop-off. Pressure-cased acoustic tape reel intact.'
+        }
+      ]
+    },
+    {
+      id: 'midnight',
+      meters: 2400,
+      label: '2,400m',
+      stratum: 'MIDNIGHT SLOPE',
+      shortName: 'Midnight',
+      pressureAtm: 241,
+      ballastBase: 62,
+      tempC: 2.1,
+      visibility: '18m Floodlight',
+      o2DrainPerSec: 0.13,
+      ambientNote: 'Aphotic bathypelagic canyon. Hull tungsten lamps cut through dense marine snow and cold currents.',
+      colors: {
+        top: [10, 26, 40],
+        mid: [6, 15, 25],
+        bot: [3, 7, 13]
+      },
+      anomalies: [
+        {
+          id: 'bathyscaphe-iv',
+          code: '01',
+          name: 'Survey Sphere IV',
+          specimen: 'Titanium Log Capsule',
+          category: 'Wreck',
+          icon: 'wreck',
+          rarity: 'rare',
+          bearing: '254°',
+          range: '210m',
+          signature: 'Alloy Sphere',
+          x: 0.29,
+          y: 0.66,
+          shape: 'sphere',
+          note: 'Unrecovered 1974 deep survey hull wedged in dark basalt scree. Exterior sample basket stays latched.'
+        },
+        {
+          id: 'vampire-squid',
+          code: '02',
+          name: 'Vampyroteuthis Drift',
+          specimen: 'Photophore Vial',
+          category: 'Fauna',
+          icon: 'fauna',
+          rarity: 'bio',
+          bearing: '047°',
+          range: '82m',
+          signature: 'Soft Tissue',
+          x: 0.66,
+          y: 0.34,
+          shape: 'squid',
+          note: 'Relic cephalopod suspended in the oxygen-minimum layer with pale pulsing mantle photophores.'
+        },
+        {
+          id: 'whale-fall',
+          code: '03',
+          name: 'Basalt Whale Fall',
+          specimen: 'Ossified Rib Core',
+          category: 'Ecology',
+          icon: 'ecology',
+          rarity: 'relic',
+          bearing: '176°',
+          range: '160m',
+          signature: 'Calcified Arc',
+          x: 0.51,
+          y: 0.72,
+          shape: 'whalefall',
+          note: 'Century-old cetacean ribcage colonized by crimson boneworms and translucent squat lobsters.'
+        }
+      ]
+    },
+    {
+      id: 'trench',
+      meters: 6000,
+      label: '6,000m',
+      stratum: 'HADAL TRENCH',
+      shortName: 'Trench',
+      pressureAtm: 601,
+      ballastBase: 91,
+      tempC: 1.2,
+      visibility: '11m Thermal Plume',
+      o2DrainPerSec: 0.18,
+      ambientNote: 'Crushing 600-atmosphere trench floor. Black smoker vents discharge warm mineral plumes into pitch black.',
+      colors: {
+        top: [5, 8, 12],
+        mid: [3, 5, 8],
+        bot: [1, 2, 4]
+      },
+      anomalies: [
+        {
+          id: 'black-smoker',
+          code: '01',
+          name: 'Black Smoker Spire',
+          specimen: 'Chalcopyrite Vent Crust',
+          category: 'Vent',
+          icon: 'vent',
+          rarity: 'hadal',
+          bearing: '288°',
+          range: '115m',
+          signature: 'Thermal Plume',
+          x: 0.31,
+          y: 0.56,
+          shape: 'chimney',
+          note: 'Active sulfide chimney venting 340°C brine into near-freezing water. Dense clusters of pale shrimp line its crown.'
+        },
+        {
+          id: 'hadal-snailfish',
+          code: '02',
+          name: 'Hadal Ghost Snailfish',
+          specimen: 'Abyssal Tissue Swab',
+          category: 'Fauna',
+          icon: 'fauna',
+          rarity: 'rare',
+          bearing: '034°',
+          range: '195m',
+          signature: 'Low Pulse',
+          x: 0.63,
+          y: 0.31,
+          shape: 'snailfish',
+          note: 'Translucent pressure-adapted snailfish gliding over the subduction silt without swim bladder ballast.'
+        },
+        {
+          id: 'subduction-monolith',
+          code: '03',
+          name: 'Manganese Monolith',
+          specimen: 'Encrusted Bronze Core',
+          category: 'Geology',
+          icon: 'geology',
+          rarity: 'hadal',
+          bearing: '131°',
+          range: '148m',
+          signature: 'Magnetic Spike',
+          x: 0.74,
+          y: 0.64,
+          shape: 'monolith',
+          note: 'Terraced ferro-manganese formation fused around a corroded pre-war sounding instrument casing.'
+        }
+      ]
+    }
+  ];
+
+  /* ============================================================
+     WARM ORGANIC HYDROPHONE & MECHANICAL RELAY AUDIO ENGINE
+     (Zero harsh synth oscillator beeps: lowpass damped & subtle)
+     ============================================================ */
+  const AudioEngine = (() => {
+    let ctx = null;
+    let enabled = true;
+
+    function ensureCtx() {
+      if (!enabled) return null;
+      if (!ctx) {
+        const Ctor = window.AudioContext || window.webkitAudioContext;
+        if (!Ctor) return null;
+        ctx = new Ctor();
+      }
+      if (ctx.state === 'suspended') {
+        ctx.resume().catch(() => {});
+      }
+      return ctx;
+    }
+
+    function playFilteredNoise(duration, freq, q, gainPeak, delay = 0) {
+      const c = ensureCtx();
+      if (!c) return;
+      const t0 = c.currentTime + delay;
+      const bufferSize = Math.max(1, Math.floor(c.sampleRate * duration));
+      const buf = c.createBuffer(1, bufferSize, c.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = (Math.random() * 2 - 1);
+      }
+      const src = c.createBufferSource();
+      src.buffer = buf;
+
+      const filter = c.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(freq, t0);
+      filter.Q.setValueAtTime(q, t0);
+
+      const g = c.createGain();
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(gainPeak, t0 + Math.min(0.015, duration * 0.25));
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
+
+      src.connect(filter);
+      filter.connect(g);
+      g.connect(c.destination);
+      src.start(t0);
+      src.stop(t0 + duration + 0.02);
+    }
+
+    return {
+      isEnabled: () => enabled,
+      toggle() {
+        enabled = !enabled;
+        return enabled;
+      },
+      click() {
+        playFilteredNoise(0.032, 720, 2.2, 0.045);
+        playFilteredNoise(0.045, 190, 1.4, 0.05);
+      },
+      depthShift() {
+        playFilteredNoise(0.42, 220, 1.2, 0.06);
+        const c = ensureCtx();
+        if (!c) return;
+        const t0 = c.currentTime;
+        const osc = c.createOscillator();
+        const lp = c.createBiquadFilter();
+        const g = c.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(76, t0);
+        osc.frequency.exponentialRampToValueAtTime(48, t0 + 0.45);
+        lp.type = 'lowpass';
+        lp.frequency.setValueAtTime(160, t0);
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.linearRampToValueAtTime(0.055, t0 + 0.08);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.5);
+        osc.connect(lp);
+        lp.connect(g);
+        g.connect(c.destination);
+        osc.start(t0);
+        osc.stop(t0 + 0.52);
+      },
+      sonarPing() {
+        const c = ensureCtx();
+        if (!c) return;
+        const hits = [
+          { delay: 0, gain: 0.065, freq: 580, decay: 0.72 },
+          { delay: 0.34, gain: 0.026, freq: 572, decay: 0.55 },
+          { delay: 0.72, gain: 0.011, freq: 566, decay: 0.44 }
+        ];
+        hits.forEach(h => {
+          const t0 = c.currentTime + h.delay;
+          const osc = c.createOscillator();
+          const lp = c.createBiquadFilter();
+          const g = c.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(h.freq, t0);
+          osc.frequency.exponentialRampToValueAtTime(h.freq - 14, t0 + h.decay);
+          lp.type = 'lowpass';
+          lp.frequency.setValueAtTime(840, t0);
+          g.gain.setValueAtTime(0.0001, t0);
+          g.gain.linearRampToValueAtTime(h.gain, t0 + 0.014);
+          g.gain.exponentialRampToValueAtTime(0.0001, t0 + h.decay);
+          osc.connect(lp);
+          lp.connect(g);
+          g.connect(c.destination);
+          osc.start(t0);
+          osc.stop(t0 + h.decay + 0.03);
+        });
+      },
+      probeLaunch() {
+        playFilteredNoise(0.28, 380, 1.8, 0.05);
+      },
+      probeSecured() {
+        const c = ensureCtx();
+        if (!c) return;
+        playFilteredNoise(0.04, 480, 2.0, 0.045);
+        const notes = [330, 440];
+        notes.forEach((f, idx) => {
+          const t0 = c.currentTime + idx * 0.09;
+          const osc = c.createOscillator();
+          const lp = c.createBiquadFilter();
+          const g = c.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(f, t0);
+          lp.type = 'lowpass';
+          lp.frequency.setValueAtTime(700, t0);
+          g.gain.setValueAtTime(0.0001, t0);
+          g.gain.linearRampToValueAtTime(0.045, t0 + 0.015);
+          g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.32);
+          osc.connect(lp);
+          lp.connect(g);
+          g.connect(c.destination);
+          osc.start(t0);
+          osc.stop(t0 + 0.35);
+        });
+      }
+    };
+  })();
+
+  /* ============================================================
+     APPLICATION STATE
+     ============================================================ */
+  const state = {
+    depthIdx: 0,
+    displayMeters: 500,
+    displayPressure: 51,
+    displayBallast: 28,
+    displayTemp: 9.4,
+    depthVelocity: 0,
+
+    oxygen: 100,
+    ballastTrimBonus: 0,
+
+    // Per-depth revealed anomaly state (indices 0,1,2 revealed when sonar wavefront passes)
+    revealedIds: new Set(),
+    justRevealedIds: new Set(),
+    // Globally discovered specimens across all 3 depths
+    loggedIds: new Set(),
+
+    selectedId: null,
+    hoveredId: null,
+
+    // Sonar ping animation
+    sonarActive: false,
+    sonarProgress: 0,
+    sonarOriginX: 0.5,
+    sonarOriginY: 0.94,
+    echoPulses: [], // { x, y, progress }
+
+    // Probe animation
+    probeActive: false,
+    probeTargetId: null,
+    probeProgress: 0,
+    probeFlash: 0,
+
+    // Viewport optical look & floodlight tracking
+    mouseNormX: 0.5,
+    mouseNormY: 0.45,
+    beamX: 0.5,
+    beamY: 0.45,
+    reticleX: 0.5,
+    reticleY: 0.5,
+    reticleAlpha: 0,
+
+    headingDeg: 194,
+    noticeTimer: null
+  };
+
+  /* ============================================================
+     DOM REFERENCES
+     ============================================================ */
+  const dom = {
+    canvas: document.getElementById('oceanCanvas'),
+    portholeCasing: document.getElementById('portholeCasing'),
+    glassDepthNum: document.getElementById('glassDepthNum'),
+    glassDepthStratum: document.getElementById('glassDepthStratum'),
+    glassHeadingVal: document.getElementById('glassHeadingVal'),
+    glassTempVal: document.getElementById('glassTempVal'),
+    viewportNotice: document.getElementById('viewportNotice'),
+
+    specimenSlots: document.getElementById('specimenSlots'),
+    specimenCount: document.getElementById('specimenCount'),
+    manifestCompleteSeal: document.getElementById('manifestCompleteSeal'),
+    specimenTooltip: document.getElementById('specimenTooltip'),
+    tooltipEmblem: document.getElementById('tooltipEmblem'),
+    tooltipTitle: document.getElementById('tooltipTitle'),
+    tooltipDepth: document.getElementById('tooltipDepth'),
+    tooltipClass: document.getElementById('tooltipClass'),
+    tooltipBody: document.getElementById('tooltipBody'),
+
+    audioToggleBtn: document.getElementById('audioToggleBtn'),
+    audioIcon: document.getElementById('audioIcon'),
+    resetBtn: document.getElementById('resetBtn'),
+
+    pressureArcs: document.getElementById('pressureArcs'),
+    pressureTicks: document.getElementById('pressureTicks'),
+    pressureNeedle: document.getElementById('pressureNeedle'),
+    pressureAtmText: document.getElementById('pressureAtmText'),
+    pressureMpaText: document.getElementById('pressureMpaText'),
+
+    o2Jewel: document.getElementById('o2Jewel'),
+    o2Fill: document.getElementById('o2Fill'),
+    o2Text: document.getElementById('o2Text'),
+    o2BarRole: document.getElementById('o2BarRole'),
+    ballastFill: document.getElementById('ballastFill'),
+    ballastText: document.getElementById('ballastText'),
+    ballastBarRole: document.getElementById('ballastBarRole'),
+
+    depthStatusHint: document.getElementById('depthStatusHint'),
+    depthBtns: Array.from(document.querySelectorAll('.depth-btn')),
+
+    sonarBtn: document.getElementById('sonarBtn'),
+    sonarBtnLabel: document.getElementById('sonarBtnLabel'),
+    sonarProgress: document.getElementById('sonarProgress'),
+    contactDeck: document.getElementById('contactDeck'),
+
+    telemetryContent: document.getElementById('telemetryContent'),
+    probeBtn: document.getElementById('probeBtn'),
+    probeBtnLabel: document.getElementById('probeBtnLabel'),
+    probeProgress: document.getElementById('probeProgress')
+  };
+
+  /* ============================================================
+     HELPERS
+     ============================================================ */
+  function currentDepth() {
+    return DEPTHS[state.depthIdx];
+  }
+
+  function findAnomalyById(id) {
+    for (const d of DEPTHS) {
+      for (const a of d.anomalies) {
+        if (a.id === id) return { anomaly: a, depth: d };
+      }
+    }
+    return null;
+  }
+
+  function currentRevealedAnomalies() {
+    return currentDepth().anomalies.filter(a => state.revealedIds.has(a.id));
+  }
+
+  function lerp(a, b, t) {
+    return a + (b - a) * t;
+  }
+
+  function clamp(v, min, max) {
+    return Math.max(min, Math.min(max, v));
+  }
+
+  function showNotice(text) {
+    dom.viewportNotice.textContent = text;
+    dom.viewportNotice.classList.add('visible');
+    clearTimeout(state.noticeTimer);
+    state.noticeTimer = setTimeout(() => {
+      dom.viewportNotice.classList.remove('visible');
+    }, 2400);
+  }
+
+  /* ============================================================
+     INIT PRESSURE DIAL TICKS & SPECIMEN TRAY
+     ============================================================ */
+  function polarToXY(cx, cy, r, deg) {
+    const rad = (deg - 90) * Math.PI / 180;
+    return [cx + Math.cos(rad) * r, cy + Math.sin(rad) * r];
+  }
+
+  function svgArcPath(cx, cy, r, startDeg, endDeg) {
+    const [sx, sy] = polarToXY(cx, cy, r, startDeg);
+    const [ex, ey] = polarToXY(cx, cy, r, endDeg);
+    const largeArc = (endDeg - startDeg) > 180 ? 1 : 0;
+    return `M ${sx.toFixed(2)} ${sy.toFixed(2)} A ${r} ${r} 0 ${largeArc} 1 ${ex.toFixed(2)} ${ey.toFixed(2)}`;
+  }
+
+  function initPressureDialTicks() {
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const cx = 78;
+    const cy = 62;
+    const rArc = 50;
+    const startDeg = -125;
+    const endDeg = 125;
+    const warnDeg = startDeg + (500 / 700) * (endDeg - startDeg);
+
+    const makeArc = (d, stroke, width) => {
+      const p = document.createElementNS(svgNS, 'path');
+      p.setAttribute('d', d);
+      p.setAttribute('fill', 'none');
+      p.setAttribute('stroke', stroke);
+      p.setAttribute('stroke-width', width);
+      p.setAttribute('stroke-linecap', 'butt');
+      return p;
+    };
+
+    dom.pressureArcs.appendChild(makeArc(svgArcPath(cx, cy, rArc, startDeg, endDeg), '#1c272e', '8'));
+    dom.pressureArcs.appendChild(makeArc(svgArcPath(cx, cy, rArc, startDeg, warnDeg), '#4f6c66', '3'));
+    dom.pressureArcs.appendChild(makeArc(svgArcPath(cx, cy, rArc, warnDeg, endDeg), '#b55b38', '3.5'));
+
+    const steps = 14; // 0 to 700 ATM every 50 ATM
+    for (let i = 0; i <= steps; i++) {
+      const frac = i / steps;
+      const deg = startDeg + frac * (endDeg - startDeg);
+      const isMajor = i % 2 === 0;
+      const [x1, y1] = polarToXY(cx, cy, isMajor ? 40 : 44, deg);
+      const [x2, y2] = polarToXY(cx, cy, 50, deg);
+      const line = document.createElementNS(svgNS, 'line');
+      line.setAttribute('x1', x1.toFixed(1));
+      line.setAttribute('y1', y1.toFixed(1));
+      line.setAttribute('x2', x2.toFixed(1));
+      line.setAttribute('y2', y2.toFixed(1));
+      line.setAttribute('stroke', i >= 10 ? '#c46a45' : (isMajor ? '#c8bca6' : '#5e6a70'));
+      line.setAttribute('stroke-width', isMajor ? '1.6' : '1');
+      dom.pressureTicks.appendChild(line);
+    }
+  }
+
+  function buildSpecimenTray() {
+    dom.specimenSlots.innerHTML = '';
+    DEPTHS.forEach((depth, dIdx) => {
+      const group = document.createElement('div');
+      group.className = 'specimen-depth-group';
+      group.title = `${depth.label} ${depth.shortName}`;
+
+      depth.anomalies.forEach(a => {
+        const slot = document.createElement('button');
+        slot.type = 'button';
+        slot.className = 'specimen-slot';
+        slot.dataset.anomalyId = a.id;
+        slot.dataset.depthIdx = String(dIdx);
+        slot.setAttribute('aria-label', `Uncharted ${depth.label} specimen bay`);
+        slot.innerHTML = `<svg viewBox="0 0 16 16" fill="none"><rect x="4" y="4" width="8" height="8" rx="1" stroke="currentColor" stroke-width="1.3" stroke-dasharray="2 2"/></svg>`;
+
+        slot.addEventListener('mouseenter', () => showSpecimenTooltip(slot, a, depth));
+        slot.addEventListener('focus', () => showSpecimenTooltip(slot, a, depth));
+        slot.addEventListener('mouseleave', hideSpecimenTooltip);
+        slot.addEventListener('blur', hideSpecimenTooltip);
+        slot.addEventListener('click', () => {
+          if (!state.loggedIds.has(a.id)) return;
+          AudioEngine.click();
+          if (state.depthIdx !== dIdx) {
+            setDepth(dIdx);
+          }
+          state.revealedIds.add(a.id);
+          selectAnomaly(a.id);
+        });
+
+        group.appendChild(slot);
+      });
+
+      dom.specimenSlots.appendChild(group);
+    });
+  }
+
+  function updateSpecimenTray(justLoggedId = null) {
+    const slots = dom.specimenSlots.querySelectorAll('.specimen-slot');
+    slots.forEach(slot => {
+      const id = slot.dataset.anomalyId;
+      const found = findAnomalyById(id);
+      if (!found) return;
+      const { anomaly } = found;
+      const isLogged = state.loggedIds.has(id);
+
+      slot.classList.toggle('logged', isLogged);
+      slot.classList.remove('just-logged');
+      if (isLogged) {
+        slot.style.color = RARITY_COLOR[anomaly.rarity];
+        slot.innerHTML = ICONS[anomaly.icon];
+        slot.setAttribute('aria-label', `${anomaly.specimen} recovered at ${found.depth.label}`);
+        if (id === justLoggedId) {
+          void slot.offsetWidth;
+          slot.classList.add('just-logged');
+        }
+      } else {
+        slot.style.color = '';
+        slot.innerHTML = `<svg viewBox="0 0 16 16" fill="none"><rect x="4" y="4" width="8" height="8" rx="1" stroke="currentColor" stroke-width="1.3" stroke-dasharray="2 2"/></svg>`;
+        slot.setAttribute('aria-label', `Uncharted ${found.depth.label} specimen bay`);
+      }
+    });
+
+    const count = state.loggedIds.size;
+    dom.specimenCount.textContent = `${count} / 9`;
+    dom.specimenCount.style.color = count === 9 ? 'var(--sonar-bright)' : 'var(--brass-warm)';
+    dom.manifestCompleteSeal.classList.toggle('visible', count === 9);
+  }
+
+  function showSpecimenTooltip(slotEl, anomaly, depth) {
+    if (!state.loggedIds.has(anomaly.id)) return;
+    const zoneRect = dom.specimenTooltip.parentElement.getBoundingClientRect();
+    const slotRect = slotEl.getBoundingClientRect();
+    const tipWidth = 274;
+
+    const rawLeft = (slotRect.left - zoneRect.left) + (slotRect.width / 2) - (tipWidth / 2);
+    const clampedLeft = clamp(rawLeft, 12, zoneRect.width - tipWidth - 12);
+
+    dom.specimenTooltip.style.left = `${clampedLeft}px`;
+    dom.tooltipEmblem.innerHTML = ICONS[anomaly.icon];
+    dom.tooltipEmblem.style.color = RARITY_COLOR[anomaly.rarity];
+    dom.tooltipTitle.textContent = anomaly.specimen;
+    dom.tooltipTitle.style.color = RARITY_COLOR[anomaly.rarity];
+    dom.tooltipDepth.textContent = `${depth.label} ${depth.shortName.toUpperCase()}`;
+    dom.tooltipClass.textContent = anomaly.category.toUpperCase();
+    dom.tooltipBody.textContent = `${anomaly.name}. ${anomaly.note}`;
+
+    dom.specimenTooltip.classList.add('visible');
+    dom.specimenTooltip.setAttribute('aria-hidden', 'false');
+  }
+
+  function hideSpecimenTooltip() {
+    dom.specimenTooltip.classList.remove('visible');
+    dom.specimenTooltip.setAttribute('aria-hidden', 'true');
+  }
+
+  /* ============================================================
+     UI RENDERING: DEPTH, CONTACTS, TELEMETRY, GAUGES
+     ============================================================ */
+  function renderDepthButtons() {
+    const d = currentDepth();
+    dom.depthBtns.forEach((btn, idx) => {
+      const active = idx === state.depthIdx;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-checked', String(active));
+    });
+    dom.depthStatusHint.textContent = `Trimmed ${d.label}`;
+    dom.glassDepthStratum.textContent = d.stratum;
+  }
+
+  function renderContactDeck() {
+    const depth = currentDepth();
+    const revealed = currentRevealedAnomalies();
+
+    dom.contactDeck.innerHTML = '';
+
+    if (revealed.length === 0) {
+      const standby = document.createElement('div');
+      standby.className = 'contact-standby';
+      standby.innerHTML = `${ICONS.radar}<p>Trigger Sonar Ping to sweep ${depth.label} ${depth.shortName.toLowerCase()} contacts.</p>`;
+      dom.contactDeck.appendChild(standby);
+      return;
+    }
+
+    depth.anomalies.forEach(a => {
+      if (!state.revealedIds.has(a.id)) return;
+      const isSelected = state.selectedId === a.id;
+      const isLogged = state.loggedIds.has(a.id);
+      const isNew = state.justRevealedIds.has(a.id);
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'contact-row' + (isSelected ? ' selected' : '') + (isNew ? ' just-revealed' : '');
+      btn.setAttribute('role', 'option');
+      btn.setAttribute('aria-selected', String(isSelected));
+      btn.dataset.id = a.id;
+
+      btn.innerHTML = `
+        <span class="contact-idx">${a.code}</span>
+        <span class="contact-icon" style="color:${RARITY_COLOR[a.rarity]}">${ICONS[a.icon]}</span>
+        <span class="contact-name" style="color:${isSelected ? RARITY_COLOR[a.rarity] : '#e2d8c5'}">${a.name}</span>
+        <span class="contact-right">
+          <span class="contact-bearing">${a.bearing} ${a.range}</span>
+          ${isLogged ? `<span class="logged-seal" title="Specimen Logged">${ICONS.check}</span>` : ''}
+        </span>
+      `;
+
+      btn.addEventListener('click', () => {
+        AudioEngine.click();
+        selectAnomaly(a.id);
+      });
+      btn.addEventListener('mouseenter', () => {
+        state.hoveredId = a.id;
+      });
+      btn.addEventListener('mouseleave', () => {
+        if (state.hoveredId === a.id) state.hoveredId = null;
+      });
+
+      dom.contactDeck.appendChild(btn);
+    });
+    state.justRevealedIds.clear();
+  }
+
+  function renderTelemetryAndProbe() {
+    const depth = currentDepth();
+    const selected = state.selectedId
+      ? depth.anomalies.find(a => a.id === state.selectedId && state.revealedIds.has(a.id))
+      : null;
+
+    if (selected) {
+      const color = RARITY_COLOR[selected.rarity];
+      const isLogged = state.loggedIds.has(selected.id);
+
+      dom.telemetryContent.innerHTML = `
+        <div class="telemetry-head">
+          <div class="telemetry-title-wrap">
+            <span class="telemetry-emblem" style="color:${color}">${ICONS[selected.icon]}</span>
+            <span class="telemetry-title" style="color:${color}">${selected.name}</span>
+          </div>
+          <span class="telemetry-class">${selected.category}</span>
+        </div>
+        <div class="telemetry-stats">
+          <div class="stat-cell">
+            <span class="stat-k">Bearing</span>
+            <span class="stat-v">${selected.bearing}</span>
+          </div>
+          <div class="stat-cell">
+            <span class="stat-k">Range</span>
+            <span class="stat-v">${selected.range}</span>
+          </div>
+          <div class="stat-cell">
+            <span class="stat-k">Signature</span>
+            <span class="stat-v">${selected.signature}</span>
+          </div>
+        </div>
+        <p class="telemetry-note">${isLogged ? `Logged specimen: ${selected.specimen}. ` : ''}${selected.note}</p>
+      `;
+    } else {
+      const loggedHere = depth.anomalies.filter(a => state.loggedIds.has(a.id)).length;
+      const remaining = depth.anomalies.length - loggedHere;
+
+      dom.telemetryContent.innerHTML = `
+        <div class="telemetry-head">
+          <div class="telemetry-title-wrap">
+            <span class="telemetry-emblem" style="color:#8ec5b2">${ICONS.radar}</span>
+            <span class="telemetry-title" style="color:#d8cfc0">${depth.stratum}</span>
+          </div>
+          <span class="telemetry-class">${depth.label}</span>
+        </div>
+        <div class="telemetry-stats">
+          <div class="stat-cell">
+            <span class="stat-k">Water Temp</span>
+            <span class="stat-v">${depth.tempC.toFixed(1)} °C</span>
+          </div>
+          <div class="stat-cell">
+            <span class="stat-k">Visibility</span>
+            <span class="stat-v">${depth.visibility}</span>
+          </div>
+          <div class="stat-cell">
+            <span class="stat-k">Stratum Log</span>
+            <span class="stat-v">${loggedHere} / 3 Logged</span>
+          </div>
+        </div>
+        <p class="telemetry-note">${remaining === 0 ? 'All specimens from this stratum are sealed in the hull bay. Trim depth to continue.' : depth.ambientNote}</p>
+      `;
+    }
+
+    // Update Deploy Probe actuator state
+    dom.probeBtn.classList.remove('logged-state', 'depleted-state', 'deploying-state');
+
+    if (state.probeActive) {
+      dom.probeBtn.disabled = true;
+      dom.probeBtn.classList.add('deploying-state');
+      dom.probeBtnLabel.textContent = 'Reeling Specimen...';
+    } else if (!selected) {
+      dom.probeBtn.disabled = true;
+      dom.probeBtnLabel.textContent = currentRevealedAnomalies().length > 0
+        ? 'Select Contact to Probe'
+        : 'Lock Contact to Deploy';
+    } else if (state.loggedIds.has(selected.id)) {
+      dom.probeBtn.disabled = true;
+      dom.probeBtn.classList.add('logged-state');
+      dom.probeBtnLabel.textContent = 'Specimen Logged';
+    } else if (state.oxygen < 6) {
+      dom.probeBtn.disabled = true;
+      dom.probeBtn.classList.add('depleted-state');
+      dom.probeBtnLabel.textContent = 'O₂ Reserve Depleted';
+    } else {
+      dom.probeBtn.disabled = false;
+      dom.probeBtnLabel.textContent = 'Deploy Probe';
+    }
+  }
+
+  function renderVitals() {
+    // Pressure dial needle (-125 deg at 0 ATM to +125 deg at 700 ATM)
+    const clampedAtm = clamp(state.displayPressure, 0, 700);
+    const deg = -125 + (clampedAtm / 700) * 250;
+    dom.pressureNeedle.setAttribute('transform', `rotate(${deg.toFixed(1)} 78 62)`);
+    dom.pressureAtmText.textContent = `${Math.round(state.displayPressure)} ATM`;
+    dom.pressureMpaText.textContent = `${(state.displayPressure * 0.101325).toFixed(1)} MPa`;
+
+    // Glass optical depth & temp readouts
+    const roundedMeters = Math.round(state.displayMeters);
+    dom.glassDepthNum.textContent = `${roundedMeters.toLocaleString()} M`;
+    dom.glassTempVal.textContent = `${state.displayTemp.toFixed(1)} °C`;
+    dom.glassHeadingVal.textContent = `HDG ${String(Math.round(state.headingDeg)).padStart(3, '0')}°`;
+
+    // Oxygen sight-glass
+    const o2Pct = clamp(state.oxygen, 0, 100);
+    dom.o2Fill.style.height = `${o2Pct.toFixed(1)}%`;
+    dom.o2Text.textContent = `${Math.round(o2Pct)}%`;
+    dom.o2BarRole.setAttribute('aria-valuenow', String(Math.round(o2Pct)));
+
+    const isCrit = o2Pct <= 14;
+    const isWarn = !isCrit && o2Pct <= 30;
+    dom.o2Fill.classList.toggle('crit', isCrit);
+    dom.o2Fill.classList.toggle('warn', isWarn);
+    dom.o2Jewel.classList.toggle('crit', isCrit);
+    dom.o2Jewel.classList.toggle('warn', isWarn);
+
+    // Ballast sight-glass
+    const balPct = clamp(state.displayBallast, 5, 99);
+    dom.ballastFill.style.height = `${balPct.toFixed(1)}%`;
+    dom.ballastText.textContent = `${Math.round(balPct)}%`;
+    dom.ballastBarRole.setAttribute('aria-valuenow', String(Math.round(balPct)));
+  }
+
+  /* ============================================================
+     CORE INTERACTIONS
+     ============================================================ */
+  function setDepth(idx) {
+    if (idx < 0 || idx >= DEPTHS.length) return;
+    if (idx === state.depthIdx) return;
+    if (state.probeActive) {
+      showNotice('Wait for probe tether retrieval');
+      return;
+    }
+
+    const prevMeters = DEPTHS[state.depthIdx].meters;
+    const nextMeters = DEPTHS[idx].meters;
+    state.depthVelocity = nextMeters > prevMeters ? 1 : -1;
+    state.depthIdx = idx;
+    state.selectedId = null;
+    state.hoveredId = null;
+
+    if (state.sonarActive) {
+      state.sonarActive = false;
+      state.sonarProgress = 0;
+      state.echoPulses = [];
+      dom.sonarProgress.style.width = '0%';
+      dom.sonarBtnLabel.textContent = 'Sonar Ping';
+    }
+
+    // Spawn vertical ballast vent bubbles during dive/ascent transition
+    spawnTransitionBubbles(24);
+    AudioEngine.depthShift();
+
+    renderDepthButtons();
+    renderContactDeck();
+    renderTelemetryAndProbe();
+    showNotice(`Trimming ballast to ${DEPTHS[idx].label}`);
+  }
+
+  function triggerSonarPing() {
+    if (state.sonarActive && state.sonarProgress < 0.45) return;
+    AudioEngine.sonarPing();
+    state.sonarActive = true;
+    state.sonarProgress = 0;
+    state.echoPulses = [];
+    dom.sonarBtnLabel.textContent = 'Sweeping...';
+
+    // Subtle visual nudge so user knows contacts emerge as ring passes them
+    const d = currentDepth();
+    const alreadyHadAll = d.anomalies.every(a => state.revealedIds.has(a.id));
+    if (alreadyHadAll) {
+      showNotice(`Hydrophone sweep refreshed at ${d.label}`);
+    }
+  }
+
+  function selectAnomaly(id) {
+    const depth = currentDepth();
+    const target = depth.anomalies.find(a => a.id === id && state.revealedIds.has(a.id));
+    if (!target) return;
+    state.selectedId = target.id;
+    renderContactDeck();
+    renderTelemetryAndProbe();
+  }
+
+  function clearSelection() {
+    hideSpecimenTooltip();
+    if (!state.selectedId) return;
+    AudioEngine.click();
+    state.selectedId = null;
+    renderContactDeck();
+    renderTelemetryAndProbe();
+  }
+
+  function cycleSelection(dir) {
+    const revealed = currentRevealedAnomalies();
+    if (revealed.length === 0) {
+      showNotice('Press Space to run Sonar Ping first');
+      return;
+    }
+    AudioEngine.click();
+    if (!state.selectedId) {
+      const pick = dir > 0 ? revealed[0] : revealed[revealed.length - 1];
+      selectAnomaly(pick.id);
+      return;
+    }
+    const curIdx = revealed.findIndex(a => a.id === state.selectedId);
+    const nextIdx = (curIdx + dir + revealed.length) % revealed.length;
+    selectAnomaly(revealed[nextIdx].id);
+  }
+
+  function triggerDeployProbe() {
+    if (state.probeActive) return;
+    const depth = currentDepth();
+    const revealed = currentRevealedAnomalies();
+
+    if (revealed.length === 0) {
+      showNotice('Sonar Ping required to locate targets');
+      return;
+    }
+
+    if (!state.selectedId) {
+      const firstUnlogged = revealed.find(a => !state.loggedIds.has(a.id));
+      if (firstUnlogged) {
+        selectAnomaly(firstUnlogged.id);
+      } else {
+        showNotice('All revealed contacts logged at this depth');
+        return;
+      }
+    }
+
+    const target = depth.anomalies.find(a => a.id === state.selectedId);
+    if (!target) return;
+    if (state.loggedIds.has(target.id)) {
+      showNotice(`${target.specimen} already secured`);
+      return;
+    }
+    if (state.oxygen < 6) {
+      showNotice('Oxygen reserve depleted — Reset dive to replenish');
+      return;
+    }
+
+    state.probeActive = true;
+    state.probeTargetId = target.id;
+    state.probeProgress = 0;
+    state.probeFlash = 0;
+    state.oxygen = Math.max(0, state.oxygen - 9);
+    AudioEngine.probeLaunch();
+    renderTelemetryAndProbe();
+    renderVitals();
+  }
+
+  function finishProbeCapture() {
+    const targetId = state.probeTargetId;
+    state.probeActive = false;
+    state.probeTargetId = null;
+    state.probeProgress = 0;
+    dom.probeProgress.style.width = '0%';
+
+    if (targetId) {
+      state.loggedIds.add(targetId);
+      state.ballastTrimBonus = Math.min(8, state.loggedIds.size * 0.9);
+      const found = findAnomalyById(targetId);
+      AudioEngine.probeSecured();
+      updateSpecimenTray(targetId);
+      renderContactDeck();
+      renderTelemetryAndProbe();
+      if (found) {
+        showNotice(`Logged: ${found.anomaly.specimen}`);
+      }
+    }
+  }
+
+  function resetExpedition() {
+    AudioEngine.depthShift();
+    hideSpecimenTooltip();
+
+    state.depthIdx = 0;
+    state.depthVelocity = -1;
+    state.oxygen = 100;
+    state.ballastTrimBonus = 0;
+    state.revealedIds.clear();
+    state.justRevealedIds.clear();
+    state.loggedIds.clear();
+    state.selectedId = null;
+    state.hoveredId = null;
+
+    state.sonarActive = false;
+    state.sonarProgress = 0;
+    state.echoPulses = [];
+    dom.sonarProgress.style.width = '0%';
+    dom.sonarBtnLabel.textContent = 'Sonar Ping';
+
+    state.probeActive = false;
+    state.probeTargetId = null;
+    state.probeProgress = 0;
+    dom.probeProgress.style.width = '0%';
+
+    spawnTransitionBubbles(20);
+    renderDepthButtons();
+    renderContactDeck();
+    renderTelemetryAndProbe();
+    updateSpecimenTray();
+    renderVitals();
+    showNotice('Expedition reset — Oxygen replenished');
+  }
+
+  /* ============================================================
+     EVENT BINDINGS (MOUSE + FULL KEYBOARD PARITY)
+     ============================================================ */
+  dom.depthBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const idx = Number(btn.dataset.depthIdx);
+      setDepth(idx);
+    });
+  });
+
+  dom.sonarBtn.addEventListener('click', triggerSonarPing);
+  dom.probeBtn.addEventListener('click', triggerDeployProbe);
+  dom.resetBtn.addEventListener('click', resetExpedition);
+
+  dom.audioToggleBtn.addEventListener('click', () => {
+    const on = AudioEngine.toggle();
+    dom.audioToggleBtn.classList.toggle('muted', !on);
+    dom.audioToggleBtn.setAttribute('aria-pressed', String(on));
+    dom.audioIcon.innerHTML = on
+      ? `<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.8 5.5a9 9 0 0 1 0 13"/>`
+      : `<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/>`;
+    if (on) AudioEngine.click();
+  });
+
+  window.addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+    const key = e.key;
+    if (key === '1') {
+      e.preventDefault();
+      setDepth(0);
+    } else if (key === '2') {
+      e.preventDefault();
+      setDepth(1);
+    } else if (key === '3') {
+      e.preventDefault();
+      setDepth(2);
+    } else if (key === ' ' || e.code === 'Space') {
+      e.preventDefault();
+      triggerSonarPing();
+    } else if (key === 'ArrowUp' || key === 'w' || key === 'W') {
+      e.preventDefault();
+      cycleSelection(-1);
+    } else if (key === 'ArrowDown' || key === 's' || key === 'S') {
+      e.preventDefault();
+      cycleSelection(1);
+    } else if (key === 'Enter') {
+      // Allow Reset or Audio buttons to activate normally if explicitly focused via Tab
+      const activeEl = document.activeElement;
+      if (activeEl === dom.resetBtn || activeEl === dom.audioToggleBtn || (activeEl && activeEl.classList.contains('depth-btn'))) {
+        return;
+      }
+      e.preventDefault();
+      triggerDeployProbe();
+    } else if (key === 'Escape') {
+      e.preventDefault();
+      clearSelection();
+      if (document.activeElement && document.activeElement !== document.body) {
+        document.activeElement.blur();
+      }
+    }
+  });
+
+  /* ============================================================
+     ABYSSAL OCEAN VIEWPORT CANVAS ENGINE
+     ============================================================ */
+  const ctx = dom.canvas.getContext('2d');
+  let cw = 800;
+  let ch = 600;
+  let dpr = 1;
+
+  // Ambient marine snow
+  const snowParticles = Array.from({ length: 135 }, () => ({
+    x: Math.random(),
+    y: Math.random(),
+    r: 0.7 + Math.random() * 1.9,
+    speedY: 0.008 + Math.random() * 0.018,
+    driftPhase: Math.random() * Math.PI * 2,
+    driftAmp: 0.006 + Math.random() * 0.014,
+    alpha: 0.16 + Math.random() * 0.45,
+    layer: 0.35 + Math.random() * 0.65
+  }));
+
+  // Bioluminescent abyssal drifters (comb jellies / lanternfish flecks)
+  const bioEntities = Array.from({ length: 14 }, (_, i) => ({
+    x: Math.random(),
+    y: 0.14 + Math.random() * 0.72,
+    speedX: (i % 2 === 0 ? 1 : -1) * (0.005 + Math.random() * 0.009),
+    size: 5 + Math.random() * 9,
+    phase: Math.random() * Math.PI * 2,
+    kind: i < 5 ? 'jelly' : 'flicker'
+  }));
+
+  // Hydrothermal vent smoke puffs for 6,000m hadal trench
+  const ventAnchors = [
+    { x: 0.16, y: 0.92, scale: 0.85 },
+    { x: 0.31, y: 0.86, scale: 1.15 },
+    { x: 0.84, y: 0.90, scale: 0.9 }
+  ];
+  const smokePuffs = Array.from({ length: 42 }, (_, i) => {
+    const anchor = ventAnchors[i % ventAnchors.length];
+    return {
+      anchor,
+      life: Math.random(),
+      drift: (Math.random() - 0.5) * 0.055,
+      sizeBase: (12 + Math.random() * 16) * anchor.scale,
+      speed: 0.08 + Math.random() * 0.06
+    };
+  });
+
+  // Ballast transition bubbles
+  const bubbles = [];
+  function spawnTransitionBubbles(count) {
+    for (let i = 0; i < count; i++) {
+      bubbles.push({
+        x: 0.08 + Math.random() * 0.84,
+        y: 0.88 + Math.random() * 0.28,
+        r: 1.4 + Math.random() * 3.4,
+        speed: 0.24 + Math.random() * 0.35,
+        wobble: Math.random() * Math.PI * 2
+      });
+    }
+  }
+
+  // Distant pelagic silhouette (500m manta/whale glide)
+  const pelagicGlider = { x: -0.2, y: 0.28, speed: 0.013 };
+
+  function resizeCanvas() {
+    const rect = dom.portholeCasing.getBoundingClientRect();
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cw = Math.max(200, Math.floor(rect.width));
+    ch = Math.max(200, Math.floor(rect.height));
+    dom.canvas.width = Math.floor(cw * dpr);
+    dom.canvas.height = Math.floor(ch * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  window.addEventListener('resize', resizeCanvas);
+
+  // Hit-testing anomalies inside the viewport canvas
+  function hitTestAnomaly(clientX, clientY) {
+    const rect = dom.canvas.getBoundingClientRect();
+    const mx = clientX - rect.left;
+    const my = clientY - rect.top;
+    const revealed = currentRevealedAnomalies();
+    let best = null;
+    let bestDist = 40;
+    for (const a of revealed) {
+      const ax = a.x * cw;
+      const ay = a.y * ch;
+      const dist = Math.hypot(mx - ax, my - ay);
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = a;
+      }
+    }
+    return best;
+  }
+
+  dom.canvas.addEventListener('mousemove', e => {
+    const rect = dom.canvas.getBoundingClientRect();
+    state.mouseNormX = clamp((e.clientX - rect.left) / rect.width, 0, 1);
+    state.mouseNormY = clamp((e.clientY - rect.top) / rect.height, 0, 1);
+    const hit = hitTestAnomaly(e.clientX, e.clientY);
+    state.hoveredId = hit ? hit.id : null;
+    dom.canvas.style.cursor = hit ? 'pointer' : 'crosshair';
+  });
+
+  dom.canvas.addEventListener('mouseleave', () => {
+    state.hoveredId = null;
+    dom.canvas.style.cursor = 'crosshair';
+  });
+
+  dom.canvas.addEventListener('click', e => {
+    const hit = hitTestAnomaly(e.clientX, e.clientY);
+    if (hit) {
+      AudioEngine.click();
+      selectAnomaly(hit.id);
+    } else if (state.selectedId) {
+      clearSelection();
+    }
+  });
+
+  dom.canvas.addEventListener('dblclick', e => {
+    const hit = hitTestAnomaly(e.clientX, e.clientY);
+    if (hit) {
+      selectAnomaly(hit.id);
+      if (!state.loggedIds.has(hit.id)) {
+        triggerDeployProbe();
+      }
+    }
+  });
+
+  /* ============================================================
+     OCEAN COLOR INTERPOLATION BY LIVE DEPTH
+     ============================================================ */
+  function sampleOceanPalette(meters) {
+    let dA = DEPTHS[0];
+    let dB = DEPTHS[1];
+    let t = 0;
+
+    if (meters <= 2400) {
+      dA = DEPTHS[0];
+      dB = DEPTHS[1];
+      t = clamp((meters - 500) / (2400 - 500), 0, 1);
+    } else {
+      dA = DEPTHS[1];
+      dB = DEPTHS[2];
+      t = clamp((meters - 2400) / (6000 - 2400), 0, 1);
+    }
+
+    const mix = (a, b) => [
+      Math.round(lerp(a[0], b[0], t)),
+      Math.round(lerp(a[1], b[1], t)),
+      Math.round(lerp(a[2], b[2], t))
+    ];
+
+    return {
+      top: mix(dA.colors.top, dB.colors.top),
+      mid: mix(dA.colors.mid, dB.colors.mid),
+      bot: mix(dA.colors.bot, dB.colors.bot),
+      twilightFactor: clamp(1 - (meters - 500) / 1500, 0, 1),
+      midnightFactor: clamp(1 - Math.abs(meters - 2400) / 2100, 0, 1),
+      trenchFactor: clamp((meters - 3400) / 2400, 0, 1)
+    };
+  }
+
+  /* ============================================================
+     CANVAS LAYER RENDERERS
+     ============================================================ */
+  function drawSeabedTerrain(time, pal, parallaxX) {
+    // Far ridge
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(0, ch);
+    const steps = 16;
+    for (let i = 0; i <= steps; i++) {
+      const u = i / steps;
+      const x = u * cw;
+      const ridgeH =
+        pal.trenchFactor * (Math.abs(u - 0.5) * 195 + Math.sin(u * 13) * 20) +
+        pal.midnightFactor * (55 + Math.sin(u * 9 + 1.2) * 26) +
+        pal.twilightFactor * (34 + Math.cos(u * 6) * 16);
+      const y = ch - 30 - ridgeH + Math.sin(u * 19 + parallaxX * 0.4) * 5;
+      ctx.lineTo(x, y);
+    }
+    ctx.lineTo(cw, ch);
+    ctx.closePath();
+    const r = Math.round(pal.bot[0] * 0.65);
+    const g = Math.round(pal.bot[1] * 0.72);
+    const b = Math.round(pal.bot[2] * 0.8);
+    ctx.fillStyle = `rgba(${r}, ${g}, ${b}, 0.86)`;
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawCrepuscularShafts(time, factor, parallaxX) {
+    if (factor <= 0.02) return;
+    ctx.save();
+    for (let i = 0; i < 5; i++) {
+      const baseX = cw * (0.14 + i * 0.19) + Math.sin(time * 0.25 + i * 1.4) * 22 + parallaxX * 14;
+      const widthTop = 36 + (i % 3) * 18;
+      const spread = 95 + (i % 2) * 45;
+      const alpha = (0.045 + Math.sin(time * 0.4 + i * 2) * 0.015) * factor;
+      const grad = ctx.createLinearGradient(baseX, 0, baseX + 55, ch * 0.85);
+      grad.addColorStop(0, `rgba(140, 210, 220, ${alpha * 1.4})`);
+      grad.addColorStop(0.55, `rgba(74, 152, 168, ${alpha * 0.6})`);
+      grad.addColorStop(1, 'rgba(20, 60, 75, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(baseX - widthTop * 0.5, 0);
+      ctx.lineTo(baseX + widthTop * 0.5, 0);
+      ctx.lineTo(baseX + spread + 40, ch * 0.9);
+      ctx.lineTo(baseX - spread * 0.45 + 40, ch * 0.9);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawPelagicGlider(time, factor, parallaxX) {
+    if (factor <= 0.05) return;
+    const x = pelagicGlider.x * cw + parallaxX * 8;
+    const y = pelagicGlider.y * ch + Math.sin(time * 0.8) * 12;
+    const wing = Math.sin(time * 1.5) * 9;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = `rgba(9, 28, 38, ${0.42 * factor})`;
+    ctx.beginPath();
+    ctx.moveTo(34, 0);
+    ctx.quadraticCurveTo(8, -14 - wing, -16, -24 - wing);
+    ctx.quadraticCurveTo(-8, -3, -38, 2);
+    ctx.quadraticCurveTo(-8, 6, -14, 21 + wing * 0.7);
+    ctx.quadraticCurveTo(10, 12 + wing * 0.5, 34, 0);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawBioEntities(time, midnightFactor, trenchFactor, parallaxX) {
+    const bioStrength = clamp(midnightFactor * 0.95 + trenchFactor * 0.55 + 0.12, 0, 1);
+    ctx.save();
+    for (const b of bioEntities) {
+      const bx = b.x * cw + parallaxX * 16;
+      const by = b.y * ch + Math.sin(time * 0.7 + b.phase) * 9;
+      const pulse = 0.45 + 0.55 * Math.sin(time * 1.9 + b.phase);
+
+      if (b.kind === 'jelly') {
+        const a = 0.22 * bioStrength * pulse;
+        ctx.strokeStyle = `rgba(140, 206, 188, ${a})`;
+        ctx.fillStyle = `rgba(95, 165, 152, ${a * 0.45})`;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(bx, by, b.size * 0.65, Math.PI, 0);
+        ctx.fill();
+        ctx.stroke();
+
+        // Trailing filaments
+        ctx.beginPath();
+        for (let t = -1; t <= 1; t++) {
+          ctx.moveTo(bx + t * (b.size * 0.28), by);
+          ctx.quadraticCurveTo(
+            bx + t * (b.size * 0.35) + Math.sin(time * 2 + t + b.phase) * 4,
+            by + b.size * 0.9,
+            bx + t * (b.size * 0.2),
+            by + b.size * 1.7
+          );
+        }
+        ctx.stroke();
+      } else {
+        const a = (0.18 + 0.34 * pulse) * bioStrength;
+        ctx.fillStyle = `rgba(165, 220, 204, ${a})`;
+        ctx.beginPath();
+        ctx.arc(bx, by, 1.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawHydrothermalPlumes(time, trenchFactor, parallaxX) {
+    if (trenchFactor <= 0.04) return;
+    ctx.save();
+
+    // Chimneys at trench bottom
+    for (const v of ventAnchors) {
+      const vx = v.x * cw + parallaxX * 18;
+      const vy = v.y * ch;
+      const w = 34 * v.scale;
+      const h = 88 * v.scale;
+
+      ctx.fillStyle = `rgba(14, 18, 22, ${0.95 * trenchFactor})`;
+      ctx.beginPath();
+      ctx.moveTo(vx - w, ch + 4);
+      ctx.lineTo(vx - w * 0.45, vy - h * 0.45);
+      ctx.lineTo(vx - w * 0.22, vy - h);
+      ctx.lineTo(vx + w * 0.2, vy - h * 0.96);
+      ctx.lineTo(vx + w * 0.55, vy - h * 0.38);
+      ctx.lineTo(vx + w, ch + 4);
+      ctx.closePath();
+      ctx.fill();
+
+      // Faint geothermal mineral glow right inside the vent crown
+      const heatPulse = 0.65 + 0.35 * Math.sin(time * 2.4 + vx);
+      const glow = ctx.createRadialGradient(vx, vy - h * 0.96, 1, vx, vy - h * 0.96, 26 * v.scale);
+      glow.addColorStop(0, `rgba(218, 122, 62, ${0.38 * trenchFactor * heatPulse})`);
+      glow.addColorStop(0.5, `rgba(140, 62, 32, ${0.14 * trenchFactor})`);
+      glow.addColorStop(1, 'rgba(40, 18, 10, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(vx, vy - h * 0.96, 26 * v.scale, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Billowing smoky mineral plume puffs + faint rising geothermal mineral embers
+    for (const p of smokePuffs) {
+      const vx = p.anchor.x * cw + parallaxX * 18;
+      const vy = p.anchor.y * ch - 82 * p.anchor.scale;
+      const py = vy - p.life * ch * 0.56;
+      const px = vx + p.drift * cw * p.life * 2.1 + Math.sin(time * 0.9 + p.life * 7) * 10;
+      const rad = p.sizeBase * (0.65 + p.life * 1.9);
+      const alpha = Math.sin(p.life * Math.PI) * 0.22 * trenchFactor;
+
+      const grad = ctx.createRadialGradient(px, py, rad * 0.1, px, py, rad);
+      grad.addColorStop(0, `rgba(52, 48, 44, ${alpha * 1.35})`);
+      grad.addColorStop(0.55, `rgba(26, 30, 34, ${alpha * 0.85})`);
+      grad.addColorStop(1, 'rgba(10, 14, 18, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(px, py, rad, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Subtle warm mineral spark rising from the lower plume mouth
+      if (p.life < 0.42) {
+        const sparkAlpha = (1 - p.life / 0.42) * 0.55 * trenchFactor;
+        ctx.fillStyle = `rgba(228, 148, 82, ${sparkAlpha})`;
+        ctx.beginPath();
+        ctx.arc(px + p.drift * 45, py + 8, 1.3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    ctx.restore();
+  }
+
+  function drawFloodlights(pal) {
+    // Bathysphere dual warm tungsten floodlights brighten in deeper dark water
+    const lampStrength = 0.08 + (1 - pal.twilightFactor) * 0.13;
+    const tx = state.beamX * cw;
+    const ty = state.beamY * ch;
+    const sources = [
+      { x: cw * 0.22, y: ch + 24 },
+      { x: cw * 0.78, y: ch + 24 }
+    ];
+
+    ctx.save();
+    for (const s of sources) {
+      const angle = Math.atan2(ty - s.y, tx - s.x);
+      const len = Math.max(cw, ch) * 0.95;
+      const spread = 0.21;
+      const x1 = s.x + Math.cos(angle - spread) * len;
+      const y1 = s.y + Math.sin(angle - spread) * len;
+      const x2 = s.x + Math.cos(angle + spread) * len;
+      const y2 = s.y + Math.sin(angle + spread) * len;
+
+      const grad = ctx.createLinearGradient(s.x, s.y, tx, ty);
+      grad.addColorStop(0, `rgba(232, 198, 134, ${lampStrength * 1.25})`);
+      grad.addColorStop(0.55, `rgba(182, 174, 142, ${lampStrength * 0.42})`);
+      grad.addColorStop(1, 'rgba(120, 150, 146, 0)');
+
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(s.x, s.y);
+      ctx.lineTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  /* Subtle physical silhouettes of the 3 anomalies in the current stratum */
+  function drawAnomalySilhouette(a, ax, ay, visibility, time) {
+    if (visibility <= 0.03) return;
+    ctx.save();
+    ctx.translate(ax, ay);
+    ctx.globalAlpha = visibility;
+
+    switch (a.shape) {
+      case 'shipwreck':
+        ctx.rotate(-0.16);
+        ctx.fillStyle = '#0c161b';
+        ctx.strokeStyle = 'rgba(186, 172, 144, 0.38)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(-46, 12);
+        ctx.lineTo(36, 4);
+        ctx.lineTo(48, -14);
+        ctx.lineTo(-28, -10);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.strokeRect(-14, -22, 22, 12);
+        break;
+
+      case 'siphonophore': {
+        ctx.strokeStyle = 'rgba(148, 214, 194, 0.55)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        for (let i = -3; i <= 3; i++) {
+          const sx = i * 11;
+          const sy = Math.sin(time * 2.1 + i * 0.9) * 6;
+          if (i === -3) ctx.moveTo(sx, sy);
+          else ctx.lineTo(sx, sy);
+        }
+        ctx.stroke();
+        for (let i = -2; i <= 2; i++) {
+          const sx = i * 12;
+          const sy = Math.sin(time * 2.1 + i * 0.9) * 6;
+          ctx.fillStyle = 'rgba(229, 185, 97, 0.55)';
+          ctx.beginPath();
+          ctx.arc(sx, sy, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        break;
+      }
+
+      case 'buoy':
+        ctx.rotate(0.18);
+        ctx.fillStyle = '#142228';
+        ctx.strokeStyle = 'rgba(229, 185, 97, 0.45)';
+        ctx.lineWidth = 1.4;
+        ctx.fillRect(-10, -22, 20, 32);
+        ctx.strokeRect(-10, -22, 20, 32);
+        ctx.beginPath();
+        ctx.moveTo(0, -22);
+        ctx.lineTo(0, -35);
+        ctx.moveTo(0, 10);
+        ctx.lineTo(2, 34);
+        ctx.stroke();
+        break;
+
+      case 'sphere':
+        ctx.fillStyle = '#111a20';
+        ctx.strokeStyle = 'rgba(229, 185, 97, 0.48)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, 20, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(6, -3, 6, 0, Math.PI * 2);
+        ctx.stroke();
+        break;
+
+      case 'squid':
+        ctx.fillStyle = 'rgba(26, 46, 48, 0.72)';
+        ctx.strokeStyle = 'rgba(126, 194, 170, 0.58)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(0, -22);
+        ctx.quadraticCurveTo(18, -6, 22, 16);
+        ctx.quadraticCurveTo(0, 8, -22, 16);
+        ctx.quadraticCurveTo(-18, -6, 0, -22);
+        ctx.fill();
+        ctx.stroke();
+        // Photophore dots
+        ctx.fillStyle = 'rgba(182, 238, 222, 0.8)';
+        [[-7, -4], [7, -4], [0, 3], [-12, 8], [12, 8]].forEach(([px, py]) => {
+          ctx.beginPath();
+          ctx.arc(px, py, 1.5, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        break;
+
+      case 'whalefall':
+        ctx.strokeStyle = 'rgba(216, 207, 192, 0.46)';
+        ctx.lineWidth = 2.2;
+        for (let i = -2; i <= 2; i++) {
+          ctx.beginPath();
+          ctx.arc(i * 12, 14, 18 - Math.abs(i) * 2.5, Math.PI * 1.12, Math.PI * 1.88);
+          ctx.stroke();
+        }
+        break;
+
+      case 'chimney':
+        ctx.fillStyle = '#15181c';
+        ctx.strokeStyle = 'rgba(223, 127, 84, 0.52)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(-20, 28);
+        ctx.lineTo(-9, -22);
+        ctx.lineTo(8, -24);
+        ctx.lineTo(22, 28);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        break;
+
+      case 'snailfish': {
+        const sway = Math.sin(time * 2.2) * 5;
+        ctx.strokeStyle = 'rgba(229, 206, 152, 0.56)';
+        ctx.fillStyle = 'rgba(140, 158, 160, 0.24)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(26, 0);
+        ctx.quadraticCurveTo(8, -12, -12, -4 + sway * 0.4);
+        ctx.quadraticCurveTo(-28, 0 + sway, -34, 2 + sway);
+        ctx.quadraticCurveTo(-12, 10 + sway * 0.3, 10, 9);
+        ctx.quadraticCurveTo(22, 6, 26, 0);
+        ctx.fill();
+        ctx.stroke();
+        break;
+      }
+
+      case 'monolith':
+        ctx.fillStyle = '#13191e';
+        ctx.strokeStyle = 'rgba(223, 127, 84, 0.48)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(-16, 26);
+        ctx.lineTo(-12, -24);
+        ctx.lineTo(4, -30);
+        ctx.lineTo(17, -14);
+        ctx.lineTo(19, 26);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        break;
+    }
+
+    ctx.restore();
+  }
+
+  function drawMarineSnowAndBubbles(dt, time) {
+    ctx.save();
+    const tx = state.beamX * cw;
+    const ty = state.beamY * ch;
+
+    for (const p of snowParticles) {
+      const px = p.x * cw;
+      const py = p.y * ch;
+      const distToBeam = Math.hypot(px - tx, py - ty);
+      const beamBoost = clamp(1 - distToBeam / (Math.min(cw, ch) * 0.55), 0, 1) * 0.45;
+      const a = clamp(p.alpha * 0.65 + beamBoost, 0.08, 0.78);
+
+      ctx.fillStyle = `rgba(218, 224, 214, ${a})`;
+      if (Math.abs(state.depthVelocity) > 0.14) {
+        ctx.strokeStyle = `rgba(205, 220, 214, ${a * 0.8})`;
+        ctx.lineWidth = p.r * 0.7;
+        ctx.beginPath();
+        ctx.moveTo(px, py);
+        ctx.lineTo(px, py + state.depthVelocity * 16 * p.layer);
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.arc(px, py, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Ballast transition bubbles
+    for (let i = bubbles.length - 1; i >= 0; i--) {
+      const b = bubbles[i];
+      b.y -= b.speed * dt;
+      b.x += Math.sin(time * 4 + b.wobble) * 0.0007;
+      if (b.y < -0.05) {
+        bubbles.splice(i, 1);
+        continue;
+      }
+      const bx = b.x * cw;
+      const by = b.y * ch;
+      ctx.strokeStyle = 'rgba(195, 224, 228, 0.42)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(bx, by, b.r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawSonarWaveAndContacts(time) {
+    const depth = currentDepth();
+    const ox = state.sonarOriginX * cw;
+    const oy = state.sonarOriginY * ch;
+    const maxR = Math.hypot(cw, ch) * 1.02;
+
+    // Etched optical range rings (very faint glass reference arcs)
+    ctx.save();
+    ctx.strokeStyle = 'rgba(138, 184, 170, 0.07)';
+    ctx.lineWidth = 1;
+    [0.28, 0.56, 0.84].forEach(frac => {
+      ctx.beginPath();
+      ctx.arc(ox, oy, maxR * frac, Math.PI * 1.08, Math.PI * 1.92);
+      ctx.stroke();
+    });
+    ctx.restore();
+
+    // Active expanding sonar ping wavefront
+    if (state.sonarActive) {
+      const r = state.sonarProgress * maxR;
+      const fade = clamp(1 - state.sonarProgress * 0.92, 0, 1);
+
+      ctx.save();
+      // Trailing wake arc
+      const wakeGrad = ctx.createRadialGradient(ox, oy, Math.max(1, r - 48), ox, oy, Math.max(2, r));
+      wakeGrad.addColorStop(0, 'rgba(116, 172, 154, 0)');
+      wakeGrad.addColorStop(0.85, `rgba(116, 172, 154, ${0.14 * fade})`);
+      wakeGrad.addColorStop(1, `rgba(165, 224, 204, ${0.32 * fade})`);
+      ctx.fillStyle = wakeGrad;
+      ctx.beginPath();
+      ctx.arc(ox, oy, r, Math.PI, Math.PI * 2);
+      ctx.fill();
+
+      // Leading crisp wavefront line
+      ctx.strokeStyle = `rgba(168, 224, 206, ${0.72 * fade})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(ox, oy, r, Math.PI, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Echo rings bursting from detected anomalies
+    for (let i = state.echoPulses.length - 1; i >= 0; i--) {
+      const ep = state.echoPulses[i];
+      const er = 8 + ep.progress * 52;
+      const ea = (1 - ep.progress) * 0.65;
+      ctx.save();
+      ctx.strokeStyle = `rgba(155, 209, 191, ${ea})`;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(ep.x * cw, ep.y * ch, er, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Draw anomalies (silhouettes + revealed hydrophone contact markers)
+    for (const a of depth.anomalies) {
+      const ax = a.x * cw;
+      const ay = a.y * ch;
+      const isRevealed = state.revealedIds.has(a.id);
+      const isSelected = state.selectedId === a.id && isRevealed;
+      const isHovered = state.hoveredId === a.id && isRevealed;
+      const isLogged = state.loggedIds.has(a.id);
+
+      // Physical underwater silhouette visibility increases when pinged or floodlit
+      const distBeam = Math.hypot(ax - state.beamX * cw, ay - state.beamY * ch);
+      const beamVis = clamp(1 - distBeam / 230, 0, 1) * 0.35;
+      const silVis = isSelected ? 0.92 : (isRevealed ? 0.56 + beamVis * 0.4 : 0.08 + beamVis * 0.5);
+      drawAnomalySilhouette(a, ax, ay, silVis, time);
+
+      if (!isRevealed) continue;
+
+      const markerColor = isSelected
+        ? '#ecd194'
+        : (isLogged ? '#8ec5b2' : (isHovered ? '#d9b468' : '#9bd1bf'));
+
+      ctx.save();
+      ctx.translate(ax, ay);
+
+      // Subtle diamond acoustic contact blip
+      const r = isHovered || isSelected ? 12 : 9;
+      ctx.strokeStyle = markerColor;
+      ctx.lineWidth = isSelected ? 1.8 : 1.3;
+      ctx.beginPath();
+      ctx.moveTo(0, -r);
+      ctx.lineTo(r, 0);
+      ctx.lineTo(0, r);
+      ctx.lineTo(-r, 0);
+      ctx.closePath();
+      ctx.stroke();
+
+      // Center acoustic pip
+      ctx.fillStyle = markerColor;
+      ctx.beginPath();
+      ctx.arc(0, 0, isSelected ? 3.2 : 2.3, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Contact code & crisp tag next to blip (auto-flips left near right glass edge)
+      ctx.font = '600 11px "IBM Plex Mono", monospace';
+      ctx.textBaseline = 'middle';
+      const labelText = `${a.code} ${a.name.toUpperCase()}`;
+      const tw = ctx.measureText(labelText).width;
+      const boxW = tw + 10;
+      const flipLeft = (ax + 20 + boxW) > (cw - 16);
+      const boxX = flipLeft ? -(16 + boxW) : 12;
+      const boxY = -10;
+
+      ctx.fillStyle = 'rgba(10, 16, 20, 0.82)';
+      ctx.fillRect(boxX, boxY, boxW, 20);
+      ctx.strokeStyle = isSelected ? 'rgba(217, 180, 104, 0.75)' : 'rgba(116, 172, 154, 0.44)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(boxX, boxY, boxW, 20);
+
+      ctx.fillStyle = markerColor;
+      ctx.fillText(labelText, boxX + 5, 0);
+
+      if (isLogged) {
+        ctx.font = '600 10px "Barlow Condensed", sans-serif';
+        ctx.fillStyle = '#8ec5b2';
+        ctx.textAlign = flipLeft ? 'right' : 'left';
+        ctx.fillText('SPECIMEN LOGGED', flipLeft ? boxX + boxW : boxX + 2, 18);
+        ctx.textAlign = 'left';
+      }
+
+      ctx.restore();
+    }
+
+    // Spring-damped Brass Optical Targeting Reticle for Locked Contact
+    if (state.reticleAlpha > 0.02) {
+      const rx = state.reticleX * cw;
+      const ry = state.reticleY * ch;
+      const box = 30;
+      const arm = 9;
+
+      ctx.save();
+      ctx.globalAlpha = state.reticleAlpha;
+      ctx.translate(rx, ry);
+      ctx.strokeStyle = '#d9b468';
+      ctx.lineWidth = 1.8;
+
+      // 4 machined corner brackets
+      [
+        [-1, -1], [1, -1], [1, 1], [-1, 1]
+      ].forEach(([sx, sy]) => {
+        ctx.beginPath();
+        ctx.moveTo(sx * box, sy * (box - arm));
+        ctx.lineTo(sx * box, sy * box);
+        ctx.lineTo(sx * (box - arm), sy * box);
+        ctx.stroke();
+      });
+
+      // Subtle crosshair ticks
+      ctx.strokeStyle = 'rgba(217, 180, 104, 0.45)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(-box - 8, 0); ctx.lineTo(-box + 2, 0);
+      ctx.moveTo(box - 2, 0); ctx.lineTo(box + 8, 0);
+      ctx.moveTo(0, -box - 8); ctx.lineTo(0, -box + 2);
+      ctx.moveTo(0, box - 2); ctx.lineTo(0, box + 8);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+  }
+
+  function drawTetheredProbe() {
+    if (!state.probeActive && state.probeFlash <= 0.01) return;
+    const found = state.probeTargetId ? findAnomalyById(state.probeTargetId) : null;
+    if (!found) return;
+
+    const tx = found.anomaly.x * cw;
+    const ty = found.anomaly.y * ch;
+    const sx = cw * 0.5;
+    const sy = ch + 12;
+
+    // Outbound 0..0.52, sample flash 0.52..0.64, reel back 0.64..1.0
+    let reach = 0;
+    if (state.probeProgress < 0.52) {
+      const u = state.probeProgress / 0.52;
+      reach = 1 - Math.pow(1 - u, 3);
+    } else if (state.probeProgress < 0.64) {
+      reach = 1;
+    } else {
+      const u = (state.probeProgress - 0.64) / 0.36;
+      reach = 1 - u * u;
+    }
+
+    const px = lerp(sx, tx, reach);
+    const py = lerp(sy, ty, reach);
+
+    ctx.save();
+    // Curved umbilical cable
+    const ctrlX = (sx + px) * 0.5 + (tx < cw * 0.5 ? 44 : -44) * reach;
+    const ctrlY = (sy + py) * 0.5 + 32;
+    ctx.strokeStyle = 'rgba(217, 180, 104, 0.72)';
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([5, 3]);
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.quadraticCurveTo(ctrlX, ctrlY, px, py);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Probe capsule body
+    const angle = Math.atan2(ty - sy, tx - sx);
+    ctx.translate(px, py);
+    ctx.rotate(angle);
+    ctx.fillStyle = '#c89b42';
+    ctx.strokeStyle = '#18140d';
+    ctx.lineWidth = 1.4;
+    ctx.fillRect(-9, -5, 16, 10);
+    ctx.strokeRect(-9, -5, 16, 10);
+
+    // Probe headlamp cone
+    const headGrad = ctx.createLinearGradient(7, 0, 44, 0);
+    headGrad.addColorStop(0, 'rgba(248, 228, 168, 0.65)');
+    headGrad.addColorStop(1, 'rgba(248, 228, 168, 0)');
+    ctx.fillStyle = headGrad;
+    ctx.beginPath();
+    ctx.moveTo(7, -3);
+    ctx.lineTo(44, -14);
+    ctx.lineTo(44, 14);
+    ctx.lineTo(7, 3);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    // Sampling flash at anomaly coordinates
+    if (state.probeFlash > 0.02) {
+      ctx.save();
+      const fg = ctx.createRadialGradient(tx, ty, 2, tx, ty, 64);
+      fg.addColorStop(0, `rgba(246, 226, 174, ${state.probeFlash * 0.75})`);
+      fg.addColorStop(0.45, `rgba(155, 209, 191, ${state.probeFlash * 0.25})`);
+      fg.addColorStop(1, 'rgba(155, 209, 191, 0)');
+      ctx.fillStyle = fg;
+      ctx.beginPath();
+      ctx.arc(tx, ty, 64, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  function drawQuartzGlassOverlay() {
+    ctx.save();
+    // Thick beveled quartz aperture vignette
+    const vig = ctx.createRadialGradient(cw * 0.5, ch * 0.48, Math.min(cw, ch) * 0.34, cw * 0.5, ch * 0.5, Math.max(cw, ch) * 0.74);
+    vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    vig.addColorStop(0.78, 'rgba(4, 9, 12, 0.22)');
+    vig.addColorStop(1, 'rgba(3, 6, 9, 0.68)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, cw, ch);
+
+    // Subtle etched pitch ladder ticks along left/right glass margins
+    ctx.strokeStyle = 'rgba(216, 204, 182, 0.14)';
+    ctx.lineWidth = 1;
+    const midY = ch * 0.5;
+    for (let i = -3; i <= 3; i++) {
+      const y = midY + i * 32;
+      const len = i === 0 ? 14 : 7;
+      ctx.beginPath();
+      ctx.moveTo(14, y); ctx.lineTo(14 + len, y);
+      ctx.moveTo(cw - 14, y); ctx.lineTo(cw - 14 - len, y);
+      ctx.stroke();
+    }
+
+    // Subtle moving compass azimuth ticks etched across upper-center glass
+    const tapeW = Math.min(220, cw * 0.34);
+    const tapeCx = cw * 0.5;
+    const tapeY = 20;
+    ctx.strokeStyle = 'rgba(216, 204, 182, 0.16)';
+    ctx.beginPath();
+    ctx.moveTo(tapeCx - tapeW * 0.5, tapeY);
+    ctx.lineTo(tapeCx + tapeW * 0.5, tapeY);
+    ctx.stroke();
+
+    const pxPerDeg = tapeW / 70;
+    const baseDeg = Math.floor((state.headingDeg - 35) / 5) * 5;
+    for (let d = baseDeg; d <= state.headingDeg + 35; d += 5) {
+      const x = tapeCx + (d - state.headingDeg) * pxPerDeg;
+      if (x < tapeCx - tapeW * 0.5 || x > tapeCx + tapeW * 0.5) continue;
+      const major = ((d % 15) + 15) % 15 === 0;
+      ctx.beginPath();
+      ctx.moveTo(x, tapeY);
+      ctx.lineTo(x, tapeY + (major ? 7 : 4));
+      ctx.stroke();
+    }
+    // Center brass index pip on compass tape
+    ctx.fillStyle = 'rgba(217, 180, 104, 0.72)';
+    ctx.beginPath();
+    ctx.moveTo(tapeCx, tapeY - 1);
+    ctx.lineTo(tapeCx - 4, tapeY - 6);
+    ctx.lineTo(tapeCx + 4, tapeY - 6);
+    ctx.closePath();
+    ctx.fill();
+
+    // Understated top-left curved quartz reflection sheen
+    const sheen = ctx.createLinearGradient(0, 0, cw * 0.36, ch * 0.26);
+    sheen.addColorStop(0, 'rgba(220, 236, 240, 0.045)');
+    sheen.addColorStop(1, 'rgba(220, 236, 240, 0)');
+    ctx.fillStyle = sheen;
+    ctx.fillRect(0, 0, cw, ch);
+    ctx.restore();
+  }
+
+  /* ============================================================
+     MAIN SIMULATION & ANIMATION LOOP
+     ============================================================ */
+  let lastTs = performance.now();
+  let lastVitalsUpdate = 0;
+
+  function tick(ts) {
+    const dt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+    const time = ts / 1000;
+
+    const targetD = currentDepth();
+
+    // Smooth depth, pressure, ballast & temperature interpolation
+    const interpRate = 1 - Math.exp(-3.4 * dt);
+    const prevMeters = state.displayMeters;
+    state.displayMeters = lerp(state.displayMeters, targetD.meters, interpRate);
+    state.displayPressure = lerp(state.displayPressure, targetD.pressureAtm, interpRate);
+    state.displayBallast = lerp(state.displayBallast, targetD.ballastBase + state.ballastTrimBonus, interpRate);
+    state.displayTemp = lerp(state.displayTemp, targetD.tempC, interpRate);
+
+    const deltaMeters = state.displayMeters - prevMeters;
+    if (Math.abs(deltaMeters) > 0.4) {
+      state.depthVelocity = clamp(deltaMeters * 0.08, -1.6, 1.6);
+    } else {
+      state.depthVelocity = lerp(state.depthVelocity, 0, 1 - Math.exp(-6 * dt));
+    }
+
+    // Gentle living metabolic oxygen drain
+    if (state.oxygen > 0) {
+      const prevO2Int = Math.floor(state.oxygen);
+      state.oxygen = Math.max(0, state.oxygen - targetD.o2DrainPerSec * dt);
+      if (state.oxygen < 6 && prevO2Int >= 6) {
+        renderTelemetryAndProbe();
+      }
+    }
+
+    // Subtle slow heading drift
+    const targetHeading = state.selectedId
+      ? parseInt((targetD.anomalies.find(a => a.id === state.selectedId) || { bearing: '194' }).bearing, 10)
+      : 194 + Math.sin(time * 0.18) * 3;
+    state.headingDeg = lerp(state.headingDeg, targetHeading, 1 - Math.exp(-2.6 * dt));
+
+    // Update floodlight & targeting reticle targets
+    const locked = state.selectedId
+      ? targetD.anomalies.find(a => a.id === state.selectedId && state.revealedIds.has(a.id))
+      : null;
+
+    const desiredBeamX = locked ? locked.x : lerp(0.5, state.mouseNormX, 0.55);
+    const desiredBeamY = locked ? locked.y : lerp(0.44, state.mouseNormY, 0.55);
+    state.beamX = lerp(state.beamX, desiredBeamX, 1 - Math.exp(-4.5 * dt));
+    state.beamY = lerp(state.beamY, desiredBeamY, 1 - Math.exp(-4.5 * dt));
+
+    if (locked) {
+      state.reticleX = lerp(state.reticleX, locked.x, 1 - Math.exp(-10 * dt));
+      state.reticleY = lerp(state.reticleY, locked.y, 1 - Math.exp(-10 * dt));
+      state.reticleAlpha = lerp(state.reticleAlpha, 1, 1 - Math.exp(-10 * dt));
+    } else {
+      state.reticleAlpha = lerp(state.reticleAlpha, 0, 1 - Math.exp(-10 * dt));
+    }
+
+    // Advance Sonar Ping wavefront & reveal contacts as the acoustic ring crosses them
+    if (state.sonarActive) {
+      state.sonarProgress += dt / 1.35;
+      dom.sonarProgress.style.width = `${clamp(state.sonarProgress * 100, 0, 100).toFixed(1)}%`;
+
+      const maxR = Math.hypot(cw, ch) * 1.02;
+      const curR = state.sonarProgress * maxR;
+      const ox = state.sonarOriginX * cw;
+      const oy = state.sonarOriginY * ch;
+
+      let newlyRevealed = false;
+      for (const a of targetD.anomalies) {
+        const dist = Math.hypot(a.x * cw - ox, a.y * ch - oy);
+        if (curR >= dist && !state.revealedIds.has(a.id)) {
+          state.revealedIds.add(a.id);
+          state.justRevealedIds.add(a.id);
+          state.echoPulses.push({ x: a.x, y: a.y, progress: 0 });
+          newlyRevealed = true;
+        } else if (Math.abs(curR - dist) < 14 && state.echoPulses.length < 6) {
+          const exists = state.echoPulses.some(ep => Math.hypot(ep.x - a.x, ep.y - a.y) < 0.02 && ep.progress < 0.35);
+          if (!exists) {
+            state.echoPulses.push({ x: a.x, y: a.y, progress: 0 });
+          }
+        }
+      }
+
+      if (newlyRevealed) {
+        renderContactDeck();
+        renderTelemetryAndProbe();
+      }
+
+      if (state.sonarProgress >= 1) {
+        state.sonarActive = false;
+        state.sonarProgress = 0;
+        dom.sonarProgress.style.width = '0%';
+        dom.sonarBtnLabel.textContent = 'Sonar Ping';
+        // Ensure all 3 stratum contacts are revealed by end of sweep
+        let finalReveal = false;
+        for (const a of targetD.anomalies) {
+          if (!state.revealedIds.has(a.id)) {
+            state.revealedIds.add(a.id);
+            state.justRevealedIds.add(a.id);
+            finalReveal = true;
+          }
+        }
+        if (finalReveal) {
+          renderContactDeck();
+          renderTelemetryAndProbe();
+        }
+      }
+    }
+
+    // Advance echo pulse ripples
+    for (let i = state.echoPulses.length - 1; i >= 0; i--) {
+      state.echoPulses[i].progress += dt * 1.35;
+      if (state.echoPulses[i].progress >= 1) {
+        state.echoPulses.splice(i, 1);
+      }
+    }
+
+    // Advance tethered probe animation
+    if (state.probeActive) {
+      const prevP = state.probeProgress;
+      state.probeProgress += dt / 0.98;
+      dom.probeProgress.style.width = `${clamp(state.probeProgress * 100, 0, 100).toFixed(1)}%`;
+
+      if (prevP < 0.52 && state.probeProgress >= 0.52) {
+        state.probeFlash = 1;
+      }
+      if (state.probeProgress >= 1) {
+        finishProbeCapture();
+      }
+    }
+    if (state.probeFlash > 0) {
+      state.probeFlash = Math.max(0, state.probeFlash - dt * 2.4);
+    }
+
+    // Advance particles & ambient life
+    for (const p of snowParticles) {
+      p.y += (p.speedY - state.depthVelocity * 0.55) * p.layer * dt;
+      p.x += Math.sin(time * 0.5 + p.driftPhase) * p.driftAmp * dt;
+      if (p.y > 1.04) { p.y = -0.04; p.x = Math.random(); }
+      if (p.y < -0.04) { p.y = 1.04; p.x = Math.random(); }
+      if (p.x > 1.03) p.x = -0.03;
+      if (p.x < -0.03) p.x = 1.03;
+    }
+
+    for (const b of bioEntities) {
+      b.x += b.speedX * dt;
+      if (b.x > 1.08) b.x = -0.08;
+      if (b.x < -0.08) b.x = 1.08;
+    }
+
+    for (const p of smokePuffs) {
+      p.life += p.speed * dt;
+      if (p.life >= 1) p.life -= 1;
+    }
+
+    pelagicGlider.x += pelagicGlider.speed * dt;
+    if (pelagicGlider.x > 1.25) pelagicGlider.x = -0.25;
+
+    // Throttle DOM vitals update to ~16Hz while keeping canvas smooth 60fps
+    if (ts - lastVitalsUpdate > 60) {
+      lastVitalsUpdate = ts;
+      renderVitals();
+    }
+
+    // ============================================================
+    // DRAW OCEAN SCENE
+    // ============================================================
+    const pal = sampleOceanPalette(state.displayMeters);
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, ch);
+    bgGrad.addColorStop(0, `rgb(${pal.top[0]}, ${pal.top[1]}, ${pal.top[2]})`);
+    bgGrad.addColorStop(0.55, `rgb(${pal.mid[0]}, ${pal.mid[1]}, ${pal.mid[2]})`);
+    bgGrad.addColorStop(1, `rgb(${pal.bot[0]}, ${pal.bot[1]}, ${pal.bot[2]})`);
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, cw, ch);
+
+    const parallaxX = (state.mouseNormX - 0.5) * -1.4;
+
+    drawCrepuscularShafts(time, pal.twilightFactor, parallaxX);
+    drawPelagicGlider(time, pal.twilightFactor, parallaxX);
+    drawSeabedTerrain(time, pal, parallaxX);
+    drawHydrothermalPlumes(time, pal.trenchFactor, parallaxX);
+    drawBioEntities(time, pal.midnightFactor, pal.trenchFactor, parallaxX);
+    drawFloodlights(pal);
+    drawMarineSnowAndBubbles(dt, time);
+    drawSonarWaveAndContacts(time);
+    drawTetheredProbe();
+    drawQuartzGlassOverlay();
+
+    requestAnimationFrame(tick);
+  }
+
+  /* ============================================================
+     BOOTSTRAP
+     ============================================================ */
+  initPressureDialTicks();
+  buildSpecimenTray();
+  resizeCanvas();
+  renderDepthButtons();
+  renderContactDeck();
+  renderTelemetryAndProbe();
+  updateSpecimenTray();
+  renderVitals();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

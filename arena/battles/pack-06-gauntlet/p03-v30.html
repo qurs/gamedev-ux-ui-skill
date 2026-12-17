@@ -1,0 +1,3221 @@
+<!DOCTYPE html>
+<html lang="en" data-peak="glacier">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WHITEWALL — Alpine Downhill Snowboarding</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* =====================================================================
+       WHITEWALL — Alpine Design System
+       Cohesive single-superfamily typography (Barlow Condensed + Barlow),
+       matte snow-paper surfaces, crisp hairline rules, zero blur/pills.
+       ===================================================================== */
+    :root {
+      /* Glacier Ridge (Default Peak Theme) */
+      --bg: #eef3f7;
+      --surface: #f7fafc;
+      --surface-alt: #e3ecf3;
+      --surface-recessed: #dce6ef;
+      --ink: #0f2030;
+      --ink-soft: #3b5266;
+      --ink-muted: #5a7185;
+      --primary: #1c4c7a;
+      --primary-hover: #143a5e;
+      --secondary: #538db8;
+      --accent: #d94b2b;
+      --accent-hover: #bd3b1e;
+      --accent-ink: #ffffff;
+      --border: #c1d1df;
+      --border-strong: #1c4c7a;
+      --contour-stroke: rgba(15, 32, 48, 0.055);
+      --hero-scrim-top: rgba(15, 32, 48, 0.42);
+      --hero-title: #f7fafc;
+      --hero-sub: #dcebf7;
+      --shadow-card: 0 2px 0 rgba(15, 32, 48, 0.08);
+      --shadow-card-hover: 0 5px 0 rgba(15, 32, 48, 0.14);
+
+      /* Motion tokens */
+      --ease-snappy: cubic-bezier(0.2, 0.9, 0.3, 1);
+      --dur-control: 95ms;
+      --dur-view: 200ms;
+
+      /* Typography */
+      --font-display: 'Barlow Condensed', 'Bahnschrift Condensed', 'Bahnschrift', 'Arial Narrow', sans-serif;
+      --font-body: 'Barlow', 'Bahnschrift', 'Segoe UI', system-ui, sans-serif;
+    }
+
+    html[data-peak="pine"] {
+      /* Pine Bowl Peak Theme */
+      --bg: #f1ece3;
+      --surface: #f8f5ef;
+      --surface-alt: #e6dfd2;
+      --surface-recessed: #ddd4c5;
+      --ink: #162622;
+      --ink-soft: #3b514a;
+      --ink-muted: #5c6e68;
+      --primary: #1f4b3e;
+      --primary-hover: #15382e;
+      --secondary: #4e7a66;
+      --accent: #c85826;
+      --accent-hover: #ab4519;
+      --accent-ink: #ffffff;
+      --border: #ccc3b2;
+      --border-strong: #1f4b3e;
+      --contour-stroke: rgba(22, 38, 34, 0.055);
+      --hero-scrim-top: rgba(22, 38, 34, 0.44);
+      --hero-title: #faf6ee;
+      --hero-sub: #f0dfc8;
+      --shadow-card: 0 2px 0 rgba(22, 38, 34, 0.09);
+      --shadow-card-hover: 0 5px 0 rgba(22, 38, 34, 0.15);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-body);
+      font-size: 16px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      margin: 0;
+      width: 100%;
+      min-height: 100vh;
+      background-color: var(--bg);
+      color: var(--ink);
+      overflow-x: hidden;
+      transition: background-color var(--dur-view) var(--ease-snappy),
+                  color var(--dur-view) var(--ease-snappy);
+    }
+
+    body.reader-open {
+      overflow: hidden;
+    }
+
+    h1, h2, h3, h4, p, ul, dl, dd, dt, figure {
+      margin: 0;
+    }
+
+    button {
+      font-family: inherit;
+      color: inherit;
+      cursor: pointer;
+    }
+
+    button:focus-visible,
+    a:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Ski-pass chamfer geometry for tactile cards and primary controls */
+    .chamfer-sm {
+      clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
+    }
+
+    .chamfer-md {
+      clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%);
+    }
+
+    /* =====================================================================
+       Top Navigation Strip
+       ===================================================================== */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      width: 100%;
+      background-color: var(--surface);
+      border-bottom: 1px solid var(--border);
+      transition: background-color var(--dur-view) var(--ease-snappy),
+                  border-color var(--dur-view) var(--ease-snappy);
+    }
+
+    .header-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      height: 56px;
+      padding: 0 clamp(18px, 4vw, 44px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    /* Static brand identity — honestly non-interactive, never styled as a tab */
+    .brand-mark {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      user-select: none;
+    }
+
+    .brand-icon {
+      width: 24px;
+      height: 24px;
+      color: var(--primary);
+      flex-shrink: 0;
+      transition: color var(--dur-view) var(--ease-snappy);
+    }
+
+    .brand-wordmark {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 1.45rem;
+      letter-spacing: 0.08em;
+      line-height: 1;
+      color: var(--ink);
+    }
+
+    .site-nav {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .nav-link {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      height: 36px;
+      padding: 0 14px;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.98rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      text-decoration: none;
+      color: var(--ink-soft);
+      border-radius: 2px;
+      transition: color var(--dur-control) var(--ease-snappy),
+                  background-color var(--dur-control) var(--ease-snappy),
+                  transform var(--dur-control) var(--ease-snappy);
+    }
+
+    .nav-link:hover {
+      color: var(--ink);
+      background-color: var(--surface-alt);
+    }
+
+    .nav-link:active {
+      transform: scale(0.975);
+    }
+
+    .nav-link[aria-current="true"] {
+      color: var(--ink);
+    }
+
+    .nav-link[aria-current="true"]::after {
+      content: "";
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      bottom: 4px;
+      height: 2px;
+      background-color: var(--accent);
+    }
+
+    /* =====================================================================
+       Hero — Art-First Animated Alpine Canvas + Peak Switcher Dock
+       ===================================================================== */
+    .hero-section {
+      position: relative;
+      width: 100%;
+      background-color: var(--ink);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .hero-stage {
+      position: relative;
+      width: 100%;
+      height: clamp(420px, 66vh, 610px);
+      overflow: hidden;
+      background-color: var(--primary);
+    }
+
+    #alpineCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Subtle directional vignette strictly behind the upper-left typography */
+    .hero-scrim {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(
+        135deg,
+        var(--hero-scrim-top) 0%,
+        rgba(0, 0, 0, 0.14) 36%,
+        rgba(0, 0, 0, 0) 64%
+      );
+      transition: background var(--dur-view) var(--ease-snappy);
+    }
+
+    .hero-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: clamp(28px, 4.5vw, 52px) clamp(18px, 4vw, 44px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .hero-title-group {
+      max-width: 540px;
+    }
+
+    .hero-studio-line {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.92rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--hero-sub);
+      margin-bottom: 6px;
+    }
+
+    .hero-title {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: clamp(3.6rem, 8.5vw, 6.2rem);
+      line-height: 0.88;
+      letter-spacing: 0.03em;
+      color: var(--hero-title);
+      text-transform: uppercase;
+      text-shadow: 0 2px 14px rgba(10, 22, 34, 0.28);
+    }
+
+    .hero-tagline {
+      margin-top: 12px;
+      max-width: 40ch;
+      font-size: clamp(1rem, 1.5vw, 1.12rem);
+      font-weight: 500;
+      line-height: 1.4;
+      color: var(--hero-sub);
+      text-shadow: 0 1px 8px rgba(10, 22, 34, 0.3);
+      transition: opacity var(--dur-view) var(--ease-snappy);
+    }
+
+    /* Grounded Bottom Trail Dock — Focal Zone 2 of Hero */
+    .hero-dock {
+      width: 100%;
+      background-color: var(--surface);
+      border-top: 1px solid var(--border);
+      transition: background-color var(--dur-view) var(--ease-snappy),
+                  border-color var(--dur-view) var(--ease-snappy);
+    }
+
+    .hero-dock-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 16px clamp(18px, 4vw, 44px);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px 32px;
+    }
+
+    /* Peak Switcher */
+    .peak-switcher-wrap {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .switcher-label {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.82rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      white-space: nowrap;
+    }
+
+    .peak-tablist {
+      display: inline-flex;
+      background-color: var(--surface-recessed);
+      border: 1px solid var(--border);
+      padding: 3px;
+      gap: 4px;
+      border-radius: 2px;
+      transition: background-color var(--dur-view) var(--ease-snappy),
+                  border-color var(--dur-view) var(--ease-snappy);
+    }
+
+    .peak-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 40px;
+      padding: 0 18px;
+      border: 1px solid transparent;
+      border-radius: 2px;
+      background-color: transparent;
+      color: var(--ink-soft);
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 1.02rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      transition: background-color var(--dur-control) var(--ease-snappy),
+                  color var(--dur-control) var(--ease-snappy),
+                  border-color var(--dur-control) var(--ease-snappy),
+                  transform var(--dur-control) var(--ease-snappy);
+    }
+
+    .peak-btn svg {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+    }
+
+    .peak-btn:hover:not([aria-selected="true"]) {
+      background-color: var(--surface);
+      color: var(--ink);
+    }
+
+    .peak-btn:active {
+      transform: scale(0.975);
+    }
+
+    .peak-btn[aria-selected="true"] {
+      background-color: var(--ink);
+      color: var(--surface);
+      border-color: var(--ink);
+    }
+
+    .peak-btn[aria-selected="true"]::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -1px;
+      height: 3px;
+      background-color: var(--accent);
+    }
+
+    /* Course Stats (Strictly 3 scannable data points) */
+    .course-stats {
+      display: flex;
+      align-items: stretch;
+      gap: 0;
+    }
+
+    .stat-item {
+      padding: 2px 22px;
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      transition: border-color var(--dur-view) var(--ease-snappy);
+    }
+
+    .stat-item:first-child {
+      border-left: none;
+      padding-left: 0;
+    }
+
+    .stat-item:last-child {
+      padding-right: 0;
+    }
+
+    .stat-label {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.78rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      line-height: 1.1;
+    }
+
+    .stat-value {
+      margin-top: 3px;
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 1.32rem;
+      letter-spacing: 0.03em;
+      color: var(--ink);
+      line-height: 1.1;
+      transition: opacity var(--dur-view) var(--ease-snappy);
+    }
+
+    /* =====================================================================
+       Shared Section Structure + Topographic Contour Backdrop
+       ===================================================================== */
+    .content-section {
+      position: relative;
+      width: 100%;
+      padding: clamp(52px, 7vw, 80px) 0;
+      overflow: hidden;
+    }
+
+    .content-section--press {
+      background-color: var(--surface-alt);
+      border-top: 1px solid var(--border);
+      transition: background-color var(--dur-view) var(--ease-snappy),
+                  border-color var(--dur-view) var(--ease-snappy);
+    }
+
+    .topo-bg {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 1;
+      color: var(--contour-stroke);
+    }
+
+    .section-inner {
+      position: relative;
+      z-index: 1;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 clamp(18px, 4vw, 44px);
+    }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 20px 32px;
+      padding-bottom: 22px;
+      margin-bottom: 32px;
+      border-bottom: 1px solid var(--border);
+      transition: border-color var(--dur-view) var(--ease-snappy);
+    }
+
+    .section-kicker {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.85rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 4px;
+      transition: color var(--dur-view) var(--ease-snappy);
+    }
+
+    .section-title {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: clamp(2rem, 4vw, 2.75rem);
+      line-height: 0.96;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      color: var(--ink);
+    }
+
+    /* =====================================================================
+       Devlog Filters & 4-Post Editorial Grid
+       ===================================================================== */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .filter-btn {
+      height: 36px;
+      padding: 0 16px;
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      background-color: var(--surface);
+      color: var(--ink-soft);
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.94rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      transition: background-color var(--dur-control) var(--ease-snappy),
+                  color var(--dur-control) var(--ease-snappy),
+                  border-color var(--dur-control) var(--ease-snappy),
+                  transform var(--dur-control) var(--ease-snappy);
+    }
+
+    .filter-btn:hover:not([aria-selected="true"]) {
+      border-color: var(--ink);
+      color: var(--ink);
+      background-color: var(--surface-alt);
+    }
+
+    .filter-btn:active {
+      transform: scale(0.975);
+    }
+
+    .filter-btn[aria-selected="true"] {
+      background-color: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .devlog-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+      transition: opacity var(--dur-view) var(--ease-snappy);
+    }
+
+    .devlog-grid.is-updating {
+      opacity: 0.35;
+    }
+
+    .devlog-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      text-align: left;
+      width: 100%;
+      padding: 26px 28px 24px;
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      box-shadow: var(--shadow-card);
+      transition: transform var(--dur-control) var(--ease-snappy),
+                  border-color var(--dur-control) var(--ease-snappy),
+                  box-shadow var(--dur-control) var(--ease-snappy),
+                  background-color var(--dur-view) var(--ease-snappy);
+    }
+
+    /* Subtle ski-pass corner notch drawn cleanly via border triangle rather than clipping border */
+    .devlog-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 12px;
+      height: 12px;
+      background: linear-gradient(225deg, var(--bg) 50%, var(--border) 50%, var(--border) 58%, transparent 58%);
+      pointer-events: none;
+      transition: background var(--dur-view) var(--ease-snappy);
+    }
+
+    .devlog-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--border-strong);
+      box-shadow: var(--shadow-card-hover);
+    }
+
+    .devlog-card:active {
+      transform: scale(0.985);
+    }
+
+    .card-meta {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .card-category {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.85rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+
+    .card-date {
+      font-family: var(--font-body);
+      font-weight: 600;
+      font-size: 0.82rem;
+      color: var(--ink-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .card-title {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 1.55rem;
+      line-height: 1.12;
+      letter-spacing: 0.015em;
+      color: var(--ink);
+      margin-bottom: 10px;
+      padding-right: 12px;
+    }
+
+    .card-excerpt {
+      font-size: 0.96rem;
+      line-height: 1.52;
+      color: var(--ink-soft);
+      padding-right: 28px;
+    }
+
+    .card-arrow {
+      position: absolute;
+      right: 22px;
+      bottom: 22px;
+      width: 18px;
+      height: 18px;
+      color: var(--primary);
+      transition: transform var(--dur-control) var(--ease-snappy),
+                  color var(--dur-control) var(--ease-snappy);
+    }
+
+    .devlog-card:hover .card-arrow {
+      transform: translateX(4px);
+      color: var(--accent);
+    }
+
+    /* =====================================================================
+       Dedicated Clean Full-View Article Reader
+       ===================================================================== */
+    .reader-view {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background-color: var(--bg);
+      color: var(--ink);
+      overflow-y: auto;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(14px);
+      transition: opacity var(--dur-view) var(--ease-snappy),
+                  transform var(--dur-view) var(--ease-snappy),
+                  visibility var(--dur-view) var(--ease-snappy);
+    }
+
+    .reader-view.is-open {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+    }
+
+    .reader-topbar {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      width: 100%;
+      background-color: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .reader-topbar-inner {
+      max-width: 820px;
+      margin: 0 auto;
+      height: 60px;
+      padding: 0 clamp(18px, 4vw, 32px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .reader-back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      height: 38px;
+      padding: 0 16px 0 12px;
+      background-color: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.98rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink);
+      transition: background-color var(--dur-control) var(--ease-snappy),
+                  border-color var(--dur-control) var(--ease-snappy),
+                  transform var(--dur-control) var(--ease-snappy);
+    }
+
+    .reader-back-btn svg {
+      width: 16px;
+      height: 16px;
+      transition: transform var(--dur-control) var(--ease-snappy);
+    }
+
+    .reader-back-btn:hover {
+      background-color: var(--ink);
+      border-color: var(--ink);
+      color: var(--surface);
+    }
+
+    .reader-back-btn:hover svg {
+      transform: translateX(-3px);
+    }
+
+    .reader-back-btn:active {
+      transform: scale(0.975);
+    }
+
+    .reader-back-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .key-hint {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 24px;
+      padding: 0 7px;
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      background-color: var(--surface);
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.76rem;
+      letter-spacing: 0.1em;
+      color: var(--ink-muted);
+    }
+
+    .reader-context {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.88rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+
+    .reader-article {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: clamp(36px, 6vw, 64px) clamp(18px, 4vw, 32px) 96px;
+    }
+
+    .reader-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 14px;
+    }
+
+    .reader-cat {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.92rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+
+    .reader-date {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .reader-title {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: clamp(2.2rem, 5vw, 3.2rem);
+      line-height: 0.98;
+      letter-spacing: 0.02em;
+      color: var(--ink);
+      margin-bottom: 18px;
+    }
+
+    .reader-lead {
+      font-size: 1.18rem;
+      font-weight: 500;
+      line-height: 1.5;
+      color: var(--ink-soft);
+      padding-bottom: 28px;
+      margin-bottom: 32px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .reader-figure {
+      margin-bottom: 34px;
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      padding: 20px 22px 16px;
+    }
+
+    .reader-figure-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      color: var(--ink);
+    }
+
+    .reader-figcaption {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+    }
+
+    .reader-body {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      font-size: 1.05rem;
+      line-height: 1.72;
+      color: var(--ink);
+    }
+
+    .reader-specs {
+      margin-top: 34px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      border: 1px solid var(--border);
+      background-color: var(--surface);
+      border-radius: 2px;
+    }
+
+    .reader-spec-cell {
+      padding: 16px 18px;
+      border-left: 1px solid var(--border);
+    }
+
+    .reader-spec-cell:first-child {
+      border-left: none;
+    }
+
+    .reader-spec-label {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.78rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+
+    .reader-spec-val {
+      margin-top: 4px;
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 1.24rem;
+      color: var(--ink);
+    }
+
+    /* =====================================================================
+       Press Kit — Factsheet, Swatches & Simulated Press Bundle
+       ===================================================================== */
+    .press-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      gap: 32px;
+      align-items: start;
+    }
+
+    .press-panel {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      padding: 28px;
+      box-shadow: var(--shadow-card);
+      transition: background-color var(--dur-view) var(--ease-snappy),
+                  border-color var(--dur-view) var(--ease-snappy);
+    }
+
+    .panel-title {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 1.35rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--ink);
+      margin-bottom: 18px;
+    }
+
+    .panel-subtitle {
+      font-size: 0.9rem;
+      color: var(--ink-muted);
+      margin-top: -12px;
+      margin-bottom: 18px;
+    }
+
+    .facts-list {
+      display: flex;
+      flex-direction: column;
+      margin-bottom: 26px;
+    }
+
+    .fact-row {
+      display: grid;
+      grid-template-columns: 148px minmax(0, 1fr);
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      align-items: baseline;
+    }
+
+    .fact-row:first-child {
+      border-top: 1px solid var(--border);
+    }
+
+    .fact-term {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.86rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+
+    .fact-detail {
+      font-size: 0.96rem;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    /* Press Bundle Download Unit */
+    .bundle-box {
+      padding: 18px 20px;
+      background-color: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      transition: background-color var(--dur-view) var(--ease-snappy),
+                  border-color var(--dur-view) var(--ease-snappy);
+    }
+
+    .bundle-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 6px;
+    }
+
+    .bundle-filename {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 1.08rem;
+      letter-spacing: 0.03em;
+      color: var(--ink);
+    }
+
+    .bundle-size {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.92rem;
+      color: var(--primary);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .bundle-contents {
+      font-size: 0.88rem;
+      color: var(--ink-soft);
+      margin-bottom: 16px;
+    }
+
+    .bundle-btn {
+      width: 100%;
+      height: 46px;
+      padding: 0 20px;
+      border: none;
+      background-color: var(--accent);
+      color: var(--accent-ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 1.06rem;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      transition: background-color var(--dur-control) var(--ease-snappy),
+                  transform var(--dur-control) var(--ease-snappy);
+    }
+
+    .bundle-btn svg {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+    }
+
+    .bundle-btn:hover:not(:disabled) {
+      background-color: var(--accent-hover);
+    }
+
+    .bundle-btn:active:not(:disabled) {
+      transform: scale(0.975);
+    }
+
+    .bundle-btn:disabled {
+      cursor: progress;
+      opacity: 0.92;
+    }
+
+    .bundle-btn.is-complete {
+      background-color: var(--primary);
+    }
+
+    .bundle-btn.is-complete:hover {
+      background-color: var(--primary-hover);
+    }
+
+    .bundle-progress-wrap {
+      margin-top: 12px;
+      display: none;
+    }
+
+    .bundle-progress-wrap.is-visible {
+      display: block;
+    }
+
+    .bundle-progress-track {
+      width: 100%;
+      height: 5px;
+      background-color: var(--border);
+      overflow: hidden;
+    }
+
+    .bundle-progress-fill {
+      height: 100%;
+      width: 0%;
+      background-color: var(--primary);
+      transition: width 180ms linear;
+    }
+
+    .bundle-status {
+      margin-top: 8px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--ink-soft);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Clickable Alpine Color Swatches */
+    .swatch-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .swatch-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 10px 14px 10px 10px;
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      text-align: left;
+      transition: border-color var(--dur-control) var(--ease-snappy),
+                  background-color var(--dur-control) var(--ease-snappy),
+                  transform var(--dur-control) var(--ease-snappy);
+    }
+
+    .swatch-btn:hover {
+      border-color: var(--ink);
+      background-color: var(--surface-alt);
+    }
+
+    .swatch-btn:active {
+      transform: scale(0.98);
+    }
+
+    .swatch-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .swatch-chip {
+      width: 44px;
+      height: 44px;
+      border: 1px solid rgba(15, 32, 48, 0.22);
+      border-radius: 2px;
+      flex-shrink: 0;
+    }
+
+    .swatch-info {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .swatch-name {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 1.08rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--ink);
+      line-height: 1.1;
+    }
+
+    .swatch-hex {
+      margin-top: 2px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .swatch-feedback {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.84rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      flex-shrink: 0;
+      transition: color var(--dur-control) var(--ease-snappy);
+    }
+
+    .swatch-feedback svg {
+      width: 15px;
+      height: 15px;
+    }
+
+    .swatch-btn.is-copied {
+      border-color: var(--primary);
+      background-color: var(--surface-alt);
+    }
+
+    .swatch-btn.is-copied .swatch-feedback {
+      color: var(--primary);
+    }
+
+    /* =====================================================================
+       Quiet Colophon Footer
+       ===================================================================== */
+    .site-footer {
+      width: 100%;
+      background-color: var(--surface);
+      border-top: 1px solid var(--border);
+      transition: background-color var(--dur-view) var(--ease-snappy),
+                  border-color var(--dur-view) var(--ease-snappy);
+    }
+
+    .footer-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 22px clamp(18px, 4vw, 44px);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 0.86rem;
+      color: var(--ink-muted);
+    }
+
+    .footer-studio {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.95rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ink);
+    }
+
+    /* Screen-reader live region */
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* =====================================================================
+       Responsive Reflow
+       ===================================================================== */
+    @media (max-width: 900px) {
+      .hero-dock-inner {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      .course-stats {
+        width: 100%;
+        justify-content: space-between;
+        padding-top: 12px;
+        border-top: 1px solid var(--border);
+      }
+
+      .stat-item {
+        flex: 1;
+        padding: 2px 14px;
+      }
+
+      .press-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 700px) {
+      .devlog-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .peak-switcher-wrap {
+        width: 100%;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+      }
+
+      .peak-tablist {
+        width: 100%;
+      }
+
+      .peak-btn {
+        flex: 1;
+        justify-content: center;
+        padding: 0 10px;
+        font-size: 0.94rem;
+      }
+
+      .fact-row {
+        grid-template-columns: 120px minmax(0, 1fr);
+      }
+
+      .reader-specs {
+        grid-template-columns: 1fr;
+      }
+
+      .reader-spec-cell {
+        border-left: none;
+        border-top: 1px solid var(--border);
+      }
+
+      .reader-spec-cell:first-child {
+        border-top: none;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+      *, *::before, *::after {
+        transition-duration: 1ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="liveAnnouncer" class="sr-only" aria-live="polite"></div>
+
+  <!-- Top Navigation -->
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand-mark" aria-label="WHITEWALL">
+        <svg class="brand-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M2 19L9.5 6L14 13.5L17 9L22 19H2Z" stroke="currentColor" stroke-width="1.85" stroke-linejoin="miter" />
+          <path d="M7.5 13.5L10.5 11.5L12.8 14.2" stroke="currentColor" stroke-width="1.5" />
+        </svg>
+        <span class="brand-wordmark">WHITEWALL</span>
+      </div>
+
+      <nav class="site-nav" aria-label="Primary">
+        <a class="nav-link" href="#descent" data-nav="descent" aria-current="true">Descent</a>
+        <a class="nav-link" href="#devlog" data-nav="devlog">Devlog</a>
+        <a class="nav-link" href="#press-kit" data-nav="press-kit">Press Kit</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="mainContent">
+    <!-- Hero Section -->
+    <section id="descent" class="hero-section" aria-label="WHITEWALL Mountain Descent Showcase">
+      <div class="hero-stage">
+        <canvas id="alpineCanvas" aria-label="Animated steep alpine snowboard descent"></canvas>
+        <div class="hero-scrim" aria-hidden="true"></div>
+        <div class="hero-overlay">
+          <div class="hero-title-group">
+            <p class="hero-studio-line">Nordkamm Alpine Downhill</p>
+            <h1 class="hero-title">WHITEWALL</h1>
+            <p id="heroTagline" class="hero-tagline">Exposed knife-edge glacial descent above the cloud line.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Grounded Peak Switcher & Course Stats Dock -->
+      <div class="hero-dock">
+        <div class="hero-dock-inner">
+          <div class="peak-switcher-wrap">
+            <span class="switcher-label" id="peakSwitchLabel">Active Peak</span>
+            <div class="peak-tablist" role="tablist" aria-labelledby="peakSwitchLabel">
+              <button
+                type="button"
+                class="peak-btn"
+                role="tab"
+                id="tab-glacier"
+                data-peak-target="glacier"
+                aria-selected="true"
+              >
+                <svg viewBox="0 0 18 18" fill="none" aria-hidden="true">
+                  <path d="M1.5 14.5L7.5 3.5L11.5 10.5L13.5 7.2L16.5 14.5H1.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="miter" />
+                </svg>
+                <span>GLACIER RIDGE</span>
+              </button>
+              <button
+                type="button"
+                class="peak-btn"
+                role="tab"
+                id="tab-pine"
+                data-peak-target="pine"
+                aria-selected="false"
+              >
+                <svg viewBox="0 0 18 18" fill="none" aria-hidden="true">
+                  <path d="M9 2.5L4.5 9.5H7.2L3.5 14.5H14.5L10.8 9.5H13.5L9 2.5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="miter" />
+                </svg>
+                <span>PINE BOWL</span>
+              </button>
+            </div>
+          </div>
+
+          <dl class="course-stats" aria-label="Course Statistics">
+            <div class="stat-item">
+              <dt class="stat-label">Elevation</dt>
+              <dd id="statElevation" class="stat-value tabular">3,420 m</dd>
+            </div>
+            <div class="stat-item">
+              <dt class="stat-label">Peak Grade</dt>
+              <dd id="statGrade" class="stat-value tabular">44°</dd>
+            </div>
+            <div class="stat-item">
+              <dt class="stat-label">Snowpack</dt>
+              <dd id="statSnowpack" class="stat-value">Wind-Slab &amp; Ice</dd>
+            </div>
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    <!-- Devlog Section -->
+    <section id="devlog" class="content-section" aria-labelledby="devlogHeading">
+      <svg class="topo-bg" viewBox="0 0 1200 620" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M-40 120 C 180 70, 320 190, 560 140 C 810 88, 970 210, 1250 130" fill="none" stroke="currentColor" stroke-width="1.2" />
+        <path d="M-40 220 C 210 170, 390 280, 640 215 C 880 155, 1020 270, 1250 205" fill="none" stroke="currentColor" stroke-width="1.2" />
+        <path d="M-40 340 C 160 390, 410 310, 690 365 C 940 415, 1060 315, 1250 355" fill="none" stroke="currentColor" stroke-width="1.2" />
+        <path d="M-40 475 C 240 430, 460 540, 740 480 C 980 428, 1090 520, 1250 470" fill="none" stroke="currentColor" stroke-width="1.2" />
+      </svg>
+
+      <div class="section-inner">
+        <div class="section-head">
+          <div>
+            <p id="devlogPeakKicker" class="section-kicker">Glacier Ridge Field Notes</p>
+            <h2 id="devlogHeading" class="section-title">Devlog</h2>
+          </div>
+
+          <div class="filter-bar" role="tablist" aria-label="Devlog Categories">
+            <button type="button" class="filter-btn" role="tab" data-filter="All" aria-selected="true">All</button>
+            <button type="button" class="filter-btn" role="tab" data-filter="Physics" aria-selected="false">Physics</button>
+            <button type="button" class="filter-btn" role="tab" data-filter="Audio" aria-selected="false">Audio</button>
+            <button type="button" class="filter-btn" role="tab" data-filter="World" aria-selected="false">World</button>
+          </div>
+        </div>
+
+        <div id="devlogGrid" class="devlog-grid" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- Press Kit Section -->
+    <section id="press-kit" class="content-section content-section--press" aria-labelledby="pressHeading">
+      <div class="section-inner">
+        <div class="section-head">
+          <div>
+            <p id="pressPeakKicker" class="section-kicker">Glacier Ridge Media Package</p>
+            <h2 id="pressHeading" class="section-title">Press Kit</h2>
+          </div>
+        </div>
+
+        <div class="press-layout">
+          <!-- Factsheet + Bundle Download -->
+          <div class="press-panel">
+            <h3 class="panel-title">Game &amp; Studio Facts</h3>
+            <dl class="facts-list">
+              <div class="fact-row">
+                <dt class="fact-term">Title</dt>
+                <dd class="fact-detail">WHITEWALL</dd>
+              </div>
+              <div class="fact-row">
+                <dt class="fact-term">Studio</dt>
+                <dd class="fact-detail">Nordkamm (Innsbruck, Austria)</dd>
+              </div>
+              <div class="fact-row">
+                <dt class="fact-term">Genre</dt>
+                <dd class="fact-detail">Alpine Downhill Snowboarding</dd>
+              </div>
+              <div class="fact-row">
+                <dt class="fact-term">Release</dt>
+                <dd class="fact-detail">Winter 2026</dd>
+              </div>
+              <div class="fact-row">
+                <dt class="fact-term">Platforms</dt>
+                <dd class="fact-detail">PC, Steam Deck, Consoles</dd>
+              </div>
+              <div class="fact-row">
+                <dt class="fact-term">Active Showcase</dt>
+                <dd id="factShowcase" class="fact-detail">Glacier Ridge (3,420 m North Face)</dd>
+              </div>
+              <div class="fact-row">
+                <dt class="fact-term">Press Contact</dt>
+                <dd class="fact-detail">press@nordkamm.games</dd>
+              </div>
+            </dl>
+
+            <div class="bundle-box">
+              <div class="bundle-top">
+                <span id="bundleFilename" class="bundle-filename">WHITEWALL_GlacierRidge_PressKit.zip</span>
+                <span id="bundleSize" class="bundle-size">48.4 MB</span>
+              </div>
+              <p id="bundleContents" class="bundle-contents">
+                Includes 4K Glacier Ridge key art, gameplay stills, lift and rider turntables, vector logos, and fact sheet.
+              </p>
+              <button type="button" id="bundleDownloadBtn" class="bundle-btn chamfer-sm">
+                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <path d="M10 3.5V13.2M10 13.2L6 9.3M10 13.2L14 9.3M3.5 16.2H16.5" stroke="currentColor" stroke-width="1.85" stroke-linecap="square" />
+                </svg>
+                <span id="bundleBtnLabel">Download Press Bundle</span>
+              </button>
+
+              <div id="bundleProgressWrap" class="bundle-progress-wrap" aria-live="polite">
+                <div class="bundle-progress-track">
+                  <div id="bundleProgressFill" class="bundle-progress-fill"></div>
+                </div>
+                <div class="bundle-status">
+                  <span id="bundleStatusText">Preparing package</span>
+                  <span id="bundlePercent">0%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Clickable Alpine Swatches -->
+          <div class="press-panel">
+            <h3 id="swatchPanelTitle" class="panel-title">Glacier Ridge Palette</h3>
+            <p class="panel-subtitle">Select any alpine color swatch to copy its hex code.</p>
+            <div id="swatchList" class="swatch-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span class="footer-studio">Nordkamm</span>
+      <span>WHITEWALL Official Development &amp; Press Site</span>
+    </div>
+  </footer>
+
+  <!-- Dedicated Full-View Devlog Article Reader -->
+  <div
+    id="articleReader"
+    class="reader-view"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="readerTitle"
+    aria-hidden="true"
+  >
+    <div class="reader-topbar">
+      <div class="reader-topbar-inner">
+        <div class="reader-back-group">
+          <button type="button" id="readerBackBtn" class="reader-back-btn">
+            <svg viewBox="0 0 18 18" fill="none" aria-hidden="true">
+              <path d="M14.5 9H3.8M3.8 9L8.2 4.6M3.8 9L8.2 13.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" />
+            </svg>
+            <span>Back</span>
+          </button>
+          <span class="key-hint" aria-hidden="true">ESC</span>
+        </div>
+        <span id="readerContext" class="reader-context">Glacier Ridge</span>
+      </div>
+    </div>
+
+    <article class="reader-article">
+      <div class="reader-meta-row">
+        <span id="readerCat" class="reader-cat">Physics</span>
+        <time id="readerDate" class="reader-date">October 14, 2026</time>
+      </div>
+      <h1 id="readerTitle" class="reader-title"></h1>
+      <p id="readerLead" class="reader-lead"></p>
+
+      <figure class="reader-figure">
+        <div id="readerDiagram"></div>
+        <figcaption class="reader-figcaption">
+          <span id="readerFigCaption"></span>
+          <span id="readerFigNote" class="tabular"></span>
+        </figcaption>
+      </figure>
+
+      <div id="readerBody" class="reader-body"></div>
+      <dl id="readerSpecs" class="reader-specs"></dl>
+    </article>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ===================================================================
+         1. Peak Content & Alpine Palette Data
+         =================================================================== */
+      const PEAKS = {
+        glacier: {
+          id: 'glacier',
+          name: 'Glacier Ridge',
+          tagline: 'Exposed knife-edge glacial descent above the cloud line.',
+          stats: {
+            elevation: '3,420 m',
+            grade: '44°',
+            snowpack: 'Wind-Slab & Ice'
+          },
+          devlogKicker: 'Glacier Ridge Field Notes',
+          pressKicker: 'Glacier Ridge Media Package',
+          factShowcase: 'Glacier Ridge (3,420 m North Face)',
+          bundle: {
+            filename: 'WHITEWALL_GlacierRidge_PressKit.zip',
+            size: '48.4 MB',
+            contents: 'Includes 4K Glacier Ridge key art, gameplay stills, lift and rider turntables, vector logos, and fact sheet.'
+          },
+          swatches: [
+            { name: 'Glacier Snow', hex: '#F7FAFC' },
+            { name: 'Alpine Cobalt', hex: '#1C4C7A' },
+            { name: 'Crevasse Ice', hex: '#538DB8' },
+            { name: 'Piste Beacon', hex: '#D94B2B' },
+            { name: 'Ridge Slate', hex: '#0F2030' }
+          ],
+          posts: [
+            {
+              id: 'glacier-edge-bite',
+              category: 'Physics',
+              date: 'October 14, 2026',
+              title: 'Edge Bite on Wind-Scoured Blue Ice',
+              excerpt: 'Rebuilding lateral edge friction so hardpack glacial slabs reward early weight transfer instead of late twitch steering.',
+              diagram: 'edge-curve',
+              figCaption: 'Lateral grip curve comparing fresh wind-drift pockets against glazed glacier slab.',
+              figNote: 'Peak lean 58°',
+              paragraphs: [
+                'Early playtests on Glacier Ridge revealed a subtle flattening in how the board felt across exposed ice patches. When lateral friction dropped linearly, riders treated blue ice like wet oil and gave up carving altogether. Real steel edges behave far more interestingly: they chatter, hold on a narrow lean window, and break free only when weight shifts past the sidecut arc.',
+                'We replaced our single surface multiplier with a two-stage bite curve driven by edge angle and downhill velocity. Committing early into a turn sets the edge cleanly before you hit the glazed section, letting you rail straight across exposed ice at 85 km/h with sharp feedback through the board chatter.',
+                'If you panic and yank the stick mid-slab, the tail washes smoothly into a controlled drift rather than snapping into an unfair wipeout. That gives Glacier Ridge its defining rhythm: read the sheen ahead, set your line early, and trust the steel edge.'
+              ],
+              specs: [
+                { label: 'Ice Grip Peak', value: '0.68 mu' },
+                { label: 'Optimal Edge Angle', value: '48° to 58°' },
+                { label: 'Wash Recovery', value: '240 ms' }
+              ]
+            },
+            {
+              id: 'glacier-cornices',
+              category: 'World',
+              date: 'September 28, 2026',
+              title: 'Sculpting Knife-Edge Cornices for High-Speed Sightlines',
+              excerpt: 'Using cold cobalt shadow facets and honest piste markers so steep glacial drop-offs read cleanly at full descent speed.',
+              diagram: 'ridge-profile',
+              figCaption: 'Cross-section sightline study for the North Face roll-in and overhang drop.',
+              figNote: '44° max pitch',
+              paragraphs: [
+                'At downhill speeds approaching 95 km/h, players cannot afford to decode cluttered scenery or look down at a corner minimap. Every ridge crest, roll-over, and blind compression on Glacier Ridge has to telegraph itself directly through the shape of the mountain.',
+                'Our environment pass pairs bright sunlit snow aprons against crisp faceted cobalt shadows, carving unmistakable geometric bands where the pitch steepens. Bamboo ski-patrol poles along the shoulder bend sharply into the crosswind, doubling as both boundary markers and live wind indicators before big ridge airs.',
+                'Stripping out noisy snow textures and excess rocky props let the actual topography carry the drama. The mountain looks starker, faster, and far easier to read cleanly from 150 meters upslope.'
+              ],
+              specs: [
+                { label: 'Sightline Horizon', value: '180 m' },
+                { label: 'Shadow Contrast', value: '4.8 : 1' },
+                { label: 'Vertical Drop', value: '1,140 m' }
+              ]
+            },
+            {
+              id: 'glacier-audio',
+              category: 'Audio',
+              date: 'September 09, 2026',
+              title: 'Recording High-Altitude Gale Wind and Lift Wire Hum',
+              excerpt: 'Capturing resonant steel cable harmonics and crisp ice-crystal hiss above 3,000 meters in the Austrian Alps.',
+              diagram: 'audio-wind',
+              figCaption: 'Harmonic blend between steel haul-rope hum and speed-scaled edge scrape.',
+              figNote: '3,280 m field capture',
+              paragraphs: [
+                'High glacial ridges sound nothing like lower ski resorts. There are no trees to rustle and very little soft snow to absorb echo. Instead, the air carries a razor-thin hiss of blowing ice crystals layered over the eerie metallic drone of chairlift cables vibrating in steady gusts.',
+                'Last winter we clipped contact microphones directly onto steel lift pylons in the Ötztal Alps during a 50 km/h ridge blow. Those raw metallic overtones now anchor Glacier Ridge dynamically: as you carve beneath a lift tower, the low pylon groan swells and dopplers cleanly past your ears.',
+                'Board sound connects straight to the physics solver. Light powder glides produce a dry, airy whisper, while digging hard into wind-scoured slab raises a tight glassy edge rasp that immediately tells you how close your steel edge is to breaking traction.'
+              ],
+              specs: [
+                { label: 'Cable Fundamental', value: '112 Hz' },
+                { label: 'Dynamic Layers', value: '6 Stems' },
+                { label: 'Edge Pitch Shift', value: 'Real-Time' }
+              ]
+            },
+            {
+              id: 'glacier-spray',
+              category: 'Physics',
+              date: 'August 21, 2026',
+              title: 'Tuning Spindrift Plumes and Carve Roost Drag',
+              excerpt: 'Linking snow spray volume directly to braking impulse so powder clouds act as pure visual telemetry.',
+              diagram: 'roost-vector',
+              figCaption: 'Carve edge pressure driving snow spray arc height and crosswind carry.',
+              figNote: '32 km/h crosswind',
+              paragraphs: [
+                'Powder spray in WHITEWALL is never decorative confetti. Every puff kicked off your tail is spawned directly from the braking impulse calculated by our edge solver on that frame. A clean arcing carve throws a tight ribbon of sparkling snow, whereas slamming sideways to scrub speed before a cornice unleashes a towering backlit roost.',
+                'On Glacier Ridge, high crosswinds shear those plumes horizontally within half a second, blending your own snow spray seamlessly into the spindrift blowing off the peaks above. Watching how far your spray drags across the slope instantly communicates wind direction before you launch off a ridge lip.',
+                'We also gave each puff two-tone alpine shading—bright sunlit snow on the windward crest and cool glacier blue underneath—so the cloud reads sharply against bright white slopes without blurring into fog.'
+              ],
+              specs: [
+                { label: 'Impulse Mapping', value: 'Direct' },
+                { label: 'Wind Shear', value: '1.6x Gust' },
+                { label: 'Cloud Lifespan', value: '1.4 s' }
+              ]
+            }
+          ]
+        },
+
+        pine: {
+          id: 'pine',
+          name: 'Pine Bowl',
+          tagline: 'Steep timber-chute powder run bathed in late alpenglow.',
+          stats: {
+            elevation: '2,180 m',
+            grade: '37°',
+            snowpack: 'Deep Cold Powder'
+          },
+          devlogKicker: 'Pine Bowl Field Notes',
+          pressKicker: 'Pine Bowl Media Package',
+          factShowcase: 'Pine Bowl (2,180 m Timberline South)',
+          bundle: {
+            filename: 'WHITEWALL_PineBowl_PressKit.zip',
+            size: '52.1 MB',
+            contents: 'Includes 4K Alpenglow key art, timber-chute stills, powder displacement notes, vector logos, and fact sheet.'
+          },
+          swatches: [
+            { name: 'Alpenglow Cream', hex: '#F8F5EF' },
+            { name: 'Alpine Spruce', hex: '#1F4B3E' },
+            { name: 'Cedar Canopy', hex: '#4E7A66' },
+            { name: 'Timber Ochre', hex: '#C85826' },
+            { name: 'Deep Pine Ink', hex: '#162622' }
+          ],
+          posts: [
+            {
+              id: 'pine-timber-rhythm',
+              category: 'World',
+              date: 'October 19, 2026',
+              title: 'Designing Rhythm Through Snow-Laden Timber Chutes',
+              excerpt: 'Placing spruce groves along natural fall lines so tree runs feel musical and fast rather than punishing.',
+              diagram: 'tree-corridor',
+              figCaption: 'Fall-line spruce spacing showing wide primary weave and tight bonus chute.',
+              figNote: '7.5 m mean gate',
+              paragraphs: [
+                'Tree runs fail in snowboarding games when trunks are scattered with uniform random noise. Real backcountry riders never look at the trees; they look at the flowing white corridors between them. If the spacing breaks natural turning cadence, the descent turns into awkward pinball.',
+                'Every spruce cluster in Pine Bowl is sculpted around hand-authored carving ribbons. Main chutes open wide at natural compression zones, then narrow subtly as you build rhythm, offering split lines where cutting inside a tight timber island rewards you with untouched pillows and cleaner exit speed.',
+                'Foreground pine boughs also sweep briskly across the lower edge of the frame as you pass, anchoring your sense of velocity through the bowl without ever obstructing the landing sightline ahead.'
+              ],
+              specs: [
+                { label: 'Primary Chute', value: '9.2 m Wide' },
+                { label: 'Bonus Line', value: '4.6 m Tight' },
+                { label: 'Timber Elev.', value: '2,180 m' }
+              ]
+            },
+            {
+              id: 'pine-powder-float',
+              category: 'Physics',
+              date: 'October 02, 2026',
+              title: 'Float, Sink, and Nose Pressure in Knee-Deep Powder',
+              excerpt: 'Modeling buoyant snow compression so leaning back keeps the board planing cleanly across untouched pockets.',
+              diagram: 'powder-float',
+              figCaption: 'Board planing pitch and vertical buoyancy response across 45 cm snowpack.',
+              figNote: '45 cm cold powder',
+              paragraphs: [
+                'Dropping into Pine Bowl immediately shifts how the board responds underfoot. Compared to Glacier Ridge’s hardpack steel bite, untouched timber powder behaves like a fluid cushion: turning happens smoothly across the whole base rather than solely along a razor edge.',
+                'Our powder solver tracks snow depth and board pitch simultaneously. Weighting the nose too aggressively buries the tip and bleeds momentum in heavy spray, whereas leaning back slightly lets the upturned nose plane upward, building springy rebound as you transition from heelside to toeside.',
+                'That buoyancy creates an unmistakably surfy downhill flow. Chaining deep weight-shift carves through the bowl keeps you floating high on top of the snowpack while kicking warm golden plumes across the clearing.'
+              ],
+              specs: [
+                { label: 'Snowpack Depth', value: '45 cm' },
+                { label: 'Nose Plane Angle', value: '11° Lift' },
+                { label: 'Rebound Damping', value: '0.42' }
+              ]
+            },
+            {
+              id: 'pine-canopy-audio',
+              category: 'Audio',
+              date: 'September 15, 2026',
+              title: 'How Dense Conifers Muffle the Mountain',
+              excerpt: 'Transitioning from exposed ridge acoustics to the hushed bass thump of snow-packed alpine forest.',
+              diagram: 'audio-canopy',
+              figCaption: 'Low-pass canopy absorption curve triggered as timber density increases.',
+              figNote: '2.4 kHz roll-off',
+              paragraphs: [
+                'One of the quietest magic moments on any ski mountain happens the instant you drop off an exposed lip into dense pine trees. The biting high-frequency wind roar vanishes within three meters, replaced by a deep, pillowy silence where every soft edge turn sounds intimate and full-bodied.',
+                'Pine Bowl drives a live spatial filter from local tree-canopy density around the rider. Entering thick spruce pockets rolls off upper wind frequencies, brings forward the soft bass compression of knee-deep powder, and adds subtle creaks of snow-heavy timber and distant wooden lift clatter.',
+                'When a clearing opens up into sunset light, the mountain air opens right back up with it—giving every section change an unmistakable acoustic signature.'
+              ],
+              specs: [
+                { label: 'Canopy Roll-Off', value: '2.4 kHz' },
+                { label: 'Powder Sub-Bass', value: '75 Hz' },
+                { label: 'Transition Time', value: '380 ms' }
+              ]
+            },
+            {
+              id: 'pine-alpenglow',
+              category: 'World',
+              date: 'August 27, 2026',
+              title: 'Painting Alpenglow Without Losing Snow Readability',
+              excerpt: 'Balancing warm amber sunset light against deep spruce shadows so fast snow rollers never disappear.',
+              diagram: 'alpenglow-bands',
+              figCaption: 'Warm cream highlight planes paired against cool spruce shadow hollows.',
+              figNote: '16:40 winter sun',
+              paragraphs: [
+                'Golden hour is notoriously tricky on snow: push warm orange light too aggressively across every surface and gentle terrain dips flatten into glowing soup. Players lose track of rollers and mistime landings.',
+                'Our color key for Pine Bowl keeps sunlit snow strictly in high-value alpenglow cream while pushing shadowed hollows into cool pine-slate hues. That warm-versus-cool temperature split lets even shallow undulations read cleanly at a glance without darkening the scene into gloom.',
+                'Only the highest snow spray crests and rim-lit board edges catch full timber ochre fire, keeping the rider unmistakably framed against both shaded spruce corridors and sunlit chutes.'
+              ],
+              specs: [
+                { label: 'Sun Elevation', value: '14° West' },
+                { label: 'Highlight Value', value: '96% Lum' },
+                { label: 'Shadow Hue', value: '164° Pine' }
+              ]
+            }
+          ]
+        }
+      };
+
+      /* ===================================================================
+         2. Inline Bespoke Technical Diagrams for Article Reader
+         =================================================================== */
+      function renderDiagramSVG(type) {
+        const svgStart = '<svg class="reader-figure-svg" viewBox="0 0 640 165" fill="none" aria-hidden="true">';
+        const svgEnd = '</svg>';
+
+        switch (type) {
+          case 'edge-curve':
+            return svgStart +
+              '<line x1="44" y1="138" x2="604" y2="138" stroke="var(--border)" stroke-width="1.2" />' +
+              '<line x1="44" y1="20" x2="44" y2="138" stroke="var(--border)" stroke-width="1.2" />' +
+              '<line x1="44" y1="78" x2="604" y2="78" stroke="var(--border)" stroke-dasharray="4 4" stroke-width="1" />' +
+              '<path d="M44 134 C 150 118, 250 48, 390 34 C 468 27, 530 44, 596 92" stroke="var(--primary)" stroke-width="2.4" />' +
+              '<path d="M44 134 C 150 124, 240 82, 345 64 C 415 54, 468 78, 596 122" stroke="var(--accent)" stroke-width="2.4" />' +
+              '<rect x="312" y="20" width="96" height="118" fill="var(--accent)" opacity="0.09" />' +
+              '<circle cx="345" cy="64" r="4.5" fill="var(--accent)" />' +
+              '<text x="54" y="34" fill="var(--ink-muted)" font-family="var(--font-display)" font-size="12" font-weight="700" letter-spacing="1.2">LATERAL GRIP</text>' +
+              '<text x="456" y="42" fill="var(--primary)" font-family="var(--font-display)" font-size="13" font-weight="700">WIND-DRIFT POCKET</text>' +
+              '<text x="456" y="108" fill="var(--accent)" font-family="var(--font-display)" font-size="13" font-weight="700">BLUE ICE SLAB</text>' +
+              '<text x="520" y="155" fill="var(--ink-muted)" font-family="var(--font-display)" font-size="12" font-weight="700" letter-spacing="1">EDGE LEAN ANGLE</text>' +
+              svgEnd;
+
+          case 'ridge-profile':
+            return svgStart +
+              '<path d="M24 34 L176 46 L278 92 L416 108 L596 146 L24 146 Z" fill="var(--surface-alt)" />' +
+              '<path d="M24 34 L176 46 L278 92 L416 108 L596 146" stroke="var(--ink)" stroke-width="2.4" />' +
+              '<line x1="92" y1="39" x2="430" y2="82" stroke="var(--accent)" stroke-width="1.6" stroke-dasharray="6 4" />' +
+              '<line x1="176" y1="46" x2="176" y2="20" stroke="var(--accent)" stroke-width="2" />' +
+              '<polygon points="176,20 194,25 176,30" fill="var(--accent)" />' +
+              '<line x1="278" y1="92" x2="278" y2="66" stroke="var(--primary)" stroke-width="2" />' +
+              '<polygon points="278,66 296,71 278,76" fill="var(--primary)" />' +
+              '<text x="46" y="24" fill="var(--ink)" font-family="var(--font-display)" font-size="13" font-weight="700">CORNICE LIP</text>' +
+              '<text x="292" y="56" fill="var(--primary)" font-family="var(--font-display)" font-size="13" font-weight="700">SHADOW BAND (44° DROP)</text>' +
+              '<text x="452" y="102" fill="var(--accent)" font-family="var(--font-display)" font-size="13" font-weight="700">180M SIGHTLINE</text>' +
+              svgEnd;
+
+          case 'audio-wind':
+            return svgStart +
+              '<line x1="36" y1="84" x2="604" y2="84" stroke="var(--border)" stroke-width="1.2" />' +
+              '<path d="M36 84 Q 76 34, 116 84 T 196 84 T 276 84 T 356 84 T 436 84 T 516 84 T 596 84" stroke="var(--primary)" stroke-width="2" opacity="0.7" />' +
+              '<path d="M36 84 L58 76 L72 95 L92 64 L118 104 L142 54 L168 112 L192 60 L216 98 L244 48 L272 118 L302 52 L332 108 L360 66 L390 100 L424 58 L458 114 L492 62 L526 98 L560 72 L596 84" stroke="var(--accent)" stroke-width="1.9" />' +
+              '<text x="42" y="28" fill="var(--primary)" font-family="var(--font-display)" font-size="13" font-weight="700">112 HZ LIFT CABLE RESONANCE</text>' +
+              '<text x="394" y="28" fill="var(--accent)" font-family="var(--font-display)" font-size="13" font-weight="700">VELOCITY-LINKED EDGE SCRAPE</text>' +
+              svgEnd;
+
+          case 'roost-vector':
+            return svgStart +
+              '<path d="M24 44 L616 146" stroke="var(--ink)" stroke-width="2.2" />' +
+              '<path d="M180 71 C 194 46, 224 38, 250 50 C 266 32, 304 34, 326 56 C 350 48, 376 62, 392 84" fill="var(--surface-alt)" stroke="var(--primary)" stroke-width="2" />' +
+              '<line x1="205" y1="68" x2="365" y2="54" stroke="var(--accent)" stroke-width="2" />' +
+              '<polygon points="365,54 353,50 355,60" fill="var(--accent)" />' +
+              '<rect x="148" y="64" width="44" height="7" transform="rotate(10 148 64)" fill="var(--ink)" />' +
+              '<text x="190" y="26" fill="var(--accent)" font-family="var(--font-display)" font-size="13" font-weight="700">CROSSWIND SHEAR VECTOR</text>' +
+              '<text x="418" y="102" fill="var(--primary)" font-family="var(--font-display)" font-size="13" font-weight="700">BRAKING ROOST ENVELOPE</text>' +
+              svgEnd;
+
+          case 'tree-corridor':
+            return svgStart +
+              '<path d="M36 96 C 144 38, 240 132, 348 68 C 446 14, 526 116, 608 70" stroke="var(--accent)" stroke-width="2.6" />' +
+              '<path d="M36 74 C 144 16, 240 110, 348 46 C 446 -8, 526 94, 608 48" stroke="var(--border)" stroke-width="1.2" stroke-dasharray="5 5" />' +
+              '<path d="M36 118 C 144 60, 240 154, 348 90 C 446 36, 526 138, 608 92" stroke="var(--border)" stroke-width="1.2" stroke-dasharray="5 5" />' +
+              '<circle cx="145" cy="118" r="14" fill="var(--primary)" />' +
+              '<circle cx="182" cy="134" r="11" fill="var(--secondary)" />' +
+              '<circle cx="242" cy="52" r="15" fill="var(--primary)" />' +
+              '<circle cx="278" cy="40" r="10" fill="var(--secondary)" />' +
+              '<circle cx="382" cy="118" r="14" fill="var(--primary)" />' +
+              '<circle cx="484" cy="36" r="15" fill="var(--primary)" />' +
+              '<text x="42" y="26" fill="var(--accent)" font-family="var(--font-display)" font-size="13" font-weight="700">AUTHORED CARVE FALL-LINE</text>' +
+              '<text x="442" y="148" fill="var(--primary)" font-family="var(--font-display)" font-size="13" font-weight="700">SPRUCE GROVE CLUSTER</text>' +
+              svgEnd;
+
+          case 'powder-float':
+            return svgStart +
+              '<path d="M24 88 Q 160 76, 320 92 T 616 98 L 616 148 L 24 148 Z" fill="var(--surface-alt)" />' +
+              '<path d="M24 88 Q 160 76, 320 92 T 616 98" stroke="var(--primary)" stroke-width="2" />' +
+              '<path d="M24 128 L 616 134" stroke="var(--border)" stroke-width="1.4" stroke-dasharray="5 4" />' +
+              '<path d="M248 82 Q 312 100, 384 72" stroke="var(--ink)" stroke-width="5" stroke-linecap="square" />' +
+              '<line x1="322" y1="126" x2="322" y2="96" stroke="var(--accent)" stroke-width="2.2" />' +
+              '<polygon points="322,94 316,104 328,104" fill="var(--accent)" />' +
+              '<text x="42" y="64" fill="var(--primary)" font-family="var(--font-display)" font-size="13" font-weight="700">45 CM POWDER SURFACE</text>' +
+              '<text x="398" y="68" fill="var(--ink)" font-family="var(--font-display)" font-size="13" font-weight="700">11° NOSE PLANING PITCH</text>' +
+              '<text x="342" y="122" fill="var(--accent)" font-family="var(--font-display)" font-size="13" font-weight="700">BUOYANT LIFT</text>' +
+              svgEnd;
+
+          case 'audio-canopy':
+            return svgStart +
+              '<line x1="44" y1="138" x2="600" y2="138" stroke="var(--border)" stroke-width="1.2" />' +
+              '<path d="M44 46 L270 46 C 350 46, 396 122, 596 132" stroke="var(--primary)" stroke-width="2.6" />' +
+              '<path d="M44 46 L480 46 C 530 46, 560 70, 596 86" stroke="var(--border)" stroke-width="1.8" stroke-dasharray="5 4" />' +
+              '<line x1="340" y1="24" x2="340" y2="138" stroke="var(--accent)" stroke-width="1.6" stroke-dasharray="4 3" />' +
+              '<text x="54" y="34" fill="var(--ink-muted)" font-family="var(--font-display)" font-size="12" font-weight="700">EXPOSED RIDGE RESPONSE</text>' +
+              '<text x="352" y="40" fill="var(--accent)" font-family="var(--font-display)" font-size="13" font-weight="700">2.4 KHZ CANOPY ROLL-OFF</text>' +
+              '<text x="430" y="124" fill="var(--primary)" font-family="var(--font-display)" font-size="13" font-weight="700">PINE BOWL OCCLUSION</text>' +
+              svgEnd;
+
+          default:
+            return svgStart +
+              '<rect x="32" y="28" width="184" height="108" fill="#F8F5EF" stroke="var(--border)" />' +
+              '<rect x="228" y="28" width="184" height="108" fill="#C85826" />' +
+              '<rect x="424" y="28" width="184" height="108" fill="#1F4B3E" />' +
+              '<text x="46" y="122" fill="#162622" font-family="var(--font-display)" font-size="14" font-weight="700">SUNLIT ROLLER 96% LUM</text>' +
+              '<text x="242" y="122" fill="#FFFFFF" font-family="var(--font-display)" font-size="14" font-weight="700">RIM SPRAY ACCENT</text>' +
+              '<text x="438" y="122" fill="#F8F5EF" font-family="var(--font-display)" font-size="14" font-weight="700">SPRUCE SHADOW HOLLOW</text>' +
+              svgEnd;
+        }
+      }
+
+      /* ===================================================================
+         3. Application State & DOM Handles
+         =================================================================== */
+      const state = {
+        peak: 'glacier',
+        filter: 'All',
+        openPostId: null,
+        lastFocusedCard: null,
+        bundleTimer: null,
+        bundleDownloading: false
+      };
+
+      const el = {
+        html: document.documentElement,
+        body: document.body,
+        liveAnnouncer: document.getElementById('liveAnnouncer'),
+        heroTagline: document.getElementById('heroTagline'),
+        statElevation: document.getElementById('statElevation'),
+        statGrade: document.getElementById('statGrade'),
+        statSnowpack: document.getElementById('statSnowpack'),
+        peakTabs: Array.from(document.querySelectorAll('[data-peak-target]')),
+        devlogPeakKicker: document.getElementById('devlogPeakKicker'),
+        filterBtns: Array.from(document.querySelectorAll('[data-filter]')),
+        devlogGrid: document.getElementById('devlogGrid'),
+        pressPeakKicker: document.getElementById('pressPeakKicker'),
+        factShowcase: document.getElementById('factShowcase'),
+        bundleFilename: document.getElementById('bundleFilename'),
+        bundleSize: document.getElementById('bundleSize'),
+        bundleContents: document.getElementById('bundleContents'),
+        bundleDownloadBtn: document.getElementById('bundleDownloadBtn'),
+        bundleBtnLabel: document.getElementById('bundleBtnLabel'),
+        bundleProgressWrap: document.getElementById('bundleProgressWrap'),
+        bundleProgressFill: document.getElementById('bundleProgressFill'),
+        bundleStatusText: document.getElementById('bundleStatusText'),
+        bundlePercent: document.getElementById('bundlePercent'),
+        swatchPanelTitle: document.getElementById('swatchPanelTitle'),
+        swatchList: document.getElementById('swatchList'),
+        reader: document.getElementById('articleReader'),
+        readerBackBtn: document.getElementById('readerBackBtn'),
+        readerContext: document.getElementById('readerContext'),
+        readerCat: document.getElementById('readerCat'),
+        readerDate: document.getElementById('readerDate'),
+        readerTitle: document.getElementById('readerTitle'),
+        readerLead: document.getElementById('readerLead'),
+        readerDiagram: document.getElementById('readerDiagram'),
+        readerFigCaption: document.getElementById('readerFigCaption'),
+        readerFigNote: document.getElementById('readerFigNote'),
+        readerBody: document.getElementById('readerBody'),
+        readerSpecs: document.getElementById('readerSpecs'),
+        navLinks: Array.from(document.querySelectorAll('[data-nav]'))
+      };
+
+      function announce(msg) {
+        el.liveAnnouncer.textContent = '';
+        window.requestAnimationFrame(function () {
+          el.liveAnnouncer.textContent = msg;
+        });
+      }
+
+      /* ===================================================================
+         4. Devlog Rendering & Article Reader Navigation
+         =================================================================== */
+      function renderDevlog() {
+        const peakData = PEAKS[state.peak];
+        const posts = state.filter === 'All'
+          ? peakData.posts
+          : peakData.posts.filter(function (p) { return p.category === state.filter; });
+
+        el.devlogGrid.innerHTML = '';
+
+        posts.forEach(function (post) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'devlog-card';
+          btn.setAttribute('data-post-id', post.id);
+          btn.innerHTML =
+            '<div class="card-meta">' +
+              '<span class="card-category">' + post.category + '</span>' +
+              '<span class="card-date">' + post.date + '</span>' +
+            '</div>' +
+            '<h3 class="card-title">' + post.title + '</h3>' +
+            '<p class="card-excerpt">' + post.excerpt + '</p>' +
+            '<svg class="card-arrow" viewBox="0 0 18 18" fill="none" aria-hidden="true">' +
+              '<path d="M3.5 9H14.2M14.2 9L9.8 4.6M14.2 9L9.8 13.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" />' +
+            '</svg>';
+
+          btn.addEventListener('click', function () {
+            openArticle(post.id, btn);
+          });
+
+          el.devlogGrid.appendChild(btn);
+        });
+      }
+
+      function openArticle(postId, triggerEl) {
+        const peakData = PEAKS[state.peak];
+        const post = peakData.posts.find(function (p) { return p.id === postId; });
+        if (!post) return;
+
+        state.openPostId = postId;
+        state.lastFocusedCard = triggerEl || document.activeElement;
+
+        el.readerContext.textContent = peakData.name;
+        el.readerCat.textContent = post.category;
+        el.readerDate.textContent = post.date;
+        el.readerTitle.textContent = post.title;
+        el.readerLead.textContent = post.excerpt;
+        el.readerDiagram.innerHTML = renderDiagramSVG(post.diagram);
+        el.readerFigCaption.textContent = post.figCaption;
+        el.readerFigNote.textContent = post.figNote;
+
+        el.readerBody.innerHTML = post.paragraphs
+          .map(function (para) { return '<p>' + para + '</p>'; })
+          .join('');
+
+        el.readerSpecs.innerHTML = post.specs
+          .map(function (s) {
+            return '<div class="reader-spec-cell">' +
+              '<dt class="reader-spec-label">' + s.label + '</dt>' +
+              '<dd class="reader-spec-val tabular">' + s.value + '</dd>' +
+            '</div>';
+          })
+          .join('');
+
+        el.reader.scrollTop = 0;
+        el.reader.setAttribute('aria-hidden', 'false');
+        el.reader.classList.add('is-open');
+        el.body.classList.add('reader-open');
+
+        window.setTimeout(function () {
+          el.readerBackBtn.focus();
+        }, 40);
+
+        announce('Opened article: ' + post.title);
+      }
+
+      function closeArticle() {
+        if (!state.openPostId) return;
+        state.openPostId = null;
+        el.reader.classList.remove('is-open');
+        el.reader.setAttribute('aria-hidden', 'true');
+        el.body.classList.remove('reader-open');
+
+        if (state.lastFocusedCard && document.body.contains(state.lastFocusedCard)) {
+          state.lastFocusedCard.focus();
+        }
+        announce('Returned to Devlog');
+      }
+
+      el.readerBackBtn.addEventListener('click', closeArticle);
+
+      document.addEventListener('keydown', function (e) {
+        if (!state.openPostId) return;
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          closeArticle();
+        } else if (e.key === 'Tab') {
+          e.preventDefault();
+          el.readerBackBtn.focus();
+        }
+      });
+
+      /* ===================================================================
+         5. Press Kit Swatches (Copy-to-Clipboard) & Simulated Bundle
+         =================================================================== */
+      function copyTextToClipboard(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          return navigator.clipboard.writeText(text).catch(function () {
+            return fallbackCopy(text);
+          });
+        }
+        return fallbackCopy(text);
+      }
+
+      function fallbackCopy(text) {
+        return new Promise(function (resolve) {
+          const area = document.createElement('textarea');
+          area.value = text;
+          area.style.position = 'fixed';
+          area.style.opacity = '0';
+          document.body.appendChild(area);
+          area.select();
+          try {
+            document.execCommand('copy');
+          } catch (err) {
+            /* graceful silent fallback */
+          }
+          document.body.removeChild(area);
+          resolve();
+        });
+      }
+
+      const COPY_ICON = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" stroke="currentColor" stroke-width="1.5" /><path d="M10.5 5.5V2.8H2.8V10.5H5.5" stroke="currentColor" stroke-width="1.5" /></svg>';
+      const CHECK_ICON = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8.4L6.4 11.8L13 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" /></svg>';
+
+      function renderSwatches() {
+        const peakData = PEAKS[state.peak];
+        el.swatchPanelTitle.textContent = peakData.name + ' Palette';
+        el.swatchList.innerHTML = '';
+
+        peakData.swatches.forEach(function (sw) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'swatch-btn';
+          btn.setAttribute('aria-label', 'Copy ' + sw.name + ' hex code ' + sw.hex);
+          btn.innerHTML =
+            '<span class="swatch-left">' +
+              '<span class="swatch-chip" style="background-color:' + sw.hex + '"></span>' +
+              '<span class="swatch-info">' +
+                '<span class="swatch-name">' + sw.name + '</span>' +
+                '<span class="swatch-hex">' + sw.hex + '</span>' +
+              '</span>' +
+            '</span>' +
+            '<span class="swatch-feedback">' + COPY_ICON + '<span>Copy</span></span>';
+
+          let resetTimer = null;
+          btn.addEventListener('click', function () {
+            copyTextToClipboard(sw.hex).then(function () {
+              btn.classList.add('is-copied');
+              const fb = btn.querySelector('.swatch-feedback');
+              fb.innerHTML = CHECK_ICON + '<span>Copied</span>';
+              announce('Copied ' + sw.name + ' ' + sw.hex + ' to clipboard');
+
+              if (resetTimer) window.clearTimeout(resetTimer);
+              resetTimer = window.setTimeout(function () {
+                btn.classList.remove('is-copied');
+                fb.innerHTML = COPY_ICON + '<span>Copy</span>';
+              }, 1800);
+            });
+          });
+
+          el.swatchList.appendChild(btn);
+        });
+      }
+
+      function resetBundleUI() {
+        if (state.bundleTimer) {
+          window.clearInterval(state.bundleTimer);
+          state.bundleTimer = null;
+        }
+        state.bundleDownloading = false;
+        const peakData = PEAKS[state.peak];
+        el.bundleFilename.textContent = peakData.bundle.filename;
+        el.bundleSize.textContent = peakData.bundle.size;
+        el.bundleContents.textContent = peakData.bundle.contents;
+        el.bundleDownloadBtn.disabled = false;
+        el.bundleDownloadBtn.classList.remove('is-complete');
+        el.bundleBtnLabel.textContent = 'Download Press Bundle';
+        el.bundleProgressWrap.classList.remove('is-visible');
+        el.bundleProgressFill.style.width = '0%';
+        el.bundlePercent.textContent = '0%';
+      }
+
+      el.bundleDownloadBtn.addEventListener('click', function () {
+        if (state.bundleDownloading) return;
+        const peakData = PEAKS[state.peak];
+        state.bundleDownloading = true;
+        el.bundleDownloadBtn.disabled = true;
+        el.bundleDownloadBtn.classList.remove('is-complete');
+        el.bundleBtnLabel.textContent = 'Packaging Archive';
+        el.bundleProgressWrap.classList.add('is-visible');
+
+        let pct = 0;
+        el.bundleProgressFill.style.width = '0%';
+        el.bundlePercent.textContent = '0%';
+        el.bundleStatusText.textContent = 'Bundling ' + peakData.name + ' stills';
+
+        state.bundleTimer = window.setInterval(function () {
+          pct = Math.min(100, pct + 18 + Math.floor(Math.random() * 14));
+          el.bundleProgressFill.style.width = pct + '%';
+          el.bundlePercent.textContent = pct + '%';
+
+          if (pct >= 45 && pct < 85) {
+            el.bundleStatusText.textContent = 'Verifying 4K key art and vector logos';
+          } else if (pct >= 85 && pct < 100) {
+            el.bundleStatusText.textContent = 'Finalizing archive checksum';
+          }
+
+          if (pct >= 100) {
+            window.clearInterval(state.bundleTimer);
+            state.bundleTimer = null;
+            state.bundleDownloading = false;
+            el.bundleDownloadBtn.disabled = false;
+            el.bundleDownloadBtn.classList.add('is-complete');
+            el.bundleBtnLabel.textContent = 'Bundle Ready — Download Again';
+            el.bundleStatusText.textContent = 'Simulated download complete (' + peakData.bundle.size + ')';
+            announce(peakData.bundle.filename + ' download complete.');
+          }
+        }, 160);
+      });
+
+      /* ===================================================================
+         6. Peak Switcher & Filter Interaction (with Arrow-Key Parity)
+         =================================================================== */
+      function setPeak(peakKey, shouldAnnounce) {
+        if (!PEAKS[peakKey]) return;
+        state.peak = peakKey;
+        const peakData = PEAKS[peakKey];
+
+        el.html.setAttribute('data-peak', peakKey);
+
+        el.peakTabs.forEach(function (btn) {
+          const active = btn.getAttribute('data-peak-target') === peakKey;
+          btn.setAttribute('aria-selected', active ? 'true' : 'false');
+          btn.tabIndex = active ? 0 : -1;
+        });
+
+        el.heroTagline.textContent = peakData.tagline;
+        el.statElevation.textContent = peakData.stats.elevation;
+        el.statGrade.textContent = peakData.stats.grade;
+        el.statSnowpack.textContent = peakData.stats.snowpack;
+
+        el.devlogPeakKicker.textContent = peakData.devlogKicker;
+        el.pressPeakKicker.textContent = peakData.pressKicker;
+        el.factShowcase.textContent = peakData.factShowcase;
+
+        renderDevlog();
+        renderSwatches();
+        resetBundleUI();
+
+        if (window.__whitewallScene) {
+          window.__whitewallScene.setPeak(peakKey);
+        }
+
+        if (shouldAnnounce) {
+          announce('Switched active peak to ' + peakData.name + '. Updated scene, devlog, and press kit.');
+        }
+      }
+
+      el.peakTabs.forEach(function (btn, idx) {
+        btn.addEventListener('click', function () {
+          setPeak(btn.getAttribute('data-peak-target'), true);
+        });
+
+        btn.addEventListener('keydown', function (e) {
+          if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+            e.preventDefault();
+            const nextIdx = (idx + (e.key === 'ArrowRight' ? 1 : -1) + el.peakTabs.length) % el.peakTabs.length;
+            const target = el.peakTabs[nextIdx];
+            target.focus();
+            setPeak(target.getAttribute('data-peak-target'), true);
+          }
+        });
+      });
+
+      function setFilter(cat) {
+        state.filter = cat;
+        el.filterBtns.forEach(function (btn) {
+          const active = btn.getAttribute('data-filter') === cat;
+          btn.setAttribute('aria-selected', active ? 'true' : 'false');
+          btn.tabIndex = active ? 0 : -1;
+        });
+        renderDevlog();
+      }
+
+      el.filterBtns.forEach(function (btn, idx) {
+        btn.addEventListener('click', function () {
+          setFilter(btn.getAttribute('data-filter'));
+        });
+
+        btn.addEventListener('keydown', function (e) {
+          if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+            e.preventDefault();
+            const nextIdx = (idx + (e.key === 'ArrowRight' ? 1 : -1) + el.filterBtns.length) % el.filterBtns.length;
+            const target = el.filterBtns[nextIdx];
+            target.focus();
+            setFilter(target.getAttribute('data-filter'));
+          }
+        });
+      });
+
+      /* Active section indicator on scroll */
+      const sectionIds = ['descent', 'devlog', 'press-kit'];
+      function updateActiveNav() {
+        const scrollPos = window.scrollY + 140;
+        let current = 'descent';
+        sectionIds.forEach(function (id) {
+          const sec = document.getElementById(id);
+          if (sec && sec.offsetTop <= scrollPos) {
+            current = id;
+          }
+        });
+        el.navLinks.forEach(function (link) {
+          if (link.getAttribute('data-nav') === current) {
+            link.setAttribute('aria-current', 'true');
+          } else {
+            link.removeAttribute('aria-current');
+          }
+        });
+      }
+      window.addEventListener('scroll', updateActiveNav, { passive: true });
+
+      /* ===================================================================
+         7. Animated Steep Alpine Mountain-Descent Canvas Engine
+            Crisp faceted peaks, swaying ski-lift cables & chairs,
+            blowing powder snow, carving snowboarder with roost clouds.
+         =================================================================== */
+      (function initAlpineCanvas() {
+        const canvas = document.getElementById('alpineCanvas');
+        const ctx = canvas.getContext('2d');
+        const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        let W = 1200;
+        let H = 560;
+        let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        function resize() {
+          const rect = canvas.parentElement.getBoundingClientRect();
+          W = Math.max(320, Math.round(rect.width));
+          H = Math.max(320, Math.round(rect.height));
+          dpr = Math.min(window.devicePixelRatio || 1, 2);
+          canvas.width = Math.round(W * dpr);
+          canvas.height = Math.round(H * dpr);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        resize();
+        window.addEventListener('resize', resize);
+
+        /* Color interpolation helpers */
+        function hexToRgb(hex) {
+          const n = parseInt(hex.slice(1), 16);
+          return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+        }
+
+        function lerp(a, b, t) {
+          return a + (b - a) * t;
+        }
+
+        function lerpColor(hexA, hexB, t, alpha) {
+          const a = hexToRgb(hexA);
+          const b = hexToRgb(hexB);
+          const r = Math.round(lerp(a[0], b[0], t));
+          const g = Math.round(lerp(a[1], b[1], t));
+          const bl = Math.round(lerp(a[2], b[2], t));
+          if (alpha !== undefined) {
+            return 'rgba(' + r + ',' + g + ',' + bl + ',' + alpha.toFixed(3) + ')';
+          }
+          return 'rgb(' + r + ',' + g + ',' + bl + ')';
+        }
+
+        const THEME = {
+          glacier: {
+            skyTop: '#173e69',
+            skyMid: '#4c86b5',
+            skyLow: '#cfe4f4',
+            sun: '#ffffff',
+            sunRing: '#e4f1fb',
+            farPeakLit: '#dcecf7',
+            farPeakShad: '#5a87ad',
+            midPeakLit: '#edf5fb',
+            midPeakShad: '#295782',
+            slopeTop: '#f5f9fc',
+            slopeMid: '#e1edf6',
+            slopeDeep: '#c7dced',
+            track: '#8eb5d4',
+            sprayLit: '#ffffff',
+            sprayShad: '#b5d3e8',
+            pylon: '#18344e',
+            cable: '#234463',
+            riderJacket: '#d94b2b',
+            riderPants: '#122638',
+            board: '#1c4c7a',
+            boardAccent: '#f5f9fc',
+            flagPole: '#18344e',
+            flagCloth: '#d94b2b'
+          },
+          pine: {
+            skyTop: '#243c44',
+            skyMid: '#76897f',
+            skyLow: '#f0cfa8',
+            sun: '#fff4df',
+            sunRing: '#f6d6af',
+            farPeakLit: '#f3ddc3',
+            farPeakShad: '#4e6362',
+            midPeakLit: '#efe2d0',
+            midPeakShad: '#294941',
+            slopeTop: '#f9f3e9',
+            slopeMid: '#e9dfd1',
+            slopeDeep: '#d5c9b8',
+            track: '#a79e8f',
+            sprayLit: '#fff7eb',
+            sprayShad: '#c8bea9',
+            pylon: '#233630',
+            cable: '#2c423b',
+            riderJacket: '#c85826',
+            riderPants: '#172924',
+            board: '#1f4b3e',
+            boardAccent: '#f6d6af',
+            flagPole: '#263832',
+            flagCloth: '#c85826'
+          }
+        };
+
+        let targetMix = 0; // 0 = Glacier Ridge, 1 = Pine Bowl
+        let mix = 0;
+        let gustBoost = 0;
+        let time = 0;
+        let travel = 0;
+        let pointerNudge = 0;
+
+        canvas.addEventListener('pointermove', function (e) {
+          const rect = canvas.getBoundingClientRect();
+          const nx = (e.clientX - rect.left) / rect.width;
+          pointerNudge = (nx - 0.5) * 2;
+        });
+
+        canvas.addEventListener('pointerleave', function () {
+          pointerNudge = 0;
+        });
+
+        /* Steep downhill slope surface function */
+        function slopeBaseY(x) {
+          const leftY = H * 0.42;
+          const rightY = H * 0.87;
+          const ratio = x / W;
+          return leftY + (rightY - leftY) * ratio;
+        }
+
+        function slopeY(x, dist) {
+          const base = slopeBaseY(x);
+          const roller1 = Math.sin((x + dist) * 0.0082) * (H * 0.022);
+          const roller2 = Math.sin((x + dist) * 0.019 + 1.3) * (H * 0.009);
+          return base + roller1 + roller2;
+        }
+
+        function slopeAngleAt(x, dist) {
+          const y1 = slopeY(x - 10, dist);
+          const y2 = slopeY(x + 10, dist);
+          return Math.atan2(y2 - y1, 20);
+        }
+
+        /* Seeded pseudo-random for crisp deterministic mountains & props */
+        function rand(seed) {
+          const s = Math.sin(seed * 127.1 + 311.7) * 43758.5453123;
+          return s - Math.floor(s);
+        }
+
+        /* Snow particle pool */
+        const SNOW_COUNT = 120;
+        const snowFlakes = [];
+        for (let i = 0; i < SNOW_COUNT; i++) {
+          const depth = rand(i + 3);
+          snowFlakes.push({
+            x: rand(i * 3.1) * 1400,
+            y: rand(i * 7.3) * 700,
+            depth: depth,
+            size: 1.0 + depth * 2.4,
+            speedX: -(180 + depth * 420),
+            speedY: 45 + depth * 115,
+            alpha: 0.25 + depth * 0.58
+          });
+        }
+
+        /* Powder roost spray clouds + carved trail points */
+        const sprayPuffs = [];
+        const trailPoints = [];
+
+        /* Prop pools (glacier flags/seracs & pine trees along slope) */
+        const slopeProps = [];
+        for (let i = 0; i < 20; i++) {
+          slopeProps.push({
+            offset: i * 118 + rand(i * 19) * 55,
+            scale: 0.72 + rand(i * 31) * 0.65,
+            layer: i % 4 === 0 ? 'fore' : 'mid',
+            kind: i % 3
+          });
+        }
+
+        /* Ski-lift chairs traveling along the cable */
+        const liftChairs = [];
+        for (let i = 0; i < 8; i++) {
+          liftChairs.push({
+            progress: i / 8,
+            goingUp: i % 2 === 0,
+            phase: i * 1.1
+          });
+        }
+
+        function col(key, alpha) {
+          return lerpColor(THEME.glacier[key], THEME.pine[key], mix, alpha);
+        }
+
+        /* Draw layered faceted alpine mountain peaks with crisp poster ridge kinks */
+        function drawMountainRange(scrollFactor, yBaseRatio, peakHeight, count, seedOffset, litColor, shadColor) {
+          const span = W + 380;
+          const step = span / count;
+          const shift = (travel * scrollFactor) % step;
+
+          for (let i = -1; i <= count + 1; i++) {
+            const worldIdx = Math.floor((travel * scrollFactor) / step) + i;
+            const px = i * step - shift - 120;
+            const hVar = 0.62 + rand(worldIdx * 11 + seedOffset) * 0.56;
+            const wVar = step * (0.82 + rand(worldIdx * 17 + seedOffset) * 0.52);
+            const apexX = px + wVar * (0.36 + rand(worldIdx * 23 + seedOffset) * 0.26);
+            const baseY = H * yBaseRatio + (apexX / W) * (H * 0.14);
+            const apexY = baseY - peakHeight * hVar;
+            const kinkX = apexX + wVar * (rand(worldIdx * 37 + seedOffset) > 0.5 ? 0.09 : -0.05);
+            const kinkY = lerp(apexY, baseY, 0.48);
+            const footX = apexX + wVar * 0.14;
+
+            /* Left sunlit face */
+            ctx.beginPath();
+            ctx.moveTo(px - wVar * 0.18, H);
+            ctx.lineTo(px, baseY);
+            ctx.lineTo(apexX, apexY);
+            ctx.lineTo(kinkX, kinkY);
+            ctx.lineTo(footX, baseY + 38);
+            ctx.lineTo(footX, H);
+            ctx.closePath();
+            ctx.fillStyle = litColor;
+            ctx.fill();
+
+            /* Right shaded facet sharing exact kinked ridge spine */
+            ctx.beginPath();
+            ctx.moveTo(apexX, apexY);
+            ctx.lineTo(px + wVar * 1.12, baseY + 30);
+            ctx.lineTo(px + wVar * 1.18, H);
+            ctx.lineTo(footX - 1, H);
+            ctx.lineTo(footX - 1, baseY + 36);
+            ctx.lineTo(kinkX - 1, kinkY);
+            ctx.closePath();
+            ctx.fillStyle = shadColor;
+            ctx.fill();
+
+            /* Subtle blowing spindrift plume streaming off high glacier peaks */
+            if (mix < 0.85 && seedOffset === 10 && hVar > 0.82) {
+              const driftAlpha = (1 - mix) * 0.36;
+              const plumeLen = 64 + Math.sin(time * 2.2 + worldIdx) * 16;
+              const grad = ctx.createLinearGradient(apexX, apexY, apexX - plumeLen, apexY + 8);
+              grad.addColorStop(0, 'rgba(255,255,255,' + driftAlpha.toFixed(3) + ')');
+              grad.addColorStop(1, 'rgba(255,255,255,0)');
+              ctx.beginPath();
+              ctx.moveTo(apexX, apexY);
+              ctx.lineTo(apexX - plumeLen, apexY - 3);
+              ctx.lineTo(apexX - plumeLen * 0.78, apexY + 13);
+              ctx.closePath();
+              ctx.fillStyle = grad;
+              ctx.fill();
+            }
+          }
+        }
+
+        /* Draw Ski-Lift Towers, Catenary Steel Cables & Continuous Swinging Chairs */
+        function drawSkiLift() {
+          const pylonSpacing = 330;
+          const liftScroll = travel * 0.24;
+          const shift = liftScroll % pylonSpacing;
+          const pylonPoints = [];
+
+          const startCount = -1;
+          const endCount = Math.ceil(W / pylonSpacing) + 2;
+
+          for (let i = startCount; i <= endCount; i++) {
+            const x = i * pylonSpacing - shift;
+            const groundY = slopeBaseY(x) - H * 0.045;
+            const towerH = H * 0.24;
+            const topY = groundY - towerH;
+            pylonPoints.push({ x: x, groundY: groundY, topY: topY });
+          }
+
+          /* Far & near catenary cables */
+          const sway = Math.sin(time * 1.7) * 3.5;
+          ctx.lineWidth = 1.45;
+          ctx.strokeStyle = col('cable', 0.82);
+
+          for (let c = 0; c < 2; c++) {
+            const offsetX = c === 0 ? -15 : 15;
+            const offsetY = c === 0 ? -2 : 4;
+            ctx.beginPath();
+            for (let i = 0; i < pylonPoints.length - 1; i++) {
+              const p1 = pylonPoints[i];
+              const p2 = pylonPoints[i + 1];
+              const midX = (p1.x + p2.x) * 0.5 + offsetX;
+              const midY = (p1.topY + p2.topY) * 0.5 + 22 + sway + offsetY;
+              if (i === 0) ctx.moveTo(p1.x + offsetX, p1.topY + offsetY);
+              ctx.quadraticCurveTo(midX, midY, p2.x + offsetX, p2.topY + offsetY);
+            }
+            ctx.stroke();
+          }
+
+          /* Continuously positioned chairlift seats — mathematically wrap-free */
+          const wrapSpan = Math.max(W + 460, pylonSpacing * 5);
+          for (let i = 0; i < liftChairs.length; i++) {
+            const ch = liftChairs[i];
+            const dir = ch.goingUp ? -1 : 1;
+            const chairSpeed = ch.goingUp ? 42 : 52;
+            const worldChairX = ch.progress * wrapSpan + time * chairSpeed * dir;
+            const cx = ((worldChairX - liftScroll) % wrapSpan + wrapSpan) % wrapSpan - 180;
+            if (cx < -40 || cx > W + 40) continue;
+
+            const absWorld = cx + liftScroll;
+            const segIdx = Math.floor(absWorld / pylonSpacing);
+            const x1 = segIdx * pylonSpacing - liftScroll;
+            const x2 = (segIdx + 1) * pylonSpacing - liftScroll;
+            const segT = (cx - x1) / pylonSpacing;
+            const offsetY = ch.goingUp ? -2 : 4;
+            const yA = slopeBaseY(x1) - H * 0.285 + offsetY;
+            const yB = slopeBaseY(x2) - H * 0.285 + offsetY;
+            const yMid = (yA + yB) * 0.5 + 22 + sway;
+            const inv = 1 - segT;
+            const cy = inv * inv * yA + 2 * inv * segT * yMid + segT * segT * yB;
+
+            const swing = Math.sin(time * 2.4 + ch.phase) * 0.14 - 0.08;
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.rotate(swing);
+            ctx.strokeStyle = col('pylon', ch.goingUp ? 0.65 : 0.92);
+            ctx.fillStyle = col('pylon', ch.goingUp ? 0.65 : 0.92);
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(0, 14);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(-6, 13);
+            ctx.lineTo(6, 13);
+            ctx.lineTo(6, 17);
+            ctx.lineTo(-4, 17);
+            ctx.stroke();
+            ctx.fillRect(-5, 13, 10, 3);
+            ctx.restore();
+          }
+
+          /* Steel / Timber Lift Pylons */
+          for (let i = 0; i < pylonPoints.length; i++) {
+            const p = pylonPoints[i];
+            ctx.strokeStyle = col('pylon', 0.88);
+            ctx.fillStyle = col('pylon', 0.88);
+            ctx.lineWidth = 2.4;
+
+            ctx.beginPath();
+            ctx.moveTo(p.x - 5, p.groundY + 24);
+            ctx.lineTo(p.x - 1.5, p.topY);
+            ctx.lineTo(p.x + 1.5, p.topY);
+            ctx.lineTo(p.x + 5, p.groundY + 24);
+            ctx.stroke();
+
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.moveTo(p.x - 20, p.topY + 1);
+            ctx.lineTo(p.x + 20, p.topY + 1);
+            ctx.stroke();
+
+            ctx.lineWidth = 1.3;
+            ctx.beginPath();
+            ctx.moveTo(p.x - 14, p.topY + 1);
+            ctx.lineTo(p.x, p.topY + 14);
+            ctx.lineTo(p.x + 14, p.topY + 1);
+            ctx.stroke();
+
+            ctx.fillRect(p.x - 19, p.topY - 2, 5, 5);
+            ctx.fillRect(p.x + 14, p.topY - 2, 5, 5);
+          }
+        }
+
+        /* Draw Stylized Snow-Laden Alpine Pine Tree */
+        function drawPineTree(x, y, scale, alpha, isForeground) {
+          if (alpha <= 0.02) return;
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.scale(scale, scale);
+          ctx.globalAlpha = alpha;
+
+          const trunkH = 18;
+          const darkSpruce = isForeground ? '#11221d' : '#1b3f35';
+          const litSpruce = isForeground ? '#1c3a31' : '#2d5c4d';
+          const snowCap = '#f5efe5';
+
+          /* Trunk */
+          ctx.fillStyle = '#24211e';
+          ctx.fillRect(-3.5, -trunkH, 7, trunkH + 6);
+
+          /* 3 stacked conifer tiers */
+          const tiers = [
+            { y: -14, w: 28, h: 30 },
+            { y: -34, w: 22, h: 27 },
+            { y: -52, w: 15, h: 24 }
+          ];
+
+          for (let t = 0; t < tiers.length; t++) {
+            const tier = tiers[t];
+            /* Left sunlit foliage */
+            ctx.beginPath();
+            ctx.moveTo(0, tier.y - tier.h);
+            ctx.lineTo(-tier.w, tier.y);
+            ctx.lineTo(0, tier.y + 3);
+            ctx.closePath();
+            ctx.fillStyle = litSpruce;
+            ctx.fill();
+
+            /* Right shaded foliage */
+            ctx.beginPath();
+            ctx.moveTo(0, tier.y - tier.h);
+            ctx.lineTo(tier.w, tier.y);
+            ctx.lineTo(0, tier.y + 3);
+            ctx.closePath();
+            ctx.fillStyle = darkSpruce;
+            ctx.fill();
+
+            /* Crisp sunlit snow shelf on windward branch tip */
+            if (!isForeground) {
+              ctx.beginPath();
+              ctx.moveTo(0, tier.y - tier.h);
+              ctx.lineTo(-tier.w * 0.56, tier.y - tier.h * 0.42);
+              ctx.lineTo(-tier.w * 0.14, tier.y - tier.h * 0.34);
+              ctx.lineTo(tier.w * 0.24, tier.y - tier.h * 0.52);
+              ctx.closePath();
+              ctx.fillStyle = snowCap;
+              ctx.fill();
+            }
+          }
+
+          ctx.restore();
+        }
+
+        /* Draw Glacier Piste Flag & Ice Outcrop */
+        function drawGlacierProp(x, y, scale, alpha, kind) {
+          if (alpha <= 0.02) return;
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.scale(scale, scale);
+          ctx.globalAlpha = alpha;
+
+          if (kind === 0) {
+            /* Wind-bent piste pole + fluttering ski patrol pennant */
+            const flutter = Math.sin(time * 9 + x * 0.05) * 4;
+            ctx.strokeStyle = col('flagPole');
+            ctx.lineWidth = 2.4;
+            ctx.beginPath();
+            ctx.moveTo(0, 4);
+            ctx.quadraticCurveTo(-4, -22, -9, -46);
+            ctx.stroke();
+
+            ctx.fillStyle = col('flagCloth');
+            ctx.beginPath();
+            ctx.moveTo(-9, -46);
+            ctx.lineTo(-31, -41 + flutter * 0.6);
+            ctx.lineTo(-27, -33 + flutter * 0.4);
+            ctx.lineTo(-7, -35);
+            ctx.closePath();
+            ctx.fill();
+          } else {
+            /* Faceted glacial blue-ice serac outcrop */
+            ctx.beginPath();
+            ctx.moveTo(-26, 6);
+            ctx.lineTo(-10, -28);
+            ctx.lineTo(4, -18);
+            ctx.lineTo(14, -36);
+            ctx.lineTo(30, 8);
+            ctx.closePath();
+            ctx.fillStyle = '#c8e0f2';
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.moveTo(14, -36);
+            ctx.lineTo(30, 8);
+            ctx.lineTo(6, 8);
+            ctx.lineTo(4, -18);
+            ctx.closePath();
+            ctx.fillStyle = '#4e88b5';
+            ctx.fill();
+          }
+
+          ctx.restore();
+        }
+
+        /* Draw Articulated Carving Snowboarder */
+        function drawSnowboarder(rx, ry, slopeAng, carvePhase, leanDir, airOffset) {
+          ctx.save();
+          ctx.translate(rx, ry - airOffset);
+
+          /* Ground contact shadow directly on the snow plane */
+          ctx.save();
+          ctx.translate(0, airOffset + 3);
+          ctx.rotate(slopeAng);
+          ctx.fillStyle = col('track', Math.max(0.14, 0.34 - airOffset * 0.015));
+          ctx.beginPath();
+          ctx.ellipse(0, 2, 24 - airOffset * 0.25, 5, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          /* Align rider to downhill slope + dynamic carving tilt */
+          ctx.rotate(slopeAng + leanDir * 0.14);
+
+          const crouch = 3 + Math.abs(leanDir) * 5;
+
+          /* Snowboard with upturned twin tips */
+          ctx.save();
+          ctx.rotate(leanDir * 0.08);
+          ctx.beginPath();
+          ctx.moveTo(-26, -3);
+          ctx.quadraticCurveTo(-20, 2, -14, 2);
+          ctx.lineTo(16, 2);
+          ctx.quadraticCurveTo(23, 2, 28, -4);
+          ctx.lineTo(25, -6);
+          ctx.quadraticCurveTo(20, -2, 15, -2);
+          ctx.lineTo(-14, -2);
+          ctx.quadraticCurveTo(-19, -2, -23, -5);
+          ctx.closePath();
+          ctx.fillStyle = col('board');
+          ctx.fill();
+
+          /* Bright steel edge gleam */
+          ctx.strokeStyle = col('boardAccent');
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(-20, 1.5);
+          ctx.lineTo(21, 1.5);
+          ctx.stroke();
+          ctx.restore();
+
+          /* Bent legs & snow pants */
+          ctx.strokeStyle = col('riderPants');
+          ctx.lineWidth = 6.2;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+
+          /* Back leg */
+          ctx.beginPath();
+          ctx.moveTo(-10, -2);
+          ctx.lineTo(-12 + leanDir * 3, -15 + crouch * 0.3);
+          ctx.lineTo(-3 + leanDir * 4, -24 + crouch);
+          ctx.stroke();
+
+          /* Front leg */
+          ctx.beginPath();
+          ctx.moveTo(10, -2);
+          ctx.lineTo(13 + leanDir * 3, -14 + crouch * 0.3);
+          ctx.lineTo(4 + leanDir * 4, -24 + crouch);
+          ctx.stroke();
+
+          /* Alpine Shell Jacket Torso */
+          const hipX = leanDir * 4;
+          const hipY = -24 + crouch;
+          const shX = 6 + leanDir * 8;
+          const shY = -43 + crouch;
+
+          ctx.beginPath();
+          ctx.moveTo(hipX - 7, hipY + 2);
+          ctx.lineTo(shX - 7, shY);
+          ctx.lineTo(shX + 8, shY + 2);
+          ctx.lineTo(hipX + 7, hipY + 3);
+          ctx.closePath();
+          ctx.fillStyle = col('riderJacket');
+          ctx.fill();
+
+          /* Fluttering scarf / wind tail behind collar */
+          const scarfWave = Math.sin(time * 16) * 4;
+          ctx.strokeStyle = col('boardAccent');
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(shX - 4, shY + 1);
+          ctx.quadraticCurveTo(shX - 18, shY - 3 + scarfWave * 0.5, shX - 30, shY + 2 + scarfWave);
+          ctx.stroke();
+
+          /* Balancing arms */
+          ctx.strokeStyle = col('riderJacket');
+          ctx.lineWidth = 4.6;
+          /* Trailing balance arm */
+          ctx.beginPath();
+          ctx.moveTo(shX - 3, shY + 4);
+          ctx.lineTo(shX - 18, shY + 9 - leanDir * 4);
+          ctx.stroke();
+          /* Leading carve arm */
+          ctx.beginPath();
+          ctx.moveTo(shX + 5, shY + 4);
+          ctx.lineTo(shX + 19, shY + 6 + leanDir * 5);
+          ctx.stroke();
+
+          /* Helmet & alpine goggles */
+          ctx.beginPath();
+          ctx.arc(shX + 2, shY - 8, 7.2, 0, Math.PI * 2);
+          ctx.fillStyle = col('riderPants');
+          ctx.fill();
+
+          /* Goggle strap & visor glint */
+          ctx.fillStyle = col('boardAccent');
+          ctx.fillRect(shX + 4, shY - 10, 5.5, 3.2);
+
+          ctx.restore();
+        }
+
+        function spawnSpray(x, y, intensity, slopeAng) {
+          const count = Math.ceil(intensity * 2.8);
+          for (let i = 0; i < count; i++) {
+            const angle = slopeAng - Math.PI + (Math.random() - 0.5) * 0.85 - 0.35;
+            const speed = 70 + Math.random() * 145 * intensity;
+            sprayPuffs.push({
+              x: x - 14 + (Math.random() - 0.5) * 8,
+              y: y - 2 + (Math.random() - 0.5) * 6,
+              vx: Math.cos(angle) * speed - 110,
+              vy: Math.sin(angle) * speed - 35 - Math.random() * 45,
+              r: 4 + Math.random() * 7 * intensity,
+              maxR: 13 + Math.random() * 18 * intensity,
+              life: 0,
+              maxLife: 0.45 + Math.random() * 0.55,
+              isCrystal: i === 0 && Math.random() > 0.35
+            });
+          }
+        }
+
+        /* Main Animation Loop */
+        let lastTime = performance.now();
+
+        function renderFrame(now) {
+          const rawDt = Math.min(0.05, (now - lastTime) / 1000);
+          lastTime = now;
+          const dt = prefersReducedMotion ? 0 : rawDt;
+
+          time += dt;
+          /* Smoothly interpolate peak biome */
+          const mixDelta = targetMix - mix;
+          mix += mixDelta * Math.min(1, dt * 5.2);
+          if (Math.abs(mixDelta) < 0.002) mix = targetMix;
+
+          gustBoost = Math.max(0, gustBoost - dt * 1.9);
+
+          /* Downhill speed slightly higher on exposed Glacier Ridge, tighter rhythm in Pine Bowl */
+          const downhillSpeed = lerp(330, 265, mix) + gustBoost * 120;
+          travel += downhillSpeed * dt;
+
+          /* 1. Crisp Alpine Sky Gradient */
+          const skyGrad = ctx.createLinearGradient(0, 0, 0, H * 0.78);
+          skyGrad.addColorStop(0, col('skyTop'));
+          skyGrad.addColorStop(0.55, col('skyMid'));
+          skyGrad.addColorStop(1, col('skyLow'));
+          ctx.fillStyle = skyGrad;
+          ctx.fillRect(0, 0, W, H);
+
+          /* Crisp Graphic Alpine Sun Disk (clean poster rings, zero neon blur) */
+          const sunX = W * lerp(0.76, 0.80, mix) - pointerNudge * 10;
+          const sunY = H * lerp(0.20, 0.34, mix);
+          const sunR = lerp(34, 44, mix);
+
+          ctx.beginPath();
+          ctx.arc(sunX, sunY, sunR * 1.85, 0, Math.PI * 2);
+          ctx.fillStyle = col('sunRing', 0.16);
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.arc(sunX, sunY, sunR * 1.32, 0, Math.PI * 2);
+          ctx.fillStyle = col('sunRing', 0.28);
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.arc(sunX, sunY, sunR, 0, Math.PI * 2);
+          ctx.fillStyle = col('sun');
+          ctx.fill();
+
+          /* 2. Far & Midground Faceted Alpine Mountain Ranges */
+          drawMountainRange(0.04, 0.44, H * 0.36, 5, 10, col('farPeakLit'), col('farPeakShad'));
+          drawMountainRange(0.11, 0.52, H * 0.29, 6, 40, col('midPeakLit'), col('midPeakShad'));
+
+          /* 3. Ski-Lift Towers, Cables & Swinging Chairs */
+          drawSkiLift();
+
+          /* 4. Midground Treeline / Glacier Ridge Props Anchored Behind Snow Crest */
+          const propSpan = 2360;
+          for (let i = 0; i < slopeProps.length; i++) {
+            const p = slopeProps[i];
+            if (p.layer !== 'mid') continue;
+            const px = ((p.offset - travel * 0.58) % propSpan + propSpan) % propSpan - 120;
+            if (px < -90 || px > W + 90) continue;
+            const py = slopeBaseY(px) + 12;
+
+            if (mix < 0.98 && p.kind !== 0) {
+              drawGlacierProp(px, py, p.scale * 0.95, 1 - mix, p.kind);
+            }
+            if (mix > 0.02) {
+              drawPineTree(px, py + 4, p.scale * 1.12, mix, false);
+            }
+          }
+
+          /* 5. Main Steep Active Snow Face */
+          const slopeGrad = ctx.createLinearGradient(0, H * 0.36, 0, H);
+          slopeGrad.addColorStop(0, col('slopeTop'));
+          slopeGrad.addColorStop(0.55, col('slopeMid'));
+          slopeGrad.addColorStop(1, col('slopeDeep'));
+
+          ctx.beginPath();
+          ctx.moveTo(-10, H + 10);
+          for (let x = -10; x <= W + 20; x += 24) {
+            ctx.lineTo(x, slopeY(x, travel));
+          }
+          ctx.lineTo(W + 20, H + 10);
+          ctx.closePath();
+          ctx.fillStyle = slopeGrad;
+          ctx.fill();
+
+          /* Subtle sculpted snow-roller shadow bands sliding down the face */
+          ctx.beginPath();
+          for (let x = -10; x <= W + 20; x += 24) {
+            const y = slopeY(x, travel) + 32 + Math.sin((x + travel) * 0.011) * 14;
+            if (x === -10) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.lineTo(W + 20, H + 10);
+          ctx.lineTo(-10, H + 10);
+          ctx.closePath();
+          ctx.fillStyle = col('slopeDeep', 0.48);
+          ctx.fill();
+
+          /* Crisp snow crest highlight line */
+          ctx.beginPath();
+          for (let x = -10; x <= W + 20; x += 24) {
+            const y = slopeY(x, travel);
+            if (x === -10) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.strokeStyle = col('sprayLit', 0.85);
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          /* High-speed shoulder piste flags whipping along Glacier Ridge snow lip */
+          if (mix < 0.98) {
+            for (let i = 0; i < slopeProps.length; i++) {
+              const p = slopeProps[i];
+              if (p.layer !== 'mid' || p.kind !== 0) continue;
+              const px = ((p.offset * 1.35 - travel) % propSpan + propSpan) % propSpan - 120;
+              if (px < -80 || px > W + 80) continue;
+              const py = slopeY(px, travel) + 10;
+              drawGlacierProp(px, py, p.scale * 0.95, 1 - mix, 0);
+            }
+          }
+
+          /* 6. Snowboarder Carve Kinematics, Roller-Hugging Edge Track & Roost Spray */
+          const carveFreq = lerp(1.55, 2.25, mix);
+          const carvePhase = time * carveFreq;
+          const carveWave = Math.sin(carvePhase);
+          const carveDerivative = Math.cos(carvePhase);
+
+          const riderX = W * 0.44 + pointerNudge * (W * 0.045) + carveWave * 28;
+          const carveDepthY = 44 + carveWave * 22;
+          const surfaceY = slopeY(riderX, travel) + carveDepthY;
+          const slopeAng = slopeAngleAt(riderX, travel);
+
+          /* Subtle rhythmic micro-air pop on steep roller crests */
+          const rollerCrest = Math.sin((riderX + travel) * 0.0082);
+          const airOffset = rollerCrest < -0.78 ? (-rollerCrest - 0.78) * 68 : 0;
+
+          /* Record & shift carved edge track anchored cleanly to snow surface rollers */
+          if (dt > 0) {
+            for (let i = trailPoints.length - 1; i >= 0; i--) {
+              const tp = trailPoints[i];
+              tp.x -= downhillSpeed * dt;
+              tp.age += dt;
+              if (tp.age > 1.35 || tp.x < -60) {
+                trailPoints.splice(i, 1);
+              }
+            }
+            if (airOffset < 3) {
+              trailPoints.push({ x: riderX - 8, depthY: carveDepthY + 2, age: 0, edge: Math.abs(carveDerivative) });
+            }
+          }
+
+          /* Render carved edge ribbon */
+          if (trailPoints.length > 2) {
+            for (let i = 1; i < trailPoints.length; i++) {
+              const p0 = trailPoints[i - 1];
+              const p1 = trailPoints[i];
+              const y0 = slopeY(p0.x, travel) + p0.depthY;
+              const y1 = slopeY(p1.x, travel) + p1.depthY;
+              const alpha = Math.max(0, (1 - p1.age / 1.35) * 0.58);
+              ctx.strokeStyle = col('track', alpha);
+              ctx.lineWidth = 2.6 + p1.edge * 3.8;
+              ctx.lineCap = 'round';
+              ctx.beginPath();
+              ctx.moveTo(p0.x, y0);
+              ctx.lineTo(p1.x, y1);
+              ctx.stroke();
+            }
+          }
+
+          /* Spawn dynamic roost powder clouds on deep carving turns */
+          const carveIntensity = Math.abs(carveDerivative) * 0.85 + 0.28;
+          if (dt > 0 && airOffset < 3 && Math.random() < (0.58 + carveIntensity * 0.35)) {
+            spawnSpray(riderX, surfaceY, carveIntensity, slopeAng);
+          }
+
+          /* Update & draw billowing powder spray clouds + crisp flying snow crystals */
+          for (let i = sprayPuffs.length - 1; i >= 0; i--) {
+            const sp = sprayPuffs[i];
+            sp.life += dt;
+            if (sp.life >= sp.maxLife) {
+              sprayPuffs.splice(i, 1);
+              continue;
+            }
+            const t = sp.life / sp.maxLife;
+            sp.x += (sp.vx - gustBoost * 180) * dt;
+            sp.y += sp.vy * dt;
+            sp.vy += 120 * dt;
+            const r = lerp(sp.r, sp.maxR, Math.pow(t, 0.65));
+            const alpha = (1 - t) * (1 - t) * 0.84;
+
+            if (sp.isCrystal) {
+              ctx.fillStyle = col('sprayLit', alpha);
+              ctx.fillRect(sp.x, sp.y, 3.2, 2.2);
+              continue;
+            }
+
+            /* Cool shaded underside puff */
+            ctx.beginPath();
+            ctx.arc(sp.x, sp.y + r * 0.22, r, 0, Math.PI * 2);
+            ctx.fillStyle = col('sprayShad', alpha * 0.72);
+            ctx.fill();
+
+            /* Bright sunlit snow crest */
+            ctx.beginPath();
+            ctx.arc(sp.x - r * 0.12, sp.y - r * 0.08, r * 0.84, 0, Math.PI * 2);
+            ctx.fillStyle = col('sprayLit', alpha);
+            ctx.fill();
+          }
+
+          /* Draw the Snowboarder */
+          drawSnowboarder(riderX, surfaceY, slopeAng, carvePhase, carveDerivative, airOffset);
+
+          /* 7. Fast Foreground Parallax Elements (Pine tips in Pine Bowl, low ice edge in Glacier) */
+          for (let i = 0; i < slopeProps.length; i++) {
+            const p = slopeProps[i];
+            if (p.layer !== 'fore') continue;
+            const px = ((p.offset * 1.4 - travel * 1.38) % propSpan + propSpan) % propSpan - 140;
+            if (px < -120 || px > W + 120) continue;
+            if (mix > 0.05) {
+              const py = H + 34 - p.scale * 22;
+              drawPineTree(px, py, p.scale * 1.75, mix * 0.88, true);
+            }
+          }
+
+          /* 8. Blowing Powder Snow (Multi-Depth Wind Crystals & Transition Squall) */
+          const windScale = 1 + gustBoost * 2.2;
+          for (let i = 0; i < snowFlakes.length; i++) {
+            const f = snowFlakes[i];
+            f.x += f.speedX * windScale * dt;
+            f.y += (f.speedY + Math.sin(time * 2 + i) * 18) * dt;
+
+            if (f.x < -30) {
+              f.x = W + 20 + Math.random() * 40;
+              f.y = Math.random() * H;
+            }
+            if (f.y > H + 20) {
+              f.y = -15;
+              f.x = Math.random() * (W + 120);
+            }
+
+            ctx.fillStyle = col('sprayLit', f.alpha);
+            if (f.depth > 0.65 || gustBoost > 0.2) {
+              /* Fast wind-streaked snow crystal */
+              ctx.strokeStyle = col('sprayLit', f.alpha * 0.85);
+              ctx.lineWidth = f.size * 0.65;
+              ctx.beginPath();
+              ctx.moveTo(f.x, f.y);
+              ctx.lineTo(f.x + (10 + gustBoost * 26) * f.depth, f.y - 3.5 * f.depth);
+              ctx.stroke();
+            } else {
+              ctx.beginPath();
+              ctx.arc(f.x, f.y, f.size * 0.65, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+
+          if (!prefersReducedMotion) {
+            window.requestAnimationFrame(renderFrame);
+          }
+        }
+
+        /* Seed a crisp initial trail & spray burst so even reduced-motion frame looks dynamic */
+        for (let i = 0; i < 16; i++) {
+          const sx = W * 0.44 - i * 16;
+          trailPoints.push({
+            x: sx,
+            depthY: 46 + Math.sin(-i * 0.14) * 18,
+            age: i * 0.06,
+            edge: 0.7
+          });
+        }
+        spawnSpray(W * 0.44, slopeY(W * 0.44, 0) + 44, 1.1, 0.34);
+
+        window.__whitewallScene = {
+          setPeak: function (peakKey) {
+            targetMix = peakKey === 'pine' ? 1 : 0;
+            gustBoost = 1.0;
+            if (prefersReducedMotion) {
+              mix = targetMix;
+              renderFrame(performance.now());
+            }
+          }
+        };
+
+        window.requestAnimationFrame(renderFrame);
+      })();
+
+      /* Initialize default peak view */
+      setPeak('glacier', false);
+      setFilter('All');
+    })();
+  </script>
+</body>
+</html>
