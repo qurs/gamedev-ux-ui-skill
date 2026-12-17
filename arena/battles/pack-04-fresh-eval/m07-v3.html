@@ -1,0 +1,4139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IRON STRIDER — Mecha Garage &amp; Loadout</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ground: #0a0c0e;
+    --surface: #14181d;
+    --surface-solid: rgba(18, 22, 27, 0.95);
+    --surface-raised: #1c2229;
+    --surface-active: #242b34;
+    --surface-equipped: #1f2226;
+    --line-dim: rgba(214, 224, 236, 0.09);
+    --line-mid: rgba(214, 224, 236, 0.17);
+    --line-bright: rgba(232, 238, 246, 0.34);
+
+    --ink: #edf1f5;
+    --ink-secondary: #a2adb9;
+    --ink-muted: #697482;
+
+    --accent: #d98c35;
+    --accent-bright: #eda44c;
+    --accent-dim: rgba(217, 140, 53, 0.16);
+    --accent-border: rgba(217, 140, 53, 0.55);
+
+    --gain: #6ea988;
+    --danger: #d14d40;
+    --danger-dim: rgba(209, 77, 64, 0.16);
+
+    --font-display: 'Barlow Condensed', 'Bahnschrift', 'DIN Condensed', 'Arial Narrow', sans-serif;
+    --font-ui: 'Barlow', 'Bahnschrift', 'Segoe UI', sans-serif;
+
+    --dur-press: 65ms;
+    --dur-snap: 95ms;
+    --dur-stage: 210ms;
+    --ease-mech: cubic-bezier(0.2, 0.9, 0.3, 1);
+    --ease-stage: cubic-bezier(0.18, 0.92, 0.28, 1);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html,
+  body {
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    background: var(--ground);
+    color: var(--ink);
+    font-family: var(--font-ui);
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Full-bleed live hangar canvas */
+  #hangar-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    display: block;
+    z-index: 1;
+    cursor: default;
+  }
+
+  /* Directional ink vignette scrim to ensure high contrast over volumetric hangar lighting */
+  .stage-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    background:
+      linear-gradient(90deg, rgba(9, 11, 14, 0.84) 0%, rgba(9, 11, 14, 0.52) 34%, rgba(9, 11, 14, 0.06) 62%, rgba(9, 11, 14, 0.24) 100%),
+      linear-gradient(180deg, rgba(9, 11, 14, 0.55) 0%, rgba(9, 11, 14, 0) 20%, rgba(9, 11, 14, 0) 80%, rgba(9, 11, 14, 0.65) 100%);
+  }
+
+  /* Main UI overlay layer */
+  .ui-root {
+    position: fixed;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: clamp(16px, 2.6vh, 30px) clamp(18px, 2.8vw, 38px);
+  }
+
+  /* Distinct static brand header — spatially and visually separate from all interactive controls */
+  .brand-header {
+    position: fixed;
+    top: clamp(14px, 2.2vh, 26px);
+    left: clamp(18px, 2.8vw, 38px);
+    z-index: 4;
+    pointer-events: none;
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    transition: opacity var(--dur-stage) var(--ease-stage), transform var(--dur-stage) var(--ease-stage);
+  }
+
+  .brand-title {
+    font-family: var(--font-display);
+    font-size: clamp(24px, 3vh, 32px);
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    line-height: 1;
+    color: var(--ink);
+    text-transform: uppercase;
+  }
+
+  .brand-sub {
+    font-family: var(--font-display);
+    font-size: clamp(12px, 1.45vh, 14px);
+    font-weight: 500;
+    letter-spacing: 0.22em;
+    color: var(--ink-muted);
+    text-transform: uppercase;
+  }
+
+  /* Focal Zone 1: Unified Loadout Workbench */
+  .workbench {
+    position: relative;
+    pointer-events: auto;
+    width: clamp(396px, 34vw, 464px);
+    margin-top: clamp(34px, 4.4vh, 48px);
+    max-height: calc(100vh - clamp(64px, 8.5vh, 96px));
+    background: var(--surface-solid);
+    border: 1px solid var(--line-mid);
+    box-shadow:
+      0 22px 46px rgba(0, 0, 0, 0.7),
+      inset 0 1px 0 rgba(255, 255, 255, 0.06),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.55);
+    clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+    display: flex;
+    flex-direction: column;
+    transition:
+      transform var(--dur-stage) var(--ease-stage),
+      opacity var(--dur-stage) var(--ease-stage);
+  }
+
+  /* Subtle machined metal surface grain (2.5% opacity SVG turbulence, 0px blur) */
+  .workbench::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.032;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  }
+
+  body.is-deployed .workbench {
+    transform: translateX(-34px);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* Hardpoint Selector Bar (4 slots) */
+  .hardpoint-bar {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    background: #101318;
+    border-bottom: 1px solid var(--line-mid);
+    position: relative;
+    z-index: 2;
+  }
+
+  .hp-tab {
+    position: relative;
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: var(--ink-secondary);
+    font-family: var(--font-display);
+    padding: clamp(9px, 1.3vh, 13px) 6px clamp(8px, 1.2vh, 12px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    outline: none;
+    border-right: 1px solid var(--line-dim);
+    transition:
+      background-color var(--dur-snap) var(--ease-mech),
+      color var(--dur-snap) var(--ease-mech),
+      transform var(--dur-press) ease-out;
+  }
+
+  .hp-tab:last-child {
+    border-right: none;
+  }
+
+  /* Bottom active indicator via GPU scaleX */
+  .hp-tab::after {
+    content: '';
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 0;
+    height: 2px;
+    background: var(--accent);
+    transform: scaleX(0);
+    transform-origin: center;
+    transition: transform var(--dur-snap) var(--ease-mech);
+  }
+
+  .hp-tab:hover {
+    background: rgba(255, 255, 255, 0.035);
+    color: var(--ink);
+  }
+
+  .hp-tab.is-active {
+    background: var(--surface-raised);
+    color: var(--ink);
+  }
+
+  .hp-tab.is-active::after {
+    transform: scaleX(1);
+  }
+
+  .hp-tab.is-focused,
+  .hp-tab:focus-visible {
+    background: var(--surface-active);
+    color: var(--ink);
+    box-shadow: inset 0 0 0 1px var(--accent-border);
+  }
+
+  .hp-tab:active {
+    transform: scale(0.975) translateY(1px);
+  }
+
+  .hp-icon {
+    width: 22px;
+    height: 22px;
+    display: block;
+    color: var(--ink-muted);
+    transition: color var(--dur-snap) var(--ease-mech), transform var(--dur-snap) var(--ease-mech);
+  }
+
+  .hp-tab.is-active .hp-icon,
+  .hp-tab:hover .hp-icon,
+  .hp-tab.is-focused .hp-icon {
+    color: var(--accent-bright);
+  }
+
+  .hp-label {
+    font-size: clamp(12px, 1.5vh, 13.5px);
+    font-weight: 600;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .hp-mounted {
+    font-family: var(--font-ui);
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    color: var(--ink-muted);
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .hp-tab.is-active .hp-mounted {
+    color: var(--ink-secondary);
+  }
+
+  /* Selectable Parts List */
+  .part-list-wrap {
+    padding: clamp(10px, 1.4vh, 14px) clamp(12px, 1.4vw, 16px);
+    display: flex;
+    flex-direction: column;
+    gap: clamp(6px, 0.9vh, 8px);
+    position: relative;
+    z-index: 2;
+  }
+
+  .section-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 18px;
+    margin-bottom: 2px;
+  }
+
+  .section-heading {
+    font-family: var(--font-display);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+
+  .section-status {
+    font-family: var(--font-display);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent-bright);
+    opacity: 0;
+    transition: opacity var(--dur-snap) var(--ease-mech);
+  }
+
+  .section-status.is-visible {
+    opacity: 1;
+  }
+
+  .section-status.is-danger {
+    color: var(--danger);
+  }
+
+  .part-list {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(5px, 0.85vh, 7px);
+  }
+
+  .part-row {
+    position: relative;
+    appearance: none;
+    width: 100%;
+    border: 1px solid var(--line-dim);
+    background: var(--surface);
+    color: var(--ink);
+    padding: clamp(8px, 1.15vh, 11px) 12px clamp(8px, 1.15vh, 11px) 14px;
+    display: grid;
+    grid-template-columns: 44px 1fr auto;
+    align-items: center;
+    gap: 11px;
+    text-align: left;
+    cursor: pointer;
+    outline: none;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+    transition:
+      transform var(--dur-snap) var(--ease-mech),
+      background-color var(--dur-snap) var(--ease-mech),
+      border-color var(--dur-snap) var(--ease-mech);
+  }
+
+  /* Animated left focus rail (GPU scaleY, never a static CSS side-border stripe) */
+  .part-row::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 4px;
+    bottom: 4px;
+    width: 3px;
+    background: var(--accent);
+    transform: scaleY(0);
+    transform-origin: center;
+    transition: transform var(--dur-snap) var(--ease-mech);
+  }
+
+  /* Equipped organic surface transformation (no rubber-stamp sticker!) */
+  .part-row.is-equipped {
+    background: linear-gradient(90deg, rgba(217, 140, 53, 0.12) 0%, rgba(28, 33, 40, 0.96) 56%, rgba(22, 27, 33, 0.96) 100%);
+    border-color: rgba(217, 140, 53, 0.42);
+    box-shadow: inset 0 1px 0 rgba(237, 164, 76, 0.14);
+  }
+
+  .part-row:hover {
+    background: var(--surface-raised);
+    border-color: var(--line-bright);
+    transform: translateX(4px);
+  }
+
+  .part-row.is-equipped:hover {
+    background: linear-gradient(90deg, rgba(217, 140, 53, 0.18) 0%, rgba(33, 39, 47, 0.98) 58%, rgba(26, 31, 38, 0.98) 100%);
+    border-color: rgba(237, 164, 76, 0.65);
+  }
+
+  .part-row.is-focused,
+  .part-row:focus-visible {
+    background: var(--surface-active);
+    border-color: var(--accent-border);
+    transform: translateX(4px);
+  }
+
+  .part-row.is-focused::before,
+  .part-row:focus-visible::before {
+    transform: scaleY(1);
+  }
+
+  .part-row:active {
+    transform: translateX(3px) scale(0.98);
+    transition-duration: var(--dur-press);
+  }
+
+  /* Part silhouette cell */
+  .part-thumb {
+    width: 44px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(9, 11, 14, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    color: var(--ink-secondary);
+    transition: color var(--dur-snap) var(--ease-mech), border-color var(--dur-snap) var(--ease-mech);
+  }
+
+  .part-row.is-equipped .part-thumb {
+    color: var(--accent-bright);
+    border-color: rgba(217, 140, 53, 0.35);
+    background: rgba(217, 140, 53, 0.08);
+  }
+
+  .part-row.is-focused .part-thumb,
+  .part-row:hover .part-thumb {
+    color: var(--ink);
+  }
+
+  .part-row.is-equipped.is-focused .part-thumb,
+  .part-row.is-equipped:hover .part-thumb {
+    color: var(--accent-bright);
+  }
+
+  .part-thumb svg {
+    width: 34px;
+    height: 26px;
+    display: block;
+  }
+
+  /* Part Identity */
+  .part-info {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .part-name-line {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .part-equip-pip {
+    width: 6px;
+    height: 6px;
+    transform: rotate(45deg);
+    background: transparent;
+    border: 1px solid var(--ink-muted);
+    flex-shrink: 0;
+    transition: background-color var(--dur-snap) var(--ease-mech), border-color var(--dur-snap) var(--ease-mech);
+  }
+
+  .part-row.is-equipped .part-equip-pip {
+    background: var(--accent-bright);
+    border-color: var(--accent-bright);
+  }
+
+  .part-name {
+    font-family: var(--font-display);
+    font-size: clamp(16px, 2vh, 18px);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    color: var(--ink);
+    line-height: 1.05;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .part-row.is-equipped .part-name {
+    color: #f6e4cb;
+  }
+
+  .part-role {
+    font-size: 11.5px;
+    font-weight: 400;
+    color: var(--ink-muted);
+    letter-spacing: 0.02em;
+    line-height: 1.15;
+    padding-left: 13px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .part-row.is-equipped .part-role,
+  .part-row.is-focused .part-role {
+    color: var(--ink-secondary);
+  }
+
+  /* Compact right-side specs + contextual keyboard prompt */
+  .part-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+
+  .part-metrics {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+    font-family: var(--font-display);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .metric-primary {
+    font-size: 13.5px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    color: var(--ink-secondary);
+    line-height: 1;
+  }
+
+  .metric-secondary {
+    font-size: 11.5px;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    color: var(--ink-muted);
+    line-height: 1;
+  }
+
+  /* Contextual key prompt visible ONLY on keyboard/gamepad focused item */
+  .key-glyph {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    min-width: 24px;
+    height: 20px;
+    padding: 0 5px;
+    font-family: var(--font-display);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: #111418;
+    background: var(--accent-bright);
+    border-radius: 2px;
+    line-height: 1;
+  }
+
+  body.input-kbd .part-row.is-focused:not(.is-equipped) .key-glyph,
+  body.input-gamepad .part-row.is-focused:not(.is-equipped) .key-glyph {
+    display: inline-flex;
+  }
+
+  /* Live Stat & Budget Panel — Strict fixed geometry (Zero Layout Jump!) */
+  .telemetry-panel {
+    border-top: 1px solid var(--line-mid);
+    background: rgba(12, 15, 19, 0.85);
+    padding: clamp(10px, 1.4vh, 14px) clamp(12px, 1.4vw, 16px);
+    display: flex;
+    flex-direction: column;
+    gap: clamp(6px, 0.9vh, 8px);
+    position: relative;
+    z-index: 2;
+  }
+
+  .stat-row {
+    display: grid;
+    grid-template-columns: 70px 1fr 82px 52px;
+    align-items: center;
+    gap: 9px;
+    height: 18px;
+  }
+
+  .stat-label {
+    font-family: var(--font-display);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    color: var(--ink-secondary);
+    white-space: nowrap;
+  }
+
+  .stat-track {
+    position: relative;
+    height: 6px;
+    background: rgba(255, 255, 255, 0.07);
+    overflow: hidden;
+  }
+
+  /* Machined segmented ticks over the bar */
+  .stat-track::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+      90deg,
+      transparent 0,
+      transparent calc(20% - 1px),
+      rgba(10, 12, 14, 0.72) calc(20% - 1px),
+      rgba(10, 12, 14, 0.72) 20%
+    );
+    pointer-events: none;
+    z-index: 4;
+  }
+
+  .stat-bar-base,
+  .stat-bar-delta {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    transform-origin: left center;
+    will-change: transform;
+    transition: transform 130ms var(--ease-mech), background-color 130ms ease-out;
+  }
+
+  .stat-bar-base {
+    background: #c7d1dc;
+    z-index: 2;
+  }
+
+  .stat-row.is-budget .stat-bar-base {
+    background: var(--accent);
+  }
+
+  .stat-row.is-overload .stat-bar-base {
+    background: var(--danger);
+  }
+
+  .stat-bar-delta {
+    z-index: 3;
+    opacity: 0.92;
+  }
+
+  .stat-bar-delta.is-gain {
+    background: var(--gain);
+  }
+
+  .stat-bar-delta.is-loss {
+    background: var(--danger);
+  }
+
+  .stat-val {
+    font-family: var(--font-display);
+    font-size: 13.5px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.04em;
+    text-align: right;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+
+  .stat-row.is-overload .stat-val {
+    color: #ef6a5d;
+  }
+
+  .stat-delta {
+    font-family: var(--font-display);
+    font-size: 13px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.04em;
+    text-align: right;
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity var(--dur-snap) ease-out;
+  }
+
+  .stat-delta.is-visible {
+    opacity: 1;
+  }
+
+  .stat-delta.is-good {
+    color: var(--gain);
+  }
+
+  .stat-delta.is-bad {
+    color: #eb6356;
+  }
+
+  .budget-divider {
+    height: 1px;
+    background: var(--line-dim);
+    margin: 2px 0;
+  }
+
+  /* Budget warning reserved line (fixed height = 16px, zero vertical jump!) */
+  .budget-notice {
+    height: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: var(--font-display);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    transition: color var(--dur-snap) ease-out;
+  }
+
+  .budget-notice.is-overload {
+    color: #ef6a5d;
+  }
+
+  .budget-notice.is-confirm {
+    color: var(--accent-bright);
+  }
+
+  /* Action Bar */
+  .action-bar {
+    display: grid;
+    grid-template-columns: 1.15fr 0.78fr 1.15fr;
+    gap: 8px;
+    padding: clamp(10px, 1.3vh, 13px) clamp(12px, 1.4vw, 16px) clamp(12px, 1.5vh, 16px);
+    border-top: 1px solid var(--line-mid);
+    background: #101419;
+    position: relative;
+    z-index: 2;
+  }
+
+  .btn {
+    position: relative;
+    appearance: none;
+    height: clamp(38px, 4.9vh, 44px);
+    padding: 0 12px;
+    border: 1px solid var(--line-mid);
+    background: var(--surface-raised);
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-size: clamp(13.5px, 1.7vh, 15px);
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    cursor: pointer;
+    outline: none;
+    border-radius: 2px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    transition:
+      transform var(--dur-snap) var(--ease-mech),
+      background-color var(--dur-snap) var(--ease-mech),
+      border-color var(--dur-snap) var(--ease-mech),
+      color var(--dur-snap) var(--ease-mech),
+      opacity var(--dur-snap) ease-out;
+  }
+
+  .btn svg {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+  }
+
+  .btn:hover:not(.is-disabled) {
+    background: #27303b;
+    border-color: var(--line-bright);
+    transform: translateY(-2px);
+  }
+
+  .btn.is-focused,
+  .btn:focus-visible {
+    border-color: var(--accent-bright);
+    box-shadow: inset 0 0 0 1px var(--accent-bright);
+    transform: translateY(-2px);
+  }
+
+  .btn:active:not(.is-disabled) {
+    transform: scale(0.975) translateY(1px);
+    transition-duration: var(--dur-press);
+  }
+
+  /* Primary Deploy CTA */
+  .btn-deploy {
+    background: var(--accent);
+    border-color: #f0ab58;
+    color: #101215;
+    font-weight: 700;
+    clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
+    box-shadow: inset 0 1px 0 rgba(255, 232, 198, 0.4);
+  }
+
+  .btn-deploy:hover:not(.is-disabled) {
+    background: var(--accent-bright);
+    border-color: #ffd094;
+    color: #0b0d0f;
+  }
+
+  .btn-deploy.is-focused:not(.is-disabled),
+  .btn-deploy:focus-visible:not(.is-disabled) {
+    background: var(--accent-bright);
+    color: #0b0d0f;
+    box-shadow: inset 0 0 0 2px #fff2de;
+  }
+
+  /* Active Testing Pulse State */
+  .btn-test.is-testing {
+    background: rgba(217, 140, 53, 0.2);
+    border-color: var(--accent-bright);
+    color: #f7deb8;
+  }
+
+  /* Disabled / Unaffordable State */
+  .btn.is-disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+    background: #171b20;
+    border-color: var(--line-dim);
+    color: var(--ink-muted);
+    box-shadow: none;
+    transform: none;
+  }
+
+  .btn-deploy.is-disabled {
+    background: #2b2121;
+    border-color: rgba(209, 77, 64, 0.42);
+    color: #cb7a73;
+    opacity: 0.85;
+  }
+
+  .btn.is-shudder {
+    animation: lockedShudder 140ms ease-out;
+  }
+
+  @keyframes lockedShudder {
+    0% { transform: translateX(0); }
+    25% { transform: translateX(-4px); }
+    60% { transform: translateX(3px); }
+    100% { transform: translateX(0); }
+  }
+
+  /* Deployed Overlay Plate (Only shown after clicking Deploy) */
+  .deploy-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 6;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 180ms var(--ease-stage) 0ms;
+  }
+
+  body.is-deployed .deploy-overlay {
+    pointer-events: auto;
+    opacity: 1;
+    transition: opacity 240ms var(--ease-stage) 480ms;
+  }
+
+  .deploy-card {
+    width: min(460px, calc(100vw - 40px));
+    background: rgba(15, 19, 24, 0.96);
+    border: 1px solid var(--line-bright);
+    box-shadow:
+      0 26px 64px rgba(0, 0, 0, 0.82),
+      inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px));
+    padding: 24px 26px 22px;
+    transform: translateY(16px);
+    transition: transform 180ms var(--ease-stage) 0ms;
+  }
+
+  body.is-deployed .deploy-card {
+    transform: translateY(0);
+    transition: transform 240ms var(--ease-stage) 480ms;
+  }
+
+  .deploy-title {
+    font-family: var(--font-display);
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent-bright);
+    line-height: 1.05;
+  }
+
+  .deploy-sub {
+    margin-top: 4px;
+    font-size: 13px;
+    color: var(--ink-secondary);
+    letter-spacing: 0.03em;
+  }
+
+  .deploy-manifest {
+    margin-top: 18px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .manifest-cell {
+    background: rgba(24, 29, 36, 0.92);
+    border: 1px solid var(--line-dim);
+    padding: 9px 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .manifest-slot {
+    font-family: var(--font-display);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+
+  .manifest-part {
+    font-family: var(--font-display);
+    font-size: 15.5px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    color: var(--ink);
+  }
+
+  .deploy-stats {
+    margin-top: 14px;
+    padding: 10px 0;
+    border-top: 1px solid var(--line-dim);
+    border-bottom: 1px solid var(--line-dim);
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+    text-align: center;
+  }
+
+  .dstat-k {
+    font-family: var(--font-display);
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+
+  .dstat-v {
+    margin-top: 2px;
+    font-family: var(--font-display);
+    font-size: 17px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+  }
+
+  .deploy-actions {
+    margin-top: 18px;
+    display: grid;
+    grid-template-columns: 1.3fr 1fr;
+    gap: 10px;
+  }
+
+  @media (max-width: 960px) {
+    .workbench {
+      width: clamp(350px, 44vw, 420px);
+    }
+    .stat-row {
+      grid-template-columns: 66px 1fr 70px 42px;
+      gap: 7px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      transition-duration: 60ms !important;
+      animation-duration: 60ms !important;
+    }
+  }
+</style>
+</head>
+<body>
+  <canvas id="hangar-canvas" aria-label="Iron Strider Mech Hangar Stage"></canvas>
+  <div class="stage-scrim"></div>
+
+  <header class="brand-header" aria-label="Game Title">
+    <h1 class="brand-title">IRON STRIDER</h1>
+    <span class="brand-sub">LOADOUT GARAGE</span>
+  </header>
+
+  <main class="ui-root">
+    <section class="workbench" id="workbench" aria-label="Mech Loadout Workbench">
+      <div class="hardpoint-bar" id="hardpoint-bar" role="tablist" aria-label="Mech Hardpoints"></div>
+
+      <div class="part-list-wrap">
+        <div class="section-bar">
+          <span class="section-heading" id="slot-heading">LEFT ARM HARDPOINT</span>
+          <span class="section-status" id="preview-status" aria-live="polite"></span>
+        </div>
+        <div class="part-list" id="part-list" role="listbox" aria-label="Selectable Parts"></div>
+      </div>
+
+      <div class="telemetry-panel" id="telemetry-panel" aria-label="Chassis Telemetry and Budgets">
+        <div class="stat-row" data-stat="firepower">
+          <span class="stat-label">Firepower</span>
+          <div class="stat-track">
+            <div class="stat-bar-base" id="bar-firepower"></div>
+            <div class="stat-bar-delta" id="delta-bar-firepower"></div>
+          </div>
+          <span class="stat-val" id="val-firepower">64</span>
+          <span class="stat-delta" id="delta-firepower"></span>
+        </div>
+        <div class="stat-row" data-stat="armor">
+          <span class="stat-label">Armor</span>
+          <div class="stat-track">
+            <div class="stat-bar-base" id="bar-armor"></div>
+            <div class="stat-bar-delta" id="delta-bar-armor"></div>
+          </div>
+          <span class="stat-val" id="val-armor">58</span>
+          <span class="stat-delta" id="delta-armor"></span>
+        </div>
+        <div class="stat-row" data-stat="mobility">
+          <span class="stat-label">Mobility</span>
+          <div class="stat-track">
+            <div class="stat-bar-base" id="bar-mobility"></div>
+            <div class="stat-bar-delta" id="delta-bar-mobility"></div>
+          </div>
+          <span class="stat-val" id="val-mobility">68</span>
+          <span class="stat-delta" id="delta-mobility"></span>
+        </div>
+
+        <div class="budget-divider"></div>
+
+        <div class="stat-row is-budget" id="row-weight" data-stat="weight">
+          <span class="stat-label">Weight</span>
+          <div class="stat-track">
+            <div class="stat-bar-base" id="bar-weight"></div>
+            <div class="stat-bar-delta" id="delta-bar-weight"></div>
+          </div>
+          <span class="stat-val" id="val-weight">77 / 95 t</span>
+          <span class="stat-delta" id="delta-weight"></span>
+        </div>
+        <div class="stat-row is-budget" id="row-power" data-stat="power">
+          <span class="stat-label">Power</span>
+          <div class="stat-track">
+            <div class="stat-bar-base" id="bar-power"></div>
+            <div class="stat-bar-delta" id="delta-bar-power"></div>
+          </div>
+          <span class="stat-val" id="val-power">395 / 620 MW</span>
+          <span class="stat-delta" id="delta-power"></span>
+        </div>
+
+        <div class="budget-notice" id="budget-notice" aria-live="polite">
+          <span id="notice-left">LOADOUT BALANCED</span>
+          <span id="notice-right">FRAME NOMINAL</span>
+        </div>
+      </div>
+
+      <div class="action-bar" id="action-bar">
+        <button type="button" class="btn btn-test" id="btn-test" data-action="test">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <circle cx="8" cy="8" r="5"/>
+            <path d="M8 1v3M8 12v3M1 8h3M12 8h3"/>
+          </svg>
+          <span id="btn-test-label">Test Systems</span>
+        </button>
+        <button type="button" class="btn" id="btn-reset" data-action="reset">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <path d="M3.2 6.5A5.2 5.2 0 1 1 4 11.4"/>
+            <path d="M3 2.8v3.9h3.9"/>
+          </svg>
+          <span>Reset</span>
+        </button>
+        <button type="button" class="btn btn-deploy" id="btn-deploy" data-action="deploy">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M8 13V3"/>
+            <path d="M4 7l4-4 4 4"/>
+          </svg>
+          <span>Deploy</span>
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <div class="deploy-overlay" id="deploy-overlay" role="dialog" aria-modal="true" aria-labelledby="deploy-title" aria-hidden="true">
+    <div class="deploy-card">
+      <h2 class="deploy-title" id="deploy-title">STRIDER DEPLOYED</h2>
+      <p class="deploy-sub">Hangar clamps released. Frame cleared bay threshold on active loadout.</p>
+      <div class="deploy-manifest" id="deploy-manifest"></div>
+      <div class="deploy-stats" id="deploy-stats"></div>
+      <div class="deploy-actions">
+        <button type="button" class="btn btn-deploy" id="btn-return" data-modal-action="return">Return to Garage</button>
+        <button type="button" class="btn" id="btn-deploy-reset" data-modal-action="reset">Reset Frame</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================================
+   * 1. DATA MODEL — 4 Hardpoints x 4 Distinct Parts (16 Hand-Crafted Units)
+   * ========================================================================= */
+
+  const SLOTS = [
+    { key: 'leftArm', label: 'Left Arm', short: 'L-ARM' },
+    { key: 'rightArm', label: 'Right Arm', short: 'R-ARM' },
+    { key: 'core', label: 'Core', short: 'CORE' },
+    { key: 'thrusters', label: 'Thrusters', short: 'BOOST' },
+  ];
+
+  const PARTS = {
+    leftArm: [
+      {
+        id: 'vulcan',
+        name: 'V-44 VULCAN',
+        shortName: 'V-44 Vulcan',
+        role: 'Rotary Autocannon',
+        firepower: 58,
+        armor: 6,
+        mobility: 0,
+        weight: 16,
+        power: 120,
+      },
+      {
+        id: 'raillance',
+        name: 'K-90 RAIL LANCE',
+        shortName: 'K-90 Rail',
+        role: 'Electromagnetic Railgun',
+        firepower: 94,
+        armor: 8,
+        mobility: 0,
+        weight: 28,
+        power: 260,
+      },
+      {
+        id: 'aegis',
+        name: 'AEGIS TOWER',
+        shortName: 'Aegis Shield',
+        role: 'Composite Shield & Pile Spike',
+        firepower: 32,
+        armor: 44,
+        mobility: 0,
+        weight: 24,
+        power: 85,
+      },
+      {
+        id: 'plasma',
+        name: 'P-12 ARC CUTTER',
+        shortName: 'P-12 Cutter',
+        role: 'Thermal Blade Emitter',
+        firepower: 76,
+        armor: 12,
+        mobility: 0,
+        weight: 13,
+        power: 210,
+      },
+    ],
+    rightArm: [
+      {
+        id: 'autocannon',
+        name: 'M-70 AUTOCANNON',
+        shortName: 'M-70 Cannon',
+        role: 'Heavy Recoiless Rifle',
+        firepower: 66,
+        armor: 8,
+        mobility: 0,
+        weight: 19,
+        power: 135,
+      },
+      {
+        id: 'salvo',
+        name: 'H-8 SALVO POD',
+        shortName: 'H-8 Salvo',
+        role: '8-Cell Missile Launcher',
+        firepower: 84,
+        armor: 14,
+        mobility: 0,
+        weight: 25,
+        power: 165,
+      },
+      {
+        id: 'breacher',
+        name: 'S-304 BREACHER',
+        shortName: 'S-304 Scatter',
+        role: 'Kinetic Heavy Shotgun',
+        firepower: 78,
+        armor: 10,
+        mobility: 0,
+        weight: 15,
+        power: 110,
+      },
+      {
+        id: 'howitzer',
+        name: 'B-19 HOWITZER',
+        shortName: 'B-19 Mortar',
+        role: 'Siege Artillery Cannon',
+        firepower: 98,
+        armor: 16,
+        mobility: 0,
+        weight: 32,
+        power: 220,
+      },
+    ],
+    core: [
+      {
+        id: 'vanguard',
+        name: 'CR-04 VANGUARD',
+        shortName: 'Vanguard',
+        role: 'Balanced Tactical Frame',
+        firepower: 0,
+        armor: 68,
+        mobility: 0,
+        weight: 30,
+        power: 0,
+        maxWeight: 95,
+        maxPower: 620,
+      },
+      {
+        id: 'viper',
+        name: 'CR-01 VIPER',
+        shortName: 'Viper',
+        role: 'Lightweight Recon Frame',
+        firepower: 0,
+        armor: 42,
+        mobility: 12,
+        weight: 20,
+        power: 0,
+        maxWeight: 76,
+        maxPower: 540,
+      },
+      {
+        id: 'bastion',
+        name: 'CR-09 BASTION',
+        shortName: 'Bastion',
+        role: 'Heavy Siege Bulkhead',
+        firepower: 0,
+        armor: 96,
+        mobility: -8,
+        weight: 40,
+        power: 0,
+        maxWeight: 122,
+        maxPower: 740,
+      },
+      {
+        id: 'helios',
+        name: 'CR-07 HELIOS',
+        shortName: 'Helios',
+        role: 'High-Output Reactor Core',
+        firepower: 10,
+        armor: 58,
+        mobility: 2,
+        weight: 28,
+        power: 0,
+        maxWeight: 98,
+        maxPower: 840,
+      },
+    ],
+    thrusters: [
+      {
+        id: 'strider',
+        name: 'TR-20 STRIDER',
+        shortName: 'Strider',
+        role: 'Twin Vector Boosters',
+        firepower: 0,
+        armor: 6,
+        mobility: 68,
+        weight: 12,
+        power: 140,
+      },
+      {
+        id: 'falcon',
+        name: 'TR-08 FALCON',
+        shortName: 'Falcon',
+        role: 'Swept Aero Wing Pack',
+        firepower: 0,
+        armor: 2,
+        mobility: 92,
+        weight: 9,
+        power: 215,
+      },
+      {
+        id: 'atlas',
+        name: 'TR-55 ATLAS',
+        shortName: 'Atlas',
+        role: 'Quad-Bell Assault Pack',
+        firepower: 0,
+        armor: 20,
+        mobility: 54,
+        weight: 21,
+        power: 160,
+      },
+      {
+        id: 'phantom',
+        name: 'TR-31 PHANTOM',
+        shortName: 'Phantom',
+        role: 'Shuttered Stealth Vanes',
+        firepower: 0,
+        armor: 8,
+        mobility: 82,
+        weight: 8,
+        power: 175,
+      },
+    ],
+  };
+
+  const DEFAULT_LOADOUT = {
+    leftArm: 'vulcan',
+    rightArm: 'autocannon',
+    core: 'vanguard',
+    thrusters: 'strider',
+  };
+
+  /* =========================================================================
+   * 2. BESPOKE SVG ICONOGRAPHY (Hardpoints + 16 Part Silhouettes)
+   * ========================================================================= */
+
+  const SLOT_ICONS = {
+    leftArm: `<svg class="hp-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="miter" aria-hidden="true">
+      <path d="M6 5h6l3 4v4l-2 2h-4l-1-3"/>
+      <path d="M13 13h7v3h-7"/>
+      <path d="M18 11v7"/>
+    </svg>`,
+    rightArm: `<svg class="hp-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="miter" aria-hidden="true">
+      <path d="M18 5h-6l-3 4v4l2 2h4l1-3"/>
+      <path d="M11 13H4v3h7"/>
+      <path d="M6 11v7"/>
+    </svg>`,
+    core: `<svg class="hp-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="miter" aria-hidden="true">
+      <path d="M5 7l4-3h6l4 3-2 11-5 2-5-2L5 7z"/>
+      <path d="M9 10h6v4H9z"/>
+    </svg>`,
+    thrusters: `<svg class="hp-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="miter" aria-hidden="true">
+      <path d="M4 13l5-7h6l5 7-3 2-2-4h-6l-2 4-3-2z"/>
+      <path d="M7 16l-1 4M17 16l1 4M12 14v5"/>
+    </svg>`,
+  };
+
+  const PART_SVGS = {
+    vulcan: `<svg viewBox="0 0 36 26" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+      <rect x="4" y="8" width="11" height="9" fill="currentColor" fill-opacity="0.16"/>
+      <path d="M15 9.5h17M15 12.5h17M15 15.5h17"/>
+      <path d="M23 8v9M29 8.5v8"/>
+      <circle cx="9.5" cy="19.5" r="3"/>
+    </svg>`,
+    raillance: `<svg viewBox="0 0 36 26" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+      <path d="M3 9h10l2-2h18v3H16M3 17h10l2 2h18v-3H16" fill="currentColor" fill-opacity="0.12"/>
+      <path d="M16 13h14"/>
+      <path d="M20 9v8M25 9v8M30 9v8"/>
+    </svg>`,
+    aegis: `<svg viewBox="0 0 36 26" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+      <path d="M10 3h14l4 4v12l-6 4H12l-4-4V7l2-4z" fill="currentColor" fill-opacity="0.16"/>
+      <path d="M13 8h8M17 4v18M28 13h5"/>
+    </svg>`,
+    plasma: `<svg viewBox="0 0 36 26" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+      <path d="M4 10h11l3-3v12l-3-3H4z" fill="currentColor" fill-opacity="0.16"/>
+      <path d="M18 9l14 4-14 4"/>
+      <path d="M8 13h6"/>
+    </svg>`,
+    autocannon: `<svg viewBox="0 0 36 26" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+      <path d="M3 10h14v7H6l-3-2z" fill="currentColor" fill-opacity="0.16"/>
+      <path d="M17 11.5h14v3H17"/>
+      <path d="M31 10v6M11 17l-1 5h4l1-5"/>
+      <path d="M17 9h8"/>
+    </svg>`,
+    salvo: `<svg viewBox="0 0 36 26" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+      <rect x="6" y="5" width="23" height="16" fill="currentColor" fill-opacity="0.16"/>
+      <circle cx="11.5" cy="10" r="2"/><circle cx="17.5" cy="10" r="2"/><circle cx="23.5" cy="10" r="2"/>
+      <circle cx="11.5" cy="16" r="2"/><circle cx="17.5" cy="16" r="2"/><circle cx="23.5" cy="16" r="2"/>
+    </svg>`,
+    breacher: `<svg viewBox="0 0 36 26" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+      <path d="M4 9h14l2 1h12v6H19l-2 2H4z" fill="currentColor" fill-opacity="0.16"/>
+      <path d="M19 16v3h8v-3M9 12h6"/>
+    </svg>`,
+    howitzer: `<svg viewBox="0 0 36 26" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+      <path d="M4 8h13v10H4z" fill="currentColor" fill-opacity="0.16"/>
+      <path d="M17 9h15v8H17"/>
+      <path d="M22 8v10M28 8v10M8 18l-2 4M14 18l2 4"/>
+    </svg>`,
+    vanguard: `<svg viewBox="0 0 36 26" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+      <path d="M8 6l5-3h10l5 3-3 15-7 2-7-2L8 6z" fill="currentColor" fill-opacity="0.16"/>
+      <path d="M13 10h10v5H13zM16 6h4"/>
+    </svg>`,
+    viper: `<svg viewBox="0 0 36 26" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+      <path d="M10 8l8-5 8 5-4 14h-8L10 8z" fill="currentColor" fill-opacity="0.16"/>
+      <path d="M18 3v6M13 12h10"/>
+    </svg>`,
+    bastion: `<svg viewBox="0 0 36 26" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+      <path d="M5 6h26v13l-5 4H10l-5-4V6z" fill="currentColor" fill-opacity="0.16"/>
+      <path d="M9 6V3h5v3M22 6V3h5v3M11 11h14v5H11z"/>
+    </svg>`,
+    helios: `<svg viewBox="0 0 36 26" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+      <path d="M7 7l5-4h12l5 4-3 14-8 2-8-2L7 7z" fill="currentColor" fill-opacity="0.16"/>
+      <circle cx="18" cy="13" r="4.5"/>
+      <path d="M14 13h8M18 9v8"/>
+    </svg>`,
+    strider: `<svg viewBox="0 0 36 26" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+      <path d="M7 15l5-9h12l5 9-4 3-3-6h-8l-3 6-4-3z" fill="currentColor" fill-opacity="0.16"/>
+      <path d="M9 19l-2 4M27 19l2 4"/>
+    </svg>`,
+    falcon: `<svg viewBox="0 0 36 26" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+      <path d="M2 10l12-4h8l12 4-4 5-8-2h-8l-8 2-4-5z" fill="currentColor" fill-opacity="0.16"/>
+      <path d="M8 16l-2 5M14 15l-1 5M22 15l1 5M28 16l2 5"/>
+    </svg>`,
+    atlas: `<svg viewBox="0 0 36 26" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+      <rect x="7" y="4" width="22" height="12" fill="currentColor" fill-opacity="0.16"/>
+      <path d="M9 16l-2 6h5l1-6M16 16l-1 6h6l-1-6M23 16l1 6h5l-2-6"/>
+    </svg>`,
+    phantom: `<svg viewBox="0 0 36 26" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+      <path d="M9 8l9-4 9 4-2 9-7 3-7-3-2-9z" fill="currentColor" fill-opacity="0.16"/>
+      <path d="M12 12h12M13 15h10M18 4v16"/>
+    </svg>`,
+  };
+
+  /* =========================================================================
+   * 3. APPLICATION STATE & DETERMINISTIC STATS ENGINE
+   * ========================================================================= */
+
+  const state = {
+    equipped: { ...DEFAULT_LOADOUT },
+    activeSlotIndex: 0,
+    focusRegion: 'parts', // 'hardpoints' | 'parts' | 'actions' | 'modal'
+    focusIndex: 0,
+    lastPartIndex: 0,
+    lastActionIndex: 0,
+    previewPartId: null, // hovered or keyboard-focused part id in active slot
+    inputMode: 'mouse', // 'mouse' | 'keyboard' | 'gamepad'
+    deployed: false,
+    testing: false,
+    testTimer: 0,
+    testDuration: 2.35,
+    noticeTimer: 0,
+    noticeText: '',
+    noticeType: 'normal',
+  };
+
+  function getPart(slotKey, partId) {
+    return PARTS[slotKey].find((p) => p.id === partId) || PARTS[slotKey][0];
+  }
+
+  function getActiveSlot() {
+    return SLOTS[state.activeSlotIndex];
+  }
+
+  function getDisplayLoadout() {
+    const out = { ...state.equipped };
+    if (!state.testing && !state.deployed && state.previewPartId) {
+      const slotKey = getActiveSlot().key;
+      if (PARTS[slotKey].some((p) => p.id === state.previewPartId)) {
+        out[slotKey] = state.previewPartId;
+      }
+    }
+    return out;
+  }
+
+  function computeStats(loadout) {
+    const L = getPart('leftArm', loadout.leftArm);
+    const R = getPart('rightArm', loadout.rightArm);
+    const C = getPart('core', loadout.core);
+    const T = getPart('thrusters', loadout.thrusters);
+
+    const weightUsed = L.weight + R.weight + C.weight + T.weight;
+    const weightCap = C.maxWeight;
+    const powerUsed = L.power + R.power + C.power + T.power;
+    const powerCap = C.maxPower;
+
+    const firepower = Math.max(10, Math.min(100, Math.round((L.firepower + R.firepower + C.firepower) * 0.51)));
+    const armor = Math.max(10, Math.min(100, Math.round((C.armor + L.armor + R.armor + T.armor) * 0.62)));
+
+    const loadRatio = weightUsed / Math.max(1, weightCap);
+    const rawMob = T.mobility + C.mobility + (0.82 - loadRatio) * 44;
+    const mobility = Math.max(12, Math.min(100, Math.round(rawMob)));
+
+    return {
+      firepower,
+      armor,
+      mobility,
+      weightUsed,
+      weightCap,
+      powerUsed,
+      powerCap,
+      overWeight: weightUsed > weightCap,
+      overPower: powerUsed > powerCap,
+      valid: weightUsed <= weightCap && powerUsed <= powerCap,
+    };
+  }
+
+  function isDefaultLoadout() {
+    return SLOTS.every((s) => state.equipped[s.key] === DEFAULT_LOADOUT[s.key]);
+  }
+
+  /* =========================================================================
+   * 4. DOM REFERENCES & RENDERING (ZERO LAYOUT JUMP)
+   * ========================================================================= */
+
+  const dom = {
+    canvas: document.getElementById('hangar-canvas'),
+    workbench: document.getElementById('workbench'),
+    hardpointBar: document.getElementById('hardpoint-bar'),
+    slotHeading: document.getElementById('slot-heading'),
+    previewStatus: document.getElementById('preview-status'),
+    partList: document.getElementById('part-list'),
+    btnTest: document.getElementById('btn-test'),
+    btnTestLabel: document.getElementById('btn-test-label'),
+    btnReset: document.getElementById('btn-reset'),
+    btnDeploy: document.getElementById('btn-deploy'),
+    budgetNotice: document.getElementById('budget-notice'),
+    noticeLeft: document.getElementById('notice-left'),
+    noticeRight: document.getElementById('notice-right'),
+    rowWeight: document.getElementById('row-weight'),
+    rowPower: document.getElementById('row-power'),
+    deployOverlay: document.getElementById('deploy-overlay'),
+    deployManifest: document.getElementById('deploy-manifest'),
+    deployStats: document.getElementById('deploy-stats'),
+    btnReturn: document.getElementById('btn-return'),
+    btnDeployReset: document.getElementById('btn-deploy-reset'),
+  };
+
+  const statEls = {
+    firepower: {
+      base: document.getElementById('bar-firepower'),
+      deltaBar: document.getElementById('delta-bar-firepower'),
+      val: document.getElementById('val-firepower'),
+      delta: document.getElementById('delta-firepower'),
+    },
+    armor: {
+      base: document.getElementById('bar-armor'),
+      deltaBar: document.getElementById('delta-bar-armor'),
+      val: document.getElementById('val-armor'),
+      delta: document.getElementById('delta-armor'),
+    },
+    mobility: {
+      base: document.getElementById('bar-mobility'),
+      deltaBar: document.getElementById('delta-bar-mobility'),
+      val: document.getElementById('val-mobility'),
+      delta: document.getElementById('delta-mobility'),
+    },
+    weight: {
+      base: document.getElementById('bar-weight'),
+      deltaBar: document.getElementById('delta-bar-weight'),
+      val: document.getElementById('val-weight'),
+      delta: document.getElementById('delta-weight'),
+    },
+    power: {
+      base: document.getElementById('bar-power'),
+      deltaBar: document.getElementById('delta-bar-power'),
+      val: document.getElementById('val-power'),
+      delta: document.getElementById('delta-power'),
+    },
+  };
+
+  function setInputMode(mode) {
+    if (state.inputMode === mode) return;
+    state.inputMode = mode;
+    document.body.classList.toggle('input-kbd', mode === 'keyboard');
+    document.body.classList.toggle('input-gamepad', mode === 'gamepad');
+    updateKeyGlyphLabels();
+  }
+
+  function updateKeyGlyphLabels() {
+    const label = state.inputMode === 'gamepad' ? 'A' : 'ENTER';
+    dom.partList.querySelectorAll('.key-glyph').forEach((el) => {
+      el.textContent = label;
+    });
+  }
+
+  function showBriefNotice(text, type = 'confirm') {
+    state.noticeText = text;
+    state.noticeType = type;
+    state.noticeTimer = 2.0;
+    renderTelemetry();
+  }
+
+  function buildHardpointTabs() {
+    dom.hardpointBar.innerHTML = SLOTS.map((slot, idx) => {
+      const eq = getPart(slot.key, state.equipped[slot.key]);
+      return `
+        <button type="button" class="hp-tab" role="tab" data-slot-idx="${idx}" aria-selected="false">
+          ${SLOT_ICONS[slot.key]}
+          <span class="hp-label">${slot.label}</span>
+          <span class="hp-mounted" data-mounted-for="${slot.key}">${eq.shortName}</span>
+        </button>
+      `;
+    }).join('');
+
+    dom.hardpointBar.querySelectorAll('.hp-tab').forEach((btn) => {
+      const idx = Number(btn.dataset.slotIdx);
+      btn.addEventListener('pointerenter', () => {
+        setInputMode('mouse');
+        state.focusRegion = 'hardpoints';
+        state.focusIndex = idx;
+        updateFocusClasses();
+      });
+      btn.addEventListener('click', () => {
+        setInputMode('mouse');
+        selectSlot(idx, true);
+      });
+    });
+  }
+
+  function renderPartList() {
+    const slot = getActiveSlot();
+    const parts = PARTS[slot.key];
+    const eqId = state.equipped[slot.key];
+    const glyphLabel = state.inputMode === 'gamepad' ? 'A' : 'ENTER';
+
+    dom.slotHeading.textContent = `${slot.label.toUpperCase()} HARDPOINT`;
+
+    dom.partList.innerHTML = parts.map((part, idx) => {
+      const isEq = part.id === eqId;
+      const primaryMetric = slot.key === 'core'
+        ? `CAP ${part.maxWeight}t`
+        : `${part.weight} t`;
+      const secondaryMetric = slot.key === 'core'
+        ? `${part.maxPower} MW`
+        : `${part.power} MW`;
+
+      return `
+        <button
+          type="button"
+          class="part-row${isEq ? ' is-equipped' : ''}"
+          role="option"
+          aria-selected="${isEq}"
+          data-part-idx="${idx}"
+          data-part-id="${part.id}"
+        >
+          <span class="part-thumb">${PART_SVGS[part.id]}</span>
+          <span class="part-info">
+            <span class="part-name-line">
+              <span class="part-equip-pip" aria-hidden="true"></span>
+              <span class="part-name">${part.name}</span>
+            </span>
+            <span class="part-role">${part.role}</span>
+          </span>
+          <span class="part-meta">
+            <span class="part-metrics">
+              <span class="metric-primary">${primaryMetric}</span>
+              <span class="metric-secondary">${secondaryMetric}</span>
+            </span>
+            <span class="key-glyph" aria-hidden="true">${glyphLabel}</span>
+          </span>
+        </button>
+      `;
+    }).join('');
+
+    dom.partList.querySelectorAll('.part-row').forEach((row) => {
+      const idx = Number(row.dataset.partIdx);
+      const partId = row.dataset.partId;
+
+      row.addEventListener('pointerenter', () => {
+        setInputMode('mouse');
+        state.focusRegion = 'parts';
+        state.focusIndex = idx;
+        state.lastPartIndex = idx;
+        state.previewPartId = partId;
+        updateFocusClasses();
+        renderTelemetry();
+      });
+
+      row.addEventListener('click', () => {
+        setInputMode('mouse');
+        state.focusRegion = 'parts';
+        state.focusIndex = idx;
+        state.lastPartIndex = idx;
+        equipPart(slot.key, partId);
+      });
+    });
+
+    dom.partList.onpointerleave = () => {
+      if (state.inputMode === 'mouse') {
+        state.previewPartId = null;
+        renderTelemetry();
+      }
+    };
+
+    updateFocusClasses();
+  }
+
+  function updateMountedTabLabels() {
+    SLOTS.forEach((slot) => {
+      const el = dom.hardpointBar.querySelector(`[data-mounted-for="${slot.key}"]`);
+      if (el) {
+        el.textContent = getPart(slot.key, state.equipped[slot.key]).shortName;
+      }
+    });
+  }
+
+  function setBarPair(key, baseRatio, previewRatio, isGoodIncrease) {
+    const el = statEls[key];
+    const b = Math.max(0, Math.min(1, baseRatio));
+    const p = Math.max(0, Math.min(1, previewRatio));
+
+    if (Math.abs(p - b) < 0.002) {
+      el.base.style.transform = `scaleX(${b})`;
+      el.deltaBar.style.transform = `translateX(${b * 100}%) scaleX(0)`;
+      el.deltaBar.classList.remove('is-gain', 'is-loss');
+      return;
+    }
+
+    if (p > b) {
+      el.base.style.transform = `scaleX(${b})`;
+      el.deltaBar.style.transform = `translateX(${b * 100}%) scaleX(${p - b})`;
+      el.deltaBar.classList.toggle('is-gain', isGoodIncrease);
+      el.deltaBar.classList.toggle('is-loss', !isGoodIncrease);
+    } else {
+      el.base.style.transform = `scaleX(${p})`;
+      el.deltaBar.style.transform = `translateX(${p * 100}%) scaleX(${b - p})`;
+      el.deltaBar.classList.toggle('is-gain', !isGoodIncrease);
+      el.deltaBar.classList.toggle('is-loss', isGoodIncrease);
+    }
+  }
+
+  function setDeltaText(el, diff, suffix, isGoodIncrease) {
+    if (diff === 0) {
+      el.textContent = '';
+      el.classList.remove('is-visible', 'is-good', 'is-bad');
+      return;
+    }
+    const sign = diff > 0 ? '+' : '';
+    el.textContent = `${sign}${diff}${suffix}`;
+    const good = diff > 0 ? isGoodIncrease : !isGoodIncrease;
+    el.classList.add('is-visible');
+    el.classList.toggle('is-good', good);
+    el.classList.toggle('is-bad', !good);
+  }
+
+  function renderTelemetry() {
+    const eqStats = computeStats(state.equipped);
+    const displayLoadout = getDisplayLoadout();
+    const pvStats = computeStats(displayLoadout);
+    const slotKey = getActiveSlot().key;
+    const isPreviewingNew = Boolean(
+      !state.testing &&
+      state.previewPartId &&
+      state.previewPartId !== state.equipped[slotKey]
+    );
+
+    // Header preview status (fixed height — zero jump)
+    if (state.testing) {
+      dom.previewStatus.textContent = 'LIVE SYSTEMS PULSE';
+      dom.previewStatus.classList.add('is-visible');
+      dom.previewStatus.classList.remove('is-danger');
+    } else if (isPreviewingNew) {
+      const pvPart = getPart(slotKey, state.previewPartId);
+      if (!pvStats.valid) {
+        dom.previewStatus.textContent = pvStats.overWeight ? 'PREVIEW OVERWEIGHT' : 'PREVIEW OVERPOWER';
+        dom.previewStatus.classList.add('is-visible', 'is-danger');
+      } else {
+        dom.previewStatus.textContent = `PREVIEW ${pvPart.shortName.toUpperCase()}`;
+        dom.previewStatus.classList.add('is-visible');
+        dom.previewStatus.classList.remove('is-danger');
+      }
+    } else {
+      dom.previewStatus.textContent = '';
+      dom.previewStatus.classList.remove('is-visible', 'is-danger');
+    }
+
+    // Core Combat Stats
+    statEls.firepower.val.textContent = String(pvStats.firepower);
+    statEls.armor.val.textContent = String(pvStats.armor);
+    statEls.mobility.val.textContent = String(pvStats.mobility);
+
+    setBarPair('firepower', eqStats.firepower / 100, pvStats.firepower / 100, true);
+    setBarPair('armor', eqStats.armor / 100, pvStats.armor / 100, true);
+    setBarPair('mobility', eqStats.mobility / 100, pvStats.mobility / 100, true);
+
+    setDeltaText(statEls.firepower.delta, pvStats.firepower - eqStats.firepower, '', true);
+    setDeltaText(statEls.armor.delta, pvStats.armor - eqStats.armor, '', true);
+    setDeltaText(statEls.mobility.delta, pvStats.mobility - eqStats.mobility, '', true);
+
+    // Budget Bars (Weight & Power)
+    statEls.weight.val.textContent = `${pvStats.weightUsed} / ${pvStats.weightCap} t`;
+    statEls.power.val.textContent = `${pvStats.powerUsed} / ${pvStats.powerCap} MW`;
+
+    const eqWeightRatio = eqStats.weightUsed / Math.max(1, eqStats.weightCap);
+    const pvWeightRatio = pvStats.weightUsed / Math.max(1, pvStats.weightCap);
+    const eqPowerRatio = eqStats.powerUsed / Math.max(1, eqStats.powerCap);
+    const pvPowerRatio = pvStats.powerUsed / Math.max(1, pvStats.powerCap);
+
+    setBarPair('weight', eqWeightRatio, pvWeightRatio, false);
+    setBarPair('power', eqPowerRatio, pvPowerRatio, false);
+
+    // On Core preview (where caps change), show load-percentage delta cleanly matching bar shift;
+    // on Arm/Thruster preview, show exact tonnage / MW delta.
+    if (slotKey === 'core') {
+      const wPctDiff = Math.round(pvWeightRatio * 100) - Math.round(eqWeightRatio * 100);
+      const pPctDiff = Math.round(pvPowerRatio * 100) - Math.round(eqPowerRatio * 100);
+      setDeltaText(statEls.weight.delta, wPctDiff, '%', false);
+      setDeltaText(statEls.power.delta, pPctDiff, '%', false);
+    } else {
+      setDeltaText(statEls.weight.delta, pvStats.weightUsed - eqStats.weightUsed, 't', false);
+      setDeltaText(statEls.power.delta, pvStats.powerUsed - eqStats.powerUsed, '', false);
+    }
+
+    dom.rowWeight.classList.toggle('is-overload', pvStats.overWeight);
+    dom.rowPower.classList.toggle('is-overload', pvStats.overPower);
+
+    // Budget Notice & Button Enablement
+    const atDefault = isDefaultLoadout();
+    dom.btnReset.classList.toggle('is-disabled', atDefault);
+    dom.btnReset.setAttribute('aria-disabled', String(atDefault));
+
+    dom.btnDeploy.classList.toggle('is-disabled', !eqStats.valid);
+    dom.btnDeploy.setAttribute('aria-disabled', String(!eqStats.valid));
+
+    dom.btnTest.classList.toggle('is-testing', state.testing);
+    dom.btnTestLabel.textContent = state.testing ? 'Testing...' : 'Test Systems';
+
+    dom.budgetNotice.classList.remove('is-overload', 'is-confirm');
+    if (eqStats.overWeight && eqStats.overPower) {
+      dom.budgetNotice.classList.add('is-overload');
+      dom.noticeLeft.textContent = 'OVERWEIGHT & POWER EXCEEDED';
+      dom.noticeRight.textContent = 'DEPLOY LOCKED';
+    } else if (eqStats.overWeight) {
+      dom.budgetNotice.classList.add('is-overload');
+      dom.noticeLeft.textContent = `EXCEEDS LOAD CAP BY ${eqStats.weightUsed - eqStats.weightCap} t`;
+      dom.noticeRight.textContent = 'DEPLOY LOCKED';
+    } else if (eqStats.overPower) {
+      dom.budgetNotice.classList.add('is-overload');
+      dom.noticeLeft.textContent = `EXCEEDS REACTOR BY ${eqStats.powerUsed - eqStats.powerCap} MW`;
+      dom.noticeRight.textContent = 'DEPLOY LOCKED';
+    } else if (state.noticeTimer > 0 && state.noticeText) {
+      dom.budgetNotice.classList.add('is-confirm');
+      dom.noticeLeft.textContent = state.noticeText;
+      dom.noticeRight.textContent = 'READY';
+    } else {
+      dom.noticeLeft.textContent = `${eqStats.weightCap - eqStats.weightUsed} t MARGIN`;
+      dom.noticeRight.textContent = `${eqStats.powerCap - eqStats.powerUsed} MW RESERVE`;
+    }
+  }
+
+  function updateFocusClasses() {
+    // Hardpoint tabs
+    const tabs = dom.hardpointBar.querySelectorAll('.hp-tab');
+    tabs.forEach((t, i) => {
+      const active = i === state.activeSlotIndex;
+      t.classList.toggle('is-active', active);
+      t.setAttribute('aria-selected', String(active));
+      t.classList.toggle('is-focused', !state.deployed && state.focusRegion === 'hardpoints' && state.focusIndex === i);
+    });
+
+    // Part rows
+    const rows = dom.partList.querySelectorAll('.part-row');
+    rows.forEach((r, i) => {
+      const focused = !state.deployed && state.focusRegion === 'parts' && state.focusIndex === i;
+      r.classList.toggle('is-focused', focused);
+    });
+
+    // Action buttons
+    const actions = [dom.btnTest, dom.btnReset, dom.btnDeploy];
+    actions.forEach((b, i) => {
+      const focused = !state.deployed && state.focusRegion === 'actions' && state.focusIndex === i;
+      b.classList.toggle('is-focused', focused);
+    });
+
+    // Modal buttons
+    const modalBtns = [dom.btnReturn, dom.btnDeployReset];
+    modalBtns.forEach((b, i) => {
+      const focused = state.deployed && state.focusRegion === 'modal' && state.focusIndex === i;
+      b.classList.toggle('is-focused', focused);
+    });
+  }
+
+  /* =========================================================================
+   * 5. ACTIONS & USER FLOWS
+   * ========================================================================= */
+
+  function selectSlot(idx, keepInParts = false) {
+    const next = ((idx % SLOTS.length) + SLOTS.length) % SLOTS.length;
+    state.activeSlotIndex = next;
+    const slotKey = SLOTS[next].key;
+    const eqIdx = PARTS[slotKey].findIndex((p) => p.id === state.equipped[slotKey]);
+    state.lastPartIndex = Math.max(0, eqIdx);
+
+    if (keepInParts) {
+      state.focusRegion = 'parts';
+      state.focusIndex = state.lastPartIndex;
+      state.previewPartId = state.inputMode === 'mouse' ? null : PARTS[slotKey][state.focusIndex].id;
+    } else if (state.focusRegion === 'hardpoints') {
+      state.focusIndex = next;
+      state.previewPartId = null;
+    }
+
+    renderPartList();
+    renderTelemetry();
+  }
+
+  function equipPart(slotKey, partId) {
+    const changed = state.equipped[slotKey] !== partId;
+    state.equipped[slotKey] = partId;
+    state.previewPartId = null;
+
+    if (state.testing) {
+      state.testing = false;
+      state.testTimer = 0;
+    }
+
+    updateMountedTabLabels();
+
+    // Update row classes in place (zero row jump or flicker)
+    dom.partList.querySelectorAll('.part-row').forEach((row) => {
+      const isEq = row.dataset.partId === partId;
+      row.classList.toggle('is-equipped', isEq);
+      row.setAttribute('aria-selected', String(isEq));
+    });
+
+    if (changed) {
+      triggerEquipImpulse(slotKey);
+      const part = getPart(slotKey, partId);
+      showBriefNotice(`MOUNTED ${part.name}`);
+    } else {
+      mechAnim.recoilVel += 18;
+    }
+
+    renderTelemetry();
+    updateFocusClasses();
+  }
+
+  function triggerTestSystems() {
+    if (state.deployed) return;
+    if (state.testing) {
+      state.testing = false;
+      state.testTimer = 0;
+      renderTelemetry();
+      return;
+    }
+    state.previewPartId = null;
+    state.testing = true;
+    state.testTimer = 0;
+    mechAnim.testBurstFired = { left: false, right: false, howitzer: false, shots: 0 };
+    renderTelemetry();
+  }
+
+  function triggerReset() {
+    if (isDefaultLoadout()) {
+      shudderButton(dom.btnReset);
+      return;
+    }
+    state.equipped = { ...DEFAULT_LOADOUT };
+    state.previewPartId = null;
+    state.testing = false;
+    state.testTimer = 0;
+
+    updateMountedTabLabels();
+    renderPartList();
+    triggerEquipImpulse('core');
+    showBriefNotice('FACTORY LOADOUT RESTORED');
+    renderTelemetry();
+  }
+
+  function triggerDeploy() {
+    const stats = computeStats(state.equipped);
+    if (!stats.valid) {
+      shudderButton(dom.btnDeploy);
+      return;
+    }
+
+    state.testing = false;
+    state.testTimer = 0;
+    state.previewPartId = null;
+    state.deployed = true;
+    state.focusRegion = 'modal';
+    state.focusIndex = 0;
+    mechAnim.deployProgress = 0;
+    mechAnim.deployPhase = 'launching';
+    spawnSteamBurst(mechGeom.cx, mechGeom.floorY, 22, 1.4);
+
+    // Populate clean deployment summary
+    dom.deployManifest.innerHTML = SLOTS.map((slot) => {
+      const part = getPart(slot.key, state.equipped[slot.key]);
+      return `
+        <div class="manifest-cell">
+          <span class="manifest-slot">${slot.label}</span>
+          <span class="manifest-part">${part.name}</span>
+        </div>
+      `;
+    }).join('');
+
+    dom.deployStats.innerHTML = `
+      <div><div class="dstat-k">Fire</div><div class="dstat-v">${stats.firepower}</div></div>
+      <div><div class="dstat-k">Armor</div><div class="dstat-v">${stats.armor}</div></div>
+      <div><div class="dstat-k">Mobil</div><div class="dstat-v">${stats.mobility}</div></div>
+      <div><div class="dstat-k">Mass</div><div class="dstat-v">${stats.weightUsed}t</div></div>
+      <div><div class="dstat-k">Power</div><div class="dstat-v">${stats.powerUsed}</div></div>
+    `;
+
+    document.body.classList.add('is-deployed');
+    dom.deployOverlay.setAttribute('aria-hidden', 'false');
+    updateFocusClasses();
+  }
+
+  function returnToGarage(withReset = false) {
+    if (!state.deployed) return;
+    state.deployed = false;
+    mechAnim.deployPhase = 'returning';
+    document.body.classList.remove('is-deployed');
+    dom.deployOverlay.setAttribute('aria-hidden', 'true');
+
+    if (withReset) {
+      state.equipped = { ...DEFAULT_LOADOUT };
+      updateMountedTabLabels();
+      renderPartList();
+      showBriefNotice('FACTORY LOADOUT RESTORED');
+    }
+
+    state.focusRegion = 'actions';
+    state.focusIndex = 2;
+    renderTelemetry();
+    updateFocusClasses();
+  }
+
+  function shudderButton(btn) {
+    btn.classList.remove('is-shudder');
+    void btn.offsetWidth;
+    btn.classList.add('is-shudder');
+  }
+
+  /* Wire action buttons with hover-to-focus sync */
+  const actionButtons = [dom.btnTest, dom.btnReset, dom.btnDeploy];
+  actionButtons.forEach((btn, idx) => {
+    btn.addEventListener('pointerenter', () => {
+      setInputMode('mouse');
+      state.focusRegion = 'actions';
+      state.focusIndex = idx;
+      state.lastActionIndex = idx;
+      state.previewPartId = null;
+      updateFocusClasses();
+      renderTelemetry();
+    });
+  });
+
+  dom.btnTest.addEventListener('click', () => {
+    setInputMode('mouse');
+    triggerTestSystems();
+  });
+  dom.btnReset.addEventListener('click', () => {
+    setInputMode('mouse');
+    triggerReset();
+  });
+  dom.btnDeploy.addEventListener('click', () => {
+    setInputMode('mouse');
+    triggerDeploy();
+  });
+
+  [dom.btnReturn, dom.btnDeployReset].forEach((btn, idx) => {
+    btn.addEventListener('pointerenter', () => {
+      setInputMode('mouse');
+      state.focusRegion = 'modal';
+      state.focusIndex = idx;
+      updateFocusClasses();
+    });
+  });
+  dom.btnReturn.addEventListener('click', () => returnToGarage(false));
+  dom.btnDeployReset.addEventListener('click', () => returnToGarage(true));
+
+  /* =========================================================================
+   * 6. KEYBOARD & GAMEPAD FOCUS GRAPH (Full Parity, Zero Focus Traps)
+   * ========================================================================= */
+
+  function handleNavAction(dir) {
+    if (state.deployed) {
+      if (dir === 'left' || dir === 'right') {
+        state.focusIndex = state.focusIndex === 0 ? 1 : 0;
+        updateFocusClasses();
+      } else if (dir === 'confirm') {
+        returnToGarage(state.focusIndex === 1);
+      } else if (dir === 'cancel') {
+        returnToGarage(false);
+      }
+      return;
+    }
+
+    const slot = getActiveSlot();
+    const parts = PARTS[slot.key];
+
+    if (dir === 'cancel') {
+      if (state.testing) {
+        state.testing = false;
+        state.testTimer = 0;
+        renderTelemetry();
+        return;
+      }
+      state.previewPartId = null;
+      if (state.focusRegion === 'parts') {
+        const eqIdx = parts.findIndex((p) => p.id === state.equipped[slot.key]);
+        if (state.focusIndex !== eqIdx && eqIdx >= 0) {
+          state.focusIndex = eqIdx;
+        } else {
+          state.focusRegion = 'hardpoints';
+          state.focusIndex = state.activeSlotIndex;
+        }
+      } else if (state.focusRegion === 'actions') {
+        state.focusRegion = 'parts';
+        state.focusIndex = state.lastPartIndex;
+      }
+      updateFocusClasses();
+      renderTelemetry();
+      return;
+    }
+
+    if (dir === 'left' || dir === 'right') {
+      const delta = dir === 'right' ? 1 : -1;
+      if (state.focusRegion === 'hardpoints') {
+        const nextSlot = (state.activeSlotIndex + delta + SLOTS.length) % SLOTS.length;
+        state.activeSlotIndex = nextSlot;
+        state.focusIndex = nextSlot;
+        state.previewPartId = null;
+        renderPartList();
+        renderTelemetry();
+      } else if (state.focusRegion === 'parts') {
+        const nextSlot = (state.activeSlotIndex + delta + SLOTS.length) % SLOTS.length;
+        selectSlot(nextSlot, true);
+      } else if (state.focusRegion === 'actions') {
+        state.focusIndex = (state.focusIndex + delta + 3) % 3;
+        state.lastActionIndex = state.focusIndex;
+        updateFocusClasses();
+      }
+      return;
+    }
+
+    if (dir === 'up') {
+      if (state.focusRegion === 'actions') {
+        state.focusRegion = 'parts';
+        state.focusIndex = parts.length - 1;
+        state.lastPartIndex = state.focusIndex;
+        state.previewPartId = parts[state.focusIndex].id;
+      } else if (state.focusRegion === 'parts') {
+        if (state.focusIndex > 0) {
+          state.focusIndex -= 1;
+          state.lastPartIndex = state.focusIndex;
+          state.previewPartId = parts[state.focusIndex].id;
+        } else {
+          state.focusRegion = 'hardpoints';
+          state.focusIndex = state.activeSlotIndex;
+          state.previewPartId = null;
+        }
+      }
+      updateFocusClasses();
+      renderTelemetry();
+      return;
+    }
+
+    if (dir === 'down') {
+      if (state.focusRegion === 'hardpoints') {
+        state.focusRegion = 'parts';
+        const eqIdx = Math.max(0, parts.findIndex((p) => p.id === state.equipped[slot.key]));
+        state.focusIndex = eqIdx;
+        state.lastPartIndex = eqIdx;
+        state.previewPartId = parts[state.focusIndex].id;
+      } else if (state.focusRegion === 'parts') {
+        if (state.focusIndex < parts.length - 1) {
+          state.focusIndex += 1;
+          state.lastPartIndex = state.focusIndex;
+          state.previewPartId = parts[state.focusIndex].id;
+        } else {
+          state.focusRegion = 'actions';
+          state.focusIndex = state.lastActionIndex;
+          state.previewPartId = null;
+        }
+      }
+      updateFocusClasses();
+      renderTelemetry();
+      return;
+    }
+
+    if (dir === 'confirm') {
+      if (state.focusRegion === 'hardpoints') {
+        selectSlot(state.focusIndex, true);
+      } else if (state.focusRegion === 'parts') {
+        const chosen = parts[state.focusIndex];
+        if (chosen) equipPart(slot.key, chosen.id);
+      } else if (state.focusRegion === 'actions') {
+        if (state.focusIndex === 0) triggerTestSystems();
+        else if (state.focusIndex === 1) triggerReset();
+        else if (state.focusIndex === 2) triggerDeploy();
+      }
+    }
+  }
+
+  window.addEventListener('keydown', (e) => {
+    const tag = e.target && e.target.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+    const k = e.key;
+    let dir = null;
+    if (k === 'ArrowUp' || k === 'w' || k === 'W') dir = 'up';
+    else if (k === 'ArrowDown' || k === 's' || k === 'S') dir = 'down';
+    else if (k === 'ArrowLeft' || k === 'a' || k === 'A') dir = 'left';
+    else if (k === 'ArrowRight' || k === 'd' || k === 'D') dir = 'right';
+    else if (k === 'Enter' || k === ' ') dir = 'confirm';
+    else if (k === 'Escape') dir = 'cancel';
+
+    if (dir) {
+      e.preventDefault();
+      if (document.activeElement && document.activeElement !== document.body) {
+        document.activeElement.blur();
+      }
+      setInputMode('keyboard');
+      handleNavAction(dir);
+    }
+  });
+
+  /* Gamepad polling helper (D-pad / stick / A / B / LB / RB) */
+  const gpPrev = { up: false, down: false, left: false, right: false, a: false, b: false, lb: false, rb: false };
+  function pollGamepad() {
+    if (!navigator.getGamepads) return;
+    const pads = navigator.getGamepads();
+    const gp = pads && (pads[0] || pads[1]);
+    if (!gp) return;
+
+    const axX = gp.axes[0] || 0;
+    const axY = gp.axes[1] || 0;
+    const cur = {
+      up: (gp.buttons[12] && gp.buttons[12].pressed) || axY < -0.55,
+      down: (gp.buttons[13] && gp.buttons[13].pressed) || axY > 0.55,
+      left: (gp.buttons[14] && gp.buttons[14].pressed) || axX < -0.55,
+      right: (gp.buttons[15] && gp.buttons[15].pressed) || axX > 0.55,
+      a: Boolean(gp.buttons[0] && gp.buttons[0].pressed),
+      b: Boolean(gp.buttons[1] && gp.buttons[1].pressed),
+      lb: Boolean(gp.buttons[4] && gp.buttons[4].pressed),
+      rb: Boolean(gp.buttons[5] && gp.buttons[5].pressed),
+    };
+
+    const fire = (dir) => {
+      setInputMode('gamepad');
+      handleNavAction(dir);
+    };
+
+    if (cur.up && !gpPrev.up) fire('up');
+    if (cur.down && !gpPrev.down) fire('down');
+    if (cur.left && !gpPrev.left) fire('left');
+    if (cur.right && !gpPrev.right) fire('right');
+    if (cur.a && !gpPrev.a) fire('confirm');
+    if (cur.b && !gpPrev.b) fire('cancel');
+    if (cur.lb && !gpPrev.lb && !state.deployed) {
+      setInputMode('gamepad');
+      selectSlot(state.activeSlotIndex - 1, true);
+    }
+    if (cur.rb && !gpPrev.rb && !state.deployed) {
+      setInputMode('gamepad');
+      selectSlot(state.activeSlotIndex + 1, true);
+    }
+
+    Object.assign(gpPrev, cur);
+  }
+
+  /* =========================================================================
+   * 7. ANIMATED INDUSTRIAL HANGAR & ARTICULATED MECH CANVAS ENGINE
+   * ========================================================================= */
+
+  const ctx = dom.canvas.getContext('2d');
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  let W = window.innerWidth;
+  let H = window.innerHeight;
+  let DPR = Math.min(window.devicePixelRatio || 1, 2);
+
+  const pointer = { x: 0.65, y: 0.5, tx: 0.65, ty: 0.5 };
+  const mechGeom = {
+    cx: 0,
+    cy: 0,
+    floorY: 0,
+    scale: 1,
+    anchors: {
+      leftArm: { x: 0, y: 0, r: 58 },
+      rightArm: { x: 0, y: 0, r: 58 },
+      core: { x: 0, y: 0, r: 62 },
+      thrusters: { x: 0, y: 0, r: 64 },
+    },
+  };
+
+  const mechAnim = {
+    time: 0,
+    recoilY: 0,
+    recoilVel: 0,
+    shakeX: 0,
+    shakeY: 0,
+    shakePower: 0,
+    flashAlpha: 0,
+    bracketX: 0,
+    bracketY: 0,
+    bracketR: 56,
+    bracketInit: false,
+    doorOpen: 0,
+    liftY: 0,
+    deployPhase: 'idle', // 'idle' | 'launching' | 'returning'
+    deployProgress: 0,
+    vulcanAngle: 0,
+    railCharge: 0,
+    armRecoilL: 0,
+    armRecoilR: 0,
+    thrusterPower: 0,
+    testBurstFired: { left: false, right: false, howitzer: false, shots: 0 },
+  };
+
+  // Particle pools
+  const particles = [];
+  const dustMotes = [];
+  const shells = [];
+  const beams = [];
+  const missiles = [];
+
+  function initDust() {
+    dustMotes.length = 0;
+    for (let i = 0; i < 42; i++) {
+      dustMotes.push({
+        x: Math.random(),
+        y: Math.random(),
+        vx: (Math.random() - 0.5) * 0.008,
+        vy: -0.004 - Math.random() * 0.009,
+        size: 0.8 + Math.random() * 1.8,
+        alpha: 0.12 + Math.random() * 0.34,
+        phase: Math.random() * Math.PI * 2,
+      });
+    }
+  }
+
+  function spawnSparks(x, y, count, speed = 150, angleCenter = -Math.PI / 2, spread = Math.PI * 1.5, color = '#f5b35c') {
+    for (let i = 0; i < count; i++) {
+      const a = angleCenter + (Math.random() - 0.5) * spread;
+      const spd = speed * (0.35 + Math.random() * 0.85);
+      particles.push({
+        kind: 'spark',
+        x,
+        y,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd,
+        life: 0.28 + Math.random() * 0.45,
+        maxLife: 0.72,
+        size: 1.4 + Math.random() * 2.1,
+        color,
+      });
+    }
+  }
+
+  function spawnSteamBurst(x, y, count = 10, scale = 1) {
+    for (let i = 0; i < count; i++) {
+      const a = -Math.PI * 0.5 + (Math.random() - 0.5) * 2.1;
+      const spd = (24 + Math.random() * 68) * scale;
+      particles.push({
+        kind: 'steam',
+        x: x + (Math.random() - 0.5) * 24 * scale,
+        y: y + (Math.random() - 0.5) * 10 * scale,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd - 12,
+        life: 0.65 + Math.random() * 0.85,
+        maxLife: 1.5,
+        size: (14 + Math.random() * 22) * scale,
+        alpha: 0.14 + Math.random() * 0.12,
+      });
+    }
+  }
+
+  function spawnShockwave(x, y, maxR, color = '#f6c37a') {
+    particles.push({
+      kind: 'ring',
+      x,
+      y,
+      r: 8,
+      maxR,
+      life: 0.32,
+      maxLife: 0.32,
+      color,
+    });
+  }
+
+  function spawnShellCasing(x, y) {
+    shells.push({
+      x,
+      y,
+      vx: 35 + Math.random() * 65,
+      vy: -75 - Math.random() * 55,
+      rot: Math.random() * Math.PI,
+      vrot: (Math.random() - 0.5) * 16,
+      life: 1.45,
+    });
+  }
+
+  function spawnRailBeam(x, y, len) {
+    beams.push({ x, y, len, life: 0.24, maxLife: 0.24 });
+  }
+
+  function spawnMissileStreak(x, y) {
+    missiles.push({
+      x,
+      y,
+      vx: -340 - Math.random() * 140,
+      vy: (Math.random() - 0.5) * 75,
+      life: 0.52,
+      maxLife: 0.52,
+    });
+  }
+
+  function triggerEquipImpulse(slotKey) {
+    mechAnim.recoilVel = 125;
+    mechAnim.flashAlpha = 0.42;
+    mechAnim.shakePower = Math.max(mechAnim.shakePower, 2.5);
+    const a = mechGeom.anchors[slotKey] || mechGeom.anchors.core;
+    spawnSparks(a.x, a.y, 16, 170, -Math.PI / 2, Math.PI * 2, '#f5ba67');
+    spawnSteamBurst(a.x, a.y + 8, 9, 0.9);
+  }
+
+  function resizeCanvas() {
+    W = window.innerWidth;
+    H = window.innerHeight;
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    dom.canvas.width = Math.round(W * DPR);
+    dom.canvas.height = Math.round(H * DPR);
+    dom.canvas.style.width = `${W}px`;
+    dom.canvas.style.height = `${H}px`;
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+
+  window.addEventListener('resize', resizeCanvas);
+
+  window.addEventListener('pointermove', (e) => {
+    pointer.tx = e.clientX / Math.max(1, W);
+    pointer.ty = e.clientY / Math.max(1, H);
+  });
+
+  // Direct Canvas Click on Mech Hardpoints
+  dom.canvas.addEventListener('click', (e) => {
+    if (state.deployed) return;
+    const rect = dom.canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+
+    // Prioritize arms, thrusters, then core
+    const checkOrder = ['leftArm', 'rightArm', 'thrusters', 'core'];
+    for (const key of checkOrder) {
+      const a = mechGeom.anchors[key];
+      const dx = mx - a.x;
+      const dy = my - a.y;
+      if (dx * dx + dy * dy <= a.r * a.r) {
+        const idx = SLOTS.findIndex((s) => s.key === key);
+        if (idx >= 0) {
+          setInputMode('mouse');
+          selectSlot(idx, true);
+        }
+        return;
+      }
+    }
+  });
+
+  // Cursor affordance when hovering directly over mech hardpoints
+  dom.canvas.addEventListener('pointermove', (e) => {
+    if (state.deployed) {
+      dom.canvas.style.cursor = 'default';
+      return;
+    }
+    const rect = dom.canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+    let over = false;
+    for (const key of ['leftArm', 'rightArm', 'thrusters', 'core']) {
+      const a = mechGeom.anchors[key];
+      const dx = mx - a.x;
+      const dy = my - a.y;
+      if (dx * dx + dy * dy <= a.r * a.r) {
+        over = true;
+        break;
+      }
+    }
+    dom.canvas.style.cursor = over ? 'pointer' : 'default';
+  });
+
+  /* -------------------------------------------------------------------------
+   * Hangar Backdrop Drawing
+   * ------------------------------------------------------------------------- */
+  function drawHangarBackdrop(t, stageCx, floorY, s, parX, parY) {
+    // Deep industrial gunmetal void
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+    bgGrad.addColorStop(0, '#090b0d');
+    bgGrad.addColorStop(0.58, '#10141a');
+    bgGrad.addColorStop(1, '#080a0c');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    // Distant exterior overcast bay opening (visible when blast doors slide open on Deploy)
+    const doorW = 390 * s;
+    const doorH = 440 * s;
+    const doorLeft = stageCx - doorW * 0.5 + parX * 0.35;
+    const doorTop = floorY - doorH + parY * 0.25;
+
+    if (mechAnim.doorOpen > 0.01) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(doorLeft, doorTop, doorW, doorH);
+      ctx.clip();
+
+      const skyGrad = ctx.createLinearGradient(0, doorTop, 0, floorY);
+      skyGrad.addColorStop(0, '#2a3642');
+      skyGrad.addColorStop(0.55, '#475563');
+      skyGrad.addColorStop(1, '#7c6a52');
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(doorLeft, doorTop, doorW, doorH);
+
+      // Exterior distant industrial silhouette towers
+      ctx.fillStyle = 'rgba(18, 22, 28, 0.72)';
+      ctx.fillRect(doorLeft + doorW * 0.14, floorY - doorH * 0.45, doorW * 0.11, doorH * 0.45);
+      ctx.fillRect(doorLeft + doorW * 0.68, floorY - doorH * 0.58, doorW * 0.15, doorH * 0.58);
+      ctx.strokeStyle = 'rgba(20, 24, 30, 0.65)';
+      ctx.lineWidth = 2 * s;
+      ctx.beginPath();
+      ctx.moveTo(doorLeft + doorW * 0.19, floorY - doorH * 0.45);
+      ctx.lineTo(doorLeft + doorW * 0.46, floorY - doorH * 0.62);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    // Twin Heavy Sliding Hangar Blast Doors
+    const slideOffset = mechAnim.doorOpen * (doorW * 0.48);
+    const halfW = doorW * 0.5;
+
+    ctx.save();
+    // Recessed blast door frame
+    ctx.fillStyle = '#0d1014';
+    ctx.strokeStyle = 'rgba(200, 212, 226, 0.08)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(doorLeft - 8 * s, doorTop - 8 * s, doorW + 16 * s, doorH + 8 * s);
+
+    // Left door slab
+    const drawDoorSlab = (x, w, side) => {
+      const g = ctx.createLinearGradient(x, doorTop, x + w, floorY);
+      g.addColorStop(0, '#161b22');
+      g.addColorStop(0.5, '#12161c');
+      g.addColorStop(1, '#0d1014');
+      ctx.fillStyle = g;
+      ctx.fillRect(x, doorTop, w, doorH);
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.045)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(x + 1, doorTop + 1, w - 2, doorH - 2);
+
+      // Horizontal steel reinforcement ribs
+      for (let r = 1; r <= 5; r++) {
+        const ry = doorTop + (doorH / 6) * r;
+        ctx.fillStyle = 'rgba(0,0,0,0.4)';
+        ctx.fillRect(x + 8 * s, ry, w - 16 * s, 4 * s);
+        ctx.fillStyle = 'rgba(255,255,255,0.03)';
+        ctx.fillRect(x + 8 * s, ry + 4 * s, w - 16 * s, 1);
+      }
+
+      // Subtle weathered warning hash along inner meeting seam
+      const edgeX = side === 'left' ? x + w - 10 * s : x + 3 * s;
+      ctx.fillStyle = 'rgba(217, 140, 53, 0.22)';
+      for (let k = 0; k < 10; k++) {
+        ctx.fillRect(edgeX, doorTop + 36 * s + k * 34 * s, 6 * s, 14 * s);
+      }
+    };
+
+    ctx.beginPath();
+    ctx.rect(doorLeft - 4 * s, doorTop, doorW + 8 * s, doorH);
+    ctx.clip();
+    drawDoorSlab(doorLeft - slideOffset, halfW - 1, 'left');
+    drawDoorSlab(doorLeft + halfW + 1 + slideOffset, halfW - 1, 'right');
+    ctx.restore();
+
+    // Vertical Hangar Structural Columns & Catwalk Silhouette
+    ctx.fillStyle = '#0c0f13';
+    const colPositions = [stageCx - 255 * s, stageCx + 245 * s];
+    colPositions.forEach((cx) => {
+      const px = cx + parX * 0.55;
+      ctx.fillRect(px - 18 * s, 0, 36 * s, floorY + 20 * s);
+      ctx.fillStyle = 'rgba(255,255,255,0.035)';
+      ctx.fillRect(px - 18 * s, 0, 2, floorY + 20 * s);
+      ctx.fillStyle = '#0c0f13';
+    });
+
+    // Overhead Steel Truss & Slow Moving Gantry Crane Silhouette
+    const trussY = Math.max(26, floorY - 465 * s) + parY * 0.3;
+    ctx.strokeStyle = 'rgba(38, 46, 56, 0.72)';
+    ctx.lineWidth = 3 * s;
+    ctx.beginPath();
+    ctx.moveTo(0, trussY);
+    ctx.lineTo(W, trussY);
+    ctx.moveTo(0, trussY + 26 * s);
+    ctx.lineTo(W, trussY + 26 * s);
+    for (let x = -40; x < W + 40; x += 48 * s) {
+      ctx.moveTo(x, trussY);
+      ctx.lineTo(x + 24 * s, trussY + 26 * s);
+      ctx.lineTo(x + 48 * s, trussY);
+    }
+    ctx.stroke();
+
+    // Subtle slow gantry trolley overhead
+    const craneX = stageCx + Math.sin(t * 0.14) * 140 * s + parX * 0.4;
+    ctx.fillStyle = '#12161c';
+    ctx.fillRect(craneX - 28 * s, trussY + 22 * s, 56 * s, 14 * s);
+    ctx.fillStyle = 'rgba(217, 140, 53, 0.55)';
+    ctx.fillRect(craneX - 4 * s, trussY + 33 * s, 8 * s, 3 * s);
+
+    // Volumetric Overhead Bay Spotlight Cones
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+
+    const warmBoost = 1 + mechAnim.flashAlpha * 1.1 + mechAnim.thrusterPower * 0.45;
+    const keyBeam = ctx.createLinearGradient(stageCx - 95 * s, 0, stageCx + 20 * s, floorY + 40 * s);
+    keyBeam.addColorStop(0, `rgba(235, 170, 96, ${0.15 * warmBoost})`);
+    keyBeam.addColorStop(0.55, `rgba(217, 140, 53, ${0.065 * warmBoost})`);
+    keyBeam.addColorStop(1, 'rgba(217, 140, 53, 0)');
+    ctx.fillStyle = keyBeam;
+    ctx.beginPath();
+    ctx.moveTo(stageCx - 140 * s + parX * 0.2, 0);
+    ctx.lineTo(stageCx - 35 * s + parX * 0.2, 0);
+    ctx.lineTo(stageCx + 185 * s, floorY + 80 * s);
+    ctx.lineTo(stageCx - 230 * s, floorY + 80 * s);
+    ctx.closePath();
+    ctx.fill();
+
+    const coolRim = ctx.createLinearGradient(stageCx + 140 * s, 0, stageCx - 10 * s, floorY);
+    coolRim.addColorStop(0, 'rgba(165, 192, 222, 0.11)');
+    coolRim.addColorStop(0.6, 'rgba(130, 156, 184, 0.035)');
+    coolRim.addColorStop(1, 'rgba(130, 156, 184, 0)');
+    ctx.fillStyle = coolRim;
+    ctx.beginPath();
+    ctx.moveTo(stageCx + 85 * s + parX * 0.2, 0);
+    ctx.lineTo(stageCx + 180 * s + parX * 0.2, 0);
+    ctx.lineTo(stageCx + 240 * s, floorY + 60 * s);
+    ctx.lineTo(stageCx - 85 * s, floorY + 60 * s);
+    ctx.closePath();
+    ctx.fill();
+
+    // Exterior bloom shaft when doors open during Deploy
+    if (mechAnim.doorOpen > 0.05) {
+      const doorGlow = ctx.createLinearGradient(stageCx, doorTop, stageCx, floorY + 120 * s);
+      doorGlow.addColorStop(0, `rgba(205, 222, 238, ${0.22 * mechAnim.doorOpen})`);
+      doorGlow.addColorStop(1, 'rgba(205, 222, 238, 0)');
+      ctx.fillStyle = doorGlow;
+      ctx.fillRect(doorLeft, doorTop, doorW, doorH + 100 * s);
+    }
+    ctx.restore();
+
+    // Hangar Floor Deck & Mechanical Turntable Bay
+    const deckGrad = ctx.createLinearGradient(0, floorY - 12 * s, 0, H);
+    deckGrad.addColorStop(0, '#141920');
+    deckGrad.addColorStop(0.35, '#0f1318');
+    deckGrad.addColorStop(1, '#080a0d');
+    ctx.fillStyle = deckGrad;
+    ctx.fillRect(0, floorY - 4 * s, W, H - floorY + 10 * s);
+
+    // Horizon deck seam
+    ctx.strokeStyle = 'rgba(215, 226, 238, 0.12)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(0, floorY - 4 * s);
+    ctx.lineTo(W, floorY - 4 * s);
+    ctx.stroke();
+
+    // Perspective Turntable Rings
+    const rx = 205 * s;
+    const ry = 44 * s;
+    const platY = floorY + 16 * s;
+
+    ctx.save();
+    ctx.translate(stageCx + parX * 0.85, platY + parY * 0.25);
+
+    // Outer recessed turntable well
+    ctx.fillStyle = '#0b0e12';
+    ctx.beginPath();
+    ctx.ellipse(0, 4 * s, rx * 1.07, ry * 1.12, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Main turntable deck plate
+    const plateGrad = ctx.createRadialGradient(0, -10 * s, 16 * s, 0, 0, rx);
+    plateGrad.addColorStop(0, '#232a33');
+    plateGrad.addColorStop(0.7, '#161b22');
+    plateGrad.addColorStop(1, '#10141a');
+    ctx.fillStyle = plateGrad;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(215, 225, 236, 0.18)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Inner caution ring & radial deck seams
+    ctx.strokeStyle = 'rgba(217, 140, 53, 0.34)';
+    ctx.lineWidth = 2 * s;
+    ctx.setLineDash([14 * s, 10 * s]);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, rx * 0.84, ry * 0.82, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
+    ctx.lineWidth = 1;
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * rx * 0.32, Math.sin(a) * ry * 0.32);
+      ctx.lineTo(Math.cos(a) * rx * 0.98, Math.sin(a) * ry * 0.98);
+      ctx.stroke();
+    }
+
+    // Perimeter Bay Floor Lights (amber steady, brighter on Test/Deploy)
+    const lampAngles = [-0.85, -0.32, 0.32, 0.85, Math.PI - 0.85, Math.PI + 0.85];
+    lampAngles.forEach((a) => {
+      const lx = Math.cos(a) * rx * 0.95;
+      const ly = Math.sin(a) * ry * 0.95;
+      ctx.fillStyle = state.testing || state.deployed ? '#f2ae57' : 'rgba(217, 140, 53, 0.72)';
+      ctx.beginPath();
+      ctx.ellipse(lx, ly, 4.5 * s, 1.8 * s, 0, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Hydraulic Foot Clamp Pylons (retract outward during Deploy)
+    const clampSpread = mechAnim.doorOpen * 26 * s;
+    [-1, 1].forEach((dir) => {
+      ctx.fillStyle = '#1b2129';
+      ctx.strokeStyle = 'rgba(215, 226, 238, 0.2)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(dir * (112 * s + clampSpread), 10 * s);
+      ctx.lineTo(dir * (138 * s + clampSpread), 2 * s);
+      ctx.lineTo(dir * (146 * s + clampSpread), 18 * s);
+      ctx.lineTo(dir * (116 * s + clampSpread), 22 * s);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    });
+
+    // Heavy braided umbilical floor cables curving off turntable
+    ctx.strokeStyle = '#181e26';
+    ctx.lineWidth = 5 * s;
+    ctx.beginPath();
+    ctx.moveTo(-rx * 0.92, 16 * s);
+    ctx.quadraticCurveTo(-rx * 1.15, 34 * s, -rx * 1.42, 46 * s);
+    ctx.moveTo(rx * 0.88, 18 * s);
+    ctx.quadraticCurveTo(rx * 1.12, 36 * s, rx * 1.38, 44 * s);
+    ctx.stroke();
+
+    // Dynamic Thruster Floor Wash when Firing or Deploying
+    if (mechAnim.thrusterPower > 0.04) {
+      const wash = ctx.createRadialGradient(0, 0, 8 * s, 0, 0, rx * 0.92);
+      wash.addColorStop(0, `rgba(245, 178, 86, ${0.38 * mechAnim.thrusterPower})`);
+      wash.addColorStop(0.5, `rgba(217, 140, 53, ${0.14 * mechAnim.thrusterPower})`);
+      wash.addColorStop(1, 'rgba(217, 140, 53, 0)');
+      ctx.fillStyle = wash;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, rx * 0.92, ry * 0.92, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  /* -------------------------------------------------------------------------
+   * Articulated Custom Mech Silhouette Drawing (Visibly Updates All 4 Slots)
+   * ------------------------------------------------------------------------- */
+
+  function drawArmorPlate(points, fill, stroke = 'rgba(218, 228, 240, 0.22)', lineWidth = 1.25) {
+    ctx.beginPath();
+    ctx.moveTo(points[0][0], points[0][1]);
+    for (let i = 1; i < points.length; i++) {
+      ctx.lineTo(points[i][0], points[i][1]);
+    }
+    ctx.closePath();
+    ctx.fillStyle = fill;
+    ctx.fill();
+    if (stroke) {
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = lineWidth;
+      ctx.stroke();
+    }
+  }
+
+  function drawExhaustCone(x, y, angle, length, width, intensity, tint = 'amber') {
+    if (intensity <= 0.03) return;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+
+    const len = length * (0.78 + Math.random() * 0.28) * intensity;
+    const w = width * (0.85 + Math.random() * 0.18);
+
+    const outer = ctx.createLinearGradient(0, 0, len, 0);
+    if (tint === 'stealth') {
+      outer.addColorStop(0, `rgba(255, 242, 210, ${0.9 * intensity})`);
+      outer.addColorStop(0.45, `rgba(220, 174, 112, ${0.42 * intensity})`);
+      outer.addColorStop(1, 'rgba(220, 174, 112, 0)');
+    } else {
+      outer.addColorStop(0, `rgba(255, 246, 222, ${0.95 * intensity})`);
+      outer.addColorStop(0.32, `rgba(242, 162, 62, ${0.72 * intensity})`);
+      outer.addColorStop(0.75, `rgba(204, 90, 36, ${0.26 * intensity})`);
+      outer.addColorStop(1, 'rgba(180, 62, 24, 0)');
+    }
+
+    ctx.fillStyle = outer;
+    ctx.beginPath();
+    ctx.moveTo(0, -w * 0.5);
+    ctx.lineTo(len, 0);
+    ctx.lineTo(0, w * 0.5);
+    ctx.closePath();
+    ctx.fill();
+
+    // Inner shock-diamond core
+    ctx.fillStyle = `rgba(255, 250, 238, ${0.88 * intensity})`;
+    ctx.beginPath();
+    ctx.moveTo(0, -w * 0.24);
+    ctx.lineTo(len * 0.48, 0);
+    ctx.lineTo(0, w * 0.24);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  function drawThrusters(thrusterId, s, thrust, t) {
+    const steelDark = '#1b2129';
+    const steelMid = '#28313d';
+    const steelLit = '#384452';
+    const edge = 'rgba(218, 228, 240, 0.24)';
+    const flare = thrust * 0.16;
+
+    ctx.save();
+    if (thrusterId === 'strider') {
+      // Twin angled vector thruster pods framing cleanly above & behind shoulders
+      [-1, 1].forEach((dir) => {
+        ctx.save();
+        ctx.translate(dir * 46 * s, -92 * s);
+        ctx.rotate(dir * (0.24 + flare));
+        drawArmorPlate([
+          [0, -34 * s],
+          [dir * 54 * s, -48 * s],
+          [dir * 70 * s, -12 * s],
+          [dir * 50 * s, 18 * s],
+          [0, 14 * s],
+        ], steelMid, edge, 1.25);
+        drawArmorPlate([
+          [dir * 10 * s, -26 * s],
+          [dir * 48 * s, -36 * s],
+          [dir * 58 * s, -12 * s],
+          [dir * 12 * s, -6 * s],
+        ], steelLit, 'rgba(255,255,255,0.12)', 1);
+        // Nozzle bell
+        drawArmorPlate([
+          [dir * 44 * s, 12 * s],
+          [dir * 66 * s, 6 * s],
+          [dir * 72 * s, 28 * s],
+          [dir * 46 * s, 32 * s],
+        ], '#14181e', edge, 1.15);
+        // Amber trim intake
+        ctx.fillStyle = thrust > 0.1 ? '#f4b054' : 'rgba(217, 140, 53, 0.72)';
+        ctx.fillRect(dir > 0 ? 22 * s : -36 * s, -22 * s, 14 * s, 3.5 * s);
+        // Exhaust cone
+        drawExhaustCone(dir * 60 * s, 28 * s, dir > 0 ? 1.18 : Math.PI - 1.18, 132 * s, 26 * s, thrust);
+        ctx.restore();
+      });
+    } else if (thrusterId === 'falcon') {
+      // Wide swept-back articulated aero thruster wings
+      [-1, 1].forEach((dir) => {
+        ctx.save();
+        ctx.translate(dir * 38 * s, -86 * s);
+        ctx.rotate(dir * (-0.08 - flare * 0.6));
+        // Primary upper swept wing
+        drawArmorPlate([
+          [0, -16 * s],
+          [dir * 122 * s, -58 * s],
+          [dir * 140 * s, -28 * s],
+          [dir * 86 * s, -2 * s],
+          [0, 8 * s],
+        ], steelMid, edge, 1.25);
+        // Secondary lower airbrake vane
+        drawArmorPlate([
+          [dir * 18 * s, 8 * s],
+          [dir * 98 * s, 10 * s + thrust * 10 * s],
+          [dir * 108 * s, 26 * s + thrust * 12 * s],
+          [dir * 26 * s, 22 * s],
+        ], steelDark, edge, 1.1);
+        // Wing leading edge accent
+        ctx.strokeStyle = '#d98c35';
+        ctx.lineWidth = 2.2 * s;
+        ctx.beginPath();
+        ctx.moveTo(dir * 14 * s, -16 * s);
+        ctx.lineTo(dir * 120 * s, -54 * s);
+        ctx.stroke();
+        // Triple vernier nozzles
+        [40, 68, 96].forEach((ox, k) => {
+          const ny = (-4 - k * 7) * s;
+          ctx.fillStyle = '#11151b';
+          ctx.fillRect(dir > 0 ? ox * s : -ox * s - 10 * s, ny + 8 * s, 10 * s, 8 * s);
+          drawExhaustCone(dir * (ox + 5) * s, ny + 14 * s, dir > 0 ? 1.32 : Math.PI - 1.32, (98 + k * 14) * s, 14 * s, thrust);
+        });
+        ctx.restore();
+      });
+    } else if (thrusterId === 'atlas') {
+      // Massive industrial quad-bell heavy assault backpack + tall dorsal stacks
+      drawArmorPlate([
+        [-68 * s, -130 * s],
+        [68 * s, -130 * s],
+        [76 * s, -48 * s],
+        [-76 * s, -48 * s],
+      ], steelDark, edge, 1.3);
+      // Tall twin exhaust stacks rising high behind shoulders
+      [-1, 1].forEach((dir) => {
+        drawArmorPlate([
+          [dir * 42 * s, -168 * s],
+          [dir * 66 * s, -168 * s],
+          [dir * 70 * s, -118 * s],
+          [dir * 38 * s, -118 * s],
+        ], steelMid, edge, 1.25);
+        // Fuel tank cylinder flanks
+        drawArmorPlate([
+          [dir * 68 * s, -114 * s],
+          [dir * 94 * s, -106 * s],
+          [dir * 94 * s, -54 * s],
+          [dir * 68 * s, -48 * s],
+        ], steelLit, edge, 1.2);
+        ctx.fillStyle = '#d98c35';
+        ctx.fillRect(dir > 0 ? 72 * s : -90 * s, -90 * s, 18 * s, 4.5 * s);
+        // Twin oversized lower thruster bells per side
+        [46, 76].forEach((bx) => {
+          drawArmorPlate([
+            [dir * (bx - 10) * s, -50 * s],
+            [dir * (bx + 10) * s, -50 * s],
+            [dir * (bx + 15) * s, -24 * s],
+            [dir * (bx - 13) * s, -24 * s],
+          ], '#14181f', edge, 1.15);
+          drawExhaustCone(dir * bx * s, -24 * s, Math.PI * 0.5 + dir * 0.16, 155 * s, 30 * s, thrust);
+        });
+      });
+    } else if (thrusterId === 'phantom') {
+      // Swept serrated stealth shutter vanes rising clearly above shoulders
+      [-1, 1].forEach((dir) => {
+        ctx.save();
+        ctx.translate(dir * 36 * s, -88 * s);
+        drawArmorPlate([
+          [0, -34 * s],
+          [dir * 46 * s, -72 * s],
+          [dir * 64 * s, -30 * s],
+          [dir * 82 * s, 2 * s],
+          [dir * 44 * s, 26 * s],
+          [0, 14 * s],
+        ], '#1a2028', 'rgba(218, 228, 240, 0.3)', 1.25);
+        // Articulated stealth louver slats
+        for (let k = 0; k < 3; k++) {
+          const ly = (-30 + k * 16) * s;
+          ctx.strokeStyle = thrust > 0.1 ? '#f2c179' : 'rgba(217, 140, 53, 0.58)';
+          ctx.lineWidth = 2.2 * s;
+          ctx.beginPath();
+          ctx.moveTo(dir * 16 * s, ly);
+          ctx.lineTo(dir * (48 + k * 7) * s, ly - 8 * s);
+          ctx.stroke();
+        }
+        drawExhaustCone(dir * 56 * s, 14 * s, dir > 0 ? 1.12 : Math.PI - 1.12, 134 * s, 18 * s, thrust, 'stealth');
+        ctx.restore();
+      });
+    }
+    ctx.restore();
+  }
+
+  function drawLegs(coreId, s, torsoDrop) {
+    const legSpread = coreId === 'bastion' ? 42 * s : coreId === 'viper' ? 32 * s : 37 * s;
+    const thighW = coreId === 'bastion' ? 30 * s : coreId === 'viper' ? 20 * s : 25 * s;
+    const hipY = torsoDrop;
+    const kneeY = 48 * s + torsoDrop * 0.58;
+    const footY = 148 * s;
+
+    // Pelvis / Hip Hydraulic Block (moves with torsoDrop while feet remain planted on turntable!)
+    drawArmorPlate([
+      [-34 * s, hipY - 22 * s],
+      [34 * s, hipY - 22 * s],
+      [26 * s, hipY + 12 * s],
+      [0, hipY + 22 * s],
+      [-26 * s, hipY + 12 * s],
+    ], '#20262f', 'rgba(218, 228, 240, 0.22)', 1.25);
+    drawArmorPlate([
+      [-14 * s, hipY - 14 * s],
+      [14 * s, hipY - 14 * s],
+      [11 * s, hipY + 14 * s],
+      [-11 * s, hipY + 14 * s],
+    ], '#2d3642', 'rgba(255,255,255,0.12)', 1);
+
+    [-1, 1].forEach((dir) => {
+      const hipX = dir * (legSpread * 0.72);
+      const kneeX = dir * (legSpread * 1.14 + Math.max(0, torsoDrop) * 0.32);
+      const ankleX = dir * (legSpread * 1.06);
+
+      // Inner dark mechanical joint piston
+      ctx.strokeStyle = '#4f5a68';
+      ctx.lineWidth = 5.5 * s;
+      ctx.beginPath();
+      ctx.moveTo(hipX, hipY - 4 * s);
+      ctx.lineTo(kneeX, kneeY);
+      ctx.lineTo(ankleX, footY - 16 * s);
+      ctx.stroke();
+
+      // Armored Thigh Plate
+      drawArmorPlate([
+        [hipX - dir * thighW * 0.35, hipY - 14 * s],
+        [hipX + dir * thighW * 0.65, hipY - 8 * s],
+        [kneeX + dir * thighW * 0.58, kneeY - 6 * s],
+        [kneeX - dir * thighW * 0.45, kneeY + 4 * s],
+      ], '#262f3a', 'rgba(218, 228, 240, 0.24)', 1.25);
+
+      // Specular thigh chamfer
+      drawArmorPlate([
+        [hipX + dir * thighW * 0.15, hipY - 10 * s],
+        [hipX + dir * thighW * 0.62, hipY - 6 * s],
+        [kneeX + dir * thighW * 0.54, kneeY - 8 * s],
+        [kneeX + dir * thighW * 0.12, kneeY - 4 * s],
+      ], '#343f4e', null);
+
+      // Armored Shin / Calf Guard
+      drawArmorPlate([
+        [kneeX - dir * thighW * 0.42, kneeY + 4 * s],
+        [kneeX + dir * thighW * 0.52, kneeY + 8 * s],
+        [ankleX + dir * thighW * 0.64, footY - 18 * s],
+        [ankleX - dir * thighW * 0.48, footY - 14 * s],
+      ], '#1e252e', 'rgba(218, 228, 240, 0.22)', 1.25);
+
+      // Reinforced Knee Cap Shield
+      drawArmorPlate([
+        [kneeX - 11 * s, kneeY - 14 * s],
+        [kneeX + 11 * s, kneeY - 14 * s],
+        [kneeX + 14 * s, kneeY + 8 * s],
+        [kneeX, kneeY + 18 * s],
+        [kneeX - 14 * s, kneeY + 8 * s],
+      ], '#313c4a', 'rgba(232, 238, 246, 0.3)', 1.2);
+      ctx.fillStyle = '#d98c35';
+      ctx.fillRect(kneeX - 4 * s, kneeY - 4 * s, 8 * s, 3 * s);
+
+      // Heavy Industrial Clawed Foot Assembly (planted flush on turntable)
+      drawArmorPlate([
+        [ankleX - 24 * s, footY - 16 * s],
+        [ankleX + 24 * s, footY - 16 * s],
+        [ankleX + 34 * s, footY],
+        [ankleX - 30 * s, footY],
+      ], '#191f27', 'rgba(218, 228, 240, 0.26)', 1.25);
+      // Front toe block
+      drawArmorPlate([
+        [ankleX - 12 * s, footY - 12 * s],
+        [ankleX + 12 * s, footY - 12 * s],
+        [ankleX + 16 * s, footY + 2 * s],
+        [ankleX - 16 * s, footY + 2 * s],
+      ], '#2b3440', 'rgba(255,255,255,0.14)', 1);
+    });
+  }
+
+  function drawCore(coreId, s, lookX, t) {
+    const edge = 'rgba(222, 232, 244, 0.28)';
+    const opticBright = state.testing || state.deployed ? '#ffd28e' : '#e89b3e';
+
+    // Waist Hydraulic Spine
+    ctx.fillStyle = '#151920';
+    ctx.fillRect(-20 * s, -40 * s, 40 * s, 24 * s);
+    ctx.strokeStyle = '#4a5563';
+    ctx.lineWidth = 3 * s;
+    [-12, 12].forEach((px) => {
+      ctx.beginPath();
+      ctx.moveTo(px * s, -38 * s);
+      ctx.lineTo(px * s, -16 * s);
+      ctx.stroke();
+    });
+
+    if (coreId === 'vanguard') {
+      // Angular tactical chestplate + sloped shoulders + twin-slit head
+      drawArmorPlate([
+        [-48 * s, -104 * s],
+        [48 * s, -104 * s],
+        [56 * s, -68 * s],
+        [34 * s, -34 * s],
+        [-34 * s, -34 * s],
+        [-56 * s, -68 * s],
+      ], '#29323e', edge, 1.35);
+      // Chest glacis center
+      drawArmorPlate([
+        [-28 * s, -98 * s],
+        [28 * s, -98 * s],
+        [22 * s, -48 * s],
+        [0, -38 * s],
+        [-22 * s, -48 * s],
+      ], '#364252', 'rgba(255,255,255,0.16)', 1.1);
+      // Sternum radiator grille
+      ctx.fillStyle = '#12161c';
+      ctx.fillRect(-16 * s, -74 * s, 32 * s, 16 * s);
+      ctx.fillStyle = '#d98c35';
+      ctx.fillRect(-12 * s, -68 * s, 24 * s, 3 * s);
+      // Collar guard + Head
+      drawArmorPlate([
+        [-20 * s, -124 * s],
+        [20 * s, -124 * s],
+        [26 * s, -102 * s],
+        [-26 * s, -102 * s],
+      ], '#232b36', edge, 1.2);
+      // Head sensor pod
+      const hx = lookX * 5 * s;
+      drawArmorPlate([
+        [hx - 14 * s, -138 * s],
+        [hx + 14 * s, -138 * s],
+        [hx + 18 * s, -118 * s],
+        [hx - 18 * s, -118 * s],
+      ], '#344050', edge, 1.2);
+      ctx.fillStyle = opticBright;
+      ctx.fillRect(hx - 10 * s, -130 * s, 20 * s, 4.5 * s);
+      // Angular pauldrons
+      [-1, 1].forEach((dir) => {
+        drawArmorPlate([
+          [dir * 44 * s, -110 * s],
+          [dir * 78 * s, -102 * s],
+          [dir * 84 * s, -76 * s],
+          [dir * 52 * s, -72 * s],
+        ], '#313c4a', edge, 1.25);
+        ctx.fillStyle = '#d98c35';
+        ctx.fillRect(dir > 0 ? 54 * s : -70 * s, -98 * s, 16 * s, 3 * s);
+      });
+    } else if (coreId === 'viper') {
+      // Sleek lightweight recon chassis + narrow aerodynamic cowl + sensor mast
+      drawArmorPlate([
+        [-36 * s, -102 * s],
+        [36 * s, -102 * s],
+        [44 * s, -68 * s],
+        [24 * s, -34 * s],
+        [-24 * s, -34 * s],
+        [-44 * s, -68 * s],
+      ], '#252e39', edge, 1.3);
+      drawArmorPlate([
+        [-18 * s, -106 * s],
+        [18 * s, -106 * s],
+        [24 * s, -62 * s],
+        [0, -40 * s],
+        [-24 * s, -62 * s],
+      ], '#384656', 'rgba(255,255,255,0.18)', 1.1);
+      // Tall recon telemetry antenna fin
+      ctx.strokeStyle = '#9aa8b8';
+      ctx.lineWidth = 2.2 * s;
+      ctx.beginPath();
+      ctx.moveTo(14 * s, -124 * s);
+      ctx.lineTo(26 * s, -166 * s);
+      ctx.stroke();
+      ctx.fillStyle = opticBright;
+      ctx.beginPath();
+      ctx.arc(26 * s, -166 * s, 2.5 * s, 0, Math.PI * 2);
+      ctx.fill();
+      // Sleek pointed visor head
+      const hx = lookX * 7 * s;
+      drawArmorPlate([
+        [hx, -144 * s],
+        [hx + 16 * s, -126 * s],
+        [hx + 12 * s, -112 * s],
+        [hx - 12 * s, -112 * s],
+        [hx - 16 * s, -126 * s],
+      ], '#344050', edge, 1.2);
+      ctx.fillStyle = opticBright;
+      ctx.beginPath();
+      ctx.moveTo(hx - 10 * s, -127 * s);
+      ctx.lineTo(hx + 10 * s, -127 * s);
+      ctx.lineTo(hx, -121 * s);
+      ctx.closePath();
+      ctx.fill();
+      // Swept slim shoulder blades
+      [-1, 1].forEach((dir) => {
+        drawArmorPlate([
+          [dir * 34 * s, -104 * s],
+          [dir * 72 * s, -112 * s],
+          [dir * 66 * s, -84 * s],
+          [dir * 42 * s, -76 * s],
+        ], '#2e3947', edge, 1.2);
+      });
+    } else if (coreId === 'bastion') {
+      // Massive heavy siege bulkhead + twin shoulder roll-bars + armored bunker head
+      drawArmorPlate([
+        [-62 * s, -112 * s],
+        [62 * s, -112 * s],
+        [66 * s, -62 * s],
+        [44 * s, -32 * s],
+        [-44 * s, -32 * s],
+        [-66 * s, -62 * s],
+      ], '#262e38', edge, 1.45);
+      // Heavy bolted front glacis
+      drawArmorPlate([
+        [-44 * s, -102 * s],
+        [44 * s, -102 * s],
+        [40 * s, -52 * s],
+        [-40 * s, -52 * s],
+      ], '#36404e', 'rgba(255,255,255,0.16)', 1.2);
+      // Reactive armor tiles on chest
+      [-28, -9, 10].forEach((rx) => {
+        ctx.fillStyle = '#20262f';
+        ctx.fillRect(rx * s, -84 * s, 17 * s, 22 * s);
+        ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+        ctx.strokeRect(rx * s, -84 * s, 17 * s, 22 * s);
+      });
+      // Twin heavy shoulder roll-cage arches
+      [-1, 1].forEach((dir) => {
+        drawArmorPlate([
+          [dir * 38 * s, -132 * s],
+          [dir * 76 * s, -126 * s],
+          [dir * 92 * s, -84 * s],
+          [dir * 82 * s, -64 * s],
+          [dir * 58 * s, -66 * s],
+          [dir * 52 * s, -112 * s],
+        ], '#333e4c', edge, 1.35);
+        ctx.fillStyle = '#d98c35';
+        ctx.fillRect(dir > 0 ? 52 * s : -74 * s, -122 * s, 22 * s, 4 * s);
+      });
+      // Recessed low bunker visor
+      const hx = lookX * 3 * s;
+      drawArmorPlate([
+        [hx - 22 * s, -126 * s],
+        [hx + 22 * s, -126 * s],
+        [hx + 26 * s, -106 * s],
+        [hx - 26 * s, -106 * s],
+      ], '#1e242c', edge, 1.25);
+      ctx.fillStyle = opticBright;
+      ctx.fillRect(hx - 14 * s, -118 * s, 28 * s, 4 * s);
+    } else if (coreId === 'helios') {
+      // High-output reactor turbine core with glowing slatted chest furnace
+      drawArmorPlate([
+        [-50 * s, -106 * s],
+        [50 * s, -106 * s],
+        [56 * s, -66 * s],
+        [34 * s, -34 * s],
+        [-34 * s, -34 * s],
+        [-56 * s, -66 * s],
+      ], '#28313c', edge, 1.35);
+      // Dorsal heat-exchanger fins
+      [-26, -12, 12, 26].forEach((fx) => {
+        ctx.fillStyle = '#3a4654';
+        ctx.fillRect((fx - 2.5) * s, -134 * s, 5 * s, 28 * s);
+      });
+      // Circular armored reactor turbine hearth
+      const pulse = 0.72 + Math.sin(t * 4.2) * 0.14 + mechAnim.thrusterPower * 0.25;
+      ctx.fillStyle = '#13171d';
+      ctx.beginPath();
+      ctx.arc(0, -70 * s, 21 * s, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(232, 238, 246, 0.34)';
+      ctx.lineWidth = 2 * s;
+      ctx.stroke();
+
+      const coreGlow = ctx.createRadialGradient(0, -70 * s, 2 * s, 0, -70 * s, 18 * s);
+      coreGlow.addColorStop(0, `rgba(255, 232, 184, ${pulse})`);
+      coreGlow.addColorStop(0.55, `rgba(226, 144, 52, ${0.85 * pulse})`);
+      coreGlow.addColorStop(1, 'rgba(180, 74, 24, 0.15)');
+      ctx.fillStyle = coreGlow;
+      ctx.beginPath();
+      ctx.arc(0, -70 * s, 17 * s, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Protective horizontal louvers over turbine
+      ctx.fillStyle = '#1c222b';
+      [-8, 0, 8].forEach((ly) => {
+        ctx.fillRect(-16 * s, (-70 + ly - 1.4) * s, 32 * s, 2.8 * s);
+      });
+
+      // Multi-lens precision optic head
+      const hx = lookX * 5 * s;
+      drawArmorPlate([
+        [hx - 15 * s, -140 * s],
+        [hx + 15 * s, -140 * s],
+        [hx + 18 * s, -118 * s],
+        [hx - 18 * s, -118 * s],
+      ], '#344050', edge, 1.2);
+      ctx.fillStyle = opticBright;
+      ctx.beginPath();
+      ctx.arc(hx, -129 * s, 4.2 * s, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillRect(hx - 12 * s, -130.5 * s, 5 * s, 3 * s);
+      ctx.fillRect(hx + 7 * s, -130.5 * s, 5 * s, 3 * s);
+
+      // Stepped heat-sink pauldrons
+      [-1, 1].forEach((dir) => {
+        drawArmorPlate([
+          [dir * 46 * s, -112 * s],
+          [dir * 82 * s, -104 * s],
+          [dir * 80 * s, -74 * s],
+          [dir * 52 * s, -72 * s],
+        ], '#323e4d', edge, 1.25);
+        ctx.fillStyle = 'rgba(237, 164, 76, 0.72)';
+        ctx.fillRect(dir > 0 ? 58 * s : -74 * s, -94 * s, 16 * s, 3 * s);
+        ctx.fillRect(dir > 0 ? 58 * s : -74 * s, -86 * s, 14 * s, 3 * s);
+      });
+    }
+  }
+
+  /* Right Arm (Viewer's Left Foreground Weapon Mount) */
+  function drawRightArm(weaponId, coreId, s, recoil, t) {
+    const shX = (coreId === 'bastion' ? -78 : coreId === 'viper' ? -60 : -70) * s;
+    const shY = -82 * s;
+    const elbowX = shX - 18 * s - recoil * 4 * s;
+    const elbowY = -36 * s - recoil * 6 * s;
+    const edge = 'rgba(222, 232, 244, 0.26)';
+
+    // Upper Arm Strut
+    drawArmorPlate([
+      [shX - 10 * s, shY],
+      [shX + 12 * s, shY + 4 * s],
+      [elbowX + 10 * s, elbowY],
+      [elbowX - 12 * s, elbowY - 4 * s],
+    ], '#222a34', edge, 1.2);
+
+    ctx.save();
+    ctx.translate(elbowX, elbowY);
+    ctx.rotate(recoil * 0.14);
+
+    if (weaponId === 'autocannon') {
+      // M-70 Heavy Recoiless Rifle
+      drawArmorPlate([
+        [-22 * s, -12 * s],
+        [24 * s, -12 * s],
+        [24 * s, 14 * s],
+        [-28 * s, 16 * s],
+      ], '#2d3744', edge, 1.25);
+      // Box magazine below receiver
+      drawArmorPlate([
+        [-10 * s, 14 * s],
+        [6 * s, 14 * s],
+        [2 * s, 38 * s],
+        [-14 * s, 36 * s],
+      ], '#1b212a', edge, 1.1);
+      // Long recoiling barrel + recoil piston
+      const bx = recoil * 14 * s;
+      ctx.fillStyle = '#434f5e';
+      ctx.fillRect((-74 + bx) * s, -5 * s, 52 * s, 9 * s);
+      ctx.fillStyle = '#252d37';
+      ctx.fillRect((-52 + bx * 0.5) * s, -11 * s, 32 * s, 5 * s);
+      // Vented muzzle brake
+      drawArmorPlate([
+        [(-88 + bx) * s, -9 * s],
+        [(-72 + bx) * s, -9 * s],
+        [(-72 + bx) * s, 8 * s],
+        [(-88 + bx) * s, 8 * s],
+      ], '#1b2028', edge, 1.1);
+      ctx.fillStyle = '#d98c35';
+      ctx.fillRect(-14 * s, -8 * s, 18 * s, 3 * s);
+
+      // Muzzle flash during fire pulse
+      if (recoil > 0.35) {
+        drawExhaustCone((-88 + bx) * s, -0.5 * s, Math.PI, 95 * s, 36 * s, recoil);
+      }
+    } else if (weaponId === 'salvo') {
+      // H-8 8-Cell Armored Missile Pod
+      drawArmorPlate([
+        [-38 * s, -22 * s],
+        [26 * s, -22 * s],
+        [26 * s, 24 * s],
+        [-38 * s, 24 * s],
+      ], '#2b3440', edge, 1.3);
+      // Recessed launch face
+      ctx.fillStyle = '#12161c';
+      ctx.fillRect(-34 * s, -16 * s, 44 * s, 34 * s);
+      // 8 Launch cells (glow orange during Test Systems)
+      const armed = state.testing && state.testTimer > 0.3 && state.testTimer < 1.8;
+      for (let r = 0; r < 2; r++) {
+        for (let c = 0; c < 4; c++) {
+          const cx = (-28 + c * 10.5) * s;
+          const cy = (-8 + r * 16) * s;
+          ctx.fillStyle = armed ? '#f0a043' : '#252c36';
+          ctx.beginPath();
+          ctx.arc(cx, cy, 3.6 * s, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      // Top blast door shutter (opens upward on Test Systems)
+      const doorLift = armed ? -12 * s : 0;
+      drawArmorPlate([
+        [-38 * s, -24 * s + doorLift],
+        [16 * s, -24 * s + doorLift],
+        [16 * s, -18 * s + doorLift],
+        [-38 * s, -18 * s + doorLift],
+      ], '#3a4654', edge, 1.1);
+      ctx.fillStyle = '#d98c35';
+      ctx.fillRect(14 * s, -14 * s, 8 * s, 28 * s);
+    } else if (weaponId === 'breacher') {
+      // S-304 Heavy Kinetic Scattergun
+      drawArmorPlate([
+        [-48 * s, -14 * s],
+        [24 * s, -14 * s],
+        [22 * s, 16 * s],
+        [-42 * s, 16 * s],
+      ], '#2b3542', edge, 1.3);
+      // Wide-bore twin choke muzzle
+      drawArmorPlate([
+        [-68 * s, -12 * s],
+        [-46 * s, -12 * s],
+        [-46 * s, 12 * s],
+        [-68 * s, 12 * s],
+      ], '#181d24', edge, 1.2);
+      // Underslung ribbed pump shroud
+      drawArmorPlate([
+        [-54 * s, 12 * s],
+        [-14 * s, 12 * s],
+        [-14 * s, 24 * s],
+        [-50 * s, 24 * s],
+      ], '#374352', edge, 1.1);
+      ctx.fillStyle = '#d98c35';
+      [-32, -24, -16].forEach((sx) => ctx.fillRect(sx * s, -6 * s, 4 * s, 10 * s));
+
+      if (recoil > 0.3) {
+        drawExhaustCone(-68 * s, 0, Math.PI, 120 * s, 68 * s, recoil);
+      }
+    } else if (weaponId === 'howitzer') {
+      // B-19 Massive Siege Artillery Howitzer
+      const bx = recoil * 18 * s;
+      // Oversized breech + drum loader
+      drawArmorPlate([
+        [-32 * s, -22 * s],
+        [30 * s, -22 * s],
+        [34 * s, 22 * s],
+        [-32 * s, 22 * s],
+      ], '#27303b', edge, 1.35);
+      // Thick reinforced mortar tube
+      drawArmorPlate([
+        [(-84 + bx) * s, -16 * s],
+        [(-28 + bx * 0.5) * s, -18 * s],
+        [(-28 + bx * 0.5) * s, 18 * s],
+        [(-84 + bx) * s, 16 * s],
+      ], '#364250', edge, 1.3);
+      // Collar rings
+      ctx.fillStyle = '#181e26';
+      ctx.fillRect((-72 + bx) * s, -18 * s, 8 * s, 36 * s);
+      ctx.fillRect((-50 + bx) * s, -19 * s, 8 * s, 38 * s);
+      ctx.fillStyle = '#d98c35';
+      ctx.fillRect(-18 * s, -16 * s, 28 * s, 5 * s);
+
+      if (recoil > 0.25) {
+        drawExhaustCone((-84 + bx) * s, 0, Math.PI, 175 * s, 84 * s, recoil);
+      }
+    }
+    ctx.restore();
+
+    return { x: elbowX - 18 * s, y: elbowY };
+  }
+
+  /* Left Arm (Viewer's Right Weapon / Shield Mount) */
+  function drawLeftArm(weaponId, coreId, s, recoil, t) {
+    const shX = (coreId === 'bastion' ? 78 : coreId === 'viper' ? 60 : 70) * s;
+    const shY = -82 * s;
+    const elbowX = shX + 18 * s + recoil * 4 * s;
+    const elbowY = -36 * s - recoil * 4 * s;
+    const edge = 'rgba(222, 232, 244, 0.26)';
+
+    // Upper Arm Strut
+    drawArmorPlate([
+      [shX - 12 * s, shY + 4 * s],
+      [shX + 10 * s, shY],
+      [elbowX + 12 * s, elbowY - 4 * s],
+      [elbowX - 10 * s, elbowY],
+    ], '#222a34', edge, 1.2);
+
+    ctx.save();
+    ctx.translate(elbowX, elbowY);
+    ctx.rotate(-recoil * 0.1);
+
+    if (weaponId === 'vulcan') {
+      // V-44 Rotary Autocannon
+      drawArmorPlate([
+        [-22 * s, -14 * s],
+        [24 * s, -14 * s],
+        [24 * s, 16 * s],
+        [-22 * s, 16 * s],
+      ], '#2b3440', edge, 1.25);
+      // Drum magazine
+      ctx.fillStyle = '#1b212a';
+      ctx.strokeStyle = edge;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(0, 26 * s, 14 * s, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Spinning multi-barrel cluster
+      const spinOff = Math.sin(mechAnim.vulcanAngle) * 3.5 * s;
+      ctx.fillStyle = '#475362';
+      [-8, -2, 4, 10].forEach((by, idx) => {
+        const yOff = by * s + (idx % 2 === 0 ? spinOff * 0.4 : -spinOff * 0.4);
+        ctx.fillRect(22 * s, yOff - 2 * s, 58 * s, 3.6 * s);
+      });
+      // Barrel clamp rings
+      ctx.fillStyle = '#1c232c';
+      ctx.fillRect(46 * s, -11 * s, 7 * s, 24 * s);
+      ctx.fillRect(68 * s, -10 * s, 6 * s, 22 * s);
+      ctx.fillStyle = '#d98c35';
+      ctx.fillRect(-10 * s, -9 * s, 18 * s, 3.5 * s);
+
+      if (recoil > 0.2) {
+        drawExhaustCone(80 * s, 1 * s, 0, 92 * s, 30 * s, recoil);
+      }
+    } else if (weaponId === 'raillance') {
+      // K-90 Elongated Twin-Rail Electromagnetic Lance
+      const bx = -recoil * 14 * s;
+      drawArmorPlate([
+        [-26 * s, -16 * s],
+        [24 * s, -16 * s],
+        [24 * s, 18 * s],
+        [-26 * s, 18 * s],
+      ], '#28313d', edge, 1.3);
+      // Split upper & lower rail prongs
+      drawArmorPlate([
+        [(18 + bx) * s, -16 * s],
+        [(112 + bx) * s, -12 * s],
+        [(112 + bx) * s, -4 * s],
+        [(18 + bx) * s, -5 * s],
+      ], '#3a4756', edge, 1.2);
+      drawArmorPlate([
+        [(18 + bx) * s, 5 * s],
+        [(112 + bx) * s, 4 * s],
+        [(112 + bx) * s, 12 * s],
+        [(18 + bx) * s, 16 * s],
+      ], '#3a4756', edge, 1.2);
+
+      // Induction coil ribs glowing along channel on charge
+      const ch = mechAnim.railCharge;
+      for (let i = 0; i < 4; i++) {
+        const cx = (34 + i * 20 + bx) * s;
+        const lit = ch > i * 0.22;
+        ctx.fillStyle = lit ? '#f6bd6c' : '#6c5234';
+        ctx.fillRect(cx, -5 * s, 5 * s, 10 * s);
+      }
+
+      if (ch > 0.15) {
+        ctx.strokeStyle = `rgba(255, 226, 174, ${ch})`;
+        ctx.lineWidth = (2 + ch * 3) * s;
+        ctx.beginPath();
+        ctx.moveTo((22 + bx) * s, 0);
+        ctx.lineTo((114 + bx) * s, 0);
+        ctx.stroke();
+      }
+      if (recoil > 0.35) {
+        drawExhaustCone((112 + bx) * s, 0, 0, 210 * s, 32 * s, recoil);
+      }
+    } else if (weaponId === 'aegis') {
+      // AEGIS Massive Reactive Composite Tower Shield + Pile-Bunker
+      const thrustOff = recoil * 28 * s;
+      // Underslung pile-spike (punches forward during Test Systems)
+      drawArmorPlate([
+        [10 * s, -6 * s],
+        [(52 + thrustOff) * s, -3 * s],
+        [(68 + thrustOff) * s, 2 * s],
+        [(52 + thrustOff) * s, 7 * s],
+        [10 * s, 9 * s],
+      ], '#556170', edge, 1.1);
+
+      // Huge vertical beveled armor tower slab
+      drawArmorPlate([
+        [-14 * s, -56 * s],
+        [24 * s, -48 * s],
+        [34 * s, -12 * s],
+        [28 * s, 48 * s],
+        [-4 * s, 66 * s],
+        [-22 * s, 46 * s],
+        [-22 * s, -36 * s],
+      ], '#2b3440', 'rgba(232, 238, 246, 0.32)', 1.45);
+      // Inner reactive glacis plate
+      drawArmorPlate([
+        [-10 * s, -40 * s],
+        [18 * s, -34 * s],
+        [22 * s, 38 * s],
+        [-10 * s, 48 * s],
+      ], '#374352', 'rgba(255,255,255,0.14)', 1.1);
+      // Vision slit & heavy amber chevron stripe
+      ctx.fillStyle = '#11151b';
+      ctx.fillRect(-4 * s, -26 * s, 18 * s, 6 * s);
+      ctx.fillStyle = recoil > 0.2 ? '#f7be6d' : '#d98c35';
+      ctx.fillRect(-6 * s, 16 * s, 22 * s, 5 * s);
+      ctx.fillRect(-6 * s, 26 * s, 18 * s, 4 * s);
+    } else if (weaponId === 'plasma') {
+      // P-12 Forearm Thermal Arc Cutter Gauntlet
+      drawArmorPlate([
+        [-20 * s, -14 * s],
+        [22 * s, -14 * s],
+        [34 * s, -6 * s],
+        [34 * s, 8 * s],
+        [22 * s, 16 * s],
+        [-20 * s, 16 * s],
+      ], '#2b3440', edge, 1.25);
+      // Dual magnetic containment prongs
+      drawArmorPlate([
+        [24 * s, -12 * s],
+        [48 * s, -18 * s],
+        [44 * s, -8 * s],
+        [24 * s, -5 * s],
+      ], '#3f4c5c', edge, 1.1);
+      drawArmorPlate([
+        [24 * s, 5 * s],
+        [44 * s, 8 * s],
+        [48 * s, 18 * s],
+        [24 * s, 12 * s],
+      ], '#3f4c5c', edge, 1.1);
+      // Pressurized thermal cell
+      ctx.fillStyle = '#d98c35';
+      ctx.fillRect(-8 * s, -6 * s, 20 * s, 12 * s);
+
+      // Idle pilot spark + Roaring Thermal Blade during Test Systems
+      const bladeLen = state.testing && state.testTimer > 0.3 && state.testTimer < 1.9
+        ? (130 + Math.sin(t * 42) * 10) * s
+        : 24 * s;
+      const bladeAlpha = state.testing && state.testTimer > 0.3 && state.testTimer < 1.9 ? 0.95 : 0.45;
+
+      const bg = ctx.createLinearGradient(34 * s, 0, 34 * s + bladeLen, 0);
+      bg.addColorStop(0, `rgba(255, 245, 220, ${bladeAlpha})`);
+      bg.addColorStop(0.45, `rgba(244, 158, 56, ${bladeAlpha * 0.85})`);
+      bg.addColorStop(1, 'rgba(210, 72, 24, 0)');
+      ctx.fillStyle = bg;
+      ctx.beginPath();
+      ctx.moveTo(34 * s, -7 * s);
+      ctx.lineTo(34 * s + bladeLen, 0);
+      ctx.lineTo(34 * s, 7 * s);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    ctx.restore();
+    return { x: elbowX + 20 * s, y: elbowY };
+  }
+
+  /* Diegetic Canvas Hardpoint Targeting Reticle */
+  function drawHardpointBracket(loadout, s, dt) {
+    if (state.deployed || mechAnim.doorOpen > 0.25) return;
+
+    const slot = getActiveSlot();
+    const target = mechGeom.anchors[slot.key];
+    if (!mechAnim.bracketInit) {
+      mechAnim.bracketX = target.x;
+      mechAnim.bracketY = target.y;
+      mechAnim.bracketR = target.r;
+      mechAnim.bracketInit = true;
+    } else {
+      const k = reducedMotion ? 1 : Math.min(1, dt * 14);
+      mechAnim.bracketX += (target.x - mechAnim.bracketX) * k;
+      mechAnim.bracketY += (target.y - mechAnim.bracketY) * k;
+      mechAnim.bracketR += (target.r - mechAnim.bracketR) * k;
+    }
+
+    const bx = mechAnim.bracketX;
+    const by = mechAnim.bracketY;
+    const br = mechAnim.bracketR;
+    const tick = 11 * s;
+
+    const isPreview = Boolean(
+      !state.testing &&
+      state.previewPartId &&
+      state.previewPartId !== state.equipped[slot.key]
+    );
+    const activePart = getPart(slot.key, loadout[slot.key]);
+
+    ctx.save();
+    ctx.strokeStyle = isPreview ? '#f2ae57' : 'rgba(217, 140, 53, 0.72)';
+    ctx.lineWidth = isPreview ? 1.8 : 1.3;
+
+    // 4 clean mechanical corner ticks
+    const corners = [
+      [-1, -1], [1, -1], [1, 1], [-1, 1],
+    ];
+    corners.forEach(([sx, sy]) => {
+      const cx = bx + sx * br;
+      const cy = by + sy * br;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - sy * tick);
+      ctx.lineTo(cx, cy);
+      ctx.lineTo(cx - sx * tick, cy);
+      ctx.stroke();
+    });
+
+    // Subtle leader line & minimal diegetic stage callout label
+    const goRight = slot.key === 'leftArm' || slot.key === 'thrusters';
+    const lx1 = bx + (goRight ? br + 4 : -br - 4);
+    const ly1 = by - br * 0.45;
+    const lx2 = lx1 + (goRight ? 34 * s : -34 * s);
+    const ly2 = ly1 - 14 * s;
+
+    ctx.strokeStyle = 'rgba(217, 140, 53, 0.5)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(lx1, ly1);
+    ctx.lineTo(lx2, ly2);
+    ctx.lineTo(lx2 + (goRight ? 12 * s : -12 * s), ly2);
+    ctx.stroke();
+
+    // Compact dark backing pad behind floating text so it reads over volumetric spotlight
+    const tagText = `${slot.short}  ${activePart.shortName.toUpperCase()}`;
+    ctx.font = `600 ${Math.round(12.5 * Math.max(0.88, s))}px "Barlow Condensed", "Bahnschrift", sans-serif`;
+    const tw = ctx.measureText(tagText).width;
+    const padX = 7;
+    const boxW = tw + padX * 2;
+    const boxH = 20;
+    const rawBoxX = goRight ? lx2 + 14 * s : lx2 - 14 * s - boxW;
+    const wbEdge = dom.workbench.getBoundingClientRect().right + 14;
+    const boxX = Math.max(wbEdge, Math.min(W - boxW - 14, rawBoxX));
+    const boxY = Math.max(20, Math.min(H - boxH - 14, ly2 - boxH * 0.5));
+
+    ctx.fillStyle = 'rgba(13, 16, 21, 0.88)';
+    ctx.fillRect(boxX, boxY, boxW, boxH);
+    ctx.strokeStyle = isPreview ? 'rgba(242, 174, 87, 0.65)' : 'rgba(214, 224, 236, 0.18)';
+    ctx.strokeRect(boxX, boxY, boxW, boxH);
+
+    ctx.fillStyle = isPreview ? '#f6c37a' : '#dce3ec';
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'left';
+    ctx.fillText(tagText, boxX + padX, boxY + boxH * 0.5 + 0.5);
+
+    ctx.restore();
+  }
+
+  /* -------------------------------------------------------------------------
+   * Simulation Step (Systems Test Choreography, Deploy Launch, Particles)
+   * ------------------------------------------------------------------------- */
+  function stepSimulation(dt) {
+    mechAnim.time += dt;
+
+    // Brief status notice decay
+    if (state.noticeTimer > 0) {
+      state.noticeTimer -= dt;
+      if (state.noticeTimer <= 0) {
+        state.noticeTimer = 0;
+        renderTelemetry();
+      }
+    }
+
+    // Smooth pointer parallax
+    const pLerp = reducedMotion ? 1 : Math.min(1, dt * 6);
+    pointer.x += (pointer.tx - pointer.x) * pLerp;
+    pointer.y += (pointer.ty - pointer.y) * pLerp;
+
+    // Damped suspension recoil spring (heavy industrial feel, no bouncy overshoot)
+    const springK = 190;
+    const damping = 26;
+    const acc = -springK * mechAnim.recoilY - damping * mechAnim.recoilVel;
+    mechAnim.recoilVel += acc * dt;
+    mechAnim.recoilY += mechAnim.recoilVel * dt;
+
+    // Decay flash, shake, weapon recoils
+    mechAnim.flashAlpha = Math.max(0, mechAnim.flashAlpha - dt * 1.9);
+    mechAnim.armRecoilL = Math.max(0, mechAnim.armRecoilL - dt * 4.5);
+    mechAnim.armRecoilR = Math.max(0, mechAnim.armRecoilR - dt * 4.5);
+    mechAnim.railCharge = Math.max(0, mechAnim.railCharge - dt * 2.2);
+
+    if (mechAnim.shakePower > 0.05) {
+      mechAnim.shakePower = Math.max(0, mechAnim.shakePower - dt * 16);
+      mechAnim.shakeX = (Math.random() - 0.5) * 2 * mechAnim.shakePower;
+      mechAnim.shakeY = (Math.random() - 0.5) * 2 * mechAnim.shakePower;
+    } else {
+      mechAnim.shakeX = 0;
+      mechAnim.shakeY = 0;
+    }
+
+    // Deploy / Return Launch Animation
+    if (mechAnim.deployPhase === 'launching') {
+      mechAnim.deployProgress = Math.min(1, mechAnim.deployProgress + dt * 0.95);
+      mechAnim.doorOpen = Math.min(1, mechAnim.deployProgress * 2.1);
+      mechAnim.thrusterPower = Math.min(1.25, Math.max(0, (mechAnim.deployProgress - 0.15) * 2.2));
+      if (mechAnim.deployProgress > 0.34) {
+        const liftT = (mechAnim.deployProgress - 0.34) / 0.66;
+        mechAnim.liftY = -(liftT * liftT) * (H * 0.88);
+        if (Math.random() < 0.65) {
+          spawnSteamBurst(mechGeom.cx, mechGeom.floorY, 2, 1.3);
+        }
+      }
+    } else if (mechAnim.deployPhase === 'returning') {
+      mechAnim.deployProgress = Math.max(0, mechAnim.deployProgress - dt * 1.65);
+      mechAnim.doorOpen = Math.min(1, mechAnim.deployProgress * 1.8);
+      mechAnim.thrusterPower = Math.min(0.75, mechAnim.deployProgress * 1.1);
+      const liftT = Math.max(0, (mechAnim.deployProgress - 0.25) / 0.75);
+      mechAnim.liftY = -(liftT * liftT) * (H * 0.88);
+      if (mechAnim.deployProgress <= 0.001) {
+        mechAnim.deployPhase = 'idle';
+        mechAnim.liftY = 0;
+        mechAnim.recoilVel = 140;
+        spawnSteamBurst(mechGeom.cx, mechGeom.floorY, 14, 1.2);
+      }
+    } else if (state.testing) {
+      // Live Systems Test Sequence (weapon + thruster pulse)
+      state.testTimer += dt;
+      const tt = state.testTimer;
+      const eq = state.equipped;
+
+      // Thruster ramp curve
+      if (tt < 0.35) {
+        mechAnim.thrusterPower = tt / 0.35;
+      } else if (tt < 1.85) {
+        mechAnim.thrusterPower = 0.92 + Math.sin(tt * 28) * 0.1;
+        if (Math.random() < 0.45) {
+          spawnSparks(mechGeom.cx + (Math.random() - 0.5) * 140 * mechGeom.scale, mechGeom.floorY + 8, 1, 130, -0.3, 2.5, '#f2a94b');
+        }
+      } else {
+        mechAnim.thrusterPower = Math.max(0, 1 - (tt - 1.85) / 0.5);
+      }
+
+      // Left Arm weapon choreography
+      const la = mechGeom.anchors.leftArm;
+      if (eq.leftArm === 'vulcan' && tt > 0.35 && tt < 1.8) {
+        mechAnim.vulcanAngle += dt * 38;
+        if (Math.floor(tt * 14) > mechAnim.testBurstFired.shots) {
+          mechAnim.testBurstFired.shots = Math.floor(tt * 14);
+          mechAnim.armRecoilL = 0.75;
+          mechAnim.shakePower = Math.max(mechAnim.shakePower, 1.6);
+          spawnSparks(la.x + 56 * mechGeom.scale, la.y, 4, 210, 0, 0.55, '#ffd48c');
+          spawnShellCasing(la.x + 6 * mechGeom.scale, la.y + 8 * mechGeom.scale);
+        }
+      } else if (eq.leftArm === 'raillance') {
+        if (tt > 0.25 && tt < 1.05) {
+          mechAnim.railCharge = (tt - 0.25) / 0.8;
+        } else if (tt >= 1.05 && !mechAnim.testBurstFired.left) {
+          mechAnim.testBurstFired.left = true;
+          mechAnim.armRecoilL = 1.0;
+          mechAnim.flashAlpha = 0.7;
+          mechAnim.shakePower = 5.5;
+          mechAnim.recoilVel += 80;
+          spawnShockwave(la.x + 86 * mechGeom.scale, la.y, 85 * mechGeom.scale, '#ffe2b0');
+          spawnRailBeam(la.x + 86 * mechGeom.scale, la.y, Math.max(220, W - la.x));
+          spawnSparks(la.x + 86 * mechGeom.scale, la.y, 24, 320, 0, 0.45, '#ffdf9e');
+        }
+      } else if (eq.leftArm === 'aegis' && tt > 0.7 && !mechAnim.testBurstFired.left) {
+        mechAnim.testBurstFired.left = true;
+        mechAnim.armRecoilL = 1.0;
+        mechAnim.shakePower = 3.5;
+        spawnSteamBurst(la.x + 34 * mechGeom.scale, la.y, 12, 1.0);
+        spawnSparks(la.x + 48 * mechGeom.scale, la.y, 14, 180, 0, 0.9, '#f5b864');
+      } else if (eq.leftArm === 'plasma' && tt > 0.35 && tt < 1.85) {
+        if (Math.random() < 0.55) {
+          spawnSparks(la.x + (38 + Math.random() * 65) * mechGeom.scale, la.y + (Math.random() - 0.5) * 14, 2, 110, -0.4, 2.2, '#f7ba62');
+        }
+      }
+
+      // Right Arm weapon choreography
+      const ra = mechGeom.anchors.rightArm;
+      if (eq.rightArm === 'autocannon' && tt > 0.45 && tt < 1.55) {
+        const beat = Math.floor((tt - 0.45) * 3.2);
+        if (beat !== mechAnim.testBurstFired.right) {
+          mechAnim.testBurstFired.right = beat;
+          mechAnim.armRecoilR = 0.95;
+          mechAnim.shakePower = Math.max(mechAnim.shakePower, 2.8);
+          spawnSparks(ra.x - 62 * mechGeom.scale, ra.y, 10, 220, Math.PI, 0.7, '#ffd285');
+          spawnSteamBurst(ra.x - 56 * mechGeom.scale, ra.y, 5, 0.7);
+        }
+      } else if (eq.rightArm === 'salvo' && tt > 0.55 && tt < 1.65) {
+        if (Math.random() < 0.34) {
+          mechAnim.armRecoilR = 0.45;
+          const my = ra.y + (Math.random() - 0.5) * 18 * mechGeom.scale;
+          spawnMissileStreak(ra.x - 16 * mechGeom.scale, my);
+          spawnSparks(ra.x - 16 * mechGeom.scale, my, 4, 160, Math.PI, 0.8, '#f6b157');
+          spawnSteamBurst(ra.x - 12 * mechGeom.scale, my, 2, 0.7);
+        }
+      } else if (eq.rightArm === 'breacher' && tt > 0.75 && !mechAnim.testBurstFired.right) {
+        mechAnim.testBurstFired.right = true;
+        mechAnim.armRecoilR = 1.0;
+        mechAnim.flashAlpha = 0.55;
+        mechAnim.shakePower = 4.6;
+        spawnSparks(ra.x - 50 * mechGeom.scale, ra.y, 26, 290, Math.PI, 0.95, '#ffcf82');
+        spawnSteamBurst(ra.x - 46 * mechGeom.scale, ra.y, 10, 0.95);
+      } else if (eq.rightArm === 'howitzer' && tt > 0.85 && !mechAnim.testBurstFired.howitzer) {
+        mechAnim.testBurstFired.howitzer = true;
+        mechAnim.armRecoilR = 1.0;
+        mechAnim.recoilVel += 120;
+        mechAnim.flashAlpha = 0.78;
+        mechAnim.shakePower = 6.5;
+        spawnShockwave(ra.x - 66 * mechGeom.scale, ra.y, 110 * mechGeom.scale, '#f7be72');
+        spawnSparks(ra.x - 66 * mechGeom.scale, ra.y, 28, 300, Math.PI, 1.1, '#ffd48f');
+        spawnSteamBurst(ra.x - 60 * mechGeom.scale, ra.y, 16, 1.25);
+      }
+
+      if (tt >= state.testDuration) {
+        state.testing = false;
+        state.testTimer = 0;
+        renderTelemetry();
+      }
+    } else {
+      mechAnim.thrusterPower = Math.max(0, mechAnim.thrusterPower - dt * 3.5);
+    }
+
+    // Ambient floor steam wisps
+    if (!reducedMotion && Math.random() < dt * 2.4) {
+      const side = Math.random() < 0.5 ? -1 : 1;
+      spawnSteamBurst(mechGeom.cx + side * (115 + Math.random() * 60) * mechGeom.scale, mechGeom.floorY + 12, 1, 0.75);
+    }
+
+    // Occasional distant upper-rafter weld spark
+    if (!reducedMotion && Math.random() < dt * 0.55) {
+      spawnSparks(mechGeom.cx + (Math.random() - 0.5) * 340 * mechGeom.scale, 28, 3, 75, Math.PI * 0.5, 0.9, '#e99d44');
+    }
+
+    // Update particles
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.life -= dt;
+      if (p.life <= 0) {
+        particles.splice(i, 1);
+        continue;
+      }
+      if (p.kind === 'spark') {
+        p.vy += 420 * dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        if (p.y > mechGeom.floorY + 18) {
+          p.y = mechGeom.floorY + 18;
+          p.vy *= -0.35;
+          p.vx *= 0.6;
+        }
+      } else if (p.kind === 'steam') {
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vx *= 0.96;
+        p.size += 18 * dt;
+      } else if (p.kind === 'ring') {
+        p.r += (p.maxR - p.r) * Math.min(1, dt * 14);
+      }
+    }
+
+    // Update brass shell casings
+    for (let i = shells.length - 1; i >= 0; i--) {
+      const sh = shells[i];
+      sh.life -= dt;
+      if (sh.life <= 0) {
+        shells.splice(i, 1);
+        continue;
+      }
+      sh.vy += 520 * dt;
+      sh.x += sh.vx * dt;
+      sh.y += sh.vy * dt;
+      sh.rot += sh.vrot * dt;
+      if (sh.y > mechGeom.floorY + 14) {
+        sh.y = mechGeom.floorY + 14;
+        sh.vy *= -0.42;
+        sh.vx *= 0.68;
+        sh.vrot *= 0.6;
+      }
+    }
+
+    // Update rail beams
+    for (let i = beams.length - 1; i >= 0; i--) {
+      beams[i].life -= dt;
+      if (beams[i].life <= 0) beams.splice(i, 1);
+    }
+
+    // Update salvo missile streaks
+    for (let i = missiles.length - 1; i >= 0; i--) {
+      const m = missiles[i];
+      m.life -= dt;
+      if (m.life <= 0) {
+        missiles.splice(i, 1);
+        continue;
+      }
+      m.x += m.vx * dt;
+      m.y += m.vy * dt;
+      if (Math.random() < 0.55) {
+        particles.push({
+          kind: 'steam',
+          x: m.x + 8,
+          y: m.y,
+          vx: 16,
+          vy: (Math.random() - 0.5) * 14,
+          life: 0.36,
+          maxLife: 0.36,
+          size: 7,
+          alpha: 0.22,
+        });
+      }
+    }
+
+    // Update dust motes
+    for (const d of dustMotes) {
+      d.x += d.vx * dt;
+      d.y += d.vy * dt;
+      if (d.y < -0.02) d.y = 1.02;
+      if (d.x < -0.02) d.x = 1.02;
+      if (d.x > 1.02) d.x = -0.02;
+    }
+  }
+
+  function drawParticles() {
+    // Dust motes in spotlight
+    for (const d of dustMotes) {
+      const px = d.x * W;
+      const py = d.y * H;
+      const shimmer = 0.55 + 0.45 * Math.sin(mechAnim.time * 1.8 + d.phase);
+      ctx.fillStyle = `rgba(225, 202, 168, ${d.alpha * shimmer})`;
+      ctx.fillRect(px, py, d.size, d.size);
+    }
+
+    // Steam & sparks & shockwaves
+    for (const p of particles) {
+      const ratio = Math.max(0, p.life / p.maxLife);
+      if (p.kind === 'steam') {
+        const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.size);
+        g.addColorStop(0, `rgba(175, 190, 206, ${p.alpha * ratio})`);
+        g.addColorStop(1, 'rgba(175, 190, 206, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (p.kind === 'spark') {
+        ctx.strokeStyle = p.color;
+        ctx.globalAlpha = Math.min(1, ratio * 1.4);
+        ctx.lineWidth = p.size;
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+        ctx.lineTo(p.x - p.vx * 0.028, p.y - p.vy * 0.028);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      } else if (p.kind === 'ring') {
+        ctx.strokeStyle = p.color;
+        ctx.globalAlpha = ratio * 0.85;
+        ctx.lineWidth = 2.5 * ratio;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    // Brass shell casings
+    for (const sh of shells) {
+      ctx.save();
+      ctx.translate(sh.x, sh.y);
+      ctx.rotate(sh.rot);
+      ctx.fillStyle = `rgba(232, 178, 86, ${Math.min(1, sh.life * 2)})`;
+      ctx.fillRect(-3.5, -1.4, 7, 2.8);
+      ctx.restore();
+    }
+
+    // Railgun hyper-velocity discharge beam
+    for (const b of beams) {
+      const r = b.life / b.maxLife;
+      ctx.save();
+      ctx.fillStyle = `rgba(246, 184, 92, ${r * 0.45})`;
+      ctx.fillRect(b.x, b.y - 7 * r, b.len, 14 * r);
+      ctx.fillStyle = `rgba(255, 248, 232, ${r * 0.95})`;
+      ctx.fillRect(b.x, b.y - 2.2 * r, b.len, 4.4 * r);
+      ctx.restore();
+    }
+
+    // Salvo pod micro-missile streaks
+    for (const m of missiles) {
+      const r = m.life / m.maxLife;
+      ctx.save();
+      ctx.strokeStyle = `rgba(255, 212, 134, ${r * 0.92})`;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(m.x, m.y);
+      ctx.lineTo(m.x - m.vx * 0.055, m.y - m.vy * 0.055);
+      ctx.stroke();
+      ctx.fillStyle = '#fff5e0';
+      ctx.fillRect(m.x - 2, m.y - 1.5, 4, 3);
+      ctx.restore();
+    }
+  }
+
+  /* -------------------------------------------------------------------------
+   * Main Render Frame Loop
+   * ------------------------------------------------------------------------- */
+  let lastTs = 0;
+
+  function frame(ts) {
+    const dt = Math.min(0.05, lastTs ? (ts - lastTs) / 1000 : 0.016);
+    lastTs = ts;
+
+    pollGamepad();
+    stepSimulation(dt);
+
+    // Compute dynamic stage center cleanly clear of the left workbench
+    const wbRect = dom.workbench.getBoundingClientRect();
+    const dockRight = state.deployed ? 0 : Math.min(wbRect.right + 12, W * 0.52);
+    const openW = Math.max(320, W - dockRight);
+    const stageCx = state.deployed ? W * 0.5 : dockRight + openW * 0.52;
+    const floorY = H * 0.79;
+    const s = Math.max(0.68, Math.min(1.24, Math.min(openW / 540, H / 630)));
+
+    const parX = reducedMotion ? 0 : (pointer.x - 0.5) * -18;
+    const parY = reducedMotion ? 0 : (pointer.y - 0.5) * -10;
+
+    mechGeom.cx = stageCx + parX + mechAnim.shakeX;
+    mechGeom.floorY = floorY + parY * 0.25 + mechAnim.shakeY;
+    mechGeom.scale = s;
+
+    // 1. Industrial Hangar Backdrop
+    drawHangarBackdrop(mechAnim.time, stageCx + mechAnim.shakeX, floorY + mechAnim.shakeY, s, parX, parY);
+
+    // 2. Grounded Cast Shadow under Mech
+    const shadowScale = Math.max(0.25, 1 + mechAnim.liftY / (H * 0.9));
+    ctx.save();
+    ctx.fillStyle = `rgba(0, 0, 0, ${0.58 * shadowScale})`;
+    ctx.beginPath();
+    ctx.ellipse(mechGeom.cx, mechGeom.floorY + 14 * s, 118 * s * shadowScale, 24 * s * shadowScale, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // 3. Draw Articulated Mech Centerpiece (Feet planted flush on turntable, torso & knees flex)
+    const loadout = getDisplayLoadout();
+    const idleBreath = reducedMotion ? 0 : Math.sin(mechAnim.time * 1.9) * 3.4 * s;
+    const combatCrouch = state.testing ? 12 * s : 0;
+    const torsoDrop = mechAnim.recoilY + idleBreath + combatCrouch;
+    const rootY = mechGeom.floorY - 148 * s + mechAnim.liftY;
+    const bodyY = rootY + torsoDrop;
+    const lookX = reducedMotion ? 0 : Math.max(-1, Math.min(1, (pointer.x - 0.6) * 2.2));
+
+    ctx.save();
+    ctx.translate(mechGeom.cx, rootY);
+
+    // Thrusters behind torso (shifted by torsoDrop)
+    ctx.save();
+    ctx.translate(0, torsoDrop);
+    drawThrusters(loadout.thrusters, s, mechAnim.thrusterPower, mechAnim.time);
+    ctx.restore();
+
+    // Articulated Legs anchored on turntable at footY = 148*s while hips follow torsoDrop
+    drawLegs(loadout.core, s, torsoDrop);
+
+    // Upper Chassis & Arms (shifted by torsoDrop)
+    ctx.save();
+    ctx.translate(0, torsoDrop);
+    drawCore(loadout.core, s, lookX, mechAnim.time);
+    const rPos = drawRightArm(loadout.rightArm, loadout.core, s, mechAnim.armRecoilR, mechAnim.time);
+    const lPos = drawLeftArm(loadout.leftArm, loadout.core, s, mechAnim.armRecoilL, mechAnim.time);
+    ctx.restore();
+
+    ctx.restore();
+
+    // Update exact world coordinates of the 4 hardpoint anchors (for diegetic reticle & direct canvas clicks)
+    mechGeom.anchors.leftArm = { x: mechGeom.cx + lPos.x, y: bodyY + lPos.y, r: 52 * s };
+    mechGeom.anchors.rightArm = { x: mechGeom.cx + rPos.x, y: bodyY + rPos.y, r: 52 * s };
+    mechGeom.anchors.core = { x: mechGeom.cx, y: bodyY - 76 * s, r: 56 * s };
+    mechGeom.anchors.thrusters = { x: mechGeom.cx, y: bodyY - 124 * s, r: 62 * s };
+
+    // 4. Particles & Combat VFX
+    drawParticles();
+
+    // 5. Diegetic Active Hardpoint Reticle
+    drawHardpointBracket(loadout, s, dt);
+
+    requestAnimationFrame(frame);
+  }
+
+  /* =========================================================================
+   * 8. BOOTSTRAP
+   * ========================================================================= */
+
+  resizeCanvas();
+  initDust();
+  buildHardpointTabs();
+  renderPartList();
+  renderTelemetry();
+  updateFocusClasses();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

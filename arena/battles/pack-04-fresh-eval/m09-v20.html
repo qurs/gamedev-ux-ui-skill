@@ -1,0 +1,3854 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Bramble &amp; Brew</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg-hearth: #160e09;
+    --wood-deep: #22140c;
+    --wood-mid: #331f13;
+    --wood-warm: #4a2e1c;
+    --wood-ridge: #69442a;
+    --brass-dim: #7b5b2c;
+    --brass: #c29247;
+    --brass-bright: #e7be70;
+    --parchment-light: #f5ead4;
+    --parchment: #ecdcbe;
+    --parchment-mid: #dec9a2;
+    --parchment-deep: #c9ae80;
+    --ink: #24160e;
+    --ink-soft: #543b28;
+    --ink-muted: #785d44;
+    --sage: #4a6b40;
+    --sage-light: #6d935d;
+    --sage-bg: #dbe3ce;
+    --terracotta: #9d3e28;
+    --terracotta-bright: #bd5036;
+    --terracotta-bg: #eed7cd;
+    --amber-warm: #d98e32;
+    --relic-plum: #6c3348;
+
+    --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
+    --font-body: 'Alegreya Sans', 'Trebuchet MS', sans-serif;
+    --ease-snap: cubic-bezier(0.2, 0.9, 0.3, 1);
+    --ease-view: cubic-bezier(0.22, 0.88, 0.32, 1);
+  }
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+    user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    background: var(--bg-hearth);
+    color: var(--ink);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Full-bleed Canvas Tavern Stage */
+  #tavern-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    display: block;
+    z-index: 0;
+  }
+
+  /* Main 2-Zone Layout Shell */
+  .scene-shell {
+    position: relative;
+    z-index: 2;
+    width: 100vw;
+    height: 100vh;
+    max-width: 1480px;
+    margin: 0 auto;
+    padding: clamp(10px, 1.8vh, 22px) clamp(12px, 2.2vw, 30px);
+    display: grid;
+    grid-template-columns: minmax(290px, 41%) minmax(450px, 59%);
+    gap: clamp(12px, 1.8vw, 24px);
+    align-items: stretch;
+  }
+
+  /* =========================================================
+     ZONE 1: LIVING TAVERN STAGE & BRAM SHOPKEEPER PORTRAIT
+     ========================================================= */
+  .stage-zone {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+    min-height: 0;
+    padding-bottom: 2px;
+  }
+
+  /* Diegetic Hanging Tavern Signboard */
+  .shop-sign {
+    position: relative;
+    margin-top: 2px;
+    padding: 8px 24px 9px;
+    background: linear-gradient(180deg, #3c2415 0%, #2a180e 100%);
+    border: 2px solid var(--brass);
+    border-radius: 4px;
+    box-shadow:
+      0 6px 18px rgba(10, 5, 2, 0.58),
+      inset 0 1px 0 rgba(244, 211, 144, 0.3),
+      inset 0 -2px 0 rgba(16, 9, 5, 0.65);
+    text-align: center;
+    transform-origin: top center;
+    animation: signSway 7.5s ease-in-out infinite;
+    z-index: 4;
+  }
+
+  .shop-sign::before,
+  .shop-sign::after {
+    content: "";
+    position: absolute;
+    top: -16px;
+    width: 3px;
+    height: 16px;
+    background: linear-gradient(180deg, #684b26, #c29247);
+  }
+  .shop-sign::before { left: 26px; }
+  .shop-sign::after { right: 26px; }
+
+  .sign-pins {
+    position: absolute;
+    inset: 4px;
+    border: 1px solid rgba(194, 146, 71, 0.35);
+    pointer-events: none;
+  }
+
+  .shop-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(18px, 2vw, 25px);
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    color: var(--parchment-light);
+    text-shadow: 0 2px 0 #180d07;
+    line-height: 1.05;
+  }
+
+  .shop-subtitle {
+    margin: 2px 0 0;
+    font-size: clamp(11px, 1vw, 12.5px);
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--brass-bright);
+    opacity: 0.92;
+  }
+
+  @keyframes signSway {
+    0%, 100% { transform: rotate(-0.45deg); }
+    50% { transform: rotate(0.45deg); }
+  }
+
+  /* Bram Portrait Stage */
+  .portrait-stage {
+    position: relative;
+    flex: 1;
+    width: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+  }
+
+  /* Compact Speech Whisper Ribbon (visible in Trade mode) */
+  .bram-whisper {
+    position: relative;
+    max-width: 92%;
+    margin-bottom: -10px;
+    padding: 7px 14px;
+    background: var(--parchment-light);
+    border: 2px solid var(--brass-dim);
+    border-radius: 5px;
+    color: var(--ink);
+    font-size: clamp(12.5px, 1.15vw, 14px);
+    line-height: 1.3;
+    font-style: italic;
+    text-align: center;
+    box-shadow: 0 5px 14px rgba(12, 6, 3, 0.45);
+    opacity: 0;
+    transform: translateY(6px);
+    pointer-events: none;
+    transition: opacity 180ms var(--ease-view), transform 180ms var(--ease-snap);
+    z-index: 6;
+  }
+
+  .bram-whisper.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .bram-whisper::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: -8px;
+    width: 12px;
+    height: 12px;
+    background: var(--parchment-light);
+    border-right: 2px solid var(--brass-dim);
+    border-bottom: 2px solid var(--brass-dim);
+    transform: translateX(-50%) rotate(45deg);
+  }
+
+  .bram-svg-wrap {
+    position: relative;
+    width: 100%;
+    height: clamp(230px, 54vh, 430px);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    margin-bottom: -14px;
+    z-index: 3;
+    pointer-events: none;
+  }
+
+  #bram-svg {
+    height: 100%;
+    width: auto;
+    max-width: 100%;
+    overflow: visible;
+    filter: drop-shadow(0 12px 18px rgba(10, 5, 2, 0.5));
+  }
+
+  /* Bram Anatomical Animations */
+  #bram-breathe-wrap {
+    transform-origin: 180px 360px;
+    animation: bramBreathe 4.2s ease-in-out infinite;
+  }
+
+  #bram-torso {
+    transform-origin: 180px 360px;
+    transition: transform 220ms var(--ease-snap);
+  }
+
+  #bram-head-group {
+    transform-origin: 180px 195px;
+    transition: transform 230ms var(--ease-snap);
+  }
+
+  #bram-cap-charm {
+    transform-origin: 248px 104px;
+    animation: charmPendulum 3.8s ease-in-out infinite;
+  }
+
+  #bram-brow-l, #bram-brow-r {
+    transition: transform 190ms var(--ease-snap);
+  }
+  #bram-brow-l { transform-origin: 152px 136px; }
+  #bram-brow-r { transform-origin: 208px 136px; }
+
+  #bram-glasses {
+    transform-origin: 180px 158px;
+    transition: transform 210ms var(--ease-snap);
+  }
+
+  #bram-cheeks {
+    transition: opacity 220ms ease;
+    opacity: 0.45;
+  }
+
+  #bram-mustache {
+    transform-origin: 180px 190px;
+    transition: transform 180ms var(--ease-snap);
+  }
+
+  .bram-mouth {
+    opacity: 0;
+    transition: opacity 140ms ease;
+  }
+
+  .bram-eye-happy {
+    opacity: 0;
+    transition: opacity 140ms ease;
+  }
+
+  #bram-eyes-open {
+    transition: opacity 120ms ease;
+  }
+
+  #bram-eyelids {
+    transform-origin: 180px 150px;
+    transform: scaleY(0);
+    transition: transform 95ms ease;
+  }
+  #bram-svg.blinking #bram-eyelids {
+    transform: scaleY(1);
+  }
+
+  .bram-hand-pose {
+    opacity: 0;
+    transform: translateY(10px) scale(0.95);
+    transform-origin: 255px 310px;
+    transition: opacity 190ms var(--ease-view), transform 220ms var(--ease-snap);
+  }
+
+  /* Expression States on #bram-svg */
+  /* Warm / Neutral */
+  #bram-svg[data-mood="warm"] .mouth-warm { opacity: 1; }
+  #bram-svg[data-mood="warm"] .pose-warm { opacity: 1; transform: translateY(0) scale(1); }
+
+  /* Amused */
+  #bram-svg[data-mood="amused"] #bram-head-group { transform: rotate(3.5deg) translateY(-4px); }
+  #bram-svg[data-mood="amused"] #bram-brow-l { transform: translateY(-5px) rotate(-6deg); }
+  #bram-svg[data-mood="amused"] #bram-brow-r { transform: translateY(-5px) rotate(6deg); }
+  #bram-svg[data-mood="amused"] #bram-glasses { transform: translateY(-3px); }
+  #bram-svg[data-mood="amused"] #bram-cheeks { opacity: 0.85; }
+  #bram-svg[data-mood="amused"] #bram-mustache { transform: translateY(-3px) scaleX(1.04); }
+  #bram-svg[data-mood="amused"] #bram-eyes-open { opacity: 0; }
+  #bram-svg[data-mood="amused"] .bram-eye-happy { opacity: 1; }
+  #bram-svg[data-mood="amused"] .mouth-amused { opacity: 1; }
+  #bram-svg[data-mood="amused"] .pose-warm { opacity: 1; transform: translateY(-4px) scale(1.02); }
+
+  /* Curious */
+  #bram-svg[data-mood="curious"] #bram-head-group { transform: rotate(-6deg) translateY(-2px); }
+  #bram-svg[data-mood="curious"] #bram-brow-l { transform: translateY(-7px) rotate(-8deg); }
+  #bram-svg[data-mood="curious"] #bram-brow-r { transform: translateY(2px) rotate(-5deg); }
+  #bram-svg[data-mood="curious"] #bram-glasses { transform: translateY(4px) rotate(2deg); }
+  #bram-svg[data-mood="curious"] .mouth-curious { opacity: 1; }
+  #bram-svg[data-mood="curious"] .pose-curious { opacity: 1; transform: translateY(0) scale(1); }
+
+  /* Wary */
+  #bram-svg[data-mood="wary"] #bram-torso { transform: translateY(5px) scale(0.985); }
+  #bram-svg[data-mood="wary"] #bram-head-group { transform: rotate(2.5deg) translateY(3px); }
+  #bram-svg[data-mood="wary"] #bram-brow-l { transform: translateY(6px) rotate(14deg); }
+  #bram-svg[data-mood="wary"] #bram-brow-r { transform: translateY(6px) rotate(-14deg); }
+  #bram-svg[data-mood="wary"] #bram-glasses { transform: translateY(2px); }
+  #bram-svg[data-mood="wary"] #bram-cheeks { opacity: 0.2; }
+  #bram-svg[data-mood="wary"] #bram-mustache { transform: translateY(3px); }
+  #bram-svg[data-mood="wary"] #bram-eyelids { transform: scaleY(0.42); }
+  #bram-svg[data-mood="wary"] .mouth-wary { opacity: 1; }
+  #bram-svg[data-mood="wary"] .pose-wary { opacity: 1; transform: translateY(0) scale(1); }
+
+  /* Delighted (Purchase / Triumph) */
+  #bram-svg[data-mood="delighted"] #bram-torso { transform: translateY(-7px) scale(1.02); }
+  #bram-svg[data-mood="delighted"] #bram-head-group { transform: rotate(-3deg) translateY(-7px); }
+  #bram-svg[data-mood="delighted"] #bram-brow-l { transform: translateY(-7px) rotate(-8deg); }
+  #bram-svg[data-mood="delighted"] #bram-brow-r { transform: translateY(-7px) rotate(8deg); }
+  #bram-svg[data-mood="delighted"] #bram-glasses { transform: translateY(-4px); }
+  #bram-svg[data-mood="delighted"] #bram-cheeks { opacity: 0.95; }
+  #bram-svg[data-mood="delighted"] #bram-mustache { transform: translateY(-4px) scaleX(1.06); }
+  #bram-svg[data-mood="delighted"] #bram-eyes-open { opacity: 0; }
+  #bram-svg[data-mood="delighted"] .bram-eye-happy { opacity: 1; }
+  #bram-svg[data-mood="delighted"] .mouth-amused { opacity: 1; }
+  #bram-svg[data-mood="delighted"] .pose-coin { opacity: 1; transform: translateY(-4px) scale(1.03); }
+
+  /* Inspecting (Trade Hover / Sell) */
+  #bram-svg[data-mood="inspecting"] #bram-torso { transform: translateY(-3px) scale(1.025); }
+  #bram-svg[data-mood="inspecting"] #bram-head-group { transform: rotate(4.5deg) translate(5px, 2px); }
+  #bram-svg[data-mood="inspecting"] #bram-brow-l { transform: translateY(-4px) rotate(-4deg); }
+  #bram-svg[data-mood="inspecting"] #bram-brow-r { transform: translateY(3px) rotate(-10deg); }
+  #bram-svg[data-mood="inspecting"] #bram-glasses { transform: translateY(5px); }
+  #bram-svg[data-mood="inspecting"] .mouth-curious { opacity: 1; }
+  #bram-svg[data-mood="inspecting"] .pose-loupe { opacity: 1; transform: translateY(0) scale(1); }
+
+  /* Secret Tonic Reveal */
+  #bram-svg[data-mood="secret"] #bram-torso { transform: translateY(-4px) scale(1.03); }
+  #bram-svg[data-mood="secret"] #bram-head-group { transform: rotate(-4deg) translateY(-3px); }
+  #bram-svg[data-mood="secret"] #bram-brow-l { transform: translateY(-5px) rotate(-7deg); }
+  #bram-svg[data-mood="secret"] #bram-brow-r { transform: translateY(-1px) rotate(6deg); }
+  #bram-svg[data-mood="secret"] #bram-cheeks { opacity: 0.72; }
+  #bram-svg[data-mood="secret"] #bram-eyelids { transform: scaleY(0.24); }
+  #bram-svg[data-mood="secret"] .mouth-secret { opacity: 1; }
+  #bram-svg[data-mood="secret"] .pose-secret { opacity: 1; transform: translateY(-2px) scale(1.02); }
+
+  @keyframes candleFlicker {
+    0%, 100% { transform: scaleY(1) scaleX(1); }
+    45% { transform: scaleY(1.09) scaleX(0.94); }
+    75% { transform: scaleY(0.95) scaleX(1.04); }
+  }
+  #counter-candle-flame {
+    transform-origin: 326px 344px;
+    animation: candleFlicker 2.1s ease-in-out infinite;
+  }
+
+  @keyframes bramBreathe {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-3.5px); }
+  }
+
+  @keyframes charmPendulum {
+    0%, 100% { transform: rotate(-5deg); }
+    50% { transform: rotate(6deg); }
+  }
+
+  /* Oak Counter Ledge & Mood Plaque */
+  .oak-counter-ledge {
+    position: relative;
+    width: 100%;
+    padding: 10px 14px 11px;
+    background: linear-gradient(180deg, #563621 0%, #3a2315 24%, #28170e 100%);
+    border: 2px solid var(--brass-dim);
+    border-top: 3px solid var(--brass);
+    border-radius: 5px;
+    box-shadow:
+      0 10px 24px rgba(8, 4, 2, 0.65),
+      inset 0 2px 0 rgba(244, 211, 144, 0.25);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    z-index: 5;
+  }
+
+  .bram-identity {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+  }
+
+  .bram-name {
+    font-family: var(--font-display);
+    font-size: clamp(15px, 1.4vw, 18px);
+    font-weight: 700;
+    color: var(--parchment-light);
+    line-height: 1.1;
+  }
+
+  .bram-role {
+    font-size: 12px;
+    color: var(--parchment-deep);
+    letter-spacing: 0.03em;
+  }
+
+  .mood-plaque {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 10px;
+    background: #1d110a;
+    border: 1px solid var(--brass-dim);
+    border-radius: 4px;
+    flex-shrink: 0;
+  }
+
+  .mood-seal {
+    width: 24px;
+    height: 24px;
+    display: grid;
+    place-items: center;
+    border-radius: 4px;
+    flex-shrink: 0;
+    transition: background-color 200ms ease, transform 200ms var(--ease-snap);
+  }
+  .mood-seal[data-tier="-1"] { background: #6b291c; color: #f4c2b2; }
+  .mood-seal[data-tier="0"]  { background: #5a4120; color: #f2d394; }
+  .mood-seal[data-tier="1"]  { background: #8a5b1e; color: #ffe7a8; }
+  .mood-seal[data-tier="2"]  { background: #385930; color: #d9f0c9; }
+
+  .mood-text-stack {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.1;
+  }
+
+  .mood-label {
+    font-family: var(--font-display);
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--parchment-light);
+  }
+
+  .mood-rate {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--brass-bright);
+  }
+  .mood-rate.discount { color: #9dd485; }
+  .mood-rate.markup { color: #eb8f78; }
+
+  /* =========================================================
+     ZONE 2: HANDCRAFTED APOTHECARY LEDGER (TALK / TRADE)
+     ========================================================= */
+  .ledger-zone {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    background: linear-gradient(180deg, #3c2517 0%, #2b1a10 100%);
+    border: 2px solid var(--brass);
+    border-radius: 7px;
+    box-shadow:
+      0 16px 38px rgba(8, 4, 2, 0.72),
+      inset 0 1px 0 rgba(246, 217, 152, 0.34);
+    overflow: hidden;
+  }
+
+  /* Brass Corner Pins */
+  .ledger-zone::before {
+    content: "";
+    position: absolute;
+    inset: 4px;
+    border: 1px solid rgba(194, 146, 71, 0.28);
+    border-radius: 4px;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  /* Top Ledger Header: Mode Switch + Coin Purse */
+  .ledger-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 14px 0;
+    background: linear-gradient(180deg, #311d12 0%, #24150c 100%);
+    border-bottom: 2px solid var(--brass-dim);
+    flex-shrink: 0;
+  }
+
+  .mode-tabs {
+    display: flex;
+    align-items: flex-end;
+    gap: 6px;
+  }
+
+  .mode-tab {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 18px 10px;
+    margin-bottom: -2px;
+    background: #2b1a10;
+    color: var(--parchment-deep);
+    border: 2px solid var(--brass-dim);
+    border-bottom: 2px solid var(--brass-dim);
+    border-radius: 5px 5px 0 0;
+    font-family: var(--font-display);
+    font-size: clamp(14px, 1.3vw, 16px);
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    transition: transform 95ms var(--ease-snap), background-color 110ms ease, color 110ms ease, border-color 110ms ease;
+  }
+
+  .mode-tab:hover:not(.active) {
+    background: #3d2517;
+    color: var(--parchment-light);
+    transform: translateY(-2px);
+  }
+
+  .mode-tab:active {
+    transform: scale(0.975);
+  }
+
+  .mode-tab.active {
+    background: var(--parchment);
+    color: var(--ink);
+    border-color: var(--brass);
+    border-bottom-color: var(--parchment);
+    box-shadow: inset 0 2px 0 rgba(255, 250, 238, 0.7);
+  }
+
+  .tab-alert-dot {
+    width: 8px;
+    height: 8px;
+    background: var(--amber-warm);
+    border: 1px solid var(--ink);
+    border-radius: 2px;
+    transform: rotate(45deg);
+    display: none;
+    animation: alertPulse 1.4s ease-in-out infinite;
+  }
+  .mode-tab.has-alert .tab-alert-dot {
+    display: inline-block;
+  }
+
+  @keyframes alertPulse {
+    0%, 100% { transform: rotate(45deg) scale(1); }
+    50% { transform: rotate(45deg) scale(1.3); }
+  }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-bottom: 8px;
+  }
+
+  /* Coin Purse Display */
+  .coin-purse {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 12px;
+    background: linear-gradient(180deg, #21130b 0%, #170d07 100%);
+    border: 1.5px solid var(--brass);
+    border-radius: 4px;
+    box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.6);
+  }
+
+  .coin-purse.shake {
+    animation: purseShake 280ms ease;
+  }
+
+  @keyframes purseShake {
+    0%, 100% { transform: translateX(0); }
+    22% { transform: translateX(-5px); }
+    48% { transform: translateX(5px); }
+    74% { transform: translateX(-3px); }
+  }
+
+  .coin-amount {
+    font-family: var(--font-display);
+    font-size: clamp(16px, 1.45vw, 19px);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: var(--brass-bright);
+    line-height: 1;
+  }
+
+  .coin-unit {
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--parchment-deep);
+  }
+
+  .coin-delta-pop {
+    position: absolute;
+    right: 8px;
+    top: -10px;
+    font-family: var(--font-display);
+    font-size: 14px;
+    font-weight: 800;
+    pointer-events: none;
+    opacity: 0;
+    z-index: 20;
+  }
+
+  .coin-delta-pop.gain {
+    color: #9de07c;
+    animation: floatDelta 900ms var(--ease-view) forwards;
+  }
+  .coin-delta-pop.spend {
+    color: #f09572;
+    animation: floatDelta 900ms var(--ease-view) forwards;
+  }
+
+  @keyframes floatDelta {
+    0% { opacity: 1; transform: translateY(4px) scale(0.95); }
+    20% { opacity: 1; transform: translateY(-4px) scale(1.06); }
+    100% { opacity: 0; transform: translateY(-20px) scale(1); }
+  }
+
+  .sound-btn {
+    width: 34px;
+    height: 34px;
+    display: grid;
+    place-items: center;
+    background: #23140b;
+    border: 1.5px solid var(--brass-dim);
+    border-radius: 4px;
+    color: var(--parchment-deep);
+    cursor: pointer;
+    transition: transform 90ms var(--ease-snap), border-color 110ms ease, color 110ms ease;
+  }
+
+  .sound-btn:hover {
+    border-color: var(--brass-bright);
+    color: var(--parchment-light);
+    transform: translateY(-1px);
+  }
+  .sound-btn:active {
+    transform: scale(0.95);
+  }
+
+  /* Toast Banner inside Ledger (for Secret Tonic Unseal) */
+  .unseal-banner {
+    position: absolute;
+    top: 56px;
+    left: 16px;
+    right: 16px;
+    z-index: 30;
+    padding: 10px 14px;
+    background: linear-gradient(90deg, #3c2513 0%, #4e3118 50%, #3c2513 100%);
+    border: 2px solid var(--brass-bright);
+    border-radius: 5px;
+    color: var(--parchment-light);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-shadow: 0 10px 24px rgba(10, 5, 2, 0.65);
+    opacity: 0;
+    transform: translateY(-14px);
+    pointer-events: none;
+    transition: opacity 220ms var(--ease-view), transform 220ms var(--ease-snap);
+  }
+  .unseal-banner.show {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .unseal-banner-title {
+    font-family: var(--font-display);
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--brass-bright);
+    line-height: 1.15;
+  }
+  .unseal-banner-sub {
+    font-size: 12.5px;
+    color: var(--parchment);
+  }
+
+  /* Parchment Body Viewport */
+  .ledger-body {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    background:
+      radial-gradient(circle at 86% 12%, rgba(255, 248, 232, 0.55) 0%, transparent 45%),
+      linear-gradient(180deg, var(--parchment) 0%, var(--parchment-mid) 100%);
+    overflow: hidden;
+  }
+
+  .mode-view {
+    position: absolute;
+    inset: 0;
+    padding: clamp(12px, 1.8vh, 18px) clamp(14px, 1.8vw, 22px);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    opacity: 0;
+    transform: translateX(14px);
+    pointer-events: none;
+    transition: opacity 195ms var(--ease-view), transform 210ms var(--ease-view);
+  }
+
+  .mode-view.active {
+    opacity: 1;
+    transform: translateX(0);
+    pointer-events: auto;
+  }
+
+  .mode-view.exit-left {
+    transform: translateX(-14px);
+  }
+
+  /* =========================================================
+     TALK MODE
+     ========================================================= */
+  .talk-view {
+    gap: clamp(10px, 1.6vh, 16px);
+    justify-content: space-between;
+  }
+
+  .dialogue-parchment {
+    position: relative;
+    padding: clamp(14px, 2vh, 20px) clamp(16px, 2vw, 22px);
+    background: var(--parchment-light);
+    border: 2px solid var(--parchment-deep);
+    border-left: 5px solid var(--brass);
+    border-radius: 5px;
+    box-shadow:
+      0 4px 12px rgba(54, 33, 18, 0.14),
+      inset 0 1px 0 rgba(255, 255, 255, 0.65);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .dialogue-header-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+
+  .speaker-name {
+    font-family: var(--font-display);
+    font-size: clamp(15px, 1.4vw, 18px);
+    font-weight: 800;
+    color: var(--wood-mid);
+  }
+
+  .speaker-tone {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 2px 8px;
+    border-radius: 3px;
+    background: var(--parchment-mid);
+    color: var(--ink-soft);
+    border: 1px solid var(--parchment-deep);
+  }
+
+  .dialogue-copy {
+    margin: 0;
+    font-size: clamp(16px, 1.55vw, 19.5px);
+    line-height: 1.42;
+    color: var(--ink);
+    min-height: 3.1em;
+  }
+
+  /* Dialogue Choices */
+  .choices-section {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: clamp(7px, 1.1vh, 10px);
+  }
+
+  .choice-btn {
+    position: relative;
+    width: 100%;
+    text-align: left;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: clamp(10px, 1.35vh, 13px) 14px;
+    background: linear-gradient(180deg, #faf2e2 0%, #efe0c2 100%);
+    border: 2px solid #bfa171;
+    border-radius: 5px;
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: clamp(14.5px, 1.35vw, 16.5px);
+    font-weight: 600;
+    line-height: 1.28;
+    cursor: pointer;
+    box-shadow: 0 2px 0 rgba(74, 46, 28, 0.22);
+    transition:
+      transform 95ms var(--ease-snap),
+      background-color 95ms ease,
+      border-color 95ms ease,
+      box-shadow 95ms ease;
+  }
+
+  .choice-btn:hover,
+  .choice-btn.focused {
+    background: linear-gradient(180deg, #fffaf0 0%, #f5e6c5 100%);
+    border-color: var(--wood-warm);
+    transform: translateX(5px);
+    box-shadow:
+      -4px 0 0 var(--brass),
+      0 4px 10px rgba(45, 26, 14, 0.16);
+    outline: none;
+  }
+
+  .choice-btn:active {
+    transform: translateX(3px) scale(0.975);
+  }
+
+  .choice-index {
+    width: 24px;
+    height: 24px;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    background: var(--wood-mid);
+    color: var(--parchment-light);
+    font-family: var(--font-display);
+    font-size: 13px;
+    font-weight: 700;
+    border-radius: 3px;
+    transition: background-color 95ms ease, color 95ms ease;
+  }
+
+  .choice-btn.focused .choice-index,
+  .choice-btn:hover .choice-index {
+    background: var(--brass);
+    color: var(--ink);
+  }
+
+  .choice-label {
+    flex: 1;
+  }
+
+  .choice-cue {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 3px 7px;
+    border-radius: 3px;
+    background: rgba(120, 93, 68, 0.14);
+    color: var(--ink-soft);
+  }
+
+  .choice-cue.trade-cue {
+    background: #e5d2a7;
+    color: #5b3a12;
+  }
+
+  .choice-cue.secret-cue {
+    background: var(--sage-bg);
+    color: var(--sage);
+  }
+
+  /* Compact Rapport Track at Bottom of Talk View */
+  .rapport-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 13px;
+    background: rgba(66, 41, 24, 0.09);
+    border: 1px solid var(--parchment-deep);
+    border-radius: 5px;
+    flex-shrink: 0;
+  }
+
+  .rapport-title {
+    font-family: var(--font-display);
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--ink-soft);
+    white-space: nowrap;
+  }
+
+  .rapport-steps {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: 1;
+    justify-content: flex-end;
+  }
+
+  .rapport-step {
+    padding: 3px 8px;
+    border-radius: 3px;
+    font-size: 11.5px;
+    font-weight: 700;
+    background: rgba(120, 93, 68, 0.12);
+    color: var(--ink-muted);
+    border: 1px solid transparent;
+    transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease;
+  }
+
+  .rapport-step.current {
+    background: var(--wood-mid);
+    color: var(--brass-bright);
+    border-color: var(--brass);
+  }
+  .rapport-step.current[data-step="2"] {
+    background: var(--sage);
+    color: #eef7e8;
+    border-color: #36522e;
+  }
+  .rapport-step.current[data-step="-1"] {
+    background: var(--terracotta);
+    color: #fff2ec;
+    border-color: #6e2616;
+  }
+
+  /* =========================================================
+     TRADE MODE (APOTHECARY COUNTER)
+     ========================================================= */
+  .trade-view {
+    gap: clamp(8px, 1.2vh, 11px);
+  }
+
+  .trade-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .submode-group {
+    display: inline-flex;
+    background: var(--parchment-deep);
+    padding: 2px;
+    border: 1.5px solid #ad8e5e;
+    border-radius: 4px;
+    gap: 2px;
+  }
+
+  .submode-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border: 0;
+    border-radius: 3px;
+    background: transparent;
+    color: var(--ink-soft);
+    font-family: var(--font-display);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 95ms ease, color 95ms ease, transform 85ms var(--ease-snap);
+  }
+
+  .submode-btn:hover:not(.active) {
+    color: var(--ink);
+    background: rgba(255, 250, 236, 0.45);
+  }
+
+  .submode-btn:active {
+    transform: scale(0.975);
+  }
+
+  .submode-btn.active {
+    background: var(--wood-mid);
+    color: var(--parchment-light);
+    box-shadow: 0 1px 3px rgba(24, 13, 7, 0.35);
+  }
+
+  .submode-count {
+    font-family: var(--font-body);
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 0 5px;
+    border-radius: 2px;
+    background: rgba(255, 245, 224, 0.16);
+  }
+
+  .toolbar-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .filter-star-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    background: var(--parchment-light);
+    border: 1.5px solid #b59563;
+    border-radius: 4px;
+    color: var(--ink-soft);
+    font-family: var(--font-body);
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 90ms var(--ease-snap), background-color 100ms ease, border-color 100ms ease, color 100ms ease;
+  }
+
+  .filter-star-btn:hover {
+    border-color: var(--wood-warm);
+    color: var(--ink);
+    transform: translateY(-1px);
+  }
+
+  .filter-star-btn:active {
+    transform: scale(0.975);
+  }
+
+  .filter-star-btn.active {
+    background: var(--wood-mid);
+    border-color: var(--brass);
+    color: var(--brass-bright);
+  }
+
+  /* 6-Slot Apothecary Shelf Grid (2 cols x 3 rows, fits 100% cleanly) */
+  .wares-grid {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+    gap: clamp(6px, 1vh, 9px);
+  }
+
+  .wares-empty {
+    grid-column: 1 / -1;
+    grid-row: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    background: rgba(250, 242, 226, 0.55);
+    border: 2px dashed #b99968;
+    border-radius: 6px;
+    color: var(--ink-soft);
+    text-align: center;
+    padding: 16px;
+  }
+
+  .ware-card {
+    position: relative;
+    display: grid;
+    grid-template-columns: clamp(44px, 4.6vw, 56px) minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 9px;
+    padding: clamp(6px, 0.9vh, 9px) 10px clamp(6px, 0.9vh, 9px) 12px;
+    background: linear-gradient(180deg, #faf2e2 0%, #eedfc0 100%);
+    border: 2px solid #bda070;
+    border-radius: 5px;
+    cursor: pointer;
+    box-shadow: 0 2px 0 rgba(59, 36, 20, 0.18);
+    transition:
+      transform 95ms var(--ease-snap),
+      border-color 95ms ease,
+      background-color 95ms ease,
+      box-shadow 95ms ease;
+    overflow: hidden;
+  }
+
+  /* Rarity Edge Bar */
+  .ware-card::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 4px;
+    background: #9f845e;
+  }
+  .ware-card[data-rarity="uncommon"]::before { background: var(--sage); }
+  .ware-card[data-rarity="rare"]::before { background: var(--amber-warm); }
+  .ware-card[data-rarity="relic"]::before { background: var(--relic-plum); }
+
+  .ware-card:hover,
+  .ware-card.focused {
+    background: linear-gradient(180deg, #fffbf2 0%, #f7e9ca 100%);
+    border-color: var(--wood-warm);
+    transform: translateY(-3px);
+    box-shadow:
+      0 6px 12px rgba(45, 26, 14, 0.2),
+      0 0 0 2px rgba(194, 146, 71, 0.45);
+    z-index: 2;
+  }
+
+  .ware-card:active {
+    transform: translateY(-1px) scale(0.975);
+  }
+
+  .ware-card.unaffordable {
+    background: linear-gradient(180deg, #efe4cf 0%, #e1d0b3 100%);
+  }
+  .ware-card.unaffordable .ware-art {
+    opacity: 0.72;
+  }
+
+  .ware-card.locked-ware {
+    background: linear-gradient(180deg, #e7d9bf 0%, #d8c3a0 100%);
+    border-style: dashed;
+    border-color: #9e7e4e;
+  }
+  .ware-card.locked-ware .ware-art {
+    opacity: 0.46;
+    filter: sepia(0.45) contrast(0.9);
+  }
+
+  .ware-card.just-bought {
+    animation: cardFlash 420ms var(--ease-snap);
+  }
+  .ware-card.newly-unsealed {
+    border-color: var(--brass-bright);
+    box-shadow: 0 0 0 2px rgba(231, 190, 112, 0.55), 0 6px 14px rgba(59, 36, 20, 0.25);
+  }
+  @keyframes cardFlash {
+    0% { box-shadow: 0 0 0 0 var(--brass-bright); }
+    45% { box-shadow: 0 0 0 5px rgba(217, 142, 50, 0.6); }
+    100% { box-shadow: 0 2px 0 rgba(59, 36, 20, 0.18); }
+  }
+
+  .ware-art {
+    width: clamp(44px, 4.6vw, 56px);
+    height: clamp(44px, 4.6vw, 56px);
+    display: grid;
+    place-items: center;
+    background: radial-gradient(circle at 50% 62%, rgba(92, 57, 30, 0.16) 0%, transparent 72%);
+    border-radius: 4px;
+    flex-shrink: 0;
+  }
+
+  .ware-art svg {
+    width: 92%;
+    height: 92%;
+    overflow: visible;
+  }
+
+  .ware-meta {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .ware-name {
+    font-family: var(--font-display);
+    font-size: clamp(13px, 1.15vw, 15px);
+    font-weight: 700;
+    color: var(--ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 1.15;
+  }
+
+  .ware-tags {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--ink-muted);
+    line-height: 1;
+  }
+
+  .rarity-word {
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .ware-card[data-rarity="uncommon"] .rarity-word { color: var(--sage); }
+  .ware-card[data-rarity="rare"] .rarity-word { color: #a15f14; }
+  .ware-card[data-rarity="relic"] .rarity-word { color: var(--relic-plum); }
+
+  .ware-bottom-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-top: 2px;
+  }
+
+  .dose-pips {
+    display: inline-flex;
+    align-items: center;
+    gap: 2.5px;
+  }
+
+  .dose-pip {
+    width: 6px;
+    height: 6px;
+    border-radius: 1.5px;
+    background: var(--brass);
+    border: 1px solid #7d5b28;
+  }
+  .ware-card[data-rarity="uncommon"] .dose-pip { background: var(--sage-light); border-color: var(--sage); }
+  .ware-card[data-rarity="relic"] .dose-pip { background: #b25575; border-color: var(--relic-plum); }
+
+  .owned-tag {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 1px 5px;
+    border-radius: 3px;
+    background: var(--sage-bg);
+    color: #325128;
+    border: 1px solid #a8be9b;
+    line-height: 1.15;
+  }
+
+  .ware-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: space-between;
+    align-self: stretch;
+    gap: 4px;
+  }
+
+  /* Bookmark / Favorite Star Button */
+  .star-btn {
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    background: rgba(120, 93, 68, 0.1);
+    border: 1px solid transparent;
+    border-radius: 4px;
+    color: var(--ink-muted);
+    cursor: pointer;
+    transition: transform 95ms var(--ease-snap), background-color 100ms ease, color 100ms ease, border-color 100ms ease;
+  }
+
+  .star-btn:hover {
+    background: rgba(194, 146, 71, 0.22);
+    border-color: var(--brass-dim);
+    color: #9e6b1c;
+    transform: scale(1.08);
+  }
+
+  .star-btn:active {
+    transform: scale(0.92);
+  }
+
+  .star-btn.starred {
+    background: #382214;
+    border-color: var(--brass);
+    color: var(--brass-bright);
+  }
+
+  .price-stack {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    line-height: 1;
+  }
+
+  .price-old {
+    font-size: 10.5px;
+    color: var(--ink-muted);
+    text-decoration: line-through;
+    font-variant-numeric: tabular-nums;
+    margin-bottom: 1px;
+  }
+
+  .price-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-family: var(--font-display);
+    font-size: clamp(13px, 1.15vw, 15px);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+  }
+
+  .price-pill.discounted { color: #365c29; }
+  .price-pill.too-steep { color: var(--terracotta); }
+  .price-pill.sell-gain { color: #385e2a; }
+  .price-pill.none-owned { color: var(--ink-muted); font-size: 11.5px; font-family: var(--font-body); }
+
+  .sealed-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 6px;
+    background: #5c271b;
+    color: #f7dfc9;
+    border-radius: 3px;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  /* =========================================================
+     NON-JUMPING FIXED-HEIGHT ITEM INSPECTION & TRADE TRAY
+     ========================================================= */
+  .inspect-tray {
+    height: clamp(128px, 20vh, 152px);
+    flex-shrink: 0;
+    display: grid;
+    grid-template-columns: clamp(64px, 6.2vw, 76px) minmax(0, 1fr) clamp(152px, 16vw, 186px);
+    align-items: center;
+    gap: 13px;
+    padding: 10px 14px;
+    background: linear-gradient(180deg, #321f13 0%, #24150c 100%);
+    border: 2px solid var(--brass);
+    border-radius: 6px;
+    color: var(--parchment-light);
+    box-shadow:
+      inset 0 1px 0 rgba(246, 217, 152, 0.25),
+      0 4px 12px rgba(15, 8, 4, 0.35);
+    transition: border-color 120ms ease, background-color 120ms ease;
+  }
+
+  .inspect-tray.drop-ready {
+    border-color: var(--brass-bright);
+    background: linear-gradient(180deg, #472d1b 0%, #311d11 100%);
+    box-shadow: inset 0 0 0 2px var(--brass-bright);
+  }
+
+  .inspect-medallion {
+    width: clamp(64px, 6.2vw, 76px);
+    height: clamp(64px, 6.2vw, 76px);
+    display: grid;
+    place-items: center;
+    background: radial-gradient(circle at 50% 45%, #4a2f1d 0%, #1d110a 100%);
+    border: 2px solid var(--brass-dim);
+    border-radius: 6px;
+    padding: 5px;
+  }
+
+  .inspect-medallion svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .inspect-copy {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .inspect-head {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    flex-wrap: nowrap;
+  }
+
+  .inspect-name {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(15px, 1.35vw, 17.5px);
+    font-weight: 700;
+    color: var(--parchment-light);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .inspect-class {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 2px 6px;
+    border-radius: 3px;
+    background: rgba(194, 146, 71, 0.2);
+    color: var(--brass-bright);
+    flex-shrink: 0;
+  }
+
+  button:focus:not(:focus-visible) {
+    outline: none;
+  }
+  button:focus-visible {
+    outline: 2px solid var(--brass-bright);
+    outline-offset: 2px;
+  }
+
+  .inspect-desc {
+    margin: 0;
+    font-size: clamp(12.5px, 1.15vw, 14px);
+    line-height: 1.32;
+    min-height: 2.64em;
+    color: var(--parchment);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .inspect-stats {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 12px;
+    height: 18px;
+    white-space: nowrap;
+    color: var(--parchment-deep);
+    margin-top: 1px;
+  }
+
+  .inspect-stat-val {
+    color: var(--parchment-light);
+    font-weight: 700;
+  }
+
+  .inspect-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    align-items: stretch;
+  }
+
+  .inspect-status {
+    font-size: 11.5px;
+    font-weight: 700;
+    text-align: center;
+    color: var(--parchment-deep);
+    height: 16px;
+    line-height: 16px;
+    white-space: nowrap;
+  }
+  .inspect-status.short { color: #f09579; }
+  .inspect-status.ready { color: #a7db8d; }
+
+  .action-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 10px;
+    border-radius: 4px;
+    font-family: var(--font-display);
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+    border: 2px solid transparent;
+    transition: transform 90ms var(--ease-snap), background-color 100ms ease, border-color 100ms ease, opacity 100ms ease;
+  }
+
+  .action-btn.primary {
+    background: linear-gradient(180deg, #dfa94e 0%, #b9802e 100%);
+    color: #211208;
+    border-color: #f4d28b;
+    box-shadow: 0 2px 0 #573612;
+  }
+
+  .action-btn.primary:hover:not(:disabled) {
+    background: linear-gradient(180deg, #ecc06d 0%, #cb8f37 100%);
+    transform: translateY(-2px);
+  }
+
+  .action-btn.secondary {
+    background: #3d2617;
+    color: var(--parchment-light);
+    border-color: var(--brass-dim);
+    padding: 6px 10px;
+    font-size: 12.5px;
+  }
+
+  .action-btn.secondary:hover:not(:disabled) {
+    background: #51331f;
+    border-color: var(--brass);
+    transform: translateY(-1px);
+  }
+
+  .action-btn:active:not(:disabled) {
+    transform: scale(0.975);
+  }
+
+  .action-btn:disabled {
+    opacity: 0.44;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  .action-btn.deny-shake {
+    animation: purseShake 260ms ease;
+  }
+
+  /* Bottom Carved Keybind Rail */
+  .ledger-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 6px 14px;
+    background: #20120a;
+    border-top: 1.5px solid var(--brass-dim);
+    color: var(--parchment-deep);
+    font-size: 11.5px;
+    flex-shrink: 0;
+  }
+
+  .key-hints {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: nowrap;
+  }
+
+  .key-hint {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+  }
+
+  kbd {
+    display: inline-block;
+    padding: 1px 5px;
+    background: #362215;
+    border: 1px solid var(--brass-dim);
+    border-bottom-width: 2px;
+    border-radius: 3px;
+    color: var(--parchment-light);
+    font-family: var(--font-body);
+    font-size: 10.5px;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+
+  .drag-tip {
+    font-size: 11px;
+    color: var(--brass);
+    white-space: nowrap;
+  }
+
+  /* Compact viewport responsiveness */
+  @media (max-width: 960px) {
+    .scene-shell {
+      grid-template-columns: minmax(235px, 37%) minmax(400px, 63%);
+      padding: 8px 10px;
+      gap: 10px;
+    }
+    .drag-tip { display: none; }
+    .inspect-tray {
+      grid-template-columns: 56px minmax(0, 1fr) 144px;
+      gap: 9px;
+      padding: 8px 10px;
+    }
+    .inspect-medallion {
+      width: 56px;
+      height: 56px;
+    }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="tavern-canvas" aria-hidden="true"></canvas>
+
+<main class="scene-shell" aria-label="Bramble and Brew Apothecary">
+  <!-- ZONE 1: LIVING TAVERN STAGE & BRAM -->
+  <section class="stage-zone" aria-label="Shopkeeper Bram">
+    <header class="shop-sign">
+      <div class="sign-pins"></div>
+      <h1 class="shop-title">BRAMBLE &amp; BREW</h1>
+      <p class="shop-subtitle">Hearth Apothecary</p>
+    </header>
+
+    <div class="portrait-stage">
+      <div id="bram-whisper" class="bram-whisper" role="status" aria-live="polite">
+        Take your time, traveler. Fresh herbs on the top ledge.
+      </div>
+
+      <div class="bram-svg-wrap">
+        <!-- Handcrafted Expressive SVG Portrait of Bram -->
+        <svg id="bram-svg" viewBox="0 0 360 390" data-mood="warm" role="img" aria-label="Bram the Alchemist">
+          <defs>
+            <linearGradient id="bramSkin" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#f0c59f" />
+              <stop offset="100%" stop-color="#d79b70" />
+            </linearGradient>
+            <linearGradient id="bramCapGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#536b43" />
+              <stop offset="100%" stop-color="#2e3f25" />
+            </linearGradient>
+            <linearGradient id="bramBeardGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#8b4d2b" />
+              <stop offset="65%" stop-color="#68351b" />
+              <stop offset="100%" stop-color="#4e2612" />
+            </linearGradient>
+            <linearGradient id="bramApronGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#8b532c" />
+              <stop offset="100%" stop-color="#593218" />
+            </linearGradient>
+            <linearGradient id="bramShirtGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#eadcc1" />
+              <stop offset="100%" stop-color="#cbb48c" />
+            </linearGradient>
+            <linearGradient id="bramCoatGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#455638" />
+              <stop offset="100%" stop-color="#27341f" />
+            </linearGradient>
+            <linearGradient id="brassMetal" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#f2cd80" />
+              <stop offset="55%" stop-color="#c38e3d" />
+              <stop offset="100%" stop-color="#7c541f" />
+            </linearGradient>
+            <linearGradient id="nightbloomGlow" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#f8d274" />
+              <stop offset="55%" stop-color="#b25878" />
+              <stop offset="100%" stop-color="#5a263e" />
+            </linearGradient>
+          </defs>
+
+          <!-- Warm Lantern Rim Halo behind silhouette (painterly soft amber, no neon) -->
+          <ellipse cx="180" cy="215" rx="135" ry="150" fill="#c9802c" opacity="0.11" />
+
+          <!-- TORSO & SHOULDERS -->
+          <g id="bram-breathe-wrap">
+          <g id="bram-torso">
+            <!-- Back shoulders & wool doublet -->
+            <path d="M72 385 C74 300 98 250 138 238 L222 238 C264 250 288 302 292 385 Z"
+                  fill="url(#bramCoatGrad)" stroke="#23140c" stroke-width="3.5" stroke-linejoin="round" />
+
+            <!-- Rolled linen sleeves -->
+            <path d="M78 360 C68 320 78 274 108 252 L128 278 C110 296 104 328 108 362 Z"
+                  fill="url(#bramShirtGrad)" stroke="#23140c" stroke-width="3" stroke-linejoin="round" />
+            <path d="M284 360 C294 320 282 274 252 252 L232 278 C250 296 256 328 252 362 Z"
+                  fill="url(#bramShirtGrad)" stroke="#23140c" stroke-width="3" stroke-linejoin="round" />
+
+            <!-- Cream linen collar -->
+            <path d="M138 240 L180 272 L222 240 L206 226 L154 226 Z"
+                  fill="url(#bramShirtGrad)" stroke="#23140c" stroke-width="3" stroke-linejoin="round" />
+
+            <!-- Leather Herbalist Apron -->
+            <path d="M126 255 L234 255 L254 385 L106 385 Z"
+                  fill="url(#bramApronGrad)" stroke="#23140c" stroke-width="3.2" stroke-linejoin="round" />
+            <!-- Apron stitched center pocket -->
+            <path d="M140 318 L220 318 L225 366 L135 366 Z"
+                  fill="#6e3e1e" stroke="#23140c" stroke-width="2.5" stroke-linejoin="round" />
+            <path d="M145 324 L215 324" stroke="#b98653" stroke-width="1.5" stroke-dasharray="4 4" />
+
+            <!-- Tucked herb sprigs in apron pocket -->
+            <g transform="translate(154, 294)">
+              <path d="M8 26 C6 15 2 8 0 0" stroke="#47663a" stroke-width="2.5" fill="none" stroke-linecap="round" />
+              <ellipse cx="-2" cy="8" rx="4" ry="2.2" transform="rotate(-30 -2 8)" fill="#789c62" stroke="#23140c" stroke-width="1.2" />
+              <ellipse cx="7" cy="12" rx="4" ry="2.2" transform="rotate(28 7 12)" fill="#789c62" stroke="#23140c" stroke-width="1.2" />
+              <circle cx="0" cy="-1" r="4" fill="#f7e8b5" stroke="#23140c" stroke-width="1.3" />
+              <circle cx="0" cy="-1" r="1.7" fill="#d9942a" />
+            </g>
+            <!-- Small corked vial in apron pocket -->
+            <g transform="translate(194, 296) rotate(12)">
+              <rect x="4" y="0" width="8" height="6" rx="1.5" fill="#9c6c40" stroke="#23140c" stroke-width="1.4" />
+              <path d="M2 8 L14 8 L15 24 L1 24 Z" fill="#e6ae4e" stroke="#23140c" stroke-width="1.6" />
+              <path d="M4 11 L4 21" stroke="#fff2ca" stroke-width="1.6" stroke-linecap="round" opacity="0.7" />
+            </g>
+
+            <!-- Apron leather straps & brass buckles -->
+            <path d="M134 256 L142 232" stroke="#5c3318" stroke-width="9" stroke-linecap="round" />
+            <path d="M226 256 L218 232" stroke="#5c3318" stroke-width="9" stroke-linecap="round" />
+            <rect x="131" y="254" width="13" height="12" rx="2" fill="url(#brassMetal)" stroke="#23140c" stroke-width="1.8" />
+            <rect x="216" y="254" width="13" height="12" rx="2" fill="url(#brassMetal)" stroke="#23140c" stroke-width="1.8" />
+
+            <!-- HEAD GROUP -->
+            <g id="bram-head-group">
+              <!-- Neck -->
+              <rect x="158" y="206" width="44" height="34" rx="14" fill="#c78a60" stroke="#23140c" stroke-width="3" />
+
+              <!-- Ears -->
+              <path d="M119 152 C106 148 103 172 117 177 Z" fill="url(#bramSkin)" stroke="#23140c" stroke-width="3" stroke-linejoin="round" />
+              <path d="M241 152 C254 148 257 172 243 177 Z" fill="url(#bramSkin)" stroke="#23140c" stroke-width="3" stroke-linejoin="round" />
+
+              <!-- Side hair tufts -->
+              <path d="M116 124 C105 138 107 156 118 164 L126 146 Z" fill="#6d381c" stroke="#23140c" stroke-width="2.6" />
+              <path d="M244 124 C255 138 253 156 242 164 L234 146 Z" fill="#6d381c" stroke="#23140c" stroke-width="2.6" />
+
+              <!-- Face Silhouette -->
+              <path d="M120 124 C120 88 240 88 240 124 L238 178 C236 218 210 236 180 236 C150 236 124 218 122 178 Z"
+                    fill="url(#bramSkin)" stroke="#23140c" stroke-width="3.2" />
+
+              <!-- Rosy Cheeks -->
+              <g id="bram-cheeks">
+                <ellipse cx="141" cy="176" rx="13" ry="7.5" fill="#d96b52" opacity="0.55" />
+                <ellipse cx="219" cy="176" rx="13" ry="7.5" fill="#d96b52" opacity="0.55" />
+              </g>
+
+              <!-- Full Layered Chestnut-Silver Beard -->
+              <path d="M118 174 C114 216 132 252 162 264 C174 269 186 269 198 264 C228 252 246 216 242 174 C232 186 218 194 202 195 L158 195 C142 194 128 186 118 174 Z"
+                    fill="url(#bramBeardGrad)" stroke="#23140c" stroke-width="3.2" stroke-linejoin="round" />
+              <!-- Silver & warm auburn beard streaks -->
+              <path d="M142 214 C146 234 156 248 168 255" stroke="#cbbba6" stroke-width="3" stroke-linecap="round" opacity="0.65" fill="none" />
+              <path d="M216 214 C212 234 202 248 192 255" stroke="#cbbba6" stroke-width="2.8" stroke-linecap="round" opacity="0.55" fill="none" />
+              <path d="M180 218 L180 258" stroke="#a8633b" stroke-width="2.6" stroke-linecap="round" opacity="0.5" />
+
+              <!-- Mouth Variants (layered under mustache) -->
+              <g id="bram-mouths">
+                <!-- Warm Crooked Smile -->
+                <path class="bram-mouth mouth-warm" d="M164 198 Q182 211 200 196" fill="none" stroke="#2b140b" stroke-width="3.2" stroke-linecap="round" />
+                <!-- Amused / Delighted Open Grin -->
+                <g class="bram-mouth mouth-amused">
+                  <path d="M159 196 Q180 220 202 196 Z" fill="#5e1f16" stroke="#23140c" stroke-width="2.6" stroke-linejoin="round" />
+                  <path d="M165 198 Q180 203 196 198" stroke="#f7eedb" stroke-width="3.5" stroke-linecap="round" />
+                </g>
+                <!-- Curious / Inspecting Thoughtful Hum -->
+                <path class="bram-mouth mouth-curious" d="M170 202 Q181 198 192 203" fill="none" stroke="#2b140b" stroke-width="3.2" stroke-linecap="round" />
+                <!-- Wary Skeptical Frown -->
+                <path class="bram-mouth mouth-wary" d="M164 205 Q180 195 197 203" fill="none" stroke="#2b140b" stroke-width="3.2" stroke-linecap="round" />
+                <!-- Secret Conspiratorial Smirk -->
+                <path class="bram-mouth mouth-secret" d="M166 200 Q184 208 201 193" fill="none" stroke="#2b140b" stroke-width="3.2" stroke-linecap="round" />
+              </g>
+
+              <!-- Sculpted Curled Mustache -->
+              <g id="bram-mustache">
+                <path d="M180 183 C168 176 146 181 139 195 C150 198 168 197 180 190 C192 197 210 198 221 195 C214 181 192 176 180 183 Z"
+                      fill="#7f4324" stroke="#23140c" stroke-width="2.8" stroke-linejoin="round" />
+                <path d="M152 190 C162 187 171 186 177 187" stroke="#d1c0a8" stroke-width="2" stroke-linecap="round" opacity="0.65" fill="none" />
+              </g>
+
+              <!-- Expressive Warm Nose -->
+              <path d="M175 154 C170 168 168 176 180 179 C192 176 190 168 185 154"
+                    fill="#de9c71" stroke="#23140c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+              <ellipse cx="177" cy="171" rx="4" ry="2.2" fill="#f7d3b4" opacity="0.55" />
+
+              <!-- Open Eyes + Gaze-Tracked Pupils -->
+              <g id="bram-eyes-open">
+                <ellipse cx="152" cy="155" rx="10.5" ry="9.5" fill="#fbf5e6" stroke="#23140c" stroke-width="2.4" />
+                <ellipse cx="208" cy="155" rx="10.5" ry="9.5" fill="#fbf5e6" stroke="#23140c" stroke-width="2.4" />
+                <g id="bram-pupils">
+                  <circle cx="153" cy="155.5" r="5.3" fill="#4f3319" />
+                  <circle cx="153" cy="155.5" r="2.7" fill="#1b1008" />
+                  <circle cx="155" cy="153.2" r="1.8" fill="#fff8e8" />
+                  <circle cx="209" cy="155.5" r="5.3" fill="#4f3319" />
+                  <circle cx="209" cy="155.5" r="2.7" fill="#1b1008" />
+                  <circle cx="211" cy="153.2" r="1.8" fill="#fff8e8" />
+                </g>
+                <!-- Eyelid Blink Overlay -->
+                <g id="bram-eyelids">
+                  <ellipse cx="152" cy="155" rx="11.5" ry="10.5" fill="#e1ab82" stroke="#23140c" stroke-width="2.2" />
+                  <path d="M142 157 Q152 162 162 157" fill="none" stroke="#23140c" stroke-width="2" stroke-linecap="round" />
+                  <ellipse cx="208" cy="155" rx="11.5" ry="10.5" fill="#e1ab82" stroke="#23140c" stroke-width="2.2" />
+                  <path d="M198 157 Q208 162 218 157" fill="none" stroke="#23140c" stroke-width="2" stroke-linecap="round" />
+                </g>
+              </g>
+
+              <!-- Happy Crinkled Crescent Eyes (Amused / Delighted) -->
+              <g class="bram-eye-happy">
+                <path d="M141 157 Q152 145 163 157" fill="none" stroke="#23140c" stroke-width="3.5" stroke-linecap="round" />
+                <path d="M197 157 Q208 145 219 157" fill="none" stroke="#23140c" stroke-width="3.5" stroke-linecap="round" />
+              </g>
+
+              <!-- Bushy Expressive Eyebrows -->
+              <path id="bram-brow-l" d="M136 138 Q151 129 166 137" fill="none" stroke="#5d2f17" stroke-width="6.5" stroke-linecap="round" />
+              <path id="bram-brow-r" d="M194 137 Q209 129 224 138" fill="none" stroke="#5d2f17" stroke-width="6.5" stroke-linecap="round" />
+
+              <!-- Tarnished Brass Round Spectacles -->
+              <g id="bram-glasses">
+                <circle cx="152" cy="157" r="17.5" fill="rgba(255, 240, 200, 0.14)" stroke="url(#brassMetal)" stroke-width="3.4" />
+                <circle cx="208" cy="157" r="17.5" fill="rgba(255, 240, 200, 0.14)" stroke="url(#brassMetal)" stroke-width="3.4" />
+                <path d="M169.5 156 Q180 151 190.5 156" fill="none" stroke="url(#brassMetal)" stroke-width="3" />
+                <!-- Crisp diagonal specular glint (no blur) -->
+                <path d="M143 149 L149 144" stroke="#fff7df" stroke-width="2.2" stroke-linecap="round" opacity="0.7" />
+                <path d="M199 149 L205 144" stroke="#fff7df" stroke-width="2.2" stroke-linecap="round" opacity="0.7" />
+              </g>
+
+              <!-- Slouchy Woodland Herbalist Cap + Fern + Hanging Vial Charm -->
+              <g id="bram-cap">
+                <!-- Cap Crown -->
+                <path d="M108 122 C106 72 146 42 194 46 C236 50 264 78 260 116 C252 104 236 96 226 112 L114 122 Z"
+                      fill="url(#bramCapGrad)" stroke="#23140c" stroke-width="3.2" stroke-linejoin="round" />
+                <!-- Cap Brim & Stitched Leather Band -->
+                <path d="M106 122 Q180 100 250 116 Q180 124 106 122 Z"
+                      fill="#5a361d" stroke="#23140c" stroke-width="2.8" stroke-linejoin="round" />
+                <!-- Tucked Fern Frond -->
+                <path d="M214 104 C228 84 246 72 264 68" fill="none" stroke="#8ab06a" stroke-width="2.8" stroke-linecap="round" />
+                <ellipse cx="232" cy="86" rx="6" ry="2.6" transform="rotate(-48 232 86)" fill="#8ab06a" stroke="#23140c" stroke-width="1.2" />
+                <ellipse cx="245" cy="76" rx="5.5" ry="2.4" transform="rotate(-36 245 76)" fill="#9ec27d" stroke="#23140c" stroke-width="1.2" />
+                <ellipse cx="241" cy="88" rx="5" ry="2.2" transform="rotate(14 241 88)" fill="#6f9454" stroke="#23140c" stroke-width="1.2" />
+                <!-- Brass Cap Pin -->
+                <circle cx="215" cy="105" r="5" fill="url(#brassMetal)" stroke="#23140c" stroke-width="1.8" />
+                <!-- Hanging Amber Vial Charm -->
+                <g id="bram-cap-charm">
+                  <line x1="248" y1="104" x2="252" y2="122" stroke="#c79748" stroke-width="2" />
+                  <rect x="249" y="120" width="6" height="4" rx="1" fill="#8b5a30" stroke="#23140c" stroke-width="1.2" />
+                  <circle cx="252" cy="130" r="6.5" fill="#efb244" stroke="#23140c" stroke-width="1.8" />
+                  <circle cx="250" cy="128" r="2" fill="#fff5ce" opacity="0.85" />
+                </g>
+              </g>
+            </g>
+
+            <!-- LEFT HAND resting warmly on oak counter -->
+            <g id="bram-hand-left">
+              <path d="M84 352 C92 338 118 338 124 354 C128 364 120 374 104 374 C88 374 80 364 84 352 Z"
+                    fill="url(#bramSkin)" stroke="#23140c" stroke-width="3" />
+              <path d="M98 352 L98 364 M108 350 L108 364" stroke="#9e6742" stroke-width="2" stroke-linecap="round" />
+            </g>
+
+            <!-- RIGHT HAND / DYNAMIC PROPS PER MOOD -->
+            <!-- Pose: Warm / Default (Wooden Herb Ladle) -->
+            <g class="bram-hand-pose pose-warm">
+              <path d="M276 348 L296 290" stroke="#855129" stroke-width="6" stroke-linecap="round" />
+              <ellipse cx="299" cy="285" rx="10" ry="6.5" transform="rotate(-24 299 285)" fill="#a86a38" stroke="#23140c" stroke-width="2.4" />
+              <path d="M244 350 C252 336 278 336 284 352 C288 364 278 374 262 374 C246 374 240 362 244 350 Z"
+                    fill="url(#bramSkin)" stroke="#23140c" stroke-width="3" />
+            </g>
+
+            <!-- Pose: Curious (Stroking Beard) -->
+            <g class="bram-hand-pose pose-curious">
+              <path d="M214 252 C226 244 242 254 240 272 C238 286 222 292 210 282 C202 274 204 258 214 252 Z"
+                    fill="url(#bramSkin)" stroke="#23140c" stroke-width="3" />
+              <path d="M216 266 L228 264 M218 274 L230 272" stroke="#9e6742" stroke-width="2" stroke-linecap="round" />
+            </g>
+
+            <!-- Pose: Wary (Raised Caution Hand) -->
+            <g class="bram-hand-pose pose-wary">
+              <path d="M250 286 C250 264 260 252 268 254 C276 256 278 274 282 288 C286 304 276 320 262 320 C248 320 246 304 250 286 Z"
+                    fill="url(#bramSkin)" stroke="#23140c" stroke-width="3" />
+              <path d="M260 262 L260 284 M269 262 L269 284" stroke="#9e6742" stroke-width="2" stroke-linecap="round" />
+            </g>
+
+            <!-- Pose: Delighted (Lifting Gold Coin) -->
+            <g class="bram-hand-pose pose-coin">
+              <circle cx="272" cy="244" r="15" fill="url(#brassMetal)" stroke="#23140c" stroke-width="2.6" />
+              <circle cx="272" cy="244" r="10" fill="none" stroke="#fff3c7" stroke-width="1.5" stroke-dasharray="3 2" />
+              <path d="M272 238 L274 242 L278 244 L274 246 L272 250 L270 246 L266 244 L270 242 Z" fill="#fff5cf" />
+              <path d="M254 276 C256 260 276 254 286 266 C294 278 286 296 270 296 C256 296 252 288 254 276 Z"
+                    fill="url(#bramSkin)" stroke="#23140c" stroke-width="3" />
+            </g>
+
+            <!-- Pose: Inspecting (Brass Loupe) -->
+            <g class="bram-hand-pose pose-loupe">
+              <line x1="258" y1="286" x2="240" y2="254" stroke="#7d5324" stroke-width="6" stroke-linecap="round" />
+              <circle cx="232" cy="238" r="17" fill="rgba(255, 244, 212, 0.25)" stroke="url(#brassMetal)" stroke-width="4" />
+              <path d="M224 232 L231 226" stroke="#fff8e0" stroke-width="2.4" stroke-linecap="round" />
+              <path d="M252 292 C258 278 280 278 286 294 C290 306 280 316 266 316 C252 316 246 304 252 292 Z"
+                    fill="url(#bramSkin)" stroke="#23140c" stroke-width="3" />
+            </g>
+
+            <!-- Pose: Secret Tonic Reveal (Holding Nightbloom Decanter) -->
+            <g class="bram-hand-pose pose-secret">
+              <g transform="translate(242, 210)">
+                <path d="M28 8 C12 18 8 42 20 58 C34 72 56 68 62 50 C48 54 36 44 36 30 C36 20 40 14 46 10 C40 6 34 6 28 8 Z"
+                      fill="url(#nightbloomGlow)" stroke="#23140c" stroke-width="2.6" stroke-linejoin="round" />
+                <rect x="29" y="1" width="12" height="9" rx="2" fill="url(#brassMetal)" stroke="#23140c" stroke-width="2" />
+                <circle cx="31" cy="44" r="5" fill="#ffe89c" />
+                <path d="M22 24 C20 34 22 44 28 50" stroke="#fff4cd" stroke-width="2" stroke-linecap="round" opacity="0.7" fill="none" />
+                <path d="M12 14 L14 18 L18 20 L14 22 L12 26 L10 22 L6 20 L10 18 Z" fill="#ffe99f" />
+                <path d="M58 18 L59.5 21 L62.5 22.5 L59.5 24 L58 27 L56.5 24 L53.5 22.5 L56.5 21 Z" fill="#ffe99f" />
+              </g>
+              <path d="M254 278 C262 266 286 268 292 282 C296 294 284 304 268 304 C254 304 248 292 254 278 Z"
+                    fill="url(#bramSkin)" stroke="#23140c" stroke-width="3" />
+            </g>
+          </g>
+          </g>
+
+          <!-- Foreground Diegetic Counter Props (Mortar on Left, Beeswax Candle on Right) -->
+          <g aria-hidden="true">
+            <!-- Stoneware Mortar & Wooden Pestle -->
+            <path d="M40 326 L56 350" stroke="#9d6b3b" stroke-width="6.5" stroke-linecap="round" />
+            <path d="M40 326 L56 350" stroke="#23140c" stroke-width="2" stroke-linecap="round" opacity="0.35" />
+            <path d="M18 352 H66 L61 378 C58 383 26 383 23 378 Z" fill="#7d6c58" stroke="#23140c" stroke-width="2.6" stroke-linejoin="round" />
+            <ellipse cx="42" cy="352" rx="24" ry="5.5" fill="#a29079" stroke="#23140c" stroke-width="2.4" />
+            <ellipse cx="42" cy="352" rx="15" ry="2.8" fill="#596d47" />
+
+            <!-- Brass Dish & Flickering Beeswax Taper Candle -->
+            <ellipse cx="326" cy="380" rx="19" ry="5" fill="url(#brassMetal)" stroke="#23140c" stroke-width="2.2" />
+            <rect x="319" y="346" width="14" height="33" rx="3" fill="#f0d79c" stroke="#23140c" stroke-width="2.2" />
+            <path d="M320 351 C322 356 324 358 324 363" stroke="#fff2cf" stroke-width="2" stroke-linecap="round" fill="none" />
+            <g id="counter-candle-flame">
+              <path d="M326 328 C331 335 332 341 326 345 C320 341 321 335 326 328 Z" fill="#f2a230" stroke="#964911" stroke-width="1.2" />
+              <ellipse cx="326" cy="339" rx="2.4" ry="4" fill="#fff8d6" />
+            </g>
+          </g>
+        </svg>
+      </div>
+
+      <!-- Carved Oak Counter Ledge with Mood Plaque -->
+      <div class="oak-counter-ledge">
+        <div class="bram-identity">
+          <span class="bram-name">Bram</span>
+          <span class="bram-role">Keeper of Bramble &amp; Brew</span>
+        </div>
+
+        <div class="mood-plaque" title="Bram's current mood affects prices and trade rates">
+          <div id="mood-seal" class="mood-seal" data-tier="0" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 20 20" fill="none">
+              <path d="M10 2L12.5 7.2L18 8L14 11.9L15 17.5L10 14.8L5 17.5L6 11.9L2 8L7.5 7.2L10 2Z" fill="currentColor" />
+            </svg>
+          </div>
+          <div class="mood-text-stack">
+            <span id="mood-label" class="mood-label">Cordial</span>
+            <span id="mood-rate" class="mood-rate">Standard Rates</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ZONE 2: UNIFIED APOTHECARY LEDGER (TALK / TRADE) -->
+  <section class="ledger-zone" aria-label="Dialogue and Trade Counter">
+    <header class="ledger-header">
+      <div class="mode-tabs" role="tablist" aria-label="Counter Mode">
+        <button id="tab-talk" class="mode-tab active" role="tab" aria-selected="true" data-mode="talk">
+          <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M3 4.5C3 3.7 3.7 3 4.5 3H15.5C16.3 3 17 3.7 17 4.5V12.5C17 13.3 16.3 14 15.5 14H8L4 17V14H4.5C3.7 14 3 13.3 3 12.5V4.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+            <path d="M6.5 7.5H13.5M6.5 10.5H11" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+          </svg>
+          <span>Talk</span>
+        </button>
+        <button id="tab-trade" class="mode-tab" role="tab" aria-selected="false" data-mode="trade">
+          <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M8 3H12V6L15.5 13.2C16.1 14.5 15.2 16 13.7 16H6.3C4.8 16 3.9 14.5 4.5 13.2L8 6V3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+            <path d="M7 3H13M6.2 11.5H13.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+          </svg>
+          <span>Trade</span>
+          <span class="tab-alert-dot" aria-hidden="true"></span>
+        </button>
+      </div>
+
+      <div class="header-right">
+        <div id="coin-purse" class="coin-purse" aria-label="Player Coin Purse">
+          <svg width="19" height="19" viewBox="0 0 22 22" fill="none" aria-hidden="true">
+            <circle cx="11" cy="11" r="9.2" fill="#d99c38" stroke="#f8db92" stroke-width="1.6" />
+            <circle cx="11" cy="11" r="6" fill="none" stroke="#7c5015" stroke-width="1.3" stroke-dasharray="2.4 1.8" />
+            <path d="M11 6.8L12.3 9.7L15.2 11L12.3 12.3L11 15.2L9.7 12.3L6.8 11L9.7 9.7L11 6.8Z" fill="#fff4cf" />
+          </svg>
+          <span id="coin-amount" class="coin-amount">105</span>
+          <span class="coin-unit">Gold</span>
+          <span id="coin-delta-pop" class="coin-delta-pop" aria-hidden="true"></span>
+        </div>
+
+        <button id="sound-btn" class="sound-btn" type="button" title="Toggle tavern audio" aria-label="Toggle tavern audio" aria-pressed="true">
+          <svg id="sound-icon-on" width="17" height="17" viewBox="0 0 20 20" fill="none">
+            <path d="M3.5 7.5H7L11.5 3.8V16.2L7 12.5H3.5V7.5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
+            <path d="M14.2 7.2C15.4 8.7 15.4 11.3 14.2 12.8M16.5 5.2C18.5 7.8 18.5 12.2 16.5 14.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+          </svg>
+          <svg id="sound-icon-off" width="17" height="17" viewBox="0 0 20 20" fill="none" style="display:none;">
+            <path d="M3.5 7.5H7L11.5 3.8V16.2L7 12.5H3.5V7.5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
+            <path d="M14 7.5L18 12.5M18 7.5L14 12.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Celebration Toast for Secret Reserve Unseal -->
+    <div id="unseal-banner" class="unseal-banner" role="status" aria-live="polite">
+      <svg width="26" height="26" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+        <path d="M14 2L17.2 10.2L25.5 11L19 16.6L21 25L14 20.4L7 25L9 16.6L2.5 11L10.8 10.2L14 2Z" fill="#f3c563" stroke="#24150c" stroke-width="1.6" />
+      </svg>
+      <div>
+        <div class="unseal-banner-title">Secret Reserve Unsealed</div>
+        <div class="unseal-banner-sub">Gilded Nightbloom Elixir is now unlocked on the Trade counter.</div>
+      </div>
+    </div>
+
+    <div class="ledger-body">
+      <!-- VIEW 1: TALK MODE -->
+      <div id="view-talk" class="mode-view talk-view active" role="tabpanel" aria-labelledby="tab-talk">
+        <div id="dialogue-box" class="dialogue-parchment" title="Click or press Enter to reveal full line">
+          <div class="dialogue-header-row">
+            <span class="speaker-name">Bram</span>
+            <span id="speaker-tone" class="speaker-tone">Welcoming</span>
+          </div>
+          <p id="dialogue-copy" class="dialogue-copy"></p>
+        </div>
+
+        <div id="choices-list" class="choices-section" role="listbox" aria-label="Dialogue Choices"></div>
+
+        <div class="rapport-strip" aria-label="Merchant Trust Level">
+          <span class="rapport-title">Merchant Trust</span>
+          <div class="rapport-steps">
+            <span class="rapport-step" data-step="-1">Guarded</span>
+            <span class="rapport-step current" data-step="0">Cordial</span>
+            <span class="rapport-step" data-step="1">Warm 10% Off</span>
+            <span class="rapport-step" data-step="2">Trusted 20% Off</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- VIEW 2: TRADE MODE -->
+      <div id="view-trade" class="mode-view trade-view" role="tabpanel" aria-labelledby="tab-trade">
+        <div class="trade-toolbar">
+          <div class="submode-group" role="group" aria-label="Buy or Sell Mode">
+            <button id="sub-buy" class="submode-btn active" type="button" data-sub="buy">
+              <span>Buy Wares</span>
+            </button>
+            <button id="sub-sell" class="submode-btn" type="button" data-sub="sell">
+              <span>Sell Satchel</span>
+              <span id="satchel-count" class="submode-count">2</span>
+            </button>
+          </div>
+
+          <div class="toolbar-right">
+            <button id="filter-starred" class="filter-star-btn" type="button" aria-pressed="false">
+              <svg width="14" height="14" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path d="M10 2.4L12.4 7.3L17.8 8.1L13.9 11.9L14.8 17.3L10 14.7L5.2 17.3L6.1 11.9L2.2 8.1L7.6 7.3L10 2.4Z" stroke="currentColor" stroke-width="1.8" fill="currentColor" fill-opacity="0.25" />
+              </svg>
+              <span id="starred-filter-label">Starred (0)</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 6 Bespoke Apothecary Slots -->
+        <div id="wares-grid" class="wares-grid" role="grid" aria-label="Apothecary Wares"></div>
+
+        <!-- Fixed-Height Non-Jumping Item Inspection & Trade Tray -->
+        <div id="inspect-tray" class="inspect-tray" aria-live="polite">
+          <div id="inspect-medallion" class="inspect-medallion"></div>
+          <div class="inspect-copy">
+            <div class="inspect-head">
+              <h2 id="inspect-name" class="inspect-name">Hearthglow Tonic</h2>
+              <span id="inspect-class" class="inspect-class">Restorative</span>
+            </div>
+            <p id="inspect-desc" class="inspect-desc"></p>
+            <div class="inspect-stats">
+              <span>Charges <strong id="inspect-charges" class="inspect-stat-val">3/3</strong></span>
+              <span>Owned <strong id="inspect-owned" class="inspect-stat-val">1</strong></span>
+              <span id="inspect-rate-note"></span>
+            </div>
+          </div>
+          <div class="inspect-actions">
+            <div id="inspect-status" class="inspect-status"></div>
+            <button id="btn-primary-trade" class="action-btn primary" type="button"></button>
+            <button id="btn-secondary-trade" class="action-btn secondary" type="button"></button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer class="ledger-footer">
+      <div class="key-hints">
+        <span class="key-hint"><kbd>Tab</kbd> Talk / Trade</span>
+        <span class="key-hint"><kbd>W</kbd><kbd>S</kbd> Navigate</span>
+        <span class="key-hint"><kbd>Enter</kbd> Confirm</span>
+        <span id="key-hint-star" class="key-hint"><kbd>F</kbd> Star</span>
+        <span class="key-hint"><kbd>Esc</kbd> Back</span>
+      </div>
+      <span id="footer-tip" class="drag-tip">Shift+Click or drag ware to tray</span>
+    </footer>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================
+     SOFT TAVERN FOLEY AUDIO ENGINE (Zero harsh oscillator beeps)
+     ========================================================= */
+  const AudioFoley = (() => {
+    let ctx = null;
+    let enabled = true;
+
+    function ensureCtx() {
+      if (!enabled) return null;
+      if (!ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        ctx = new AC();
+      }
+      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+      return ctx;
+    }
+
+    function noiseBurst(duration, freq, q, gainAmt) {
+      const ac = ensureCtx();
+      if (!ac) return;
+      const len = Math.floor(ac.sampleRate * duration);
+      const buf = ac.createBuffer(1, len, ac.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.2);
+      }
+      const src = ac.createBufferSource();
+      src.buffer = buf;
+      const filter = ac.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.value = freq;
+      filter.Q.value = q;
+      const gain = ac.createGain();
+      gain.gain.setValueAtTime(gainAmt, ac.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0008, ac.currentTime + duration);
+      src.connect(filter).connect(gain).connect(ac.destination);
+      src.start();
+    }
+
+    function warmTone(freq, duration, gainAmt, delay = 0) {
+      const ac = ensureCtx();
+      if (!ac) return;
+      const t = ac.currentTime + delay;
+      const osc = ac.createOscillator();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, t);
+      const lp = ac.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = freq * 2.2;
+      const gain = ac.createGain();
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.linearRampToValueAtTime(gainAmt, t + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0005, t + duration);
+      osc.connect(lp).connect(gain).connect(ac.destination);
+      osc.start(t);
+      osc.stop(t + duration + 0.02);
+    }
+
+    return {
+      isEnabled: () => enabled,
+      toggle: () => { enabled = !enabled; return enabled; },
+      tick: () => noiseBurst(0.024, 920, 2.4, 0.045),
+      page: () => noiseBurst(0.095, 620, 0.9, 0.04),
+      coin: () => {
+        warmTone(1174.6, 0.17, 0.045, 0);
+        warmTone(1760.0, 0.22, 0.035, 0.045);
+      },
+      star: () => {
+        warmTone(880, 0.14, 0.04, 0);
+        warmTone(1318.5, 0.16, 0.032, 0.035);
+      },
+      deny: () => {
+        noiseBurst(0.065, 220, 1.5, 0.07);
+        warmTone(138, 0.12, 0.05, 0);
+      },
+      unseal: () => {
+        warmTone(587.3, 0.28, 0.045, 0);
+        warmTone(739.9, 0.30, 0.045, 0.08);
+        warmTone(880.0, 0.34, 0.05, 0.16);
+        warmTone(1174.6, 0.48, 0.055, 0.25);
+      }
+    };
+  })();
+
+  /* =========================================================
+     BESPOKE ILLUSTRATED SVG POTION & CHARM ARTWORK
+     ========================================================= */
+  const WARE_SVGS = {
+    hearthglow: `
+      <svg viewBox="0 0 64 64" fill="none">
+        <ellipse cx="32" cy="57" rx="16" ry="3.5" fill="#24150c" opacity="0.22" />
+        <rect x="26" y="7" width="12" height="9" rx="2" fill="#9c6a3c" stroke="#24150c" stroke-width="2.2" />
+        <path d="M24 14H40V18C40 20 38 22 36 22C34 22 34 25 32 25C30 25 30 21 28 21C26 21 24 19 24 17V14Z" fill="#a83e26" stroke="#24150c" stroke-width="1.8" />
+        <path d="M26 22H38L41 29C47 33 50 40 48 47C46 53 40 56 32 56C24 56 18 53 16 47C14 40 17 33 23 29L26 22Z" fill="#f3d8a3" stroke="#24150c" stroke-width="2.4" stroke-linejoin="round" />
+        <path d="M18.5 41C23 39 29 42 34 40C39 38.5 43 40 46 41C47 46 44 53 32 53.5C20 53.5 17 46 18.5 41Z" fill="#dd7b24" />
+        <path d="M20 44C25 46 39 45 45 43.5C44.5 49 40 53 32 53C24 53 20.5 49 20 44Z" fill="#bf561a" opacity="0.7" />
+        <circle cx="27" cy="45" r="2.2" fill="#ffdf94" />
+        <circle cx="36" cy="48" r="1.7" fill="#ffdf94" />
+        <path d="M23 33C20.5 37 20 42 22 47" stroke="#fff7df" stroke-width="2.2" stroke-linecap="round" opacity="0.75" />
+        <path d="M24 26H40" stroke="#7d532a" stroke-width="2.5" stroke-linecap="round" />
+        <path d="M38 26L46 20" stroke="#6f9454" stroke-width="2.2" stroke-linecap="round" />
+        <ellipse cx="47" cy="19" rx="4.5" ry="2.4" transform="rotate(-25 47 19)" fill="#7ea862" stroke="#24150c" stroke-width="1.4" />
+      </svg>`,
+
+    dewdrop: `
+      <svg viewBox="0 0 64 64" fill="none">
+        <ellipse cx="32" cy="57" rx="18" ry="3.5" fill="#24150c" opacity="0.22" />
+        <path d="M41 12L51 19L47 23L37 16Z" fill="#b47b47" stroke="#24150c" stroke-width="2" stroke-linejoin="round" />
+        <path d="M16 26C16 22 20 20 32 20C44 20 48 22 48 26L47 49C47 53 41 55.5 32 55.5C23 55.5 17 53 17 49L16 26Z" fill="#dfd2b4" stroke="#24150c" stroke-width="2.4" stroke-linejoin="round" />
+        <path d="M16.5 30C24 32 40 32 47.5 30L47 49C47 53 41 55 32 55C23 55 17 53 17 49L16.5 30Z" fill="#688a59" opacity="0.88" />
+        <path d="M15 21C17 14 23 12 32 12C41 12 47 14 49 21C45 24 41 25 32 25C23 25 19 24 15 21Z" fill="#f2e6cb" stroke="#24150c" stroke-width="2.3" stroke-linejoin="round" />
+        <path d="M17 24.5C24 27 40 27 47 24.5" stroke="#8a5d32" stroke-width="2.8" stroke-linecap="round" />
+        <rect x="23" y="34" width="18" height="14" rx="2" fill="#f5ead3" stroke="#24150c" stroke-width="1.8" />
+        <path d="M32 37C32 37 36.5 41.2 36.5 43.6C36.5 45.8 34.5 47 32 47C29.5 47 27.5 45.8 27.5 43.6C27.5 41.2 32 37 32 37Z" fill="#5e8750" stroke="#24150c" stroke-width="1.3" />
+      </svg>`,
+
+    briarroot: `
+      <svg viewBox="0 0 64 64" fill="none">
+        <ellipse cx="32" cy="57" rx="14" ry="3" fill="#24150c" opacity="0.22" />
+        <path d="M32 8L32 16" stroke="#c79546" stroke-width="2.6" stroke-linecap="round" />
+        <circle cx="32" cy="8" r="3" fill="none" stroke="#c79546" stroke-width="2.2" />
+        <circle cx="32" cy="33" r="17" fill="none" stroke="#5d391e" stroke-width="7.5" />
+        <circle cx="32" cy="33" r="17" fill="none" stroke="#24150c" stroke-width="2.2" />
+        <circle cx="32" cy="33" r="13.5" fill="none" stroke="#24150c" stroke-width="1.6" />
+        <path d="M20 22C26 16 39 17 44 24M21 44C28 49 39 48 45 41" stroke="#cf9d4d" stroke-width="2.4" stroke-linecap="round" />
+        <path d="M23 47L19 56M41 47L45 56" stroke="#7c4e2a" stroke-width="3" stroke-linecap="round" />
+        <circle cx="32" cy="33" r="8.5" fill="#5b8450" stroke="#24150c" stroke-width="2.2" />
+        <circle cx="32" cy="33" r="5" fill="#8bb878" opacity="0.7" />
+        <circle cx="29.5" cy="30.5" r="2" fill="#e9f7dc" />
+        <ellipse cx="16" cy="24" rx="4.5" ry="2.2" transform="rotate(-35 16 24)" fill="#789f60" stroke="#24150c" stroke-width="1.4" />
+        <ellipse cx="48" cy="24" rx="4.5" ry="2.2" transform="rotate(35 48 24)" fill="#789f60" stroke="#24150c" stroke-width="1.4" />
+      </svg>`,
+
+    smoke: `
+      <svg viewBox="0 0 64 64" fill="none">
+        <ellipse cx="32" cy="57" rx="14" ry="3.2" fill="#24150c" opacity="0.22" />
+        <path d="M27 8H37L36 16H28L27 8Z" fill="#b7bec2" stroke="#24150c" stroke-width="2.1" stroke-linejoin="round" />
+        <circle cx="32" cy="7" r="3" fill="#d9dfe2" stroke="#24150c" stroke-width="1.8" />
+        <path d="M27 16H37L38 24L45 46C46.5 51 42.5 55.5 32 55.5C21.5 55.5 17.5 51 19 46L26 24L27 16Z" fill="#d9e0e3" stroke="#24150c" stroke-width="2.4" stroke-linejoin="round" />
+        <path d="M21 45L27 28H37L43 45C44 49.5 40 53 32 53C24 53 20 49.5 21 45Z" fill="#4f5f6b" />
+        <path d="M24 47C26 42 32 43 34 38C36 33 29 33 32 28" stroke="#e8e2d0" stroke-width="2.6" stroke-linecap="round" fill="none" opacity="0.88" />
+        <circle cx="37" cy="45" r="2.8" fill="#d5dce0" opacity="0.72" />
+        <circle cx="27" cy="48" r="2" fill="#e5dec9" opacity="0.8" />
+        <path d="M24.5 23.5H39.5" stroke="#36322f" stroke-width="3" stroke-linecap="round" />
+        <path d="M26 30L22 44" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity="0.65" />
+      </svg>`,
+
+    sunburst: `
+      <svg viewBox="0 0 64 64" fill="none">
+        <ellipse cx="32" cy="57" rx="16" ry="3.4" fill="#24150c" opacity="0.24" />
+        <rect x="26" y="8" width="12" height="8" rx="2" fill="#d7a246" stroke="#24150c" stroke-width="2.1" />
+        <path d="M23 16H41V20H23V16Z" fill="#b7802a" stroke="#24150c" stroke-width="2" />
+        <polygon points="24,20 40,20 49,33 46,51 32,56 18,51 15,33" fill="#f9e3ad" stroke="#24150c" stroke-width="2.4" stroke-linejoin="round" />
+        <polygon points="18,34 46,34 44,49.5 32,53.5 20,49.5" fill="#e59a24" />
+        <polygon points="20,42 44,42 43.5,49.5 32,53.5 20.5,49.5" fill="#c97416" opacity="0.78" />
+        <circle cx="32" cy="41" r="6" fill="#ffdf7d" stroke="#854a0e" stroke-width="1.4" />
+        <path d="M32 31V34M32 48V51M22 41H25M39 41H42M25 34L27 36M37 46L39 48M39 34L37 36M27 46L25 48" stroke="#fff2bf" stroke-width="1.8" stroke-linecap="round" />
+        <path d="M21 26L18 33L20 46" stroke="#fff9e3" stroke-width="2.1" stroke-linecap="round" opacity="0.72" />
+      </svg>`,
+
+    nightbloom: `
+      <svg viewBox="0 0 64 64" fill="none">
+        <ellipse cx="32" cy="57" rx="15" ry="3.4" fill="#24150c" opacity="0.28" />
+        <path d="M32 6L34.5 10.5L39 11L35.5 14L36.5 18L32 16L27.5 18L28.5 14L25 11L29.5 10.5L32 6Z" fill="#f2c461" stroke="#24150c" stroke-width="1.7" stroke-linejoin="round" />
+        <rect x="26" y="16" width="12" height="6" rx="1.5" fill="#c6903c" stroke="#24150c" stroke-width="2" />
+        <path d="M28 22C15 26 12 42 20 51C29 59 46 57 50 44C39 47 32 41 32 32C32 27 35 23 39 21C35 20 31 20.5 28 22Z"
+              fill="#7b3252" stroke="#24150c" stroke-width="2.5" stroke-linejoin="round" />
+        <path d="M18 38C18 46 24 53 34 54C41 54.5 46 51 48 45C38 48 30 43 29 34C24 34 20 35 18 38Z" fill="#a8496c" opacity="0.82" />
+        <circle cx="28" cy="44" r="5.5" fill="#f6c963" stroke="#471d2f" stroke-width="1.4" />
+        <circle cx="28" cy="44" r="2.2" fill="#fff7da" />
+        <circle cx="38" cy="49" r="1.8" fill="#ffe79e" />
+        <path d="M21 29C17.5 34 17 41 20 47" stroke="#f9e6b3" stroke-width="2.2" stroke-linecap="round" opacity="0.72" />
+      </svg>`
+  };
+
+  /* =========================================================
+     GAME STATE & ECONOMY
+     ========================================================= */
+  const MOOD_TIERS = {
+    '-1': { name: 'Guarded',  rateLabel: '10% Markup', buyMult: 1.10, sellMult: 0.50, rateClass: 'markup',   tone: 'Skeptical' },
+    '0':  { name: 'Cordial',  rateLabel: 'Standard Rates', buyMult: 1.00, sellMult: 0.60, rateClass: '',     tone: 'Welcoming' },
+    '1':  { name: 'Warm',     rateLabel: '10% Off Wares',  buyMult: 0.90, sellMult: 0.65, rateClass: 'discount', tone: 'Friendly' },
+    '2':  { name: 'Trusted',  rateLabel: '20% Off Wares',  buyMult: 0.80, sellMult: 0.75, rateClass: 'discount', tone: 'Confiding' }
+  };
+
+  const WARES = [
+    {
+      id: 'hearthglow',
+      name: 'Hearthglow Tonic',
+      rarity: 'common',
+      rarityLabel: 'Common',
+      category: 'Restorative',
+      basePrice: 32,
+      charges: 3,
+      maxCharges: 3,
+      owned: 1,
+      starred: false,
+      locked: false,
+      desc: 'Restores 45 Vigor and drives frostbite out of weary limbs for half a watch.',
+      quip: 'Brewed over applewood coals. Keeps the bog-damp out of your knees.'
+    },
+    {
+      id: 'dewdrop',
+      name: 'Dewdrop Salve',
+      rarity: 'common',
+      rarityLabel: 'Common',
+      category: 'Balm',
+      basePrice: 24,
+      charges: 4,
+      maxCharges: 4,
+      owned: 0,
+      starred: false,
+      locked: false,
+      desc: 'Mends bramble cuts and calms spider venom within three steady breaths.',
+      quip: 'Pressed from morning clover before the orchard bees claim it.'
+    },
+    {
+      id: 'briarroot',
+      name: 'Briarroot Charm',
+      rarity: 'uncommon',
+      rarityLabel: 'Uncommon',
+      category: 'Talisman',
+      basePrice: 58,
+      charges: 5,
+      maxCharges: 5,
+      owned: 1,
+      starred: true,
+      locked: false,
+      desc: 'Wards off stray woodland hexes and keeps footing sure on slick roots.',
+      quip: 'Knotted during a waning moon. Old hedge-witches swear by its weave.'
+    },
+    {
+      id: 'smoke',
+      name: 'Whispering Smoke Vial',
+      rarity: 'uncommon',
+      rarityLabel: 'Uncommon',
+      category: 'Alchemical',
+      basePrice: 74,
+      charges: 2,
+      maxCharges: 2,
+      owned: 0,
+      starred: false,
+      locked: false,
+      desc: 'Releases a cool cedar mist that muffles footsteps across ten tavern paces.',
+      quip: 'Crack the seal underfoot if a lantern-guard gets too nosy.'
+    },
+    {
+      id: 'sunburst',
+      name: 'Sunburst Oil',
+      rarity: 'rare',
+      rarityLabel: 'Rare',
+      category: 'Coating',
+      basePrice: 115,
+      charges: 2,
+      maxCharges: 2,
+      owned: 0,
+      starred: false,
+      locked: false,
+      desc: 'Coats steel in bright marigold fire that holds steady against shadow-kin.',
+      quip: 'Steeped three summers in distilled marigold. Worth every copper.'
+    },
+    {
+      id: 'nightbloom',
+      name: 'Gilded Nightbloom Elixir',
+      rarity: 'relic',
+      rarityLabel: 'Relic',
+      category: 'Secret Brew',
+      basePrice: 130,
+      charges: 1,
+      maxCharges: 1,
+      owned: 0,
+      starred: false,
+      locked: true,
+      desc: 'Grants luminous night-sight and doubles treasure drawn from ancient chests.',
+      lockedDesc: 'A velvet-draped reserve kept beneath Bram’s oak ledge. Earn his trust in Talk to break the wax seal.',
+      quip: 'Only three Solstice decanters left in the valley. Guard every drop.',
+      lockedQuip: 'That sealed bottle under the ledge? Not for strangers, traveler.'
+    }
+  ];
+
+  const state = {
+    mode: 'talk',          // 'talk' | 'trade'
+    tradeSub: 'buy',       // 'buy' | 'sell'
+    starFilter: false,
+    coins: 105,
+    moodTier: 0,           // -1 | 0 | 1 | 2
+    secretUnlocked: false,
+    unseenSecretAlert: false,
+    currentNode: 'greeting',
+    focusedChoiceIdx: 0,
+    focusedWareId: 'hearthglow',
+    visitedNodes: new Set(),
+    typingTimer: null,
+    fullLine: '',
+    isTyping: false,
+    bramMoodLockUntil: 0,
+    sparkBursts: []
+  };
+
+  /* =========================================================
+     BRANCHING DIALOGUE SCRIPT
+     ========================================================= */
+  const DIALOGUE_NODES = {
+    greeting: {
+      expression: 'warm',
+      tone: 'Welcoming',
+      text: () => 'Step out of the drizzle, traveler. The kettle is warm and the ledger is dry. What brings you to Bramble & Brew?',
+      choices: () => [
+        { label: 'That golden vapor curling behind your kettle smells rare.', next: 'kettle_lore', cue: 'Lore' },
+        { label: 'Roasted star-anise and cedarwood. Best shop in three valleys.', next: 'flatter_aroma' },
+        { label: 'Skip the chatter. Your shelf prices look awfully steep.', next: 'blunt_haggle' },
+        { label: 'Show me what is on the apothecary counter.', action: 'open_trade', cue: 'Trade', cueType: 'trade-cue' }
+      ]
+    },
+
+    kettle_lore: {
+      expression: 'curious',
+      tone: 'Intrigued',
+      onEnter: () => { if (state.moodTier < 1 && !state.visitedNodes.has('kettle_lore')) setMoodTier(state.moodTier + 1); },
+      text: () => 'Sharp nose on you! Most travelers mistake nightbloom steam for plain honey-mead. Do you dabble in hedge-craft yourself?',
+      choices: () => [
+        { label: 'Picked frost-bitten moonmoss on the northern ridge. Want a pinch?', next: 'offer_moonmoss', cue: 'Share Herb', cueType: 'secret-cue' },
+        { label: 'Not a brewer, just know honest craft when I smell it.', next: 'craft_respect' },
+        { label: 'Let us speak of other things.', next: 'hub' }
+      ]
+    },
+
+    flatter_aroma: {
+      expression: 'amused',
+      tone: 'Pleased',
+      onEnter: () => { if (state.moodTier < 1) setMoodTier(1); },
+      text: () => 'Ha! Hear that, old kettle? Somebody with working nostrils! Care to try a spoon of my bitterroot draft while you warm your boots?',
+      choices: () => [
+        { label: 'Pour it. I can handle a proper alchemist’s draft.', next: 'taste_test', cue: 'Taste', cueType: 'secret-cue' },
+        { label: 'Only if a brave palate earns a friend’s discount.', next: 'charming_bargain' },
+        { label: 'Maybe later. Let me look over your shelves.', action: 'open_trade', cue: 'Trade', cueType: 'trade-cue' }
+      ]
+    },
+
+    taste_test: {
+      expression: 'delighted',
+      tone: 'Impressed',
+      text: () => 'Didn’t even blink! You have iron in your gullet, friend. Between us, I keep one Solstice decanter tucked beneath the oak ledge.',
+      choices: () => [
+        { label: 'Break the wax seal. I would be honored to see it.', next: 'unseal_secret', cue: 'Unseal', cueType: 'secret-cue' },
+        { label: 'Your secret stays with me, Bram.', next: 'unseal_secret', cue: 'Unseal', cueType: 'secret-cue' }
+      ]
+    },
+
+    craft_respect: {
+      expression: 'amused',
+      tone: 'Warm',
+      onEnter: () => { if (state.moodTier < 1) setMoodTier(1); },
+      text: () => 'Good manners earn ten percent off my counter shelves. Solve an old herbalist’s riddle and I will open the private reserve too.',
+      choices: () => [
+        { label: 'Try me. Give me your brewer’s riddle.', next: 'riddle_node', cue: 'Riddle', cueType: 'secret-cue' },
+        { label: 'Ten percent is generous. Let us browse the counter.', action: 'open_trade', cue: 'Trade', cueType: 'trade-cue' },
+        { label: 'Tell me more another time.', next: 'hub' }
+      ]
+    },
+
+    charming_bargain: {
+      expression: 'amused',
+      tone: 'Playful',
+      onEnter: () => { if (state.moodTier < 1) setMoodTier(1); },
+      text: () => 'Bold tongue, warm smile. I will trim ten percent off the ledger for you. Earn my full trust and I might unseal the cellar reserve.',
+      choices: () => [
+        { label: 'How does a traveler earn your cellar key?', next: 'riddle_node', cue: 'Riddle', cueType: 'secret-cue' },
+        { label: 'Tell me about that golden vapor behind your kettle.', next: 'kettle_lore' },
+        { label: 'Let us see those discounted wares.', action: 'open_trade', cue: 'Trade', cueType: 'trade-cue' }
+      ]
+    },
+
+    blunt_haggle: {
+      expression: 'wary',
+      tone: 'Guarded',
+      onEnter: () => { if (!state.secretUnlocked) setMoodTier(-1); },
+      text: () => 'Steep, eh? Try climbing Thornback Crag in sleet to gather sun-marigolds. Speak gentler, or my brass scales tip the other way.',
+      choices: () => [
+        { label: 'Fair point. Split a warm hazelnut biscuit with me?', next: 'mend_fences', cue: 'Make Peace' },
+        { label: 'Match wits with me on a brewer’s riddle to settle the ledger.', next: 'riddle_node', cue: 'Riddle' },
+        { label: 'Keep your markup then. Show me the shelves.', action: 'open_trade', cue: 'Trade', cueType: 'trade-cue' }
+      ]
+    },
+
+    mend_fences: {
+      expression: 'amused',
+      tone: 'Softened',
+      onEnter: () => { if (state.moodTier < 1) setMoodTier(1); },
+      text: () => 'Toasted hazelnut... alright, you scoundrel, you found my weakness. Call it ten percent off the shelves and no hard feelings.',
+      choices: () => [
+        { label: 'Now tell me about that golden vapor behind your kettle.', next: 'kettle_lore' },
+        { label: 'Much obliged. Let us see your counter.', action: 'open_trade', cue: 'Trade', cueType: 'trade-cue' },
+        { label: 'Let us talk a little longer.', next: 'hub' }
+      ]
+    },
+
+    riddle_node: {
+      expression: 'curious',
+      tone: 'Testing',
+      text: () => 'I wake only when lanterns glow, drink frost instead of rain, and turn bronze coins to starlight. Name this rare herb.',
+      choices: () => [
+        { label: 'Gilded Nightbloom.', next: 'unseal_secret', cue: 'Answer' },
+        { label: 'Common Briarroot.', next: 'riddle_miss' },
+        { label: 'Roasted Star-Anise.', next: 'riddle_miss' }
+      ]
+    },
+
+    riddle_miss: {
+      expression: 'amused',
+      tone: 'Chuckling',
+      text: () => 'Close, if you squint in the dark! Think of the golden steam curling behind my kettle and take another guess.',
+      choices: () => [
+        { label: 'Aha, Gilded Nightbloom!', next: 'unseal_secret', cue: 'Answer' },
+        { label: 'You stumped me. Let us look at your wares instead.', action: 'open_trade', cue: 'Trade', cueType: 'trade-cue' }
+      ]
+    },
+
+    offer_moonmoss: {
+      expression: 'secret',
+      tone: 'Confiding',
+      onEnter: () => {
+        setMoodTier(2);
+        unlockSecretTonic();
+      },
+      text: () => 'True frost-bitten moonmoss! Haven’t seen a sprig that bright in five winters. Take twenty percent off my whole counter, and check the sixth shelf.',
+      choices: () => [
+        { label: 'Inspect the unsealed Nightbloom Elixir.', action: 'open_secret_trade', cue: 'Secret Ware', cueType: 'secret-cue' },
+        { label: 'Glad to help an honest brewer.', next: 'hub' }
+      ]
+    },
+
+    unseal_secret: {
+      expression: 'secret',
+      tone: 'Confiding',
+      onEnter: () => {
+        setMoodTier(2);
+        unlockSecretTonic();
+      },
+      text: () => 'Hush now, hear the wax crack? The Gilded Nightbloom Elixir is unsealed on the counter, with twenty percent shaved off for a trusted friend.',
+      choices: () => [
+        { label: 'Take me to the counter to inspect it.', action: 'open_secret_trade', cue: 'Secret Ware', cueType: 'secret-cue' },
+        { label: 'Stay and chat by the hearth.', next: 'hub' }
+      ]
+    },
+
+    solstice_tale: {
+      expression: 'warm',
+      tone: 'Fond',
+      text: () => 'Every tenth winter, nightbloom opens along the frost-hollow for a single hour. One drop in a traveler’s flask turns pitch-black ruins into lantern-lit halls.',
+      choices: () => [
+        { label: 'Let me check the apothecary counter.', action: 'open_trade', cue: 'Trade', cueType: 'trade-cue' },
+        { label: 'Back to the counter chat.', next: 'hub' }
+      ]
+    },
+
+    hub: {
+      expression: () => (state.moodTier === -1 ? 'wary' : state.secretUnlocked ? 'amused' : 'warm'),
+      tone: () => MOOD_TIERS[String(state.moodTier)].tone,
+      text: () => {
+        const nb = WARES.find(w => w.id === 'nightbloom');
+        if (nb.owned > 0) {
+          return 'Keep that Nightbloom decanter wrapped in wool, friend. Need any fresh salves or charms before the rain picks up?';
+        }
+        if (state.secretUnlocked) {
+          return 'The Solstice reserve is unsealed on the sixth shelf whenever you are ready. Anything else on your mind?';
+        }
+        if (state.moodTier === -1) {
+          return 'Hmph. The lantern stays lit if you have a kinder word or honest coin to offer.';
+        }
+        return 'Kettle is still humming softly. What can this old brewer do for you?';
+      },
+      choices: () => {
+        const list = [];
+        if (!state.secretUnlocked) {
+          if (!state.visitedNodes.has('kettle_lore')) {
+            list.push({ label: 'Ask about the golden steam behind the kettle.', next: 'kettle_lore', cue: 'Lore' });
+          }
+          if (!state.visitedNodes.has('riddle_node')) {
+            list.push({ label: 'Ask if there is a secret brew kept under the counter.', next: 'riddle_node', cue: 'Riddle', cueType: 'secret-cue' });
+          } else {
+            list.push({ label: 'Try Bram’s herbalist riddle again.', next: 'riddle_node', cue: 'Riddle', cueType: 'secret-cue' });
+          }
+          if (state.moodTier === -1) {
+            list.push({ label: 'Offer a warm hazelnut biscuit to smooth things over.', next: 'mend_fences', cue: 'Make Peace' });
+          } else if (!state.visitedNodes.has('flatter_aroma')) {
+            list.push({ label: 'Compliment the roasted star-anise aroma.', next: 'flatter_aroma' });
+          }
+        } else {
+          list.push({ label: 'Ask about the Solstice nightbloom harvest.', next: 'solstice_tale', cue: 'Story' });
+          list.push({ label: 'Inspect the Gilded Nightbloom Elixir on the shelf.', action: 'open_secret_trade', cue: 'Secret Ware', cueType: 'secret-cue' });
+        }
+        list.push({ label: 'Browse the apothecary trade counter.', action: 'open_trade', cue: 'Trade', cueType: 'trade-cue' });
+        return list;
+      }
+    }
+  };
+
+  /* =========================================================
+     DOM REFERENCES
+     ========================================================= */
+  const elBramSvg = document.getElementById('bram-svg');
+  const elBramPupils = document.getElementById('bram-pupils');
+  const elBramWhisper = document.getElementById('bram-whisper');
+  const elMoodSeal = document.getElementById('mood-seal');
+  const elMoodLabel = document.getElementById('mood-label');
+  const elMoodRate = document.getElementById('mood-rate');
+
+  const elTabTalk = document.getElementById('tab-talk');
+  const elTabTrade = document.getElementById('tab-trade');
+  const elViewTalk = document.getElementById('view-talk');
+  const elViewTrade = document.getElementById('view-trade');
+
+  const elCoinPurse = document.getElementById('coin-purse');
+  const elCoinAmount = document.getElementById('coin-amount');
+  const elCoinDelta = document.getElementById('coin-delta-pop');
+  const elUnsealBanner = document.getElementById('unseal-banner');
+
+  const elSoundBtn = document.getElementById('sound-btn');
+  const elSoundOn = document.getElementById('sound-icon-on');
+  const elSoundOff = document.getElementById('sound-icon-off');
+
+  const elDialogueBox = document.getElementById('dialogue-box');
+  const elSpeakerTone = document.getElementById('speaker-tone');
+  const elDialogueCopy = document.getElementById('dialogue-copy');
+  const elChoicesList = document.getElementById('choices-list');
+
+  const elSubBuy = document.getElementById('sub-buy');
+  const elSubSell = document.getElementById('sub-sell');
+  const elSatchelCount = document.getElementById('satchel-count');
+  const elFilterStarred = document.getElementById('filter-starred');
+  const elStarredFilterLabel = document.getElementById('starred-filter-label');
+  const elWaresGrid = document.getElementById('wares-grid');
+
+  const elInspectTray = document.getElementById('inspect-tray');
+  const elInspectMedallion = document.getElementById('inspect-medallion');
+  const elInspectName = document.getElementById('inspect-name');
+  const elInspectClass = document.getElementById('inspect-class');
+  const elInspectDesc = document.getElementById('inspect-desc');
+  const elInspectCharges = document.getElementById('inspect-charges');
+  const elInspectOwned = document.getElementById('inspect-owned');
+  const elInspectRateNote = document.getElementById('inspect-rate-note');
+  const elInspectStatus = document.getElementById('inspect-status');
+  const elBtnPrimary = document.getElementById('btn-primary-trade');
+  const elBtnSecondary = document.getElementById('btn-secondary-trade');
+  const elKeyHintStar = document.getElementById('key-hint-star');
+  const elFooterTip = document.getElementById('footer-tip');
+
+  /* =========================================================
+     PRICE & MOOD HELPERS
+     ========================================================= */
+  function getMoodConfig() {
+    return MOOD_TIERS[String(state.moodTier)];
+  }
+
+  function getBuyPrice(ware) {
+    return Math.max(1, Math.round(ware.basePrice * getMoodConfig().buyMult));
+  }
+
+  function getSellPrice(ware) {
+    return Math.max(1, Math.round(ware.basePrice * getMoodConfig().sellMult));
+  }
+
+  function setBramExpression(expr, lockMs = 0) {
+    const now = performance.now();
+    if (lockMs === 0 && now < state.bramMoodLockUntil) return;
+    elBramSvg.setAttribute('data-mood', expr);
+    if (lockMs > 0) {
+      state.bramMoodLockUntil = now + lockMs;
+    }
+  }
+
+  function setBramWhisper(text) {
+    elBramWhisper.textContent = text;
+  }
+
+  function setMoodTier(newTier) {
+    const clamped = Math.max(-1, Math.min(2, newTier));
+    state.moodTier = clamped;
+    const cfg = getMoodConfig();
+
+    elMoodSeal.setAttribute('data-tier', String(clamped));
+    elMoodLabel.textContent = cfg.name;
+    elMoodRate.textContent = cfg.rateLabel;
+    elMoodRate.className = 'mood-rate' + (cfg.rateClass ? ' ' + cfg.rateClass : '');
+
+    document.querySelectorAll('.rapport-step').forEach(step => {
+      step.classList.toggle('current', Number(step.dataset.step) === clamped);
+    });
+
+    if (state.mode === 'trade') {
+      renderWares();
+      renderInspectTray();
+    }
+  }
+
+  function unlockSecretTonic() {
+    if (state.secretUnlocked) return;
+    state.secretUnlocked = true;
+    state.unseenSecretAlert = true;
+    const nb = WARES.find(w => w.id === 'nightbloom');
+    nb.locked = false;
+
+    elTabTrade.classList.add('has-alert');
+    AudioFoley.unseal();
+    spawnCanvasSparks(0.32, 0.56, 26);
+
+    elUnsealBanner.classList.add('show');
+    clearTimeout(unlockSecretTonic._t);
+    unlockSecretTonic._t = setTimeout(() => {
+      elUnsealBanner.classList.remove('show');
+    }, 3600);
+  }
+
+  function updateCoinsUI(delta = 0) {
+    elCoinAmount.textContent = String(state.coins);
+    if (delta !== 0) {
+      elCoinDelta.className = 'coin-delta-pop';
+      void elCoinDelta.offsetWidth;
+      elCoinDelta.textContent = delta > 0 ? `+${delta}g` : `${delta}g`;
+      elCoinDelta.classList.add(delta > 0 ? 'gain' : 'spend');
+    }
+  }
+
+  /* =========================================================
+     MODE SWITCHING (TALK <-> TRADE)
+     ========================================================= */
+  function switchMode(newMode, focusWareId = null) {
+    if (focusWareId) state.focusedWareId = focusWareId;
+    if (state.mode === newMode) {
+      if (newMode === 'trade') {
+        renderWares();
+        renderInspectTray();
+      }
+      return;
+    }
+
+    state.mode = newMode;
+    AudioFoley.page();
+
+    const isTalk = newMode === 'talk';
+    elTabTalk.classList.toggle('active', isTalk);
+    elTabTalk.setAttribute('aria-selected', String(isTalk));
+    elTabTrade.classList.toggle('active', !isTalk);
+    elTabTrade.setAttribute('aria-selected', String(!isTalk));
+
+    if (!isTalk) {
+      state.unseenSecretAlert = false;
+      elTabTrade.classList.remove('has-alert');
+    }
+
+    elViewTalk.classList.toggle('active', isTalk);
+    elViewTalk.classList.toggle('exit-left', !isTalk);
+    elViewTrade.classList.toggle('active', !isTalk);
+    elViewTrade.classList.toggle('exit-left', isTalk);
+
+    elBramWhisper.classList.toggle('visible', !isTalk);
+    elKeyHintStar.style.display = isTalk ? 'none' : 'inline-flex';
+    elFooterTip.textContent = isTalk ? 'Choices shift trust & prices' : 'Shift+Click or drag ware to tray';
+
+    if (isTalk) {
+      const node = DIALOGUE_NODES[state.currentNode];
+      const expr = typeof node.expression === 'function' ? node.expression() : node.expression;
+      setBramExpression(expr);
+    } else {
+      renderWares();
+      renderInspectTray();
+      syncBramToFocusedWare();
+    }
+  }
+
+  /* =========================================================
+     TALK ENGINE
+     ========================================================= */
+  function finishTyping() {
+    if (!state.isTyping) return;
+    clearInterval(state.typingTimer);
+    state.isTyping = false;
+    elDialogueCopy.textContent = state.fullLine;
+  }
+
+  function revealDialogueText(line) {
+    clearInterval(state.typingTimer);
+    state.fullLine = line;
+    state.isTyping = true;
+    elDialogueCopy.textContent = '';
+    let i = 0;
+    state.typingTimer = setInterval(() => {
+      i += 2;
+      if (i >= line.length) {
+        elDialogueCopy.textContent = line;
+        clearInterval(state.typingTimer);
+        state.isTyping = false;
+      } else {
+        elDialogueCopy.textContent = line.slice(0, i);
+      }
+    }, 15);
+  }
+
+  function enterDialogueNode(nodeId) {
+    const node = DIALOGUE_NODES[nodeId];
+    if (!node) return;
+    state.currentNode = nodeId;
+    state.focusedChoiceIdx = 0;
+
+    if (node.onEnter) node.onEnter();
+    state.visitedNodes.add(nodeId);
+
+    const expr = typeof node.expression === 'function' ? node.expression() : node.expression;
+    const tone = typeof node.tone === 'function' ? node.tone() : node.tone;
+    setBramExpression(expr, expr === 'secret' ? 1400 : 0);
+    elSpeakerTone.textContent = tone;
+
+    revealDialogueText(node.text());
+    renderChoices();
+  }
+
+  function renderChoices() {
+    const node = DIALOGUE_NODES[state.currentNode];
+    const choices = node.choices();
+    if (state.focusedChoiceIdx >= choices.length) state.focusedChoiceIdx = 0;
+
+    elChoicesList.innerHTML = '';
+    choices.forEach((choice, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'choice-btn' + (idx === state.focusedChoiceIdx ? ' focused' : '');
+      btn.setAttribute('role', 'option');
+      btn.setAttribute('aria-selected', String(idx === state.focusedChoiceIdx));
+
+      const cueHtml = choice.cue
+        ? `<span class="choice-cue ${choice.cueType || ''}">${choice.cue}</span>`
+        : '';
+
+      btn.innerHTML = `
+        <span class="choice-index">${idx + 1}</span>
+        <span class="choice-label">${choice.label}</span>
+        ${cueHtml}
+      `;
+
+      btn.addEventListener('mouseenter', () => {
+        if (state.focusedChoiceIdx !== idx) {
+          state.focusedChoiceIdx = idx;
+          updateChoiceFocusVisual();
+          AudioFoley.tick();
+        }
+      });
+
+      btn.addEventListener('click', () => {
+        state.focusedChoiceIdx = idx;
+        selectChoice(idx);
+      });
+
+      elChoicesList.appendChild(btn);
+    });
+  }
+
+  function updateChoiceFocusVisual() {
+    const btns = elChoicesList.querySelectorAll('.choice-btn');
+    btns.forEach((btn, idx) => {
+      const isFocused = idx === state.focusedChoiceIdx;
+      btn.classList.toggle('focused', isFocused);
+      btn.setAttribute('aria-selected', String(isFocused));
+    });
+  }
+
+  function selectChoice(idx) {
+    const node = DIALOGUE_NODES[state.currentNode];
+    const choices = node.choices();
+    const chosen = choices[idx];
+    if (!chosen) return;
+
+    AudioFoley.tick();
+    if (chosen.action === 'open_trade') {
+      switchMode('trade');
+      return;
+    }
+    if (chosen.action === 'open_secret_trade') {
+      state.starFilter = false;
+      state.tradeSub = 'buy';
+      syncTradeToolbarUI();
+      switchMode('trade', 'nightbloom');
+      return;
+    }
+    if (chosen.next) {
+      enterDialogueNode(chosen.next);
+    }
+  }
+
+  /* =========================================================
+     TRADE COUNTER ENGINE
+     ========================================================= */
+  function getVisibleWares() {
+    return state.starFilter ? WARES.filter(w => w.starred) : WARES;
+  }
+
+  function syncTradeToolbarUI() {
+    const totalOwned = WARES.reduce((acc, w) => acc + w.owned, 0);
+    const totalStarred = WARES.filter(w => w.starred).length;
+    elSatchelCount.textContent = String(totalOwned);
+    elStarredFilterLabel.textContent = `Starred (${totalStarred})`;
+
+    elSubBuy.classList.toggle('active', state.tradeSub === 'buy');
+    elSubSell.classList.toggle('active', state.tradeSub === 'sell');
+    elFilterStarred.classList.toggle('active', state.starFilter);
+    elFilterStarred.setAttribute('aria-pressed', String(state.starFilter));
+  }
+
+  function syncBramToFocusedWare() {
+    const ware = WARES.find(w => w.id === state.focusedWareId);
+    if (!ware) return;
+
+    if (ware.locked) {
+      setBramExpression('wary');
+      setBramWhisper(ware.lockedQuip);
+      return;
+    }
+
+    if (ware.id === 'nightbloom') {
+      setBramExpression('secret');
+      setBramWhisper(ware.quip);
+      return;
+    }
+
+    if (state.tradeSub === 'buy') {
+      const buyPrice = getBuyPrice(ware);
+      if (state.coins < buyPrice) {
+        setBramExpression('wary');
+        setBramWhisper(`A little short for ${ware.name} right now. Sell a spare item or chat for a discount.`);
+      } else {
+        setBramExpression('inspecting');
+        setBramWhisper(ware.quip);
+      }
+    } else {
+      if (ware.owned > 0) {
+        setBramExpression('inspecting');
+        setBramWhisper(`I will gladly buy back ${ware.name} for ${getSellPrice(ware)} gold.`);
+      } else {
+        setBramExpression('warm');
+        setBramWhisper('None of those in your satchel to trade back right now.');
+      }
+    }
+  }
+
+  function renderWares() {
+    syncTradeToolbarUI();
+    const visible = getVisibleWares();
+
+    if (visible.length > 0 && !visible.some(w => w.id === state.focusedWareId)) {
+      state.focusedWareId = visible[0].id;
+    }
+
+    elWaresGrid.innerHTML = '';
+
+    if (visible.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'wares-empty';
+      empty.innerHTML = `
+        <div>No wares are bookmarked yet. Click any star or press <strong>F</strong> on a shelf item.</div>
+        <button id="reset-star-filter" class="action-btn primary" type="button">Show All Wares</button>
+      `;
+      elWaresGrid.appendChild(empty);
+      document.getElementById('reset-star-filter').addEventListener('click', () => {
+        state.starFilter = false;
+        AudioFoley.tick();
+        renderWares();
+        renderInspectTray();
+      });
+      return;
+    }
+
+    const cfg = getMoodConfig();
+
+    visible.forEach(ware => {
+      const buyPrice = getBuyPrice(ware);
+      const sellPrice = getSellPrice(ware);
+      const isBuyMode = state.tradeSub === 'buy';
+      const affordable = !ware.locked && state.coins >= buyPrice;
+      const canSell = !ware.locked && ware.owned > 0;
+      const isFocused = ware.id === state.focusedWareId;
+
+      const card = document.createElement('div');
+      card.className = 'ware-card'
+        + (isFocused ? ' focused' : '')
+        + (ware.locked ? ' locked-ware' : '')
+        + (ware.id === 'nightbloom' && !ware.locked && ware.owned === 0 ? ' newly-unsealed' : '')
+        + (!ware.locked && isBuyMode && !affordable ? ' unaffordable' : '')
+        + (!ware.locked && !isBuyMode && !canSell ? ' unaffordable' : '');
+      card.dataset.id = ware.id;
+      card.dataset.rarity = ware.rarity;
+      card.setAttribute('role', 'gridcell');
+      card.setAttribute('tabindex', '-1');
+      card.draggable = !ware.locked;
+
+      // Doses/Durability pips
+      let pipsHtml = '';
+      for (let p = 0; p < ware.maxCharges; p++) {
+        pipsHtml += '<span class="dose-pip"></span>';
+      }
+
+      // Price block
+      let priceBlock = '';
+      if (ware.locked) {
+        priceBlock = `
+          <span class="sealed-tag">
+            <svg width="10" height="10" viewBox="0 0 14 14" fill="none"><rect x="2.5" y="6" width="9" height="6.5" rx="1.2" stroke="currentColor" stroke-width="1.5"/><path d="M4.5 6V4.5C4.5 3.1 5.6 2 7 2C8.4 2 9.5 3.1 9.5 4.5V6" stroke="currentColor" stroke-width="1.5"/></svg>
+            Sealed
+          </span>`;
+      } else if (isBuyMode) {
+        const oldHtml = buyPrice !== ware.basePrice ? `<span class="price-old">${ware.basePrice}g</span>` : '';
+        const pillClass = !affordable ? 'too-steep' : (buyPrice < ware.basePrice ? 'discounted' : '');
+        priceBlock = `
+          <div class="price-stack">
+            ${oldHtml}
+            <span class="price-pill ${pillClass}">
+              <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.5" fill="#d99a35" stroke="#5d3a0e" stroke-width="1.4"/><circle cx="8" cy="8" r="2.6" fill="#fff1c4"/></svg>
+              ${buyPrice}g
+            </span>
+          </div>`;
+      } else {
+        priceBlock = canSell
+          ? `<div class="price-stack"><span class="price-pill sell-gain">+${sellPrice}g</span></div>`
+          : `<div class="price-stack"><span class="price-pill none-owned">None</span></div>`;
+      }
+
+      const ownedBadge = ware.owned > 0 ? `<span class="owned-tag">Own ${ware.owned}</span>` : '';
+
+      card.innerHTML = `
+        <div class="ware-art">${WARE_SVGS[ware.id]}</div>
+        <div class="ware-meta">
+          <div class="ware-name">${ware.locked ? 'Sealed Reserve' : ware.name}</div>
+          <div class="ware-tags">
+            <span class="rarity-word">${ware.rarityLabel}</span>
+            <span>${ware.category}</span>
+          </div>
+          <div class="ware-bottom-row">
+            <span class="dose-pips" aria-label="${ware.charges} charges">${pipsHtml}</span>
+            ${ownedBadge}
+          </div>
+        </div>
+        <div class="ware-right">
+          <button class="star-btn ${ware.starred ? 'starred' : ''}" type="button"
+                  title="${ware.starred ? 'Remove bookmark' : 'Bookmark ware'}"
+                  aria-label="${ware.starred ? 'Unstar' : 'Star'} ${ware.name}"
+                  aria-pressed="${ware.starred}">
+            <svg width="14" height="14" viewBox="0 0 20 20" fill="none">
+              <path d="M10 2.2L12.4 7.2L17.9 8L13.9 11.9L14.9 17.4L10 14.8L5.1 17.4L6.1 11.9L2.1 8L7.6 7.2L10 2.2Z"
+                    stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"
+                    fill="${ware.starred ? 'currentColor' : 'none'}" />
+            </svg>
+          </button>
+          ${priceBlock}
+        </div>
+      `;
+
+      // Bookmark Star Toggle
+      const starBtn = card.querySelector('.star-btn');
+      starBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleStar(ware.id);
+      });
+
+      // Hover & Click Inspection + Shift+Click Quick Trade
+      card.addEventListener('mouseenter', () => {
+        if (state.focusedWareId !== ware.id) {
+          state.focusedWareId = ware.id;
+          updateWareFocusVisual();
+          renderInspectTray();
+          syncBramToFocusedWare();
+        }
+      });
+
+      card.addEventListener('click', (e) => {
+        state.focusedWareId = ware.id;
+        updateWareFocusVisual();
+        renderInspectTray();
+        if (e.shiftKey) {
+          executePrimaryTrade(ware.id);
+        } else {
+          AudioFoley.tick();
+          syncBramToFocusedWare();
+        }
+      });
+
+      // Drag and drop onto Inspection Tray
+      card.addEventListener('dragstart', (e) => {
+        if (ware.locked) { e.preventDefault(); return; }
+        state.focusedWareId = ware.id;
+        updateWareFocusVisual();
+        renderInspectTray();
+        e.dataTransfer.setData('text/plain', ware.id);
+        e.dataTransfer.effectAllowed = 'move';
+        elInspectTray.classList.add('drop-ready');
+      });
+
+      card.addEventListener('dragend', () => {
+        elInspectTray.classList.remove('drop-ready');
+      });
+
+      elWaresGrid.appendChild(card);
+    });
+  }
+
+  function updateWareFocusVisual() {
+    elWaresGrid.querySelectorAll('.ware-card').forEach(card => {
+      card.classList.toggle('focused', card.dataset.id === state.focusedWareId);
+    });
+  }
+
+  function renderInspectTray() {
+    const ware = WARES.find(w => w.id === state.focusedWareId) || WARES[0];
+    const buyPrice = getBuyPrice(ware);
+    const sellPrice = getSellPrice(ware);
+    const affordable = !ware.locked && state.coins >= buyPrice;
+    const canSell = !ware.locked && ware.owned > 0;
+    const isBuyMode = state.tradeSub === 'buy';
+
+    elInspectMedallion.innerHTML = WARE_SVGS[ware.id];
+    elInspectMedallion.style.opacity = ware.locked ? '0.52' : '1';
+    elInspectName.textContent = ware.locked ? 'Sealed Solstice Reserve' : ware.name;
+    elInspectClass.textContent = ware.locked ? 'Locked Relic' : `${ware.rarityLabel} ${ware.category}`;
+    elInspectDesc.textContent = ware.locked ? ware.lockedDesc : ware.desc;
+    elInspectCharges.textContent = ware.locked ? 'Sealed' : `${ware.charges}/${ware.maxCharges}`;
+    elInspectOwned.textContent = String(ware.owned);
+
+    if (ware.locked) {
+      elInspectRateNote.textContent = '';
+      elInspectStatus.textContent = 'Locked beneath counter';
+      elInspectStatus.className = 'inspect-status short';
+
+      elBtnPrimary.textContent = 'Ask Bram in Talk';
+      elBtnPrimary.disabled = false;
+      elBtnPrimary.dataset.action = 'ask_talk';
+
+      elBtnSecondary.textContent = ware.starred ? 'Starred Ware' : 'Bookmark Ware';
+      elBtnSecondary.disabled = false;
+      elBtnSecondary.dataset.action = 'toggle_star';
+      return;
+    }
+
+    const cfg = getMoodConfig();
+    elInspectRateNote.textContent = cfg.buyMult < 1 ? `Trust Discount Active` : (cfg.buyMult > 1 ? `Guarded Markup` : '');
+
+    if (isBuyMode) {
+      if (affordable) {
+        elInspectStatus.textContent = `Balance after buy: ${state.coins - buyPrice}g`;
+        elInspectStatus.className = 'inspect-status ready';
+      } else {
+        elInspectStatus.textContent = `Short ${buyPrice - state.coins} gold`;
+        elInspectStatus.className = 'inspect-status short';
+      }
+      elBtnPrimary.textContent = `Buy for ${buyPrice}g`;
+      elBtnPrimary.disabled = !affordable;
+      elBtnPrimary.dataset.action = 'buy';
+
+      elBtnSecondary.textContent = canSell ? `Sell 1 (+${sellPrice}g)` : 'None to Sell';
+      elBtnSecondary.disabled = !canSell;
+      elBtnSecondary.dataset.action = 'sell';
+    } else {
+      if (canSell) {
+        elInspectStatus.textContent = `Bram pays ${Math.round(cfg.sellMult * 100)}% value`;
+        elInspectStatus.className = 'inspect-status ready';
+      } else {
+        elInspectStatus.textContent = 'None in satchel';
+        elInspectStatus.className = 'inspect-status';
+      }
+      elBtnPrimary.textContent = canSell ? `Sell 1 (+${sellPrice}g)` : 'None in Satchel';
+      elBtnPrimary.disabled = !canSell;
+      elBtnPrimary.dataset.action = 'sell';
+
+      elBtnSecondary.textContent = affordable ? `Buy 1 (${buyPrice}g)` : `Need ${buyPrice}g`;
+      elBtnSecondary.disabled = !affordable;
+      elBtnSecondary.dataset.action = 'buy';
+    }
+  }
+
+  function buyWare(wareId) {
+    const ware = WARES.find(w => w.id === wareId);
+    if (!ware) return;
+
+    if (ware.locked) {
+      AudioFoley.deny();
+      setBramExpression('wary', 900);
+      setBramWhisper(ware.lockedQuip);
+      switchMode('talk');
+      return;
+    }
+
+    const price = getBuyPrice(ware);
+    if (state.coins < price) {
+      AudioFoley.deny();
+      elCoinPurse.classList.remove('shake');
+      void elCoinPurse.offsetWidth;
+      elCoinPurse.classList.add('shake');
+      elBtnPrimary.classList.remove('deny-shake');
+      void elBtnPrimary.offsetWidth;
+      elBtnPrimary.classList.add('deny-shake');
+      setBramExpression('wary', 1100);
+      setBramWhisper(`Short ${price - state.coins} gold for ${ware.name}. Try selling from your satchel or earning my trust.`);
+      return;
+    }
+
+    state.coins -= price;
+    ware.owned += 1;
+    AudioFoley.coin();
+    updateCoinsUI(-price);
+    spawnCanvasSparks(0.56, 0.72, 16);
+
+    setBramExpression('delighted', 1400);
+    if (ware.id === 'nightbloom') {
+      setBramWhisper('Ah, the Solstice reserve finds a worthy pack! May its starlight serve you well.');
+    } else {
+      setBramWhisper(`Fine choice! Wrapped your ${ware.name} in waxed linen.`);
+    }
+
+    renderWares();
+    renderInspectTray();
+    const card = elWaresGrid.querySelector(`.ware-card[data-id="${ware.id}"]`);
+    if (card) card.classList.add('just-bought');
+  }
+
+  function sellWare(wareId) {
+    const ware = WARES.find(w => w.id === wareId);
+    if (!ware || ware.locked || ware.owned <= 0) {
+      AudioFoley.deny();
+      setBramExpression('wary', 800);
+      setBramWhisper('Nothing of that kind in your satchel to trade back.');
+      return;
+    }
+
+    const gain = getSellPrice(ware);
+    state.coins += gain;
+    ware.owned -= 1;
+    AudioFoley.coin();
+    updateCoinsUI(+gain);
+    spawnCanvasSparks(0.56, 0.72, 12);
+
+    setBramExpression('amused', 1200);
+    setBramWhisper(`Freshly corked and spotless! Here is ${gain} gold for your ${ware.name}.`);
+
+    renderWares();
+    renderInspectTray();
+    const card = elWaresGrid.querySelector(`.ware-card[data-id="${ware.id}"]`);
+    if (card) card.classList.add('just-bought');
+  }
+
+  function toggleStar(wareId) {
+    const ware = WARES.find(w => w.id === wareId);
+    if (!ware) return;
+    ware.starred = !ware.starred;
+    AudioFoley.star();
+
+    if (ware.starred) {
+      setBramExpression('amused', 850);
+      setBramWhisper(`Bookmarked ${ware.locked ? 'the sealed reserve' : ware.name}. I will keep an eye on it for you.`);
+    }
+    renderWares();
+    renderInspectTray();
+  }
+
+  function executePrimaryTrade(wareId) {
+    const ware = WARES.find(w => w.id === wareId);
+    if (!ware) return;
+    if (ware.locked) {
+      AudioFoley.tick();
+      switchMode('talk');
+      return;
+    }
+    if (state.tradeSub === 'buy') buyWare(wareId);
+    else sellWare(wareId);
+  }
+
+  /* =========================================================
+     EVENT WIRING
+     ========================================================= */
+  elTabTalk.addEventListener('click', () => switchMode('talk'));
+  elTabTrade.addEventListener('click', () => switchMode('trade'));
+
+  elDialogueBox.addEventListener('click', () => {
+    if (state.isTyping) finishTyping();
+  });
+
+  elSubBuy.addEventListener('click', () => {
+    if (state.tradeSub !== 'buy') {
+      state.tradeSub = 'buy';
+      AudioFoley.tick();
+      renderWares();
+      renderInspectTray();
+      syncBramToFocusedWare();
+    }
+  });
+
+  elSubSell.addEventListener('click', () => {
+    if (state.tradeSub !== 'sell') {
+      state.tradeSub = 'sell';
+      AudioFoley.tick();
+      renderWares();
+      renderInspectTray();
+      syncBramToFocusedWare();
+    }
+  });
+
+  elFilterStarred.addEventListener('click', () => {
+    state.starFilter = !state.starFilter;
+    AudioFoley.tick();
+    renderWares();
+    renderInspectTray();
+    syncBramToFocusedWare();
+  });
+
+  elBtnPrimary.addEventListener('click', () => {
+    const act = elBtnPrimary.dataset.action;
+    if (act === 'buy') buyWare(state.focusedWareId);
+    else if (act === 'sell') sellWare(state.focusedWareId);
+    else if (act === 'ask_talk') switchMode('talk');
+  });
+
+  elBtnSecondary.addEventListener('click', () => {
+    const act = elBtnSecondary.dataset.action;
+    if (act === 'buy') buyWare(state.focusedWareId);
+    else if (act === 'sell') sellWare(state.focusedWareId);
+    else if (act === 'toggle_star') toggleStar(state.focusedWareId);
+  });
+
+  elInspectTray.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    elInspectTray.classList.add('drop-ready');
+  });
+
+  elInspectTray.addEventListener('dragleave', () => {
+    elInspectTray.classList.remove('drop-ready');
+  });
+
+  elInspectTray.addEventListener('drop', (e) => {
+    e.preventDefault();
+    elInspectTray.classList.remove('drop-ready');
+    const id = e.dataTransfer.getData('text/plain');
+    if (id) executePrimaryTrade(id);
+  });
+
+  elSoundBtn.addEventListener('click', () => {
+    const on = AudioFoley.toggle();
+    elSoundOn.style.display = on ? 'block' : 'none';
+    elSoundOff.style.display = on ? 'none' : 'block';
+    elSoundBtn.setAttribute('aria-pressed', String(on));
+    if (on) AudioFoley.tick();
+  });
+
+  /* =========================================================
+     KEYBOARD NAVIGATION (W/S, Arrows, Enter, Esc, Tab, F)
+     ========================================================= */
+  function moveWareFocus(direction) {
+    const visible = getVisibleWares();
+    if (visible.length === 0) return;
+    const idx = Math.max(0, visible.findIndex(w => w.id === state.focusedWareId));
+    const cols = 2;
+    const count = visible.length;
+    let nextIdx = idx;
+
+    if (direction === 'down') {
+      // Column-wrapping vertical walk so W/S or Up/Down reaches ALL 6 items intuitively!
+      if (idx + cols < count) {
+        nextIdx = idx + cols;
+      } else {
+        const nextCol = ((idx % cols) + 1) % cols;
+        nextIdx = nextCol < count ? nextCol : 0;
+      }
+    } else if (direction === 'up') {
+      if (idx - cols >= 0) {
+        nextIdx = idx - cols;
+      } else {
+        const prevCol = ((idx % cols) - 1 + cols) % cols;
+        // Find lowest item in prevCol
+        let candidate = prevCol;
+        while (candidate + cols < count) candidate += cols;
+        nextIdx = candidate < count ? candidate : count - 1;
+      }
+    } else if (direction === 'right') {
+      nextIdx = (idx + 1) % count;
+    } else if (direction === 'left') {
+      nextIdx = (idx - 1 + count) % count;
+    }
+
+    if (nextIdx !== idx) {
+      state.focusedWareId = visible[nextIdx].id;
+      AudioFoley.tick();
+      updateWareFocusVisual();
+      renderInspectTray();
+      syncBramToFocusedWare();
+    }
+  }
+
+  document.addEventListener('keydown', (e) => {
+    const key = e.key;
+
+    if (key === 'Tab') {
+      e.preventDefault();
+      switchMode(state.mode === 'talk' ? 'trade' : 'talk');
+      return;
+    }
+
+    if (state.mode === 'talk') {
+      const choices = DIALOGUE_NODES[state.currentNode].choices();
+      if (key === 'ArrowDown' || key === 's' || key === 'S') {
+        e.preventDefault();
+        state.focusedChoiceIdx = (state.focusedChoiceIdx + 1) % choices.length;
+        updateChoiceFocusVisual();
+        AudioFoley.tick();
+      } else if (key === 'ArrowUp' || key === 'w' || key === 'W') {
+        e.preventDefault();
+        state.focusedChoiceIdx = (state.focusedChoiceIdx - 1 + choices.length) % choices.length;
+        updateChoiceFocusVisual();
+        AudioFoley.tick();
+      } else if (key === 'Enter' || key === ' ') {
+        e.preventDefault();
+        if (state.isTyping) {
+          finishTyping();
+        } else {
+          selectChoice(state.focusedChoiceIdx);
+        }
+      } else if (key === 'Escape') {
+        e.preventDefault();
+        if (state.isTyping) {
+          finishTyping();
+        } else if (state.currentNode !== 'hub' && state.currentNode !== 'greeting') {
+          AudioFoley.tick();
+          enterDialogueNode('hub');
+        } else {
+          state.focusedChoiceIdx = 0;
+          updateChoiceFocusVisual();
+          AudioFoley.tick();
+        }
+      } else if (key >= '1' && key <= '4') {
+        const numIdx = Number(key) - 1;
+        if (numIdx < choices.length) {
+          e.preventDefault();
+          state.focusedChoiceIdx = numIdx;
+          selectChoice(numIdx);
+        }
+      }
+      return;
+    }
+
+    // Trade Mode Keyboard
+    if (key === 'ArrowDown' || key === 's' || key === 'S') {
+      e.preventDefault();
+      moveWareFocus('down');
+    } else if (key === 'ArrowUp' || key === 'w' || key === 'W') {
+      e.preventDefault();
+      moveWareFocus('up');
+    } else if (key === 'ArrowRight' || key === 'd' || key === 'D') {
+      e.preventDefault();
+      moveWareFocus('right');
+    } else if (key === 'ArrowLeft' || key === 'a' || key === 'A') {
+      e.preventDefault();
+      moveWareFocus('left');
+    } else if (key === 'Enter' || key === ' ') {
+      e.preventDefault();
+      if (getVisibleWares().length === 0 && state.starFilter) {
+        state.starFilter = false;
+        renderWares();
+        renderInspectTray();
+      } else {
+        executePrimaryTrade(state.focusedWareId);
+      }
+    } else if (key === 'f' || key === 'F') {
+      e.preventDefault();
+      if (getVisibleWares().length > 0) toggleStar(state.focusedWareId);
+    } else if (key === 'q' || key === 'Q') {
+      e.preventDefault();
+      state.tradeSub = state.tradeSub === 'buy' ? 'sell' : 'buy';
+      AudioFoley.tick();
+      renderWares();
+      renderInspectTray();
+      syncBramToFocusedWare();
+    } else if (key === 'Escape') {
+      e.preventDefault();
+      if (state.starFilter) {
+        state.starFilter = false;
+        AudioFoley.tick();
+        renderWares();
+        renderInspectTray();
+      } else {
+        switchMode('talk');
+      }
+    }
+  });
+
+  /* =========================================================
+     BRAM NATURAL EYE BLINK & POINTER GAZE TRACKING
+     ========================================================= */
+  let pointerNormX = 0.55;
+  let pointerNormY = 0.5;
+
+  window.addEventListener('pointermove', (e) => {
+    pointerNormX = e.clientX / Math.max(1, window.innerWidth);
+    pointerNormY = e.clientY / Math.max(1, window.innerHeight);
+
+    const dx = Math.max(-3.2, Math.min(3.4, (pointerNormX - 0.28) * 6.5));
+    const dy = Math.max(-2.4, Math.min(2.6, (pointerNormY - 0.48) * 5.2));
+    elBramPupils.setAttribute('transform', `translate(${dx.toFixed(2)}, ${dy.toFixed(2)})`);
+  });
+
+  function scheduleBlink() {
+    const delay = 2800 + Math.random() * 3400;
+    setTimeout(() => {
+      const mood = elBramSvg.getAttribute('data-mood');
+      if (mood !== 'amused' && mood !== 'delighted') {
+        elBramSvg.classList.add('blinking');
+        setTimeout(() => elBramSvg.classList.remove('blinking'), 125);
+      }
+      scheduleBlink();
+    }, delay);
+  }
+  scheduleBlink();
+
+  /* =========================================================
+     WARM LANTERN-LIT HERBALIST TAVERN CANVAS BACKDROP
+     ========================================================= */
+  const canvas = document.getElementById('tavern-canvas');
+  const ctx = canvas.getContext('2d');
+  let cw = 0;
+  let ch = 0;
+  let dpr = 1;
+
+  const dustMotes = [];
+  const steamWisps = [];
+  const herbBundles = [
+    { xRatio: 0.08, len: 68, sway: 0.9, phase: 0.3, hue: '#556e43' },
+    { xRatio: 0.16, len: 54, sway: 1.2, phase: 1.7, hue: '#6a5368' },
+    { xRatio: 0.33, len: 62, sway: 0.8, phase: 2.8, hue: '#5a7046' },
+    { xRatio: 0.44, len: 48, sway: 1.1, phase: 4.1, hue: '#7c623d' }
+  ];
+
+  function initParticles() {
+    dustMotes.length = 0;
+    for (let i = 0; i < 68; i++) {
+      const depth = 0.4 + Math.random() * 0.9;
+      dustMotes.push({
+        x: Math.random() * Math.max(1, cw),
+        y: Math.random() * Math.max(1, ch),
+        r: (0.9 + Math.random() * 2.1) * depth,
+        vx: (Math.random() - 0.5) * 0.14 * depth,
+        vy: -(0.08 + Math.random() * 0.24) * depth,
+        phase: Math.random() * Math.PI * 2,
+        wobble: 0.35 + Math.random() * 0.8,
+        alpha: 0.25 + Math.random() * 0.55
+      });
+    }
+
+    steamWisps.length = 0;
+    for (let i = 0; i < 9; i++) {
+      steamWisps.push({
+        xOffset: (Math.random() - 0.5) * 44,
+        progress: Math.random(),
+        speed: 0.0014 + Math.random() * 0.0012,
+        radius: 18 + Math.random() * 26,
+        phase: Math.random() * Math.PI * 2
+      });
+    }
+  }
+
+  function spawnCanvasSparks(normX, normY, count) {
+    const ox = cw * normX;
+    const oy = ch * normY;
+    for (let i = 0; i < count; i++) {
+      const angle = -Math.PI * 0.9 + Math.random() * Math.PI * 0.8;
+      const spd = 0.8 + Math.random() * 2.6;
+      state.sparkBursts.push({
+        x: ox + (Math.random() - 0.5) * 40,
+        y: oy + (Math.random() - 0.5) * 16,
+        vx: Math.cos(angle) * spd,
+        vy: Math.sin(angle) * spd - 0.6,
+        life: 1,
+        decay: 0.015 + Math.random() * 0.016,
+        r: 1.8 + Math.random() * 2.4
+      });
+    }
+  }
+
+  function resizeCanvas() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cw = window.innerWidth;
+    ch = window.innerHeight;
+    canvas.width = Math.floor(cw * dpr);
+    canvas.height = Math.floor(ch * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (dustMotes.length === 0) initParticles();
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  function drawShelfSilhouettes(px, py) {
+    // Warm timber back wall & apothecary shelving behind left stage
+    const wallX = -20 + px * 0.4;
+    const shelfY1 = ch * 0.28 + py * 0.35;
+    const shelfY2 = ch * 0.51 + py * 0.35;
+
+    ctx.save();
+    // Vertical timber posts
+    ctx.fillStyle = '#1c110a';
+    ctx.fillRect(cw * 0.03 + px * 0.3, 0, 22, ch);
+    ctx.fillRect(cw * 0.43 + px * 0.3, 0, 20, ch);
+    ctx.fillRect(cw * 0.96 + px * 0.3, 0, 24, ch);
+
+    // Top arched ceiling beam
+    ctx.fillStyle = '#170d08';
+    ctx.fillRect(0, 0, cw, 28);
+
+    // Wooden shelves across tavern back wall
+    [shelfY1, shelfY2].forEach((sy, rowIdx) => {
+      ctx.fillStyle = '#26170e';
+      ctx.fillRect(wallX, sy, cw + 40, 12);
+      ctx.fillStyle = '#472c1a';
+      ctx.fillRect(wallX, sy, cw + 40, 2.5);
+
+      // Silhouetted apothecary jars resting on shelf
+      const jars = rowIdx === 0
+        ? [0.07, 0.11, 0.15, 0.28, 0.34, 0.39, 0.55, 0.72, 0.88]
+        : [0.06, 0.10, 0.31, 0.37, 0.62, 0.82];
+
+      jars.forEach((xr, jIdx) => {
+        const jx = cw * xr + px * 0.4;
+        const jh = 26 + ((jIdx * 13 + rowIdx * 9) % 24);
+        const jw = 16 + ((jIdx * 7) % 14);
+        ctx.fillStyle = jIdx % 3 === 0 ? 'rgba(68, 42, 23, 0.82)' : 'rgba(42, 26, 15, 0.88)';
+        ctx.beginPath();
+        if (ctx.roundRect) {
+          ctx.roundRect(jx - jw / 2, sy - jh, jw, jh, [5, 5, 2, 2]);
+        } else {
+          ctx.rect(jx - jw / 2, sy - jh, jw, jh);
+        }
+        ctx.fill();
+        // Cork neck
+        ctx.fillRect(jx - jw * 0.24, sy - jh - 6, jw * 0.48, 7);
+        // Subtle warm lantern rim glint on jar edge
+        ctx.fillStyle = 'rgba(232, 175, 86, 0.22)';
+        ctx.fillRect(jx - jw / 2 + 2, sy - jh + 4, 2.2, jh - 9);
+      });
+    });
+
+    ctx.restore();
+  }
+
+  function drawHangingHerbs(t, px) {
+    ctx.save();
+    herbBundles.forEach(h => {
+      const bx = cw * h.xRatio + px * 0.6;
+      const angle = Math.sin(t * 0.0011 * h.sway + h.phase) * 0.055;
+      ctx.save();
+      ctx.translate(bx, 18);
+      ctx.rotate(angle);
+
+      // Twine string
+      ctx.strokeStyle = '#6f4e2d';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0, 26);
+      ctx.stroke();
+
+      // Dried herb sprigs clustered downward
+      ctx.fillStyle = h.hue;
+      for (let k = -2; k <= 2; k++) {
+        ctx.beginPath();
+        ctx.ellipse(k * 4.5, 28 + h.len * 0.45, 5.5, h.len * 0.42, k * 0.14, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Twine knot
+      ctx.fillStyle = '#a87d48';
+      ctx.fillRect(-6, 23, 12, 4);
+      ctx.restore();
+    });
+    ctx.restore();
+  }
+
+  function drawLantern(x, y, t, scale) {
+    const sway = Math.sin(t * 0.0013 + x * 0.01) * 0.04;
+    const moodAttr = elBramSvg.getAttribute('data-mood');
+    const moodBoost = moodAttr === 'wary' ? 0.82 : (moodAttr === 'delighted' || moodAttr === 'secret' ? 1.18 : 1.0);
+    const flicker = (0.92 + Math.sin(t * 0.0065) * 0.05 + Math.sin(t * 0.014) * 0.03) * moodBoost;
+
+    // Warm candlelight pool on room
+    const rad = Math.max(cw, ch) * 0.46 * scale;
+    const pool = ctx.createRadialGradient(x, y + 42 * scale, 6, x, y + 42 * scale, rad);
+    pool.addColorStop(0, `rgba(248, 184, 82, ${0.28 * flicker})`);
+    pool.addColorStop(0.32, `rgba(206, 124, 42, ${0.13 * flicker})`);
+    pool.addColorStop(0.7, `rgba(116, 56, 20, ${0.04 * flicker})`);
+    pool.addColorStop(1, 'rgba(22, 14, 9, 0)');
+    ctx.fillStyle = pool;
+    ctx.fillRect(0, 0, cw, ch);
+
+    // Wrought-iron lantern body
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(sway);
+    ctx.scale(scale, scale);
+
+    ctx.strokeStyle = '#3c291b';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(0, -34);
+    ctx.lineTo(0, 6);
+    ctx.stroke();
+
+    // Lantern cap
+    ctx.fillStyle = '#25170e';
+    ctx.beginPath();
+    ctx.moveTo(-16, 16);
+    ctx.lineTo(0, 4);
+    ctx.lineTo(16, 16);
+    ctx.closePath();
+    ctx.fill();
+
+    // Warm glass panes
+    ctx.fillStyle = `rgba(255, 214, 124, ${0.88 * flicker})`;
+    ctx.beginPath();
+    ctx.moveTo(-12, 16);
+    ctx.lineTo(12, 16);
+    ctx.lineTo(9, 44);
+    ctx.lineTo(-9, 44);
+    ctx.closePath();
+    ctx.fill();
+
+    // Flame heart
+    ctx.fillStyle = '#fff8dc';
+    ctx.beginPath();
+    ctx.ellipse(0, 31, 4, 7 * flicker, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Iron frame bars & base
+    ctx.strokeStyle = '#23150d';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(-12, 16); ctx.lineTo(-9, 44);
+    ctx.moveTo(12, 16);  ctx.lineTo(9, 44);
+    ctx.moveTo(0, 16);   ctx.lineTo(0, 44);
+    ctx.stroke();
+    ctx.fillStyle = '#23150d';
+    ctx.fillRect(-12, 43, 24, 5);
+    ctx.restore();
+  }
+
+  function renderTavern(t) {
+    const px = (pointerNormX - 0.5) * -14;
+    const py = (pointerNormY - 0.5) * -10;
+
+    // Deep hearth walnut base wash
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, ch);
+    bgGrad.addColorStop(0, '#180f0a');
+    bgGrad.addColorStop(0.45, '#29180f');
+    bgGrad.addColorStop(1, '#140c07');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, cw, ch);
+
+    drawShelfSilhouettes(px, py);
+    drawHangingHerbs(t, px);
+
+    // Subtle rising herbal kettle steam & copper kettle silhouette behind Bram's left side
+    const steamOriginX = cw * 0.11 + px * 0.5;
+    const steamOriginY = ch * 0.84;
+    ctx.save();
+    ctx.fillStyle = '#331d12';
+    ctx.beginPath();
+    ctx.ellipse(steamOriginX, steamOriginY + 14, 34, 24, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#5a341d';
+    ctx.beginPath();
+    ctx.ellipse(steamOriginX - 8, steamOriginY + 8, 12, 7, -0.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#6f4224';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(steamOriginX, steamOriginY - 2, 20, Math.PI, 0);
+    ctx.stroke();
+    ctx.restore();
+
+    steamWisps.forEach(w => {
+      w.progress += w.speed;
+      if (w.progress >= 1) w.progress = 0;
+      const sx = steamOriginX + w.xOffset + Math.sin(t * 0.001 + w.phase + w.progress * 4) * 20;
+      const sy = steamOriginY - w.progress * (ch * 0.42);
+      const rad = w.radius * (0.7 + w.progress * 1.1);
+      const a = Math.sin(w.progress * Math.PI) * 0.065;
+      const sg = ctx.createRadialGradient(sx, sy, 2, sx, sy, rad);
+      sg.addColorStop(0, `rgba(246, 214, 150, ${a})`);
+      sg.addColorStop(1, 'rgba(246, 214, 150, 0)');
+      ctx.fillStyle = sg;
+      ctx.beginPath();
+      ctx.arc(sx, sy, rad, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Swaying wrought-iron lanterns
+    const l1x = cw * 0.24 + px * 0.7;
+    const l1y = 26 + py * 0.3;
+    drawLantern(l1x, l1y, t, 1.0);
+    drawLantern(cw * 0.78 + px * 0.5, 22 + py * 0.25, t + 1800, 0.78);
+
+    // Drifting golden dust motes
+    for (let i = 0; i < dustMotes.length; i++) {
+      const m = dustMotes[i];
+      m.x += m.vx + Math.sin(t * 0.0008 * m.wobble + m.phase) * 0.18;
+      m.y += m.vy;
+      if (m.y < -10) { m.y = ch + 10; m.x = Math.random() * cw; }
+      if (m.x < -10) m.x = cw + 10;
+      if (m.x > cw + 10) m.x = -10;
+
+      // Brighten motes passing near the main lantern cone
+      const distLantern = Math.hypot(m.x - l1x, m.y - (l1y + 90));
+      const coneBoost = Math.max(0, 1 - distLantern / (cw * 0.38)) * 0.55;
+      const shimmer = 0.65 + 0.35 * Math.sin(t * 0.0022 + m.phase);
+      const alpha = Math.min(0.92, (m.alpha * shimmer) + coneBoost);
+
+      ctx.fillStyle = `rgba(252, 215, 134, ${alpha.toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Trade / Unseal golden spark bursts
+    for (let i = state.sparkBursts.length - 1; i >= 0; i--) {
+      const sp = state.sparkBursts[i];
+      sp.x += sp.vx;
+      sp.y += sp.vy;
+      sp.vy += 0.035;
+      sp.life -= sp.decay;
+      if (sp.life <= 0) {
+        state.sparkBursts.splice(i, 1);
+        continue;
+      }
+      ctx.fillStyle = `rgba(255, 228, 146, ${sp.life.toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(sp.x, sp.y, sp.r * sp.life, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Subtle warm edge vignette
+    const vig = ctx.createRadialGradient(cw * 0.42, ch * 0.48, Math.min(cw, ch) * 0.25, cw * 0.5, ch * 0.5, Math.max(cw, ch) * 0.78);
+    vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    vig.addColorStop(1, 'rgba(11, 6, 3, 0.62)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, cw, ch);
+
+    requestAnimationFrame(renderTavern);
+  }
+
+  /* =========================================================
+     BOOT SEQUENCE
+     ========================================================= */
+  setMoodTier(0);
+  updateCoinsUI(0);
+  renderWares();
+  renderInspectTray();
+  enterDialogueNode('greeting');
+  elKeyHintStar.style.display = 'none';
+  elFooterTip.textContent = 'Choices shift trust & prices';
+  requestAnimationFrame(renderTavern);
+})();
+</script>
+</body>
+</html>

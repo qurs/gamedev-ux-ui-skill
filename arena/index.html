@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blind A/B Arena — Gamedev UX/UI Skill Calibration</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Barlow+Condensed:wght@500;600;700&family=Chakra+Petch:wght@500;600;700&family=Cinzel:wght@500;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Newsreader:ital,wght@0,400;0,600;1,400&family=Oswald:wght@500;600;700&family=Silkscreen:wght@400;700&family=Space+Grotesk:wght@400;500;600;700&family=Syne:wght@600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="app" class="arena-shell">
+    <!-- Top calibration instrument bar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand-mark" aria-label="Blind A/B Arena">
+          <span class="brand-dot"></span>
+          <span class="brand-title">GAMEDEV UI LAB</span>
+          <span class="brand-tag">BLIND A/B</span>
+        </div>
+
+        <nav class="mode-switch" role="tablist" aria-label="Arena stage">
+          <button class="mode-tab active" data-stage="calibration" role="tab" aria-selected="true">
+            Этап 1: Калибровка (20)
+          </button>
+          <button class="mode-tab" data-stage="battles" role="tab" aria-selected="false">
+            Этап 2: Арена скиллов
+          </button>
+        </nav>
+      </div>
+
+      <div class="topbar-center">
+        <div class="duel-nav">
+          <button id="btn-prev" class="icon-btn" title="Предыдущая дуэль ([)">‹</button>
+          <div class="duel-counter">
+            <span id="duel-index">01</span>
+            <span class="dim">/</span>
+            <span id="duel-total">20</span>
+          </div>
+          <button id="btn-next" class="icon-btn" title="Следующая дуэль (])">›</button>
+        </div>
+
+        <div class="progress-rail" aria-label="Прогресс">
+          <div id="progress-dots" class="progress-dots"></div>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <div class="view-toggle" role="group" aria-label="Режим сравнения">
+          <button class="view-btn active" data-view="split" title="Рядом (S)">Split</button>
+          <button class="view-btn" data-view="toggle" title="Мгновенное переключение 1-в-1 (Space)">Toggle</button>
+          <button class="view-btn" data-view="curtain" title="Шторка (C)">Curtain</button>
+        </div>
+
+        <button id="btn-sfx" class="tool-btn" title="Переключить WebAudio-фидбек (M)">SFX: OFF</button>
+        <button id="btn-reveal" class="tool-btn accent" title="Завершить и раскрыть слепые рецепты">Итоги</button>
+      </div>
+    </header>
+
+    <!-- Neutral task/interaction strip (NEVER leaks recipe or axis!) -->
+    <div id="context-bar" class="context-bar">
+      <div class="context-left">
+        <span id="duel-context-badge" class="context-badge">SCENE</span>
+        <span id="duel-hint" class="context-hint">Проверь в действии: наводи курсор, кликай, тестируй читаемость.</span>
+      </div>
+      <div class="context-right">
+        <span id="toggle-indicator" class="toggle-indicator hidden">
+          Показано: <strong id="toggle-active-label">OPTION A</strong> — жми <kbd>Space</kbd> для переключения
+        </span>
+        <span id="save-status" class="save-status">Готово</span>
+      </div>
+    </div>
+
+    <!-- Main stage viewport -->
+    <main id="stage-viewport" class="stage-viewport view-split">
+      <!-- Calibration / Battle Dual Panes -->
+      <div id="arena-panes" class="arena-panes">
+        <section class="pane pane-a" data-side="A">
+          <div class="pane-label">
+            <span class="pane-letter">A</span>
+            <span class="pane-sub" id="pane-a-sub">OPTION A</span>
+          </div>
+          <div id="mount-a" class="pane-mount"></div>
+        </section>
+
+        <section class="pane pane-b" data-side="B">
+          <div class="pane-label">
+            <span class="pane-letter">B</span>
+            <span class="pane-sub" id="pane-b-sub">OPTION B</span>
+          </div>
+          <div id="mount-b" class="pane-mount"></div>
+        </section>
+
+        <!-- Curtain drag handle (visible only in curtain mode) -->
+        <div id="curtain-handle" class="curtain-handle" role="slider" aria-label="Шторка сравнения A и B" aria-valuemin="5" aria-valuemax="95" aria-valuenow="50" tabindex="0">
+          <div class="curtain-grip">
+            <span>A</span>
+            <span class="curtain-bars">‖</span>
+            <span>B</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Empty Stage 2 placeholder when no battle packs exist yet -->
+      <div id="battles-empty" class="overlay-screen hidden">
+        <div class="overlay-card">
+          <div class="overlay-kicker">ЭТАП 2 · АРЕНА СКИЛЛОВ</div>
+          <h2>Боевых баттлов пока нет</h2>
+          <p>
+            Сначала пройди <strong>Этап 1: Калибровка (20 дуэлей)</strong>. На основе твоих слепых выборов
+            мы соберём <code>SKILL.md v1</code>, затем запустим изолированных субагентов на реальных геймдев-задачах,
+            и их живые интерфейсы появятся здесь для слепого судейства.
+          </p>
+          <button id="btn-back-to-cal" class="primary-btn">Вернуться к Этапу 1</button>
+        </div>
+      </div>
+
+      <!-- Stage 2 Battle Pack selector bar (shown only when battles exist) -->
+      <div id="battle-pack-bar" class="battle-pack-bar hidden">
+        <label for="battle-pack-select">Пакет баттлов:</label>
+        <select id="battle-pack-select"></select>
+        <span id="battle-prompt-preview" class="battle-prompt-preview"></span>
+      </div>
+
+      <!-- Reveal / Taste Profile Summary Overlay -->
+      <div id="reveal-screen" class="overlay-screen hidden">
+        <div class="reveal-container">
+          <div class="reveal-header">
+            <div>
+              <div class="overlay-kicker">РАСКРЫТИЕ СЛЕПЫХ РЕЗУЛЬТАТОВ</div>
+              <h2 id="reveal-title">Профиль вкуса сохранён</h2>
+              <p id="reveal-subtitle" class="reveal-sub"></p>
+            </div>
+            <div class="reveal-actions">
+              <button id="btn-close-reveal" class="tool-btn">Назад к дуэлям</button>
+              <button id="btn-reset-session" class="tool-btn danger">Новая слепая сессия</button>
+            </div>
+          </div>
+
+          <div id="reveal-stats" class="reveal-stats"></div>
+          <div id="reveal-table-wrap" class="reveal-table-wrap"></div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Bottom Verdict & Diagnostic Dock -->
+    <footer id="verdict-dock" class="verdict-dock">
+      <div class="verdict-row">
+        <div class="verdict-buttons">
+          <button class="verdict-btn pick-a" data-verdict="A">
+            <kbd>1</kbd><span>Победил <strong>A</strong></span>
+          </button>
+          <button class="verdict-btn pick-b" data-verdict="B">
+            <kbd>2</kbd><span>Победил <strong>B</strong></span>
+          </button>
+          <button class="verdict-btn pick-tie" data-verdict="TIE">
+            <kbd>3</kbd><span>Оба хороши</span>
+          </button>
+          <button class="verdict-btn pick-slop" data-verdict="SLOP">
+            <kbd>0</kbd><span>Оба слоп</span>
+          </button>
+        </div>
+
+        <div class="note-box">
+          <input
+            id="duel-note"
+            type="text"
+            placeholder="Короткая заметка (опционально, N — фокус): что именно зацепило или взбесило..."
+            autocomplete="off"
+          />
+          <button id="btn-save-next" class="next-btn" title="Сохранить и перейти дальше (Enter)">
+            Дальше →
+          </button>
+        </div>
+      </div>
+
+      <div class="tags-row" id="tags-row" aria-label="Быстрые теги причины">
+        <!-- Populated by app.js -->
+      </div>
+    </footer>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

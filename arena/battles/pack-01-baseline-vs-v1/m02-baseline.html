@@ -1,0 +1,3953 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Horizon — Inventory & Quick-Craft</title>
+<style>
+  :root {
+    --bg-deep: #0b0e17;
+    --panel-bg: rgba(18, 22, 34, 0.88);
+    --panel-bg-strong: rgba(14, 18, 29, 0.94);
+    --panel-inner: rgba(25, 31, 47, 0.82);
+    --slot-bg: rgba(13, 17, 27, 0.9);
+    --slot-hover: rgba(34, 43, 66, 0.95);
+    --border-outer: #080a10;
+    --border-light: rgba(132, 148, 190, 0.24);
+    --border-mid: #323c57;
+    --border-warm: rgba(242, 159, 75, 0.55);
+
+    --text-primary: #f1eadc;
+    --text-secondary: #a2acc7;
+    --text-muted: #6c7694;
+
+    --accent-amber: #f2a24c;
+    --accent-ember: #e86f42;
+    --accent-gold: #fbbf24;
+    --accent-good: #5eead4;
+    --accent-green: #58d68d;
+    --accent-bad: #f87171;
+
+    --rarity-common: #c4ccd9;
+    --rarity-uncommon: #68d391;
+    --rarity-rare: #56c2ff;
+    --rarity-epic: #c084fc;
+    --rarity-relic: #fbbf24;
+
+    --font-ui: "Segoe UI", "Trebuchet MS", system-ui, -apple-system, sans-serif;
+    --font-mono: "Cascadia Mono", "Consolas", "SFMono-Regular", ui-monospace, monospace;
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    background: var(--bg-deep);
+    color: var(--text-primary);
+    font-family: var(--font-ui);
+    font-size: 13px;
+    line-height: 1.35;
+  }
+
+  /* Live Dusk Voxel World Canvas */
+  #world-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    display: block;
+    z-index: 0;
+  }
+
+  .backdrop-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    background:
+      radial-gradient(circle at 50% 48%, rgba(12, 15, 25, 0.24) 0%, rgba(8, 10, 18, 0.68) 100%);
+    backdrop-filter: blur(2.5px);
+    -webkit-backdrop-filter: blur(2.5px);
+    pointer-events: none;
+  }
+
+  /* Main Viewport Frame */
+  .viewport-shell {
+    position: relative;
+    z-index: 2;
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: clamp(8px, 1.8vh, 18px) clamp(10px, 2vw, 24px);
+    gap: clamp(8px, 1.2vh, 12px);
+  }
+
+  /* Top Atmospheric HUD Bar */
+  .hud-topbar {
+    width: min(100%, 1180px);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 14px;
+    background: var(--panel-bg-strong);
+    border: 1px solid var(--border-mid);
+    box-shadow:
+      0 0 0 2px var(--border-outer),
+      inset 0 1px 0 rgba(255, 232, 200, 0.12),
+      0 10px 28px rgba(0, 0, 0, 0.45);
+    border-radius: 6px;
+    flex-shrink: 0;
+  }
+
+  .brand-cluster {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .brand-emblem {
+    width: 28px;
+    height: 28px;
+    border-radius: 4px;
+    background: linear-gradient(135deg, #f2a24c 0%, #c8523b 65%, #3b264f 100%);
+    border: 1px solid rgba(255, 224, 178, 0.55);
+    box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.35), 0 0 12px rgba(242, 162, 76, 0.3);
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+
+  .brand-emblem svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .brand-title {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .brand-title h1 {
+    margin: 0;
+    font-size: 14px;
+    letter-spacing: 0.14em;
+    font-weight: 800;
+    color: var(--text-primary);
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .brand-sub {
+    font-size: 11px;
+    color: var(--text-secondary);
+    letter-spacing: 0.04em;
+  }
+
+  .dusk-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 7px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: #ffd399;
+    background: rgba(232, 111, 66, 0.18);
+    border: 1px solid rgba(242, 162, 76, 0.38);
+    border-radius: 3px;
+  }
+
+  .dusk-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 1px;
+    background: var(--accent-amber);
+    box-shadow: 0 0 6px var(--accent-amber);
+  }
+
+  /* Vitals in Top Bar */
+  .vitals-strip {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .vital-meter {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .vital-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+  }
+
+  .meter-track {
+    width: 84px;
+    height: 9px;
+    background: #0d111b;
+    border: 1px solid #303a54;
+    border-radius: 2px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .meter-fill {
+    height: 100%;
+    transition: width 220ms ease;
+  }
+
+  .meter-fill.hp {
+    background: linear-gradient(90deg, #c93b4b, #f06565);
+  }
+
+  .meter-fill.stam {
+    background: linear-gradient(90deg, #cf7a2e, #f4b756);
+  }
+
+  .vital-num {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+    min-width: 44px;
+  }
+
+  .topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .hud-btn {
+    appearance: none;
+    background: rgba(31, 39, 59, 0.85);
+    color: var(--text-primary);
+    border: 1px solid #3d4868;
+    border-radius: 4px;
+    padding: 5px 9px;
+    font-family: var(--font-ui);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: background 120ms ease, border-color 120ms ease, transform 80ms ease;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+
+  .hud-btn:hover {
+    background: rgba(45, 56, 84, 0.95);
+    border-color: var(--accent-amber);
+  }
+
+  .hud-btn:active {
+    transform: translateY(1px);
+  }
+
+  .hud-btn.active {
+    background: rgba(242, 162, 76, 0.18);
+    border-color: var(--accent-amber);
+    color: #ffd79e;
+  }
+
+  /* Main 3-Column Inventory Workspace */
+  .workspace-grid {
+    width: min(100%, 1180px);
+    flex: 1;
+    min-height: 0;
+    max-height: 620px;
+    display: grid;
+    grid-template-columns: minmax(255px, 295px) minmax(370px, 1fr) minmax(265px, 305px);
+    gap: clamp(8px, 1.1vw, 14px);
+  }
+
+  .panel {
+    background: var(--panel-bg);
+    border: 1px solid var(--border-mid);
+    box-shadow:
+      0 0 0 2px var(--border-outer),
+      inset 0 1px 0 rgba(255, 232, 200, 0.1),
+      0 14px 36px rgba(0, 0, 0, 0.5);
+    border-radius: 6px;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .panel-header {
+    padding: 9px 12px;
+    background: linear-gradient(180deg, rgba(33, 40, 62, 0.85), rgba(20, 25, 39, 0.85));
+    border-bottom: 1px solid rgba(99, 114, 156, 0.25);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .panel-title {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #e8dcc8;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .panel-title-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 1px;
+    background: var(--accent-amber);
+  }
+
+  .panel-meta {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* LEFT PANEL: QUICK-CRAFT */
+  .craft-tabs {
+    display: flex;
+    gap: 4px;
+    padding: 8px 10px 6px;
+    border-bottom: 1px solid rgba(99, 114, 156, 0.16);
+    flex-shrink: 0;
+  }
+
+  .craft-tab {
+    flex: 1;
+    appearance: none;
+    background: rgba(15, 19, 30, 0.72);
+    color: var(--text-secondary);
+    border: 1px solid rgba(80, 94, 132, 0.35);
+    border-radius: 4px;
+    padding: 4px 6px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 120ms ease;
+  }
+
+  .craft-tab:hover {
+    color: var(--text-primary);
+    border-color: rgba(242, 162, 76, 0.45);
+  }
+
+  .craft-tab.active {
+    background: rgba(242, 162, 76, 0.18);
+    border-color: var(--accent-amber);
+    color: #ffe0b5;
+  }
+
+  .recipe-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 8px 10px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    scrollbar-width: thin;
+    scrollbar-color: #3a4566 transparent;
+  }
+
+  .recipe-list::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .recipe-list::-webkit-scrollbar-thumb {
+    background: #3a4566;
+    border-radius: 3px;
+  }
+
+  .recipe-card {
+    background: rgba(16, 21, 33, 0.88);
+    border: 1px solid rgba(73, 86, 120, 0.45);
+    border-radius: 5px;
+    padding: 8px 9px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    cursor: pointer;
+    position: relative;
+    transition: border-color 120ms ease, background 120ms ease, transform 80ms ease;
+  }
+
+  .recipe-card.craftable {
+    border-color: rgba(242, 162, 76, 0.45);
+    background: linear-gradient(135deg, rgba(28, 35, 53, 0.92), rgba(22, 24, 38, 0.94));
+  }
+
+  .recipe-card.craftable:hover {
+    border-color: var(--accent-amber);
+    background: linear-gradient(135deg, rgba(39, 46, 68, 0.96), rgba(34, 30, 44, 0.96));
+    box-shadow: 0 0 14px rgba(242, 162, 76, 0.16);
+  }
+
+  .recipe-card.craftable:active {
+    transform: scale(0.988);
+  }
+
+  .recipe-card.locked {
+    opacity: 0.72;
+  }
+
+  .recipe-card.locked:hover {
+    opacity: 0.92;
+    border-color: rgba(130, 145, 185, 0.55);
+  }
+
+  .recipe-card.shake {
+    animation: cardShake 260ms ease;
+    border-color: var(--accent-bad);
+  }
+
+  @keyframes cardShake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-4px); }
+    50% { transform: translateX(4px); }
+    75% { transform: translateX(-2px); }
+  }
+
+  .recipe-top {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+
+  .recipe-icon-box {
+    width: 34px;
+    height: 34px;
+    border-radius: 4px;
+    background: rgba(10, 13, 22, 0.9);
+    border: 1px solid #35405f;
+    display: grid;
+    place-items: center;
+    position: relative;
+    flex-shrink: 0;
+  }
+
+  .recipe-icon-box svg {
+    width: 24px;
+    height: 24px;
+    image-rendering: pixelated;
+  }
+
+  .recipe-qty-badge {
+    position: absolute;
+    right: -3px;
+    bottom: -3px;
+    background: #141927;
+    border: 1px solid #49567c;
+    color: #f4ebd9;
+    font-family: var(--font-mono);
+    font-size: 9px;
+    font-weight: 700;
+    padding: 0 3px;
+    border-radius: 2px;
+  }
+
+  .recipe-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .recipe-name {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .recipe-sub {
+    font-size: 10px;
+    color: var(--text-secondary);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: 1px;
+  }
+
+  .craft-pill {
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 3px 7px;
+    border-radius: 3px;
+    flex-shrink: 0;
+  }
+
+  .craft-pill.ready {
+    background: linear-gradient(180deg, #f3a64f, #d97236);
+    color: #140f0b;
+    box-shadow: inset 0 1px 0 rgba(255, 240, 210, 0.55);
+  }
+
+  .craft-pill.missing {
+    background: rgba(25, 31, 46, 0.9);
+    border: 1px solid rgba(114, 126, 160, 0.35);
+    color: var(--text-muted);
+  }
+
+  .recipe-ingredients {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .ing-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 5px;
+    border-radius: 3px;
+    background: rgba(11, 14, 23, 0.86);
+    border: 1px solid rgba(72, 85, 118, 0.35);
+    font-size: 10px;
+    color: var(--text-secondary);
+  }
+
+  .ing-chip svg {
+    width: 13px;
+    height: 13px;
+    flex-shrink: 0;
+  }
+
+  .ing-chip .ing-count {
+    font-family: var(--font-mono);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ing-chip.ok {
+    border-color: rgba(88, 214, 141, 0.32);
+  }
+
+  .ing-chip.ok .ing-count {
+    color: var(--accent-green);
+  }
+
+  .ing-chip.short {
+    border-color: rgba(248, 113, 113, 0.38);
+    background: rgba(45, 18, 24, 0.52);
+  }
+
+  .ing-chip.short .ing-count {
+    color: var(--accent-bad);
+  }
+
+  /* CENTER PANEL: LOADOUT + BACKPACK + HOTBAR */
+  .inventory-body {
+    flex: 1;
+    min-height: 0;
+    padding: clamp(8px, 1.3vh, 14px) clamp(10px, 1.4vw, 16px);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: clamp(8px, 1.2vh, 12px);
+  }
+
+  /* Compact Active Loadout Summary */
+  .loadout-bar {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr) auto;
+    gap: 7px;
+    align-items: stretch;
+  }
+
+  .equipped-pill {
+    background: rgba(13, 17, 28, 0.85);
+    border: 1px solid rgba(76, 90, 126, 0.42);
+    border-radius: 5px;
+    padding: 5px 8px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+    min-width: 0;
+    transition: border-color 120ms ease, background 120ms ease;
+  }
+
+  .equipped-pill:hover {
+    border-color: var(--accent-amber);
+    background: rgba(26, 33, 52, 0.92);
+  }
+
+  .equipped-pill-icon {
+    width: 24px;
+    height: 24px;
+    border-radius: 3px;
+    background: rgba(8, 11, 18, 0.85);
+    border: 1px solid rgba(90, 105, 145, 0.4);
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+
+  .equipped-pill-icon svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .equipped-pill-text {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .equipped-pill-role {
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  .equipped-pill-name {
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .combat-totals {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 9px;
+    background: rgba(13, 17, 28, 0.72);
+    border: 1px solid rgba(76, 90, 126, 0.35);
+    border-radius: 5px;
+  }
+
+  .total-stat {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .total-stat span:first-child {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    color: var(--text-muted);
+    text-transform: uppercase;
+  }
+
+  .total-stat span:last-child {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 800;
+    color: #ffe2b3;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Grid Sections */
+  .grid-section {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .section-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .section-label {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .section-hint {
+    font-size: 10px;
+    color: var(--text-muted);
+    letter-spacing: 0.02em;
+  }
+
+  .selection-banner {
+    min-height: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 3px 9px;
+    border-radius: 4px;
+    font-size: 11px;
+    background: rgba(16, 20, 32, 0.65);
+    border: 1px solid rgba(74, 88, 124, 0.25);
+    color: var(--text-secondary);
+  }
+
+  .selection-banner.active {
+    background: rgba(242, 162, 76, 0.14);
+    border-color: rgba(242, 162, 76, 0.55);
+    color: #ffe0b5;
+  }
+
+  .selection-cancel {
+    background: none;
+    border: 1px solid rgba(255, 224, 181, 0.35);
+    color: #ffe0b5;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 3px;
+    cursor: pointer;
+  }
+
+  .slot-grid {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: clamp(6px, 0.8vw, 9px);
+  }
+
+  /* Voxel Inventory Slot */
+  .inv-slot {
+    width: 100%;
+    max-width: 76px;
+    aspect-ratio: 1 / 1;
+    justify-self: center;
+    position: relative;
+    background: var(--slot-bg);
+    border: 2px solid #2a334d;
+    border-radius: 5px;
+    box-shadow:
+      inset 0 2px 5px rgba(0, 0, 0, 0.65),
+      inset 0 -1px 0 rgba(160, 180, 230, 0.08);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: border-color 110ms ease, background 110ms ease, transform 90ms ease, box-shadow 110ms ease;
+  }
+
+  .inv-slot:hover {
+    background: var(--slot-hover);
+    border-color: #6b7ba8;
+    z-index: 2;
+  }
+
+  .inv-slot.has-item::after {
+    content: "";
+    position: absolute;
+    inset: 2px;
+    border-radius: 3px;
+    pointer-events: none;
+    background: radial-gradient(circle at 50% 42%, var(--slot-rarity-glow, transparent) 0%, transparent 72%);
+    opacity: 0.24;
+  }
+
+  .inv-slot.selected {
+    border-color: var(--accent-gold) !important;
+    box-shadow:
+      0 0 0 1px rgba(251, 191, 36, 0.55),
+      0 0 16px rgba(251, 191, 36, 0.35),
+      inset 0 0 12px rgba(251, 191, 36, 0.2);
+    transform: translateY(-1px);
+    z-index: 3;
+  }
+
+  .inv-slot.drag-over {
+    border-color: var(--accent-good) !important;
+    background: rgba(45, 76, 84, 0.55);
+    box-shadow: 0 0 14px rgba(94, 234, 212, 0.32);
+  }
+
+  .inv-slot.active-hotbar {
+    border-color: rgba(242, 162, 76, 0.72);
+    box-shadow:
+      inset 0 2px 4px rgba(0, 0, 0, 0.55),
+      0 0 12px rgba(242, 162, 76, 0.2);
+  }
+
+  .inv-slot.flash-craft {
+    animation: slotFlash 520ms ease;
+  }
+
+  @keyframes slotFlash {
+    0% {
+      border-color: #fff3c4;
+      box-shadow: 0 0 22px rgba(251, 191, 36, 0.85), inset 0 0 18px rgba(251, 191, 36, 0.55);
+      transform: scale(1.05);
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
+
+  .slot-icon {
+    width: 68%;
+    height: 68%;
+    display: grid;
+    place-items: center;
+    pointer-events: none;
+    filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.65));
+    position: relative;
+    z-index: 1;
+  }
+
+  .slot-icon svg {
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+  }
+
+  .slot-rarity-bar {
+    position: absolute;
+    top: 3px;
+    left: 4px;
+    right: 4px;
+    height: 2px;
+    border-radius: 1px;
+    opacity: 0.78;
+    pointer-events: none;
+  }
+
+  .slot-equipped-pip {
+    position: absolute;
+    top: 5px;
+    left: 5px;
+    padding: 0 3px;
+    height: 13px;
+    border-radius: 2px;
+    background: rgba(251, 191, 36, 0.92);
+    color: #161109;
+    font-size: 8px;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    display: grid;
+    place-items: center;
+    z-index: 2;
+    pointer-events: none;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+  }
+
+  .slot-qty {
+    position: absolute;
+    right: 4px;
+    bottom: 3px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 800;
+    color: #fffaf0;
+    text-shadow: 1px 1px 0 #090b12, -1px -1px 0 #090b12, 1px -1px 0 #090b12, -1px 1px 0 #090b12;
+    z-index: 2;
+    pointer-events: none;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .slot-dur-track {
+    position: absolute;
+    left: 6px;
+    right: 6px;
+    bottom: 4px;
+    height: 4px;
+    background: rgba(6, 8, 14, 0.92);
+    border: 1px solid rgba(0, 0, 0, 0.85);
+    border-radius: 1px;
+    overflow: hidden;
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  .slot-dur-fill {
+    height: 100%;
+    transition: width 180ms ease;
+  }
+
+  .hotbar-divider {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--text-muted);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .hotbar-divider::before,
+  .hotbar-divider::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(242, 162, 76, 0.32), transparent);
+  }
+
+  .hotbar-wrap {
+    padding: 8px;
+    background: rgba(11, 14, 24, 0.72);
+    border: 1px solid rgba(242, 162, 76, 0.25);
+    border-radius: 6px;
+    box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.45);
+  }
+
+  .hotbar-slot-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .hotbar-slot-col .inv-slot {
+    width: 100%;
+  }
+
+  .keycap-btn {
+    appearance: none;
+    background: rgba(20, 25, 40, 0.9);
+    border: 1px solid #35405f;
+    color: var(--text-secondary);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 8px;
+    border-radius: 3px;
+    cursor: pointer;
+    transition: all 100ms ease;
+  }
+
+  .keycap-btn:hover {
+    border-color: var(--accent-amber);
+    color: var(--text-primary);
+  }
+
+  .keycap-btn.active {
+    background: rgba(242, 162, 76, 0.22);
+    border-color: var(--accent-amber);
+    color: #ffe0b5;
+  }
+
+  /* RIGHT PANEL: ITEM INSPECTOR & COMPARISON */
+  .inspector-body {
+    flex: 1;
+    min-height: 0;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #3a4566 transparent;
+  }
+
+  .inspect-hero {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 10px;
+    background: rgba(12, 16, 26, 0.86);
+    border: 1px solid rgba(86, 100, 140, 0.35);
+    border-radius: 5px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .inspect-hero::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(125deg, var(--inspect-glow, rgba(242, 162, 76, 0.14)) 0%, transparent 62%);
+    opacity: 0.25;
+    pointer-events: none;
+  }
+
+  .inspect-icon-frame {
+    width: 54px;
+    height: 54px;
+    border-radius: 5px;
+    background: rgba(8, 10, 17, 0.92);
+    border: 2px solid var(--inspect-color, #4c5a80);
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.7);
+    position: relative;
+    z-index: 1;
+  }
+
+  .inspect-icon-frame svg {
+    width: 40px;
+    height: 40px;
+    image-rendering: pixelated;
+  }
+
+  .inspect-title-col {
+    flex: 1;
+    min-width: 0;
+    position: relative;
+    z-index: 1;
+  }
+
+  .inspect-badges {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-bottom: 3px;
+  }
+
+  .rarity-badge {
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    padding: 1px 6px;
+    border-radius: 3px;
+    border: 1px solid currentColor;
+    background: rgba(10, 13, 21, 0.72);
+  }
+
+  .cat-badge {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    padding: 1px 6px;
+    border-radius: 3px;
+    color: var(--text-secondary);
+    background: rgba(34, 42, 65, 0.78);
+    border: 1px solid rgba(90, 105, 145, 0.35);
+  }
+
+  .state-badge {
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    padding: 1px 6px;
+    border-radius: 3px;
+    background: rgba(251, 191, 36, 0.2);
+    border: 1px solid rgba(251, 191, 36, 0.6);
+    color: #fde68a;
+  }
+
+  .inspect-name {
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--text-primary);
+    line-height: 1.2;
+  }
+
+  .inspect-source {
+    font-size: 10px;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  /* Comparison Banner */
+  .compare-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 5px 9px;
+    border-radius: 4px;
+    background: rgba(86, 194, 255, 0.1);
+    border: 1px solid rgba(86, 194, 255, 0.32);
+    font-size: 11px;
+    color: #bae6fd;
+  }
+
+  .compare-banner strong {
+    color: #ffffff;
+    font-weight: 700;
+  }
+
+  /* Durability Block */
+  .durability-card {
+    background: rgba(13, 17, 27, 0.8);
+    border: 1px solid rgba(73, 86, 120, 0.35);
+    border-radius: 5px;
+    padding: 7px 9px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .dur-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+  }
+
+  .dur-label {
+    color: var(--text-secondary);
+    font-weight: 600;
+  }
+
+  .dur-value {
+    font-family: var(--font-mono);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .dur-bar-lg {
+    height: 7px;
+    background: #090c14;
+    border: 1px solid #2c354f;
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .dur-bar-lg > div {
+    height: 100%;
+    transition: width 200ms ease;
+  }
+
+  /* Stats Table */
+  .stats-box {
+    background: rgba(13, 17, 27, 0.8);
+    border: 1px solid rgba(73, 86, 120, 0.35);
+    border-radius: 5px;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .stat-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12px;
+    padding-bottom: 5px;
+    border-bottom: 1px dashed rgba(86, 100, 140, 0.22);
+  }
+
+  .stat-row:last-child {
+    padding-bottom: 0;
+    border-bottom: none;
+  }
+
+  .stat-name {
+    color: var(--text-secondary);
+  }
+
+  .stat-right {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .stat-val {
+    font-weight: 800;
+    color: var(--text-primary);
+  }
+
+  .stat-delta {
+    font-size: 11px;
+    font-weight: 800;
+    padding: 0 5px;
+    border-radius: 3px;
+  }
+
+  .stat-delta.up {
+    color: var(--accent-green);
+    background: rgba(88, 214, 141, 0.14);
+  }
+
+  .stat-delta.down {
+    color: var(--accent-bad);
+    background: rgba(248, 113, 113, 0.14);
+  }
+
+  .stat-delta.same {
+    color: var(--text-muted);
+    background: rgba(108, 118, 148, 0.14);
+  }
+
+  /* Trait & Lore */
+  .trait-box {
+    padding: 8px 10px;
+    border-radius: 5px;
+    background: rgba(242, 162, 76, 0.08);
+    border: 1px solid rgba(242, 162, 76, 0.3);
+  }
+
+  .trait-title {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent-amber);
+    margin-bottom: 2px;
+  }
+
+  .trait-desc {
+    font-size: 11.5px;
+    color: #efe2cc;
+  }
+
+  .lore-text {
+    font-size: 11.5px;
+    color: var(--text-secondary);
+    font-style: italic;
+    padding: 0 2px;
+  }
+
+  .inspect-actions {
+    margin-top: auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding-top: 6px;
+    border-top: 1px solid rgba(99, 114, 156, 0.2);
+  }
+
+  .action-btn {
+    flex: 1;
+    min-width: 90px;
+    appearance: none;
+    background: rgba(31, 40, 62, 0.92);
+    color: var(--text-primary);
+    border: 1px solid #44537a;
+    border-radius: 4px;
+    padding: 7px 10px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 110ms ease;
+  }
+
+  .action-btn:hover {
+    border-color: var(--accent-amber);
+    background: rgba(45, 57, 88, 0.95);
+  }
+
+  .action-btn.primary {
+    background: linear-gradient(180deg, #f2a24c, #d46d34);
+    border-color: #ffca86;
+    color: #160f08;
+  }
+
+  .action-btn.primary:hover {
+    filter: brightness(1.08);
+  }
+
+  .action-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  /* Bottom Controls Hint Bar */
+  .hud-footer {
+    width: min(100%, 1180px);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px 12px;
+    background: rgba(13, 17, 27, 0.84);
+    border: 1px solid rgba(73, 86, 120, 0.38);
+    border-radius: 5px;
+    font-size: 11px;
+    color: var(--text-secondary);
+    flex-shrink: 0;
+  }
+
+  .key-hints {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .key-hint {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  kbd {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 5px;
+    border-radius: 3px;
+    background: rgba(34, 42, 64, 0.95);
+    border: 1px solid #4e5d84;
+    color: #f3eadb;
+  }
+
+  /* Smart Floating Hover Tooltip */
+  .hover-tooltip {
+    position: fixed;
+    z-index: 40;
+    pointer-events: none;
+    min-width: 196px;
+    max-width: 245px;
+    background: rgba(11, 14, 24, 0.96);
+    border: 1px solid #4e5d85;
+    box-shadow:
+      0 0 0 2px #07090f,
+      0 12px 26px rgba(0, 0, 0, 0.65);
+    border-radius: 5px;
+    padding: 7px 9px;
+    opacity: 0;
+    transform: translateY(4px);
+    transition: opacity 90ms ease, transform 90ms ease;
+  }
+
+  .hover-tooltip.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .tt-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 3px;
+  }
+
+  .tt-name {
+    font-size: 12px;
+    font-weight: 800;
+  }
+
+  .tt-rarity {
+    font-size: 9px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .tt-stats {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-top: 4px;
+    padding-top: 4px;
+    border-top: 1px solid rgba(90, 105, 145, 0.25);
+    font-size: 11px;
+  }
+
+  .tt-stat-line {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    color: var(--text-secondary);
+  }
+
+  .tt-stat-line strong {
+    font-family: var(--font-mono);
+    color: var(--text-primary);
+  }
+
+  .tt-cmp {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 800;
+    margin-left: 4px;
+  }
+
+  .tt-cmp.up { color: var(--accent-green); }
+  .tt-cmp.down { color: var(--accent-bad); }
+
+  .tt-foot {
+    margin-top: 5px;
+    font-size: 10px;
+    color: var(--text-muted);
+  }
+
+  /* Drag Ghost */
+  .drag-ghost {
+    position: fixed;
+    z-index: 50;
+    width: 52px;
+    height: 52px;
+    pointer-events: none;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    transform: translate(-50%, -50%) scale(1.08);
+    filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.72));
+  }
+
+  .drag-ghost.active {
+    display: flex;
+  }
+
+  .drag-ghost svg {
+    width: 44px;
+    height: 44px;
+    image-rendering: pixelated;
+  }
+
+  /* Toast Notification */
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 48px;
+    transform: translateX(-50%) translateY(10px);
+    z-index: 45;
+    padding: 7px 14px;
+    border-radius: 5px;
+    background: rgba(15, 20, 32, 0.96);
+    border: 1px solid var(--accent-amber);
+    box-shadow: 0 0 0 2px #080a10, 0 10px 24px rgba(0, 0, 0, 0.55);
+    color: #ffebd0;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 150ms ease, transform 150ms ease;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .toast.error {
+    border-color: var(--accent-bad);
+    color: #fecaca;
+  }
+
+  /* Compact Viewport Scaling */
+  @media (max-width: 1020px) {
+    .workspace-grid {
+      grid-template-columns: minmax(220px, 250px) minmax(320px, 1fr) minmax(230px, 260px);
+    }
+    .vitals-strip {
+      gap: 8px;
+    }
+    .meter-track {
+      width: 60px;
+    }
+    .loadout-bar {
+      grid-template-columns: repeat(3, 1fr);
+    }
+    .combat-totals {
+      display: none;
+    }
+  }
+
+  @media (max-height: 670px) {
+    .viewport-shell {
+      padding: 6px 10px;
+      gap: 6px;
+    }
+    .hud-topbar {
+      padding: 6px 10px;
+    }
+    .inventory-body {
+      padding: 7px 10px;
+      gap: 6px;
+    }
+    .inv-slot {
+      max-width: 60px;
+    }
+    .hud-footer {
+      padding: 4px 10px;
+    }
+  }
+</style>
+</head>
+<body>
+  <canvas id="world-canvas" aria-hidden="true"></canvas>
+  <div class="backdrop-scrim" aria-hidden="true"></div>
+
+  <div class="viewport-shell">
+    <!-- Top Dusk HUD Bar -->
+    <header class="hud-topbar">
+      <div class="brand-cluster">
+        <div class="brand-emblem" aria-hidden="true">
+          <svg viewBox="0 0 16 16" shape-rendering="crispEdges">
+            <rect x="2" y="10" width="12" height="4" fill="#231934"/>
+            <rect x="4" y="8" width="8" height="2" fill="#5e3252"/>
+            <rect x="6" y="4" width="4" height="4" fill="#ffe29a"/>
+            <rect x="5" y="5" width="6" height="2" fill="#f7a84f"/>
+            <rect x="2" y="12" width="4" height="2" fill="#130e20"/>
+            <rect x="10" y="11" width="4" height="3" fill="#130e20"/>
+          </svg>
+        </div>
+        <div class="brand-title">
+          <h1>
+            HORIZON
+            <span class="dusk-pill"><span class="dusk-dot"></span>DUSK · 19:42</span>
+          </h1>
+          <span class="brand-sub">Field Satchel &amp; Portable Workbench</span>
+        </div>
+      </div>
+
+      <div class="vitals-strip" aria-label="Explorer Vitals">
+        <div class="vital-meter">
+          <span class="vital-label">HP</span>
+          <div class="meter-track"><div class="meter-fill hp" id="hp-fill" style="width: 76%"></div></div>
+          <span class="vital-num" id="hp-num">76/100</span>
+        </div>
+        <div class="vital-meter">
+          <span class="vital-label">STAM</span>
+          <div class="meter-track"><div class="meter-fill stam" id="stam-fill" style="width: 68%"></div></div>
+          <span class="vital-num" id="stam-num">68/100</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button class="hud-btn" id="btn-sort" title="Stack and sort backpack items">Sort Pack</button>
+        <button class="hud-btn active" id="btn-sound" title="Toggle interface audio">Audio: On</button>
+      </div>
+    </header>
+
+    <!-- Main 3-Column Layout -->
+    <main class="workspace-grid">
+      <!-- LEFT: QUICK-CRAFT PANEL -->
+      <section class="panel" aria-label="Quick-Craft Station">
+        <div class="panel-header">
+          <div class="panel-title"><span class="panel-title-dot"></span>Quick-Craft</div>
+          <div class="panel-meta" id="craftable-count">0 Ready</div>
+        </div>
+        <div class="craft-tabs" role="tablist">
+          <button class="craft-tab active" data-filter="all">All</button>
+          <button class="craft-tab" data-filter="craftable">Ready</button>
+          <button class="craft-tab" data-filter="gear">Gear</button>
+          <button class="craft-tab" data-filter="utility">Utility</button>
+        </div>
+        <div class="recipe-list" id="recipe-list"></div>
+      </section>
+
+      <!-- CENTER: LOADOUT + BACKPACK + HOTBAR -->
+      <section class="panel" aria-label="Inventory and Hotbar">
+        <div class="panel-header">
+          <div class="panel-title"><span class="panel-title-dot"></span>Inventory</div>
+          <div class="panel-meta" id="pack-capacity">0 / 24 Slots</div>
+        </div>
+
+        <div class="inventory-body">
+          <!-- Equipped Gear Summary Strip -->
+          <div class="loadout-bar" id="loadout-bar"></div>
+
+          <!-- Selection / Transfer Status Bar -->
+          <div class="selection-banner" id="selection-banner">
+            <span>Select a slot to move/swap, drag &amp; drop, or Shift+Click to transfer.</span>
+          </div>
+
+          <!-- Backpack 18 Slots (6 x 3) -->
+          <div class="grid-section">
+            <div class="section-bar">
+              <div class="section-label">Backpack <span id="backpack-count" class="panel-meta">(0/18)</span></div>
+              <div class="section-hint">Click or Drag to arrange</div>
+            </div>
+            <div class="slot-grid" id="backpack-grid"></div>
+          </div>
+
+          <div class="hotbar-divider">⇅ Shift + Click Quick Transfer</div>
+
+          <!-- Hotbar 6 Slots (6 x 1) -->
+          <div class="grid-section">
+            <div class="section-bar">
+              <div class="section-label">Hotbar <span id="hotbar-count" class="panel-meta">(0/6)</span></div>
+              <div class="section-hint">Keys 1–6 select active slot</div>
+            </div>
+            <div class="hotbar-wrap">
+              <div class="slot-grid" id="hotbar-grid"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT: ITEM INSPECTOR & COMPARISON -->
+      <aside class="panel" aria-label="Item Inspector">
+        <div class="panel-header">
+          <div class="panel-title"><span class="panel-title-dot"></span>Inspector</div>
+          <div class="panel-meta" id="inspector-mode">Active Item</div>
+        </div>
+        <div class="inspector-body" id="inspector-body"></div>
+      </aside>
+    </main>
+
+    <!-- Bottom Controls Hint Bar -->
+    <footer class="hud-footer">
+      <div class="key-hints">
+        <span class="key-hint"><kbd>Click</kbd> Move / Swap</span>
+        <span class="key-hint"><kbd>Drag</kbd> Place / Stack</span>
+        <span class="key-hint"><kbd>Shift + Click</kbd> Pack ⇄ Hotbar</span>
+        <span class="key-hint"><kbd>Right-Click</kbd> Equip / Split</span>
+        <span class="key-hint"><kbd>1–6</kbd> Active Hotbar</span>
+        <span class="key-hint"><kbd>Esc</kbd> Cancel</span>
+      </div>
+      <span class="panel-meta" id="footer-status">Amber Ridge Outpost</span>
+    </footer>
+  </div>
+
+  <!-- Floating Tooltip -->
+  <div class="hover-tooltip" id="hover-tooltip" role="tooltip"></div>
+
+  <!-- Drag Ghost -->
+  <div class="drag-ghost" id="drag-ghost"></div>
+
+  <!-- Feedback Toast -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================
+     1. WEB AUDIO TACTILE SOUND SYNTHESIS (ZERO EXTERNAL FILES)
+     ========================================================= */
+  let audioEnabled = true;
+  let audioCtx = null;
+
+  function ensureAudio() {
+    if (!audioEnabled) return null;
+    if (!audioCtx) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (Ctx) audioCtx = new Ctx();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+  }
+
+  function playSfx(type) {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    if (type === 'pick') {
+      tone(ctx, 420, 560, 0.06, 'triangle', 0.06, now);
+    } else if (type === 'place') {
+      tone(ctx, 320, 210, 0.07, 'square', 0.045, now);
+    } else if (type === 'transfer') {
+      tone(ctx, 440, 660, 0.06, 'triangle', 0.055, now);
+      tone(ctx, 660, 820, 0.07, 'sine', 0.04, now + 0.045);
+    } else if (type === 'equip') {
+      tone(ctx, 290, 460, 0.08, 'sawtooth', 0.035, now);
+      tone(ctx, 580, 740, 0.1, 'triangle', 0.05, now + 0.05);
+    } else if (type === 'craft') {
+      tone(ctx, 380, 260, 0.08, 'square', 0.05, now);
+      tone(ctx, 523.25, 659.25, 0.11, 'triangle', 0.06, now + 0.06);
+      tone(ctx, 783.99, 1046.5, 0.16, 'sine', 0.055, now + 0.12);
+    } else if (type === 'error') {
+      tone(ctx, 180, 120, 0.12, 'sawtooth', 0.055, now);
+    } else if (type === 'repair') {
+      tone(ctx, 480, 720, 0.09, 'triangle', 0.05, now);
+      tone(ctx, 720, 960, 0.12, 'sine', 0.05, now + 0.07);
+    }
+  }
+
+  function tone(ctx, f0, f1, dur, wave, gainPeak, startTime) {
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = wave;
+    osc.frequency.setValueAtTime(f0, startTime);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(40, f1), startTime + dur);
+    g.gain.setValueAtTime(0.0001, startTime);
+    g.gain.exponentialRampToValueAtTime(gainPeak, startTime + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, startTime + dur);
+    osc.connect(g);
+    g.connect(ctx.destination);
+    osc.start(startTime);
+    osc.stop(startTime + dur + 0.02);
+  }
+
+  /* =========================================================
+     2. 16x16 PIXEL-ART SVG SPRITE ENGINE
+     ========================================================= */
+  function makePixelSvg(rows, palette) {
+    let rects = '';
+    for (let y = 0; y < rows.length; y++) {
+      const row = rows[y];
+      let x = 0;
+      while (x < row.length) {
+        const ch = row[x];
+        if (ch === '.' || !palette[ch]) {
+          x++;
+          continue;
+        }
+        let w = 1;
+        while (x + w < row.length && row[x + w] === ch) w++;
+        rects += `<rect x="${x}" y="${y}" width="${w}" height="1" fill="${palette[ch]}"/>`;
+        x += w;
+      }
+    }
+    return `<svg viewBox="0 0 16 16" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">${rects}</svg>`;
+  }
+
+  const ICONS = {
+    sunforge_blade: makePixelSvg([
+      '............yy..',
+      '...........yYYy.',
+      '..........yYWWy.',
+      '.........yYWYY..',
+      '........yYWYY...',
+      '.......yYWYY....',
+      '......yYWYY.....',
+      '.....yYWYY......',
+      '..gg.yWYY.......',
+      '...gGGYY........',
+      '....GKG.........',
+      '...bBGgG........',
+      '..bBB..g........',
+      '.rBB............',
+      '.rr.............',
+      '................'
+    ], { y: '#d96b27', Y: '#fbbf24', W: '#fff5cc', g: '#3b4259', G: '#6b7799', K: '#1e2436', b: '#5c3824', B: '#8c5638', r: '#f05a3e' }),
+
+    aetherium_greatsword: makePixelSvg([
+      '...........ccc..',
+      '..........cCCCc.',
+      '.........cCWWCc.',
+      '........pCWCCC..',
+      '.......pCWWCC...',
+      '......pCWCCC....',
+      '.....pCWWCC.....',
+      '....pCWCCC......',
+      '.ddpCWWCC.......',
+      '..dDDCCC........',
+      '...dKDD.........',
+      '..mMKdDD........',
+      '.mMM..dd........',
+      'cMM.............',
+      'cc..............',
+      '................'
+    ], { c: '#67e8f9', C: '#a855f7', W: '#f3e8ff', p: '#581c87', d: '#312e59', D: '#6d6aa8', K: '#191730', m: '#4c1d95', M: '#7e22ce' }),
+
+    flint_dagger: makePixelSvg([
+      '................',
+      '................',
+      '..........ss....',
+      '.........sSSs...',
+      '........sSWs....',
+      '.......sSSs.....',
+      '......sSSs......',
+      '.....kSSs.......',
+      '....kKks........',
+      '...bBKk.........',
+      '..bBB...........',
+      '..bb............',
+      '................',
+      '................',
+      '................',
+      '................'
+    ], { s: '#5c667a', S: '#96a2b8', W: '#dce3f0', k: '#2d3445', K: '#454f66', b: '#523420', B: '#7d5034' }),
+
+    iron_shortsword: makePixelSvg([
+      '................',
+      '...........ss...',
+      '..........sWWs..',
+      '.........sSWWs..',
+      '........sSSWs...',
+      '.......sSSWs....',
+      '......sSSWs.....',
+      '.....sSSWs......',
+      '...ccSSWs.......',
+      '....cCCs........',
+      '....bBCc........',
+      '...bBB..........',
+      '..cBB...........',
+      '..cc............',
+      '................',
+      '................'
+    ], { s: '#738199', S: '#b4c0d4', W: '#edf2fa', c: '#a65c32', C: '#d98448', b: '#4f3320', B: '#784e31' }),
+
+    sunforged_halberd: makePixelSvg([
+      '.........yYY....',
+      '........yYWWY...',
+      '.......yYWWYYY..',
+      '......yYWWY..YY.',
+      '......yYYG...yY.',
+      '.......GGG..yY..',
+      '......bBGgyYY...',
+      '.....bBB.gg.....',
+      '....bBB.........',
+      '...bBB..........',
+      '..bBB...........',
+      '.bBB............',
+      '.yB.............',
+      'yY..............',
+      '................',
+      '................'
+    ], { y: '#d96b27', Y: '#fbbf24', W: '#fff7d6', g: '#3b4259', G: '#7280a6', b: '#593622', B: '#875436' }),
+
+    obsidian_pickaxe: makePixelSvg([
+      '....ppPPPpp.....',
+      '..ppPWWWWPPpp...',
+      '.pPPpppppPPPpp..',
+      '.pPp.....pPPpp..',
+      '..........pPPp..',
+      '.........bBpPp..',
+      '........bBB.pp..',
+      '.......bBB..p...',
+      '......bBB.......',
+      '.....bBB........',
+      '....bBB.........',
+      '...bBB..........',
+      '..bBB...........',
+      '.pBB............',
+      '.pp.............',
+      '................'
+    ], { p: '#291c3d', P: '#6b3fa0', W: '#d8b4fe', b: '#4f3120', B: '#7d4f32' }),
+
+    iron_pickaxe: makePixelSvg([
+      '....ssSSSss.....',
+      '..ssSWWWWSSss...',
+      '.sSSsssssSSSss..',
+      '.sSs.....sSSss..',
+      '..........sSSs..',
+      '.........bBsSs..',
+      '........bBB.ss..',
+      '.......bBB..s...',
+      '......bBB.......',
+      '.....bBB........',
+      '....bBB.........',
+      '...bBB..........',
+      '..bBB...........',
+      '.bBB............',
+      '.bb.............',
+      '................'
+    ], { s: '#647187', S: '#aeb9cc', W: '#eef3fa', b: '#593822', B: '#8c5a37' }),
+
+    aether_pickaxe: makePixelSvg([
+      '....ccCCCcc.....',
+      '..ccCWWWWCCcc...',
+      '.cCCpppppCCCcc..',
+      '.cCp.....pCCcc..',
+      '..........cCCc..',
+      '.........kKcCc..',
+      '........kKK.cc..',
+      '.......kKK..c...',
+      '......kKK.......',
+      '.....kKK........',
+      '....kKK.........',
+      '...kKK..........',
+      '..kKK...........',
+      '.cKK............',
+      '.cc.............',
+      '................'
+    ], { c: '#22d3ee', C: '#a855f7', W: '#ecfeff', p: '#581c87', k: '#312e59', K: '#5b5696' }),
+
+    timber_hatchet: makePixelSvg([
+      '.......ssss.....',
+      '......sSWWWs....',
+      '.....sSSWWWs....',
+      '.....sSSSSss....',
+      '......ssbbss....',
+      '.......bBBs.....',
+      '......bBB.......',
+      '.....bBB........',
+      '....bBB.........',
+      '...bBB..........',
+      '..bBB...........',
+      '.bBB............',
+      '.bb.............',
+      '................',
+      '................',
+      '................'
+    ], { s: '#5c687d', S: '#9aa8bf', W: '#e4ebf5', b: '#5c3a22', B: '#94613b' }),
+
+    basalt_hammer: makePixelSvg([
+      '......dddddd....',
+      '....ddDDssDDd...',
+      '....dDDDssDDd...',
+      '....dDDDssDDd...',
+      '....ddDDssDDd...',
+      '......ddbBdd....',
+      '.......bBB......',
+      '......bBB.......',
+      '.....bBB........',
+      '....bBB.........',
+      '...bBB..........',
+      '..bBB...........',
+      '.bBB............',
+      '.bb.............',
+      '................',
+      '................'
+    ], { d: '#262b38', D: '#4a5369', s: '#8f9cb5', b: '#5c3a22', B: '#8f5c38' }),
+
+    duskfire_torch: makePixelSvg([
+      '.......y........',
+      '......yYy.......',
+      '.....rYWWy......',
+      '.....rYWWYr.....',
+      '......rYYr......',
+      '......kKKk......',
+      '......bBBb......',
+      '......bBBb......',
+      '......bBBb......',
+      '......bBBb......',
+      '......bBBb......',
+      '......bBBb......',
+      '......bBBb......',
+      '......bBBb......',
+      '.......bb.......',
+      '................'
+    ], { r: '#e85d35', y: '#f59e0b', Y: '#fde047', W: '#fffbeb', k: '#2d3345', K: '#4e5873', b: '#5c3820', B: '#8f5a35' }),
+
+    ember_lantern: makePixelSvg([
+      '......kkkk......',
+      '.....k....k.....',
+      '....kkkkkkkk....',
+      '....kKKKKKKk....',
+      '....kKyyyyKk....',
+      '....kKyWWyKk....',
+      '....kKyWWyKk....',
+      '....kKyrryKk....',
+      '....kKyyyyKk....',
+      '....kKKKKKKk....',
+      '....kkkkkkkk....',
+      '.....kKKKKk.....',
+      '......kkkk......',
+      '................',
+      '................',
+      '................'
+    ], { k: '#222838', K: '#4c5775', y: '#f59e0b', r: '#ea580c', W: '#fef3c7' }),
+
+    spiced_jerky: makePixelSvg([
+      '................',
+      '................',
+      '.....rrrr.......',
+      '....rRmmRr......',
+      '...rRmyRmRr.....',
+      '...rRmRRmRr.....',
+      '..rRmmRymRr.....',
+      '..rRmRRmmr......',
+      '..rRymRRr.......',
+      '...rRRmr........',
+      '....rrr.........',
+      '................',
+      '................',
+      '................',
+      '................',
+      '................'
+    ], { r: '#6e231c', R: '#a83c2d', m: '#d16447', y: '#f4c267' }),
+
+    starshard_compass: makePixelSvg([
+      '.....gggggg.....',
+      '...ggGGyyGGgg...',
+      '..gGKkkkkkkKGg..',
+      '..gKk..cc..kKg..',
+      '.gGkk.cWWc.kkGg.',
+      '.gGk.ccWWcc.kGg.',
+      '.gGk..yWWy..kGg.',
+      '.gGk.yYWWYy.kGg.',
+      '.gGkk..yy..kkGg.',
+      '..gKk..k...kKg..',
+      '..gGKkkkkkkKGg..',
+      '...ggGGGGGGgg...',
+      '.....gggggg.....',
+      '................',
+      '................',
+      '................'
+    ], { g: '#7a5422', G: '#c9933b', y: '#fbbf24', Y: '#fef08a', k: '#111829', K: '#24304d', c: '#38bdf8', W: '#f0f9ff' }),
+
+    hollow_ember_idol: makePixelSvg([
+      '.....dddddd.....',
+      '....dDDDDDDd....',
+      '...dDDddddDDd...',
+      '...dDdyyydDDd...',
+      '...dDdWWydDDd...',
+      '...dDDddddDDd...',
+      '..ddDDDDDDDDdd..',
+      '..dDDdrrrrdDDd..',
+      '..dDDdyYYydDDd..',
+      '...ddDDDDDDdd...',
+      '....dDDddDDd....',
+      '....dDDddDDd....',
+      '...ddDDDDDDdd...',
+      '...dddddddddd...',
+      '................',
+      '................'
+    ], { d: '#232836', D: '#4a546b', r: '#dc4a29', y: '#f59e0b', Y: '#fde047', W: '#fff7d6' }),
+
+    starfire_relic: makePixelSvg([
+      '.......yy.......',
+      '.......YY.......',
+      '......yWWy......',
+      '....ccYWWYcc....',
+      '...cCCYWWYCCc...',
+      '.yyCCWYYYYWCCyy.',
+      '.YYWWYYYYYYWWYY.',
+      '..yWWYYYYYYWWy..',
+      '...cCCYWWYCCc...',
+      '....ccYWWYcc....',
+      '......yWWy......',
+      '.......YY.......',
+      '.......yy.......',
+      '................',
+      '................',
+      '................'
+    ], { y: '#d97706', Y: '#fbbf24', W: '#fffbeb', c: '#38bdf8', C: '#a855f7' }),
+
+    timber_plank: makePixelSvg([
+      '................',
+      '..bbbbbbbbbbbb..',
+      '.bBBBBBBBBBBBBb.',
+      '.bBllBBBBllBBBb.',
+      '.bBBBBBBBBBBBBb.',
+      '.bbbbbbbbbbbbbb.',
+      '.bBBBBllBBBBBBb.',
+      '.bBBBBBBBBllBBb.',
+      '.bbbbbbbbbbbbbb.',
+      '.bBBllBBBBBBBBb.',
+      '.bBBBBBBllBBBBb.',
+      '.bBBBBBBBBBBBBb.',
+      '..bbbbbbbbbbbb..',
+      '................',
+      '................',
+      '................'
+    ], { b: '#52321b', B: '#8f5d38', l: '#b37b4d' }),
+
+    basalt_stone: makePixelSvg([
+      '................',
+      '..dddddddddddd..',
+      '.dDDLLDDdDDLLDd.',
+      '.dDLLDDddDDDDDd.',
+      '.dDDDDdDDLLDDDd.',
+      '.dddddDDLLDDDDd.',
+      '.dDDLLDDDDddddd.',
+      '.dDLLDDDddDDLLd.',
+      '.dDDDDDddDLLDDd.',
+      '.dDDdddDDDDDDDd.',
+      '.dDDLLDDDDLLDDd.',
+      '.dDDDDDDDDDDDDd.',
+      '..dddddddddddd..',
+      '................',
+      '................',
+      '................'
+    ], { d: '#202533', D: '#434d63', L: '#697694' }),
+
+    iron_ingot: makePixelSvg([
+      '................',
+      '................',
+      '................',
+      '.....ssssss.....',
+      '...ssWWWWWWss...',
+      '..sWWSSSSSSWWs..',
+      '.sWSSSSSSSSSSWs.',
+      '.sSSSSddddSSSSs.',
+      '.sSSddddddddSSs.',
+      '..sddddddddddss.',
+      '...sssssssssss..',
+      '................',
+      '................',
+      '................',
+      '................',
+      '................'
+    ], { s: '#525f75', S: '#9fb0c9', W: '#edf3fc', d: '#71819c' }),
+
+    ember_crystal: makePixelSvg([
+      '........r.......',
+      '.......rYr......',
+      '......rYWr..r...',
+      '....r.rYWr.rYr..',
+      '...rYrrYWr.rWr..',
+      '...rWrrYWrrYWr..',
+      '...rYrrYWWYYr...',
+      '..rYWWYYYYYWr...',
+      '..rYYYYYYYYr....',
+      '...rYYYYYYr.....',
+      '....rrrrrr......',
+      '.....dddd.......',
+      '................',
+      '................',
+      '................',
+      '................'
+    ], { r: '#c93822', Y: '#f97316', W: '#fef08a', d: '#3d1c24' }),
+
+    aether_shard: makePixelSvg([
+      '.......cc.......',
+      '......cWWc......',
+      '.....cCWWCc.....',
+      '....cCCWWCCc....',
+      '....pCCWWCCp....',
+      '...pCCCWWCCCp...',
+      '...pCCCWWCCCp...',
+      '....pCCWWCCp....',
+      '....pCCWWCCp....',
+      '.....pCCCCp.....',
+      '......pCCp......',
+      '.......pp.......',
+      '................',
+      '................',
+      '................',
+      '................'
+    ], { c: '#67e8f9', C: '#a855f7', W: '#f5f3ff', p: '#581c87' }),
+
+    glowcap_resin: makePixelSvg([
+      '......tttt......',
+      '.....tTTTTt.....',
+      '......kKKk......',
+      '.....kTTTTk.....',
+      '....kTWWWWtk....',
+      '...kTTWWWWTTk...',
+      '...kTTWYYWTTk...',
+      '...kTTYYYYTTk...',
+      '...kTTTTTTTTk...',
+      '....kTTTTTTk....',
+      '.....kkkkkk.....',
+      '................',
+      '................',
+      '................',
+      '................',
+      '................'
+    ], { t: '#0f766e', T: '#2dd4bf', W: '#ccfbf1', Y: '#fde68a', k: '#1e3a4c', K: '#38607a' }),
+
+    woven_fiber: makePixelSvg([
+      '................',
+      '................',
+      '....yyyyyy......',
+      '...yYYYYYYy.....',
+      '..yYYyyyyYYy....',
+      '..yYy....yYYy...',
+      '..yYyy..yyYYy...',
+      '...yYYYYYYYyy...',
+      '....yyYYYYYYy...',
+      '......yyyyyYYy..',
+      '..........yYYy..',
+      '...........yy...',
+      '................',
+      '................',
+      '................',
+      '................'
+    ], { y: '#8c6936', Y: '#d9b571' }),
+
+    whetstone_kit: makePixelSvg([
+      '................',
+      '................',
+      '......sssss.....',
+      '....ssWWWWWss...',
+      '...sWWSSSSSWWs..',
+      '..sWSSbbbbbSSs..',
+      '.sWSSbBBBBBbSs..',
+      '.sSSSbBBBBBbSs..',
+      '..sSSsbbbbbSs...',
+      '...ssSSSSSSs....',
+      '.....ssssss.....',
+      '................',
+      '................',
+      '................',
+      '................',
+      '................'
+    ], { s: '#525c70', S: '#909eb5', W: '#dbe4f2', b: '#59351e', B: '#945b36' }),
+
+    repair_kit: makePixelSvg([
+      '................',
+      '.....kkkkkk.....',
+      '....k......k....',
+      '..bbbbbbbbbbbb..',
+      '.bBBBBBBBBBBBBb.',
+      '.bBBkkBBBBkkBBb.',
+      '.bBBkSkBBkSkBBb.',
+      '.bBBBBBBBBBBBBb.',
+      '.bBBSSSSSSSSBBb.',
+      '.bBBBBBBBBBBBBb.',
+      '.bBBBBBBBBBBBBb.',
+      '..bbbbbbbbbbbb..',
+      '................',
+      '................',
+      '................',
+      '................'
+    ], { b: '#52311b', B: '#8c5834', k: '#283044', K: '#455170', S: '#cbd5e1' })
+  };
+
+  /* =========================================================
+     3. ITEM & RECIPE CATALOG
+     ========================================================= */
+  const RARITIES = {
+    common:   { label: 'Common',   color: '#c4ccd9', rank: 1 },
+    uncommon: { label: 'Uncommon', color: '#68d391', rank: 2 },
+    rare:     { label: 'Rare',     color: '#56c2ff', rank: 3 },
+    epic:     { label: 'Epic',     color: '#c084fc', rank: 4 },
+    relic:    { label: 'Relic',    color: '#fbbf24', rank: 5 }
+  };
+
+  const STAT_META = {
+    atk:      { label: 'Attack Power', unit: '',   higherIsBetter: true },
+    speed:    { label: 'Swing Speed',  unit: '/s', higherIsBetter: true },
+    crit:     { label: 'Crit Chance',  unit: '%',  higherIsBetter: true },
+    mine:     { label: 'Mining Power', unit: '',   higherIsBetter: true },
+    tier:     { label: 'Harvest Tier', unit: '',   higherIsBetter: true },
+    def:      { label: 'Defense',      unit: '',   higherIsBetter: true },
+    light:    { label: 'Light Radius', unit: 'm',  higherIsBetter: true },
+    move:     { label: 'Move Speed',   unit: '%',  higherIsBetter: true, prefix: '+' },
+    oreSense: { label: 'Ore Sense',    unit: '%',  higherIsBetter: true, prefix: '+' },
+    healHp:   { label: 'Restores HP',  unit: '',   higherIsBetter: true, prefix: '+' },
+    healStam: { label: 'Restores Stam',unit: '',   higherIsBetter: true, prefix: '+' },
+    repairAmt:{ label: 'Durability Fix',unit: '',  higherIsBetter: true, prefix: '+' }
+  };
+
+  const ITEMS = {
+    sunforge_blade: {
+      id: 'sunforge_blade', name: 'Sunforge Blade', category: 'weapon', rarity: 'rare',
+      maxStack: 1, maxDur: 260,
+      stats: { atk: 18, speed: 1.6, crit: 12 },
+      trait: { name: 'Ember Edge', desc: 'Attacks kindle dusk sparks, dealing +3 burn damage over 2s.' },
+      lore: 'Tempered over ridge embers when twilight settles across the valley.'
+    },
+    aetherium_greatsword: {
+      id: 'aetherium_greatsword', name: 'Aetherium Greatsword', category: 'weapon', rarity: 'epic',
+      maxStack: 1, maxDur: 320,
+      stats: { atk: 26, speed: 1.0, crit: 18 },
+      trait: { name: 'Rift Cleave', desc: 'Heavy swings send a violet shockwave across adjacent foes.' },
+      lore: 'Carved from resonant twilight shards mined deep beneath the monolith.'
+    },
+    flint_dagger: {
+      id: 'flint_dagger', name: 'Flint Dagger', category: 'weapon', rarity: 'common',
+      maxStack: 1, maxDur: 90,
+      stats: { atk: 8, speed: 2.3, crit: 15 },
+      trait: { name: 'Quick Strike', desc: 'Rapid lunges reduce stamina drain by 20%.' },
+      lore: 'Chipped by hand from river flint. Light, fast, and easily worn.'
+    },
+    iron_shortsword: {
+      id: 'iron_shortsword', name: 'Iron Shortsword', category: 'weapon', rarity: 'uncommon',
+      maxStack: 1, maxDur: 170,
+      stats: { atk: 14, speed: 1.8, crit: 10 },
+      trait: { name: 'Balanced Guard', desc: 'Reliable camp-forged blade with crisp recovery.' },
+      lore: 'A dependable everyday sidearm for dusk expeditions.'
+    },
+    sunforged_halberd: {
+      id: 'sunforged_halberd', name: 'Sunforged Halberd', category: 'weapon', rarity: 'relic',
+      maxStack: 1, maxDur: 400,
+      stats: { atk: 31, speed: 1.2, crit: 22 },
+      trait: { name: 'Solar Reach', desc: 'Extended polearm arc pierces stone armor and illuminates shadows.' },
+      lore: 'Masterwork polearm forged from Aetherium and crystallized horizon fire.'
+    },
+    obsidian_pickaxe: {
+      id: 'obsidian_pickaxe', name: 'Obsidian Pickaxe', category: 'tool', rarity: 'epic',
+      maxStack: 1, maxDur: 420,
+      stats: { mine: 24, speed: 1.4, tier: 4, atk: 10 },
+      trait: { name: 'Vein Echo', desc: '15% chance to drop an extra crystal shard when mining deep veins.' },
+      lore: 'Volcanic glass bonded to seasoned heartwood for deep-crust delving.'
+    },
+    iron_pickaxe: {
+      id: 'iron_pickaxe', name: 'Iron Pickaxe', category: 'tool', rarity: 'uncommon',
+      maxStack: 1, maxDur: 180,
+      stats: { mine: 16, speed: 1.3, tier: 3, atk: 7 },
+      trait: { name: 'Steady Head', desc: 'Cleanly breaks basalt, iron seams, and ancient masonry.' },
+      lore: 'Standard pioneer mining pick with a reinforced collar.'
+    },
+    aether_pickaxe: {
+      id: 'aether_pickaxe', name: 'Aether Pickaxe', category: 'tool', rarity: 'epic',
+      maxStack: 1, maxDur: 480,
+      stats: { mine: 30, speed: 1.6, tier: 5, atk: 13 },
+      trait: { name: 'Phase Fracture', desc: 'Shatters dense bedrock clusters in half the usual strikes.' },
+      lore: 'Hums softly whenever rare veins lie behind nearby stone.'
+    },
+    timber_hatchet: {
+      id: 'timber_hatchet', name: 'Timber Hatchet', category: 'tool', rarity: 'uncommon',
+      maxStack: 1, maxDur: 160,
+      stats: { mine: 14, speed: 1.5, tier: 2, atk: 9 },
+      trait: { name: 'Clean Fell', desc: 'Splits cedar and dusk-pine trunks with extra plank yield.' },
+      lore: 'Nick-scarred from clearing campsite clearings before nightfall.'
+    },
+    basalt_hammer: {
+      id: 'basalt_hammer', name: 'Basalt Hammer', category: 'tool', rarity: 'uncommon',
+      maxStack: 1, maxDur: 190,
+      stats: { mine: 19, speed: 0.9, tier: 3, atk: 13 },
+      trait: { name: 'Crushing Impact', desc: 'Pulverizes cobble walls and staggers armored critters.' },
+      lore: 'Dense quarry stone lashed tight with braided iron straps.'
+    },
+    starshard_compass: {
+      id: 'starshard_compass', name: 'Starshard Compass', category: 'relic', rarity: 'relic',
+      maxStack: 1, maxDur: 100,
+      stats: { def: 4, move: 15, oreSense: 20 },
+      trait: { name: 'Horizon Attunement', desc: 'Pulses softly toward hidden dusk shrines and rare mineral deposits.' },
+      lore: 'Its needle points not north, but toward whatever shines beneath the dark.'
+    },
+    hollow_ember_idol: {
+      id: 'hollow_ember_idol', name: 'Hollow Ember Idol', category: 'relic', rarity: 'rare',
+      maxStack: 1, maxDur: 100,
+      stats: { def: 9, light: 8, oreSense: 5 },
+      trait: { name: 'Hearth Ward', desc: 'Radiates comforting warmth, shrugging off twilight chill and blows.' },
+      lore: 'An old ridge sentinel carved from blackened basalt and live coal.'
+    },
+    ember_lantern: {
+      id: 'ember_lantern', name: 'Ember Lantern', category: 'relic', rarity: 'rare',
+      maxStack: 1, maxDur: 200,
+      stats: { def: 6, light: 20, move: 5 },
+      trait: { name: 'Beacon Glow', desc: 'Casts steady amber light across 20 blocks even in heavy dusk mist.' },
+      lore: 'Caged fire crystal suspended in blackened iron ribs.'
+    },
+    starfire_relic: {
+      id: 'starfire_relic', name: 'Starfire Talisman', category: 'relic', rarity: 'relic',
+      maxStack: 1, maxDur: 120,
+      stats: { def: 13, light: 14, move: 10, oreSense: 25 },
+      trait: { name: 'Twilight Crown', desc: 'Amplifies dusk vision and bolsters both defense and critical strikes.' },
+      lore: 'Bound together where falling starlight meets ember stone.'
+    },
+    duskfire_torch: {
+      id: 'duskfire_torch', name: 'Duskfire Torch', category: 'utility', rarity: 'common',
+      maxStack: 64, maxDur: null,
+      stats: { light: 12 },
+      trait: { name: 'Placeable Light', desc: 'Stakes cleanly into voxel terrain to ward off dusk shadows.' },
+      lore: 'Resin-soaked timber that burns warm and smokeless.'
+    },
+    spiced_jerky: {
+      id: 'spiced_jerky', name: 'Spiced Ember Jerky', category: 'consumable', rarity: 'uncommon',
+      maxStack: 16, maxDur: null,
+      stats: { healHp: 24, healStam: 30 },
+      trait: { name: 'Trail Ration', desc: 'Quick bite that warms the bones and restores explorer stamina.' },
+      lore: 'Smoked over amber pine needles with crushed mountain pepper.'
+    },
+    repair_kit: {
+      id: 'repair_kit', name: 'Field Repair Kit', category: 'utility', rarity: 'uncommon',
+      maxStack: 8, maxDur: null,
+      stats: { repairAmt: 80 },
+      trait: { name: 'Field Maintenance', desc: 'Restores +80 durability to worn weapons, tools, or relics.' },
+      lore: 'Rivets, pine pitch, and a fine honing stone tucked in a cedar box.'
+    },
+    timber_plank: {
+      id: 'timber_plank', name: 'Timber Plank', category: 'material', rarity: 'common',
+      maxStack: 64, maxDur: null, stats: {},
+      lore: 'Freshly hewn heartwood boards used for handles, torches, and framing.'
+    },
+    basalt_stone: {
+      id: 'basalt_stone', name: 'Basalt Stone', category: 'material', rarity: 'common',
+      maxStack: 64, maxDur: null, stats: {},
+      lore: 'Heavy volcanic cobble prized for durable tool heads and stonework.'
+    },
+    iron_ingot: {
+      id: 'iron_ingot', name: 'Iron Ingot', category: 'material', rarity: 'uncommon',
+      maxStack: 64, maxDur: null, stats: {},
+      lore: 'Smelted ridge iron cast into crisp, work-ready bars.'
+    },
+    ember_crystal: {
+      id: 'ember_crystal', name: 'Ember Crystal', category: 'material', rarity: 'rare',
+      maxStack: 32, maxDur: null, stats: {},
+      lore: 'Warm to the touch; stores the lingering heat of sunset vents.'
+    },
+    aether_shard: {
+      id: 'aether_shard', name: 'Aether Shard', category: 'material', rarity: 'epic',
+      maxStack: 16, maxDur: null, stats: {},
+      lore: 'Crystalline prism humming with faint violet twilight energy.'
+    },
+    glowcap_resin: {
+      id: 'glowcap_resin', name: 'Glowcap Resin', category: 'material', rarity: 'uncommon',
+      maxStack: 32, maxDur: null, stats: {},
+      lore: 'Luminous sap harvested from cave fungi along damp cliff ledges.'
+    },
+    woven_fiber: {
+      id: 'woven_fiber', name: 'Woven Fiber', category: 'material', rarity: 'common',
+      maxStack: 64, maxDur: null, stats: {},
+      lore: 'Braided highland cordage for binding hilts, wraps, and lantern slings.'
+    },
+    whetstone_kit: {
+      id: 'whetstone_kit', name: 'Whetstone', category: 'material', rarity: 'uncommon',
+      maxStack: 8, maxDur: null, stats: {},
+      lore: 'Fine quarry honing stone used to sharpen blades and repair tool edges.'
+    }
+  };
+
+  const RECIPES = [
+    {
+      id: 'rcp_torch', outputId: 'duskfire_torch', outputQty: 4, group: 'utility',
+      ingredients: [
+        { itemId: 'timber_plank', qty: 1 },
+        { itemId: 'glowcap_resin', qty: 1 }
+      ]
+    },
+    {
+      id: 'rcp_repair', outputId: 'repair_kit', outputQty: 1, group: 'utility',
+      ingredients: [
+        { itemId: 'basalt_stone', qty: 2 },
+        { itemId: 'iron_ingot', qty: 1 },
+        { itemId: 'woven_fiber', qty: 2 }
+      ]
+    },
+    {
+      id: 'rcp_iron_sword', outputId: 'iron_shortsword', outputQty: 1, group: 'gear',
+      ingredients: [
+        { itemId: 'iron_ingot', qty: 2 },
+        { itemId: 'timber_plank', qty: 1 },
+        { itemId: 'woven_fiber', qty: 1 }
+      ]
+    },
+    {
+      id: 'rcp_basalt_hammer', outputId: 'basalt_hammer', outputQty: 1, group: 'gear',
+      ingredients: [
+        { itemId: 'basalt_stone', qty: 3 },
+        { itemId: 'timber_plank', qty: 2 },
+        { itemId: 'woven_fiber', qty: 1 }
+      ]
+    },
+    {
+      id: 'rcp_ember_lantern', outputId: 'ember_lantern', outputQty: 1, group: 'utility',
+      ingredients: [
+        { itemId: 'iron_ingot', qty: 2 },
+        { itemId: 'ember_crystal', qty: 2 },
+        { itemId: 'glowcap_resin', qty: 1 }
+      ]
+    },
+    {
+      id: 'rcp_aether_pick', outputId: 'aether_pickaxe', outputQty: 1, group: 'gear',
+      ingredients: [
+        { itemId: 'aether_shard', qty: 2 },
+        { itemId: 'iron_ingot', qty: 2 },
+        { itemId: 'timber_plank', qty: 2 }
+      ]
+    },
+    {
+      id: 'rcp_starfire_relic', outputId: 'starfire_relic', outputQty: 1, group: 'gear',
+      ingredients: [
+        { itemId: 'aether_shard', qty: 3 },
+        { itemId: 'ember_crystal', qty: 3 },
+        { itemId: 'glowcap_resin', qty: 2 }
+      ]
+    },
+    {
+      id: 'rcp_halberd', outputId: 'sunforged_halberd', outputQty: 1, group: 'gear',
+      ingredients: [
+        { itemId: 'aether_shard', qty: 4 },
+        { itemId: 'iron_ingot', qty: 4 },
+        { itemId: 'ember_crystal', qty: 3 }
+      ]
+    }
+  ];
+
+  /* =========================================================
+     4. LIVE STATE
+     ========================================================= */
+  let nextUid = 1;
+  function makeInstance(itemId, qty = 1, dur = null) {
+    const def = ITEMS[itemId];
+    return {
+      uid: 'itm_' + (nextUid++),
+      itemId,
+      qty,
+      dur: def.maxDur != null ? (dur != null ? dur : def.maxDur) : null
+    };
+  }
+
+  const state = {
+    hp: 76,
+    maxHp: 100,
+    stam: 68,
+    maxStam: 100,
+    activeHotbar: 0,
+    craftFilter: 'all',
+    selectedSlot: null,   // { zone: 'backpack'|'hotbar', index: number }
+    hoveredSlot: null,    // { zone, index }
+    hoveredRecipe: null,  // recipeId
+    equipped: {
+      weapon: null,
+      tool: null,
+      relic: null
+    },
+    hotbar: new Array(6).fill(null),
+    backpack: new Array(18).fill(null)
+  };
+
+  function seedInventory() {
+    const sunforge = makeInstance('sunforge_blade', 1, 192);
+    const obsPick = makeInstance('obsidian_pickaxe', 1, 310);
+    const hatchet = makeInstance('timber_hatchet', 1, 58);
+    const torches = makeInstance('duskfire_torch', 14);
+    const jerky = makeInstance('spiced_jerky', 5);
+
+    state.hotbar[0] = sunforge;
+    state.hotbar[1] = obsPick;
+    state.hotbar[2] = hatchet;
+    state.hotbar[3] = torches;
+    state.hotbar[4] = jerky;
+    state.hotbar[5] = null; // Ready open hotbar slot
+
+    const compass = makeInstance('starshard_compass', 1, 88);
+    const backpackSeed = [
+      makeInstance('aetherium_greatsword', 1, 290),
+      makeInstance('flint_dagger', 1, 21),
+      makeInstance('iron_pickaxe', 1, 118),
+      compass,
+      makeInstance('hollow_ember_idol', 1, 100),
+      makeInstance('repair_kit', 2),
+      makeInstance('timber_plank', 16),
+      makeInstance('basalt_stone', 12),
+      makeInstance('iron_ingot', 8),
+      makeInstance('ember_crystal', 5),
+      makeInstance('aether_shard', 3),
+      makeInstance('glowcap_resin', 6),
+      makeInstance('woven_fiber', 10),
+      makeInstance('whetstone_kit', 2)
+    ];
+
+    backpackSeed.forEach((inst, i) => {
+      state.backpack[i] = inst;
+    });
+
+    state.equipped.weapon = sunforge.uid;
+    state.equipped.tool = obsPick.uid;
+    state.equipped.relic = compass.uid;
+  }
+
+  /* =========================================================
+     5. INVENTORY HELPERS & ACTIONS
+     ========================================================= */
+  function getContainer(zone) {
+    return zone === 'hotbar' ? state.hotbar : state.backpack;
+  }
+
+  function getSlotItem(loc) {
+    if (!loc) return null;
+    return getContainer(loc.zone)[loc.index] || null;
+  }
+
+  function setSlotItem(loc, item) {
+    getContainer(loc.zone)[loc.index] = item;
+  }
+
+  function findItemByUid(uid) {
+    if (!uid) return null;
+    for (let i = 0; i < state.hotbar.length; i++) {
+      if (state.hotbar[i] && state.hotbar[i].uid === uid) {
+        return { item: state.hotbar[i], zone: 'hotbar', index: i };
+      }
+    }
+    for (let i = 0; i < state.backpack.length; i++) {
+      if (state.backpack[i] && state.backpack[i].uid === uid) {
+        return { item: state.backpack[i], zone: 'backpack', index: i };
+      }
+    }
+    return null;
+  }
+
+  function getEquippedItem(category) {
+    if (!['weapon', 'tool', 'relic'].includes(category)) return null;
+    const found = findItemByUid(state.equipped[category]);
+    return found ? found.item : null;
+  }
+
+  function isEquippedUid(uid) {
+    return uid && (
+      state.equipped.weapon === uid ||
+      state.equipped.tool === uid ||
+      state.equipped.relic === uid
+    );
+  }
+
+  function countItemTotal(itemId) {
+    let total = 0;
+    for (const s of state.backpack) if (s && s.itemId === itemId) total += s.qty;
+    for (const s of state.hotbar) if (s && s.itemId === itemId) total += s.qty;
+    return total;
+  }
+
+  function canCraftRecipe(recipe) {
+    return recipe.ingredients.every(ing => countItemTotal(ing.itemId) >= ing.qty);
+  }
+
+  function canFitOutput(itemId, qty) {
+    const def = ITEMS[itemId];
+    let remaining = qty;
+    if (def.maxStack > 1) {
+      for (const zone of ['hotbar', 'backpack']) {
+        for (const s of getContainer(zone)) {
+          if (s && s.itemId === itemId && s.qty < def.maxStack) {
+            remaining -= (def.maxStack - s.qty);
+            if (remaining <= 0) return true;
+          }
+        }
+      }
+    }
+    for (const zone of ['backpack', 'hotbar']) {
+      for (const s of getContainer(zone)) {
+        if (!s) {
+          remaining -= def.maxStack;
+          if (remaining <= 0) return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  function consumeMaterial(itemId, qty) {
+    let rem = qty;
+    // Prefer backpack first, then hotbar
+    for (const zone of ['backpack', 'hotbar']) {
+      const arr = getContainer(zone);
+      for (let i = arr.length - 1; i >= 0 && rem > 0; i--) {
+        if (arr[i] && arr[i].itemId === itemId) {
+          const take = Math.min(rem, arr[i].qty);
+          arr[i].qty -= take;
+          rem -= take;
+          if (arr[i].qty <= 0) arr[i] = null;
+        }
+      }
+    }
+  }
+
+  function addItemToInventory(itemId, qty) {
+    const def = ITEMS[itemId];
+    let rem = qty;
+    let landed = null;
+
+    if (def.maxStack > 1) {
+      // Merge into existing hotbar/backpack stacks first
+      for (const zone of ['hotbar', 'backpack']) {
+        const arr = getContainer(zone);
+        for (let i = 0; i < arr.length && rem > 0; i++) {
+          if (arr[i] && arr[i].itemId === itemId && arr[i].qty < def.maxStack) {
+            const add = Math.min(rem, def.maxStack - arr[i].qty);
+            arr[i].qty += add;
+            rem -= add;
+            landed = { zone, index: i };
+          }
+        }
+      }
+    }
+
+    // Place into first empty slot (backpack first, then hotbar)
+    for (const zone of ['backpack', 'hotbar']) {
+      const arr = getContainer(zone);
+      for (let i = 0; i < arr.length && rem > 0; i++) {
+        if (!arr[i]) {
+          const put = Math.min(rem, def.maxStack);
+          arr[i] = makeInstance(itemId, put);
+          rem -= put;
+          landed = { zone, index: i };
+        }
+      }
+    }
+    return landed;
+  }
+
+  function moveOrSwapSlots(fromLoc, toLoc) {
+    if (!fromLoc || !toLoc) return false;
+    if (fromLoc.zone === toLoc.zone && fromLoc.index === toLoc.index) return false;
+
+    const src = getSlotItem(fromLoc);
+    const dst = getSlotItem(toLoc);
+    if (!src) return false;
+
+    const srcDef = ITEMS[src.itemId];
+
+    // Stack merge when identical & stackable
+    if (dst && dst.itemId === src.itemId && srcDef.maxStack > 1 && dst.qty < srcDef.maxStack) {
+      const space = srcDef.maxStack - dst.qty;
+      const moveAmt = Math.min(space, src.qty);
+      dst.qty += moveAmt;
+      src.qty -= moveAmt;
+      if (src.qty <= 0) setSlotItem(fromLoc, null);
+      playSfx('place');
+      flashSlot(toLoc.zone, toLoc.index);
+      showToast(`Stacked ${srcDef.name} (${dst.qty})`);
+      return true;
+    }
+
+    // Standard move or swap
+    setSlotItem(toLoc, src);
+    setSlotItem(fromLoc, dst);
+    playSfx('place');
+    flashSlot(toLoc.zone, toLoc.index);
+    if (dst) flashSlot(fromLoc.zone, fromLoc.index);
+
+    if (dst) {
+      showToast(`Swapped ${srcDef.name} ⇄ ${ITEMS[dst.itemId].name}`);
+    } else {
+      const destLabel = toLoc.zone === 'hotbar' ? `Hotbar ${toLoc.index + 1}` : `Backpack #${toLoc.index + 1}`;
+      showToast(`Moved ${srcDef.name} to ${destLabel}`);
+    }
+    return true;
+  }
+
+  function shiftTransfer(loc) {
+    const src = getSlotItem(loc);
+    if (!src) return;
+    const def = ITEMS[src.itemId];
+    const targetZone = loc.zone === 'backpack' ? 'hotbar' : 'backpack';
+    const targetArr = getContainer(targetZone);
+
+    // 1. Merge into matching partial stacks first
+    if (def.maxStack > 1) {
+      for (let i = 0; i < targetArr.length && src.qty > 0; i++) {
+        if (targetArr[i] && targetArr[i].itemId === src.itemId && targetArr[i].qty < def.maxStack) {
+          const add = Math.min(src.qty, def.maxStack - targetArr[i].qty);
+          targetArr[i].qty += add;
+          src.qty -= add;
+          flashSlot(targetZone, i);
+        }
+      }
+      if (src.qty <= 0) {
+        setSlotItem(loc, null);
+        state.selectedSlot = null;
+        playSfx('transfer');
+        showToast(`Transferred ${def.name} to ${targetZone === 'hotbar' ? 'Hotbar' : 'Backpack'}`);
+        renderAll();
+        return;
+      }
+    }
+
+    // 2. Place in first open slot in target container
+    const emptyIdx = targetArr.findIndex(s => s === null);
+    if (emptyIdx !== -1) {
+      targetArr[emptyIdx] = src;
+      setSlotItem(loc, null);
+      state.selectedSlot = null;
+      playSfx('transfer');
+      renderAll();
+      flashSlot(targetZone, emptyIdx);
+      showToast(`Moved ${def.name} to ${targetZone === 'hotbar' ? 'Hotbar ' + (emptyIdx + 1) : 'Backpack'}`);
+      return;
+    }
+
+    playSfx('error');
+    showToast(`${targetZone === 'hotbar' ? 'Hotbar' : 'Backpack'} is full`, true);
+  }
+
+  function splitStack(loc) {
+    const src = getSlotItem(loc);
+    if (!src || src.qty < 2) return false;
+    const half = Math.floor(src.qty / 2);
+    const sameArr = getContainer(loc.zone);
+    let emptyIdx = sameArr.findIndex(s => s === null);
+    let targetZone = loc.zone;
+    if (emptyIdx === -1) {
+      targetZone = loc.zone === 'backpack' ? 'hotbar' : 'backpack';
+      emptyIdx = getContainer(targetZone).findIndex(s => s === null);
+    }
+    if (emptyIdx === -1) {
+      playSfx('error');
+      showToast('No open slot to split stack', true);
+      return false;
+    }
+    src.qty -= half;
+    getContainer(targetZone)[emptyIdx] = makeInstance(src.itemId, half);
+    playSfx('pick');
+    renderAll();
+    flashSlot(targetZone, emptyIdx);
+    showToast(`Split ${ITEMS[src.itemId].name} (${src.qty} / ${half})`);
+    return true;
+  }
+
+  function equipItem(inst) {
+    if (!inst) return;
+    const def = ITEMS[inst.itemId];
+    if (!['weapon', 'tool', 'relic'].includes(def.category)) return;
+    state.equipped[def.category] = inst.uid;
+    playSfx('equip');
+    showToast(`Equipped ${def.name}`);
+    renderAll();
+  }
+
+  function consumeItem(loc) {
+    const inst = getSlotItem(loc);
+    if (!inst) return;
+    const def = ITEMS[inst.itemId];
+    if (def.category !== 'consumable') return;
+    if (state.hp >= state.maxHp && state.stam >= state.maxStam) {
+      playSfx('error');
+      showToast('Vitals are already full', true);
+      return;
+    }
+    state.hp = Math.min(state.maxHp, state.hp + (def.stats.healHp || 0));
+    state.stam = Math.min(state.maxStam, state.stam + (def.stats.healStam || 0));
+    inst.qty -= 1;
+    if (inst.qty <= 0) {
+      setSlotItem(loc, null);
+      if (state.selectedSlot && state.selectedSlot.zone === loc.zone && state.selectedSlot.index === loc.index) {
+        state.selectedSlot = null;
+      }
+    }
+    playSfx('repair');
+    showToast(`Ate ${def.name} (+${def.stats.healHp} HP, +${def.stats.healStam} STAM)`);
+    renderAll();
+  }
+
+  function repairItemInstance(inst) {
+    if (!inst) return;
+    const def = ITEMS[inst.itemId];
+    if (def.maxDur == null || inst.dur >= def.maxDur) return;
+    if (countItemTotal('repair_kit') < 1) {
+      playSfx('error');
+      showToast('Craft a Field Repair Kit first', true);
+      return;
+    }
+    consumeMaterial('repair_kit', 1);
+    const before = inst.dur;
+    inst.dur = Math.min(def.maxDur, inst.dur + 80);
+    playSfx('repair');
+    showToast(`Repaired ${def.name} (+${inst.dur - before} DUR)`);
+    renderAll();
+  }
+
+  function craftRecipe(recipeId, cardEl) {
+    const recipe = RECIPES.find(r => r.id === recipeId);
+    if (!recipe) return;
+
+    if (!canCraftRecipe(recipe)) {
+      const short = recipe.ingredients.find(i => countItemTotal(i.itemId) < i.qty);
+      const missing = short ? short.qty - countItemTotal(short.itemId) : 1;
+      playSfx('error');
+      if (cardEl) {
+        cardEl.classList.remove('shake');
+        void cardEl.offsetWidth;
+        cardEl.classList.add('shake');
+      }
+      showToast(`Need ${missing} more ${ITEMS[short.itemId].name}`, true);
+      return;
+    }
+
+    if (!canFitOutput(recipe.outputId, recipe.outputQty)) {
+      playSfx('error');
+      showToast('Inventory full — clear a slot first', true);
+      return;
+    }
+
+    recipe.ingredients.forEach(ing => consumeMaterial(ing.itemId, ing.qty));
+    const landed = addItemToInventory(recipe.outputId, recipe.outputQty);
+    playSfx('craft');
+
+    const outDef = ITEMS[recipe.outputId];
+    const qtyText = recipe.outputQty > 1 ? ` ×${recipe.outputQty}` : '';
+    showToast(`Crafted ${outDef.name}${qtyText}`);
+
+    state.hoveredRecipe = null;
+    if (landed) {
+      state.selectedSlot = null;
+    }
+    renderAll();
+    if (landed) {
+      flashSlot(landed.zone, landed.index);
+      // Showcase newly crafted item in inspector
+      renderInspector({ type: 'slot', loc: landed });
+    }
+  }
+
+  function sortBackpack() {
+    // 1. Merge stackable items inside backpack
+    const merged = [];
+    for (const s of state.backpack) {
+      if (!s) continue;
+      const def = ITEMS[s.itemId];
+      if (def.maxStack > 1) {
+        let rem = s.qty;
+        for (const m of merged) {
+          if (m.itemId === s.itemId && m.qty < def.maxStack) {
+            const add = Math.min(rem, def.maxStack - m.qty);
+            m.qty += add;
+            rem -= add;
+          }
+        }
+        if (rem > 0) merged.push({ ...s, qty: rem });
+      } else {
+        merged.push(s);
+      }
+    }
+
+    const catOrder = { weapon: 1, tool: 2, relic: 3, utility: 4, consumable: 5, material: 6 };
+    merged.sort((a, b) => {
+      const da = ITEMS[a.itemId], db = ITEMS[b.itemId];
+      if (catOrder[da.category] !== catOrder[db.category]) {
+        return catOrder[da.category] - catOrder[db.category];
+      }
+      if (RARITIES[db.rarity].rank !== RARITIES[da.rarity].rank) {
+        return RARITIES[db.rarity].rank - RARITIES[da.rarity].rank;
+      }
+      return da.name.localeCompare(db.name);
+    });
+
+    state.backpack = new Array(18).fill(null);
+    merged.forEach((item, idx) => { state.backpack[idx] = item; });
+    state.selectedSlot = null;
+    playSfx('transfer');
+    showToast('Backpack stacked & sorted');
+    renderAll();
+  }
+
+  /* =========================================================
+     6. UI RENDERING
+     ========================================================= */
+  const elBackpackGrid = document.getElementById('backpack-grid');
+  const elHotbarGrid = document.getElementById('hotbar-grid');
+  const elRecipeList = document.getElementById('recipe-list');
+  const elInspectorBody = document.getElementById('inspector-body');
+  const elInspectorMode = document.getElementById('inspector-mode');
+  const elLoadoutBar = document.getElementById('loadout-bar');
+  const elSelectionBanner = document.getElementById('selection-banner');
+  const elTooltip = document.getElementById('hover-tooltip');
+  const elDragGhost = document.getElementById('drag-ghost');
+  const elToast = document.getElementById('toast');
+
+  let toastTimer = null;
+  function showToast(msg, isError = false) {
+    elToast.textContent = msg;
+    elToast.classList.toggle('error', isError);
+    elToast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => elToast.classList.remove('show'), 2100);
+  }
+
+  function flashSlot(zone, index) {
+    const el = document.querySelector(`.inv-slot[data-zone="${zone}"][data-index="${index}"]`);
+    if (!el) return;
+    el.classList.remove('flash-craft');
+    void el.offsetWidth;
+    el.classList.add('flash-craft');
+  }
+
+  function durabilityColor(ratio) {
+    if (ratio > 0.62) return '#58d68d';
+    if (ratio > 0.36) return '#f4c553';
+    if (ratio > 0.18) return '#f28c38';
+    return '#f87171';
+  }
+
+  function durabilityLabel(ratio) {
+    if (ratio >= 0.85) return 'Pristine';
+    if (ratio >= 0.55) return 'Solid';
+    if (ratio >= 0.30) return 'Field-Worn';
+    return 'Critical';
+  }
+
+  function renderVitals() {
+    document.getElementById('hp-fill').style.width = `${(state.hp / state.maxHp) * 100}%`;
+    document.getElementById('hp-num').textContent = `${state.hp}/${state.maxHp}`;
+    document.getElementById('stam-fill').style.width = `${(state.stam / state.maxStam) * 100}%`;
+    document.getElementById('stam-num').textContent = `${state.stam}/${state.maxStam}`;
+  }
+
+  function renderLoadoutBar() {
+    const slots = [
+      { key: 'weapon', role: 'Weapon' },
+      { key: 'tool',   role: 'Tool' },
+      { key: 'relic',  role: 'Relic' }
+    ];
+
+    const eqWeapon = getEquippedItem('weapon');
+    const eqTool = getEquippedItem('tool');
+    const eqRelic = getEquippedItem('relic');
+
+    const totalAtk = (eqWeapon ? ITEMS[eqWeapon.itemId].stats.atk || 0 : 0);
+    const totalMine = (eqTool ? ITEMS[eqTool.itemId].stats.mine || 0 : 0);
+    const totalDef = (eqRelic ? ITEMS[eqRelic.itemId].stats.def || 0 : 0);
+
+    let html = '';
+    for (const s of slots) {
+      const found = findItemByUid(state.equipped[s.key]);
+      if (found) {
+        const def = ITEMS[found.item.itemId];
+        const rar = RARITIES[def.rarity];
+        html += `
+          <div class="equipped-pill" data-eq-zone="${found.zone}" data-eq-index="${found.index}" title="Click to inspect equipped ${s.role.toLowerCase()}">
+            <div class="equipped-pill-icon" style="border-color:${rar.color}66">${ICONS[def.id]}</div>
+            <div class="equipped-pill-text">
+              <div class="equipped-pill-role">${s.role}</div>
+              <div class="equipped-pill-name" style="color:${rar.color}">${def.name}</div>
+            </div>
+          </div>`;
+      } else {
+        html += `
+          <div class="equipped-pill">
+            <div class="equipped-pill-icon"></div>
+            <div class="equipped-pill-text">
+              <div class="equipped-pill-role">${s.role}</div>
+              <div class="equipped-pill-name" style="color:var(--text-muted)">None</div>
+            </div>
+          </div>`;
+      }
+    }
+
+    html += `
+      <div class="combat-totals" title="Equipped Gear Totals">
+        <div class="total-stat"><span>ATK</span><span>${totalAtk}</span></div>
+        <div class="total-stat"><span>MINE</span><span>${totalMine}</span></div>
+        <div class="total-stat"><span>DEF</span><span>${totalDef}</span></div>
+      </div>`;
+
+    elLoadoutBar.innerHTML = html;
+
+    elLoadoutBar.querySelectorAll('[data-eq-zone]').forEach(pill => {
+      pill.addEventListener('mouseenter', () => {
+        const loc = { zone: pill.dataset.eqZone, index: Number(pill.dataset.eqIndex) };
+        renderInspector({ type: 'slot', loc });
+      });
+      pill.addEventListener('click', () => {
+        const loc = { zone: pill.dataset.eqZone, index: Number(pill.dataset.eqIndex) };
+        state.selectedSlot = loc;
+        playSfx('pick');
+        renderAll();
+      });
+    });
+  }
+
+  function renderSelectionBanner() {
+    if (state.selectedSlot) {
+      const inst = getSlotItem(state.selectedSlot);
+      if (inst) {
+        const def = ITEMS[inst.itemId];
+        elSelectionBanner.classList.add('active');
+        elSelectionBanner.innerHTML = `
+          <span>Moving <strong>${def.name}</strong> — click another slot to move or swap.</span>
+          <button class="selection-cancel" id="btn-cancel-sel">Esc</button>
+        `;
+        document.getElementById('btn-cancel-sel').addEventListener('click', () => {
+          state.selectedSlot = null;
+          renderAll();
+        });
+        return;
+      }
+    }
+    elSelectionBanner.classList.remove('active');
+    elSelectionBanner.innerHTML = `<span>Click a slot to move/swap, drag &amp; drop, or <strong style="color:#f1eadc">Shift+Click</strong> to transfer.</span>`;
+  }
+
+  function buildSlotMarkup(zone, index, inst) {
+    const isSelected = state.selectedSlot && state.selectedSlot.zone === zone && state.selectedSlot.index === index;
+    const isActiveHotbar = zone === 'hotbar' && state.activeHotbar === index;
+    let classes = 'inv-slot';
+    let styleAttr = '';
+    let inner = '';
+
+    if (inst) {
+      const def = ITEMS[inst.itemId];
+      const rar = RARITIES[def.rarity];
+      classes += ' has-item';
+      styleAttr = `style="--slot-rarity-glow:${rar.color}"`;
+
+      inner += `<div class="slot-rarity-bar" style="background:${rar.color}"></div>`;
+      if (isEquippedUid(inst.uid)) {
+        inner += `<div class="slot-equipped-pip">EQ</div>`;
+      }
+      inner += `<div class="slot-icon">${ICONS[def.id]}</div>`;
+
+      if (def.maxStack > 1) {
+        inner += `<div class="slot-qty">${inst.qty}</div>`;
+      } else if (def.maxDur != null && inst.dur != null) {
+        const pct = Math.max(0, Math.min(1, inst.dur / def.maxDur));
+        inner += `
+          <div class="slot-dur-track">
+            <div class="slot-dur-fill" style="width:${(pct * 100).toFixed(1)}%;background:${durabilityColor(pct)}"></div>
+          </div>`;
+      }
+    }
+
+    if (isSelected) classes += ' selected';
+    if (isActiveHotbar) classes += ' active-hotbar';
+
+    return `<div class="${classes}" data-zone="${zone}" data-index="${index}" ${styleAttr} tabindex="0" role="button" aria-label="${inst ? ITEMS[inst.itemId].name : 'Empty slot'}">${inner}</div>`;
+  }
+
+  function renderGrids() {
+    let bpUsed = 0;
+    let hbUsed = 0;
+
+    elBackpackGrid.innerHTML = state.backpack.map((inst, i) => {
+      if (inst) bpUsed++;
+      return buildSlotMarkup('backpack', i, inst);
+    }).join('');
+
+    elHotbarGrid.innerHTML = state.hotbar.map((inst, i) => {
+      if (inst) hbUsed++;
+      const active = state.activeHotbar === i ? 'active' : '';
+      return `
+        <div class="hotbar-slot-col">
+          ${buildSlotMarkup('hotbar', i, inst)}
+          <button class="keycap-btn ${active}" data-hotbar-key="${i}" title="Select hotbar slot ${i + 1}">${i + 1}</button>
+        </div>`;
+    }).join('');
+
+    document.getElementById('backpack-count').textContent = `(${bpUsed}/18)`;
+    document.getElementById('hotbar-count').textContent = `(${hbUsed}/6)`;
+    document.getElementById('pack-capacity').textContent = `${bpUsed + hbUsed} / 24 Slots`;
+
+    attachSlotEvents();
+  }
+
+  function renderRecipes() {
+    const readyCount = RECIPES.filter(canCraftRecipe).length;
+    document.getElementById('craftable-count').textContent = `${readyCount} Ready`;
+
+    const filtered = RECIPES.filter(r => {
+      if (state.craftFilter === 'craftable') return canCraftRecipe(r);
+      if (state.craftFilter === 'gear') return r.group === 'gear';
+      if (state.craftFilter === 'utility') return r.group === 'utility';
+      return true;
+    });
+
+    if (filtered.length === 0) {
+      elRecipeList.innerHTML = `<div style="padding:18px 8px;text-align:center;color:var(--text-muted);font-size:12px;">No matching recipes available.</div>`;
+      return;
+    }
+
+    elRecipeList.innerHTML = filtered.map(r => {
+      const out = ITEMS[r.outputId];
+      const rar = RARITIES[out.rarity];
+      const craftable = canCraftRecipe(r);
+      const ingsHtml = r.ingredients.map(ing => {
+        const have = countItemTotal(ing.itemId);
+        const ok = have >= ing.qty;
+        return `
+          <span class="ing-chip ${ok ? 'ok' : 'short'}" title="${ITEMS[ing.itemId].name}: ${have}/${ing.qty}">
+            ${ICONS[ing.itemId]}
+            <span>${ITEMS[ing.itemId].name.split(' ')[0]}</span>
+            <span class="ing-count">${have}/${ing.qty}</span>
+          </span>`;
+      }).join('');
+
+      return `
+        <div class="recipe-card ${craftable ? 'craftable' : 'locked'}" data-recipe-id="${r.id}">
+          <div class="recipe-top">
+            <div class="recipe-icon-box" style="border-color:${rar.color}88">
+              ${ICONS[out.id]}
+              ${r.outputQty > 1 ? `<span class="recipe-qty-badge">×${r.outputQty}</span>` : ''}
+            </div>
+            <div class="recipe-info">
+              <div class="recipe-name" style="color:${rar.color}">${out.name}</div>
+              <div class="recipe-sub">
+                <span>${RARITIES[out.rarity].label}</span>
+                <span>·</span>
+                <span style="text-transform:capitalize">${out.category}</span>
+              </div>
+            </div>
+            <span class="craft-pill ${craftable ? 'ready' : 'missing'}">${craftable ? 'Craft' : 'Need Mat'}</span>
+          </div>
+          <div class="recipe-ingredients">${ingsHtml}</div>
+        </div>`;
+    }).join('');
+
+    elRecipeList.querySelectorAll('.recipe-card').forEach(card => {
+      const rid = card.dataset.recipeId;
+      card.addEventListener('mouseenter', () => {
+        state.hoveredRecipe = rid;
+        renderInspector({ type: 'recipe', recipeId: rid });
+      });
+      card.addEventListener('mouseleave', () => {
+        if (state.hoveredRecipe === rid) {
+          state.hoveredRecipe = null;
+          renderInspector();
+        }
+      });
+      card.addEventListener('click', () => craftRecipe(rid, card));
+    });
+  }
+
+  function formatStatValue(key, val) {
+    const m = STAT_META[key];
+    if (!m) return String(val);
+    return `${m.prefix || ''}${val}${m.unit}`;
+  }
+
+  function getComparisonData(def, instUid = null) {
+    if (!['weapon', 'tool', 'relic'].includes(def.category)) return null;
+    const eq = getEquippedItem(def.category);
+    if (!eq) return null;
+    if (instUid && eq.uid === instUid) return null;
+    return { equippedInst: eq, equippedDef: ITEMS[eq.itemId] };
+  }
+
+  function resolveInspectorTarget(explicitTarget) {
+    if (explicitTarget) return explicitTarget;
+    if (state.hoveredRecipe) return { type: 'recipe', recipeId: state.hoveredRecipe };
+    if (state.hoveredSlot && getSlotItem(state.hoveredSlot)) {
+      return { type: 'slot', loc: state.hoveredSlot };
+    }
+    if (state.selectedSlot && getSlotItem(state.selectedSlot)) {
+      return { type: 'slot', loc: state.selectedSlot };
+    }
+    const activeHb = state.hotbar[state.activeHotbar];
+    if (activeHb) return { type: 'slot', loc: { zone: 'hotbar', index: state.activeHotbar } };
+    const firstBp = state.backpack.findIndex(Boolean);
+    if (firstBp !== -1) return { type: 'slot', loc: { zone: 'backpack', index: firstBp } };
+    return null;
+  }
+
+  function renderInspector(explicitTarget = null) {
+    const target = resolveInspectorTarget(explicitTarget);
+    if (!target) {
+      elInspectorMode.textContent = 'Idle';
+      elInspectorBody.innerHTML = `<div style="margin:auto;text-align:center;color:var(--text-muted);padding:20px;">Hover or select any slot or recipe to inspect stats and gear comparisons.</div>`;
+      return;
+    }
+
+    let def, inst = null, loc = null, recipe = null;
+    if (target.type === 'recipe') {
+      recipe = RECIPES.find(r => r.id === target.recipeId);
+      if (!recipe) return;
+      def = ITEMS[recipe.outputId];
+      elInspectorMode.textContent = 'Craft Preview';
+    } else {
+      loc = target.loc;
+      inst = getSlotItem(loc);
+      if (!inst) return;
+      def = ITEMS[inst.itemId];
+      elInspectorMode.textContent = loc.zone === 'hotbar' ? `Hotbar ${loc.index + 1}` : `Backpack #${loc.index + 1}`;
+    }
+
+    const rar = RARITIES[def.rarity];
+    const isEq = inst && isEquippedUid(inst.uid);
+    const cmp = getComparisonData(def, inst ? inst.uid : null);
+
+    // Durability section
+    let durHtml = '';
+    if (def.maxDur != null) {
+      const curDur = inst ? inst.dur : def.maxDur;
+      const pct = curDur / def.maxDur;
+      let durDeltaHtml = '';
+      if (cmp && cmp.equippedDef.maxDur != null) {
+        const diff = def.maxDur - cmp.equippedDef.maxDur;
+        if (diff !== 0) {
+          durDeltaHtml = `<span class="stat-delta ${diff > 0 ? 'up' : 'down'}">${diff > 0 ? '+' : ''}${diff} max</span>`;
+        }
+      }
+      durHtml = `
+        <div class="durability-card">
+          <div class="dur-top">
+            <span class="dur-label">Durability · <strong style="color:${durabilityColor(pct)}">${durabilityLabel(pct)}</strong></span>
+            <span class="dur-value" style="display:flex;align-items:center;gap:6px;">
+              <span>${curDur} / ${def.maxDur}</span>
+              ${durDeltaHtml}
+            </span>
+          </div>
+          <div class="dur-bar-lg">
+            <div style="width:${(pct * 100).toFixed(1)}%;background:${durabilityColor(pct)}"></div>
+          </div>
+        </div>`;
+    }
+
+    // Comparison banner
+    let cmpBannerHtml = '';
+    if (cmp) {
+      cmpBannerHtml = `
+        <div class="compare-banner">
+          <span>Comparing vs. <strong>${cmp.equippedDef.name}</strong></span>
+          <span style="font-size:10px;opacity:0.85;">Equipped</span>
+        </div>`;
+    }
+
+    // Stat rows (union of item stats + compared equipped stats)
+    const statKeys = new Set(Object.keys(def.stats || {}));
+    if (cmp) {
+      Object.keys(cmp.equippedDef.stats || {}).forEach(k => statKeys.add(k));
+    }
+
+    let statsHtml = '';
+    if (statKeys.size > 0) {
+      const rows = Array.from(statKeys).map(key => {
+        const meta = STAT_META[key];
+        if (!meta) return '';
+        const val = (def.stats && def.stats[key] != null) ? def.stats[key] : 0;
+        let deltaHtml = '';
+        if (cmp) {
+          const eqVal = (cmp.equippedDef.stats && cmp.equippedDef.stats[key] != null) ? cmp.equippedDef.stats[key] : 0;
+          const diff = Number((val - eqVal).toFixed(2));
+          if (diff > 0) {
+            deltaHtml = `<span class="stat-delta up">+${diff}${meta.unit} ▲</span>`;
+          } else if (diff < 0) {
+            deltaHtml = `<span class="stat-delta down">${diff}${meta.unit} ▼</span>`;
+          } else {
+            deltaHtml = `<span class="stat-delta same">=</span>`;
+          }
+        }
+        return `
+          <div class="stat-row">
+            <span class="stat-name">${meta.label}</span>
+            <span class="stat-right">
+              <span class="stat-val">${formatStatValue(key, val)}</span>
+              ${deltaHtml}
+            </span>
+          </div>`;
+      }).join('');
+      statsHtml = `<div class="stats-box">${rows}</div>`;
+    } else if (def.category === 'material') {
+      const totalOwned = countItemTotal(def.id);
+      const usedIn = RECIPES.filter(r => r.ingredients.some(i => i.itemId === def.id)).length;
+      statsHtml = `
+        <div class="stats-box">
+          <div class="stat-row">
+            <span class="stat-name">Stack Size</span>
+            <span class="stat-right"><span class="stat-val">${inst ? inst.qty : 1} / ${def.maxStack}</span></span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-name">Total Carried</span>
+            <span class="stat-right"><span class="stat-val">${totalOwned}</span></span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-name">Quick-Craft Uses</span>
+            <span class="stat-right"><span class="stat-val">${usedIn} ${usedIn === 1 ? 'Recipe' : 'Recipes'}</span></span>
+          </div>
+        </div>`;
+    }
+
+    // Trait & Lore
+    const traitHtml = def.trait ? `
+      <div class="trait-box">
+        <div class="trait-title">${def.trait.name}</div>
+        <div class="trait-desc">${def.trait.desc}</div>
+      </div>` : '';
+
+    // Context Action Buttons
+    let actionsHtml = '';
+    if (recipe) {
+      const ready = canCraftRecipe(recipe);
+      actionsHtml = `
+        <div class="inspect-actions">
+          <button class="action-btn ${ready ? 'primary' : ''}" id="act-craft" ${ready ? '' : 'disabled'}>
+            ${ready ? `Craft ${recipe.outputQty > 1 ? '×' + recipe.outputQty : 'Item'}` : 'Missing Materials'}
+          </button>
+        </div>`;
+    } else if (inst && loc) {
+      const btns = [];
+      if (['weapon', 'tool', 'relic'].includes(def.category) && !isEq) {
+        btns.push(`<button class="action-btn primary" id="act-equip">Equip</button>`);
+      }
+      if (def.category === 'consumable') {
+        btns.push(`<button class="action-btn primary" id="act-consume">Eat (+${def.stats.healHp} HP)</button>`);
+      }
+      if (def.maxDur != null && inst.dur < def.maxDur && countItemTotal('repair_kit') > 0) {
+        btns.push(`<button class="action-btn" id="act-repair">Repair (+80)</button>`);
+      }
+      btns.push(`<button class="action-btn" id="act-transfer">To ${loc.zone === 'backpack' ? 'Hotbar' : 'Pack'}</button>`);
+      if (inst.qty > 1) {
+        btns.push(`<button class="action-btn" id="act-split">Split</button>`);
+      }
+      actionsHtml = `<div class="inspect-actions">${btns.join('')}</div>`;
+    }
+
+    elInspectorBody.innerHTML = `
+      <div class="inspect-hero" style="--inspect-color:${rar.color};--inspect-glow:${rar.color}">
+        <div class="inspect-icon-frame">${ICONS[def.id]}</div>
+        <div class="inspect-title-col">
+          <div class="inspect-badges">
+            <span class="rarity-badge" style="color:${rar.color}">${rar.label}</span>
+            <span class="cat-badge">${def.category}</span>
+            ${isEq ? `<span class="state-badge">Equipped</span>` : ''}
+          </div>
+          <div class="inspect-name">${def.name}</div>
+          <div class="inspect-source">${recipe ? 'Quick-Craft Output' : (inst && def.maxStack > 1 ? `Stack: ${inst.qty} / ${def.maxStack}` : 'Unique Crafted Item')}</div>
+        </div>
+      </div>
+      ${cmpBannerHtml}
+      ${durHtml}
+      ${statsHtml}
+      ${traitHtml}
+      <div class="lore-text">“${def.lore}”</div>
+      ${actionsHtml}
+    `;
+
+    // Bind inspector buttons
+    const btnCraft = document.getElementById('act-craft');
+    if (btnCraft && recipe) btnCraft.addEventListener('click', () => craftRecipe(recipe.id));
+
+    const btnEquip = document.getElementById('act-equip');
+    if (btnEquip && inst) btnEquip.addEventListener('click', () => equipItem(inst));
+
+    const btnConsume = document.getElementById('act-consume');
+    if (btnConsume && loc) btnConsume.addEventListener('click', () => consumeItem(loc));
+
+    const btnRepair = document.getElementById('act-repair');
+    if (btnRepair && inst) btnRepair.addEventListener('click', () => repairItemInstance(inst));
+
+    const btnTransfer = document.getElementById('act-transfer');
+    if (btnTransfer && loc) btnTransfer.addEventListener('click', () => shiftTransfer(loc));
+
+    const btnSplit = document.getElementById('act-split');
+    if (btnSplit && loc) btnSplit.addEventListener('click', () => splitStack(loc));
+  }
+
+  /* =========================================================
+     7. FLOATING SMART TOOLTIP
+     ========================================================= */
+  function showSlotTooltip(loc, clientX, clientY) {
+    if (dragState.dragging) {
+      hideTooltip();
+      return;
+    }
+    const inst = getSlotItem(loc);
+    if (!inst) {
+      hideTooltip();
+      return;
+    }
+    const def = ITEMS[inst.itemId];
+    const rar = RARITIES[def.rarity];
+    const cmp = getComparisonData(def, inst.uid);
+    const isEq = isEquippedUid(inst.uid);
+
+    const keys = Object.keys(def.stats || {}).slice(0, 3);
+    let statsLines = '';
+    if (keys.length) {
+      statsLines = `<div class="tt-stats">` + keys.map(k => {
+        const meta = STAT_META[k];
+        const val = def.stats[k];
+        let cmpSpan = '';
+        if (cmp) {
+          const eqVal = (cmp.equippedDef.stats && cmp.equippedDef.stats[k] != null) ? cmp.equippedDef.stats[k] : 0;
+          const diff = Number((val - eqVal).toFixed(2));
+          if (diff > 0) cmpSpan = `<span class="tt-cmp up">+${diff}${meta.unit}</span>`;
+          else if (diff < 0) cmpSpan = `<span class="tt-cmp down">${diff}${meta.unit}</span>`;
+        }
+        return `<div class="tt-stat-line"><span>${meta.label}</span><span><strong>${formatStatValue(k, val)}</strong>${cmpSpan}</span></div>`;
+      }).join('') + `</div>`;
+    } else if (def.category === 'material') {
+      statsLines = `<div class="tt-stats"><div class="tt-stat-line"><span>Stack</span><strong>${inst.qty} / ${def.maxStack}</strong></div></div>`;
+    }
+
+    let durLine = '';
+    if (def.maxDur != null) {
+      const pct = inst.dur / def.maxDur;
+      durLine = `<div class="tt-stat-line" style="margin-top:3px;"><span>Durability</span><strong style="color:${durabilityColor(pct)}">${inst.dur}/${def.maxDur}</strong></div>`;
+    }
+
+    const footText = state.selectedSlot
+      ? 'Click to swap with selected slot'
+      : (isEq ? 'Equipped · Shift+Click to move' : 'Click: Move · Shift+Click: Transfer');
+
+    elTooltip.innerHTML = `
+      <div class="tt-head">
+        <span class="tt-name" style="color:${rar.color}">${def.name}</span>
+        <span class="tt-rarity" style="color:${rar.color}">${rar.label}</span>
+      </div>
+      ${cmp ? `<div style="font-size:10px;color:#93c5fd;">vs. ${cmp.equippedDef.name}</div>` : ''}
+      ${statsLines}
+      ${durLine}
+      <div class="tt-foot">${footText}</div>
+    `;
+    elTooltip.classList.add('visible');
+    positionTooltip(clientX, clientY);
+  }
+
+  function positionTooltip(x, y) {
+    const pad = 14;
+    const rect = elTooltip.getBoundingClientRect();
+    let left = x + 16;
+    let top = y + 14;
+    if (left + rect.width + pad > window.innerWidth) {
+      left = x - rect.width - 14;
+    }
+    if (top + rect.height + pad > window.innerHeight) {
+      top = y - rect.height - 12;
+    }
+    elTooltip.style.left = Math.max(8, left) + 'px';
+    elTooltip.style.top = Math.max(8, top) + 'px';
+  }
+
+  function hideTooltip() {
+    elTooltip.classList.remove('visible');
+  }
+
+  /* =========================================================
+     8. SLOT POINTER, CLICK, SHIFT+CLICK & DRAG-AND-DROP
+     ========================================================= */
+  const dragState = {
+    active: false,
+    dragging: false,
+    fromLoc: null,
+    startX: 0,
+    startY: 0,
+    justDragged: false
+  };
+
+  function attachSlotEvents() {
+    document.querySelectorAll('.inv-slot').forEach(slotEl => {
+      const loc = { zone: slotEl.dataset.zone, index: Number(slotEl.dataset.index) };
+
+      slotEl.addEventListener('mouseenter', e => {
+        state.hoveredSlot = loc;
+        renderInspector();
+        showSlotTooltip(loc, e.clientX, e.clientY);
+      });
+
+      slotEl.addEventListener('mousemove', e => {
+        if (elTooltip.classList.contains('visible')) {
+          positionTooltip(e.clientX, e.clientY);
+        }
+      });
+
+      slotEl.addEventListener('mouseleave', () => {
+        if (state.hoveredSlot && state.hoveredSlot.zone === loc.zone && state.hoveredSlot.index === loc.index) {
+          state.hoveredSlot = null;
+          renderInspector();
+        }
+        hideTooltip();
+      });
+
+      slotEl.addEventListener('pointerdown', e => {
+        if (e.button !== 0 || e.shiftKey) return;
+        const inst = getSlotItem(loc);
+        if (!inst) return;
+        dragState.active = true;
+        dragState.dragging = false;
+        dragState.fromLoc = loc;
+        dragState.startX = e.clientX;
+        dragState.startY = e.clientY;
+      });
+
+      slotEl.addEventListener('click', e => {
+        if (dragState.justDragged) {
+          dragState.justDragged = false;
+          return;
+        }
+        if (e.shiftKey) {
+          shiftTransfer(loc);
+          hideTooltip();
+          return;
+        }
+
+        const clickedItem = getSlotItem(loc);
+        if (!state.selectedSlot) {
+          if (clickedItem) {
+            state.selectedSlot = loc;
+            if (loc.zone === 'hotbar') state.activeHotbar = loc.index;
+            playSfx('pick');
+            renderAll();
+          } else if (loc.zone === 'hotbar') {
+            state.activeHotbar = loc.index;
+            renderAll();
+          }
+        } else {
+          if (state.selectedSlot.zone === loc.zone && state.selectedSlot.index === loc.index) {
+            state.selectedSlot = null;
+            playSfx('place');
+            renderAll();
+          } else {
+            const moved = moveOrSwapSlots(state.selectedSlot, loc);
+            state.selectedSlot = null;
+            if (moved && loc.zone === 'hotbar') state.activeHotbar = loc.index;
+            renderAll();
+          }
+        }
+      });
+
+      slotEl.addEventListener('dblclick', () => {
+        const inst = getSlotItem(loc);
+        if (!inst) return;
+        const def = ITEMS[inst.itemId];
+        state.selectedSlot = null;
+        if (['weapon', 'tool', 'relic'].includes(def.category)) {
+          equipItem(inst);
+        } else if (def.category === 'consumable') {
+          consumeItem(loc);
+        }
+      });
+
+      slotEl.addEventListener('contextmenu', e => {
+        e.preventDefault();
+        const inst = getSlotItem(loc);
+        if (!inst) return;
+        const def = ITEMS[inst.itemId];
+        state.selectedSlot = null;
+        if (['weapon', 'tool', 'relic'].includes(def.category)) {
+          equipItem(inst);
+        } else if (def.category === 'consumable') {
+          consumeItem(loc);
+        } else if (inst.qty > 1) {
+          splitStack(loc);
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-hotbar-key]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        selectHotbarIndex(Number(btn.dataset.hotbarKey));
+      });
+    });
+  }
+
+  function selectHotbarIndex(idx) {
+    state.activeHotbar = idx;
+    const inst = state.hotbar[idx];
+    if (inst) {
+      const def = ITEMS[inst.itemId];
+      if (['weapon', 'tool', 'relic'].includes(def.category)) {
+        state.equipped[def.category] = inst.uid;
+      }
+      playSfx('pick');
+    } else {
+      playSfx('place');
+    }
+    renderAll();
+  }
+
+  // Global pointer drag handling
+  let lastDragOverEl = null;
+  window.addEventListener('pointermove', e => {
+    if (!dragState.active) return;
+    const dx = e.clientX - dragState.startX;
+    const dy = e.clientY - dragState.startY;
+    if (!dragState.dragging && Math.hypot(dx, dy) > 6) {
+      const inst = getSlotItem(dragState.fromLoc);
+      if (!inst) {
+        dragState.active = false;
+        return;
+      }
+      dragState.dragging = true;
+      hideTooltip();
+      elDragGhost.innerHTML = ICONS[inst.itemId];
+      elDragGhost.classList.add('active');
+      playSfx('pick');
+    }
+    if (dragState.dragging) {
+      elDragGhost.style.left = e.clientX + 'px';
+      elDragGhost.style.top = e.clientY + 'px';
+
+      const target = document.elementFromPoint(e.clientX, e.clientY);
+      const slotEl = target ? target.closest('.inv-slot') : null;
+      if (lastDragOverEl && lastDragOverEl !== slotEl) {
+        lastDragOverEl.classList.remove('drag-over');
+      }
+      if (slotEl) {
+        slotEl.classList.add('drag-over');
+        lastDragOverEl = slotEl;
+      } else {
+        lastDragOverEl = null;
+      }
+    }
+  });
+
+  window.addEventListener('pointerup', e => {
+    if (!dragState.active) return;
+    if (dragState.dragging) {
+      elDragGhost.classList.remove('active');
+      if (lastDragOverEl) {
+        lastDragOverEl.classList.remove('drag-over');
+        lastDragOverEl = null;
+      }
+      const target = document.elementFromPoint(e.clientX, e.clientY);
+      const slotEl = target ? target.closest('.inv-slot') : null;
+      if (slotEl) {
+        const toLoc = { zone: slotEl.dataset.zone, index: Number(slotEl.dataset.index) };
+        if (toLoc.zone !== dragState.fromLoc.zone || toLoc.index !== dragState.fromLoc.index) {
+          moveOrSwapSlots(dragState.fromLoc, toLoc);
+          state.selectedSlot = null;
+          renderAll();
+        }
+      }
+      dragState.justDragged = true;
+      setTimeout(() => { dragState.justDragged = false; }, 40);
+    }
+    dragState.active = false;
+    dragState.dragging = false;
+    dragState.fromLoc = null;
+  });
+
+  // Keyboard shortcuts
+  window.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      if (state.selectedSlot) {
+        state.selectedSlot = null;
+        playSfx('place');
+        renderAll();
+      }
+    } else if (e.key >= '1' && e.key <= '6') {
+      selectHotbarIndex(Number(e.key) - 1);
+    } else if ((e.key === 'e' || e.key === 'E') && state.selectedSlot) {
+      const inst = getSlotItem(state.selectedSlot);
+      if (inst) equipItem(inst);
+    }
+  });
+
+  // Top bar & craft filter buttons
+  document.getElementById('btn-sort').addEventListener('click', sortBackpack);
+  document.getElementById('btn-sound').addEventListener('click', function () {
+    audioEnabled = !audioEnabled;
+    this.textContent = audioEnabled ? 'Audio: On' : 'Audio: Off';
+    this.classList.toggle('active', audioEnabled);
+    if (audioEnabled) playSfx('pick');
+  });
+
+  document.querySelectorAll('.craft-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      state.craftFilter = tab.dataset.filter;
+      document.querySelectorAll('.craft-tab').forEach(t => t.classList.toggle('active', t === tab));
+      playSfx('pick');
+      renderRecipes();
+    });
+  });
+
+  function renderAll() {
+    renderVitals();
+    renderLoadoutBar();
+    renderSelectionBanner();
+    renderGrids();
+    renderRecipes();
+    renderInspector();
+  }
+
+  /* =========================================================
+     9. ATMOSPHERIC DUSK VOXEL WORLD CANVAS BACKDROP
+     ========================================================= */
+  const canvas = document.getElementById('world-canvas');
+  const ctx = canvas.getContext('2d');
+
+  let cw = 0, ch = 0, dpr = 1;
+  let mouseNormX = 0, mouseNormY = 0;
+  let smoothMouseX = 0, smoothMouseY = 0;
+
+  // Deterministic pseudo-random generator for stable voxel terrain
+  function seededRand(seed) {
+    let s = seed >>> 0;
+    return () => {
+      s = (s * 1664525 + 1013904223) >>> 0;
+      return s / 4294967296;
+    };
+  }
+
+  const rand = seededRand(20261217);
+
+  const stars = Array.from({ length: 75 }, () => ({
+    x: rand(),
+    y: rand() * 0.44,
+    size: rand() > 0.72 ? 3 : 2,
+    phase: rand() * Math.PI * 2,
+    speed: 0.8 + rand() * 1.6
+  }));
+
+  const clouds = Array.from({ length: 11 }, (_, i) => ({
+    x: rand() * 1.4 - 0.2,
+    y: 0.08 + rand() * 0.32,
+    w: 70 + Math.floor(rand() * 110),
+    h: 16 + Math.floor(rand() * 16),
+    layer: i % 2,
+    speed: (i % 2 === 0 ? 0.0032 : 0.0065) * (0.7 + rand() * 0.6)
+  }));
+
+  const particles = Array.from({ length: 42 }, (_, i) => ({
+    x: rand(),
+    y: 0.45 + rand() * 0.55,
+    vx: (rand() - 0.5) * 0.012,
+    vy: -(0.012 + rand() * 0.028),
+    size: rand() > 0.6 ? 4 : 3,
+    kind: i < 24 ? 'ember' : 'firefly',
+    phase: rand() * Math.PI * 2
+  }));
+
+  function buildVoxelRidge(count, baseH, amp1, amp2, freq1, freq2, seedOffset) {
+    const heights = [];
+    for (let i = 0; i < count; i++) {
+      const t = i / count;
+      const h = baseH
+        + Math.sin(t * Math.PI * freq1 + seedOffset) * amp1
+        + Math.cos(t * Math.PI * freq2 + seedOffset * 1.7) * amp2
+        + (Math.sin(i * 1.9 + seedOffset) * 0.014);
+      heights.push(h);
+    }
+    return heights;
+  }
+
+  const ridgeFar = buildVoxelRidge(56, 0.57, 0.09, 0.045, 2.6, 6.2, 0.7);
+  const ridgeMid = buildVoxelRidge(48, 0.67, 0.08, 0.038, 3.2, 7.1, 2.4);
+  const ridgeNear = buildVoxelRidge(40, 0.78, 0.06, 0.03, 2.2, 5.4, 4.1);
+
+  function resizeCanvas() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cw = window.innerWidth;
+    ch = window.innerHeight;
+    canvas.width = Math.floor(cw * dpr);
+    canvas.height = Math.floor(ch * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  window.addEventListener('resize', resizeCanvas);
+  window.addEventListener('pointermove', e => {
+    mouseNormX = (e.clientX / Math.max(1, cw) - 0.5) * 2;
+    mouseNormY = (e.clientY / Math.max(1, ch) - 0.5) * 2;
+  });
+
+  function drawVoxelTree(x, groundY, unit, colorDark, colorMid) {
+    // Trunk
+    ctx.fillStyle = colorDark;
+    ctx.fillRect(Math.round(x), Math.round(groundY - unit * 2), unit, unit * 2);
+    // Blocky layered pine canopy
+    ctx.fillStyle = colorMid;
+    ctx.fillRect(Math.round(x - unit * 2), Math.round(groundY - unit * 3), unit * 5, unit * 1.2);
+    ctx.fillRect(Math.round(x - unit * 1.4), Math.round(groundY - unit * 4.3), unit * 3.8, unit * 1.3);
+    ctx.fillRect(Math.round(x - unit * 0.7), Math.round(groundY - unit * 5.5), unit * 2.4, unit * 1.2);
+    ctx.fillRect(Math.round(x), Math.round(groundY - unit * 6.4), unit, unit);
+  }
+
+  function drawDuskWorld(ts) {
+    const t = ts * 0.001;
+    smoothMouseX += (mouseNormX - smoothMouseX) * 0.04;
+    smoothMouseY += (mouseNormY - smoothMouseY) * 0.04;
+
+    // 1. Dusk Twilight Sky Gradient
+    const sky = ctx.createLinearGradient(0, 0, 0, ch * 0.85);
+    sky.addColorStop(0.00, '#0d1126');
+    sky.addColorStop(0.28, '#1d1c3c');
+    sky.addColorStop(0.52, '#4c2c4e');
+    sky.addColorStop(0.73, '#a64d47');
+    sky.addColorStop(0.90, '#e38749');
+    sky.addColorStop(1.00, '#f5ba67');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, cw, ch);
+
+    // 2. Twinkling Blocky Voxel Stars
+    for (const st of stars) {
+      const a = 0.25 + 0.65 * (0.5 + 0.5 * Math.sin(t * st.speed + st.phase));
+      ctx.fillStyle = `rgba(255, 241, 214, ${a.toFixed(3)})`;
+      const sx = Math.round(st.x * cw - smoothMouseX * 4);
+      const sy = Math.round(st.y * ch - smoothMouseY * 2);
+      ctx.fillRect(sx, sy, st.size, st.size);
+    }
+
+    // 3. Setting Square Voxel Sun + Stepped Halo
+    const sunSize = Math.max(46, Math.min(82, Math.round(cw * 0.06)));
+    const sunX = Math.round(cw * 0.52 - smoothMouseX * 9);
+    const sunY = Math.round(ch * 0.59 - smoothMouseY * 5);
+
+    const haloColors = [
+      { pad: sunSize * 1.85, col: 'rgba(245, 165, 86, 0.09)' },
+      { pad: sunSize * 1.15, col: 'rgba(250, 184, 102, 0.14)' },
+      { pad: sunSize * 0.55, col: 'rgba(255, 214, 138, 0.22)' }
+    ];
+    for (const h of haloColors) {
+      ctx.fillStyle = h.col;
+      ctx.fillRect(
+        Math.round(sunX - sunSize / 2 - h.pad),
+        Math.round(sunY - sunSize / 2 - h.pad * 0.72),
+        Math.round(sunSize + h.pad * 2),
+        Math.round(sunSize + h.pad * 1.44)
+      );
+    }
+    ctx.fillStyle = '#ffd584';
+    ctx.fillRect(Math.round(sunX - sunSize / 2), Math.round(sunY - sunSize / 2), sunSize, sunSize);
+    ctx.fillStyle = '#fff3c4';
+    ctx.fillRect(Math.round(sunX - sunSize * 0.34), Math.round(sunY - sunSize * 0.34), Math.round(sunSize * 0.68), Math.round(sunSize * 0.68));
+
+    // 4. Drifting Voxel Clouds
+    for (const cl of clouds) {
+      const px = ((cl.x + t * cl.speed) % 1.45) - 0.22;
+      const cx = Math.round(px * cw - smoothMouseX * (cl.layer === 0 ? 10 : 18));
+      const cy = Math.round(cl.y * ch - smoothMouseY * 5);
+      // Cloud top shadow
+      ctx.fillStyle = cl.layer === 0 ? 'rgba(54, 38, 72, 0.55)' : 'rgba(72, 42, 74, 0.62)';
+      ctx.fillRect(cx, cy, cl.w, cl.h);
+      ctx.fillRect(cx + 12, cy - Math.round(cl.h * 0.45), Math.round(cl.w * 0.68), Math.round(cl.h * 0.5));
+      // Warm sunset underside rim
+      ctx.fillStyle = cl.layer === 0 ? 'rgba(237, 141, 88, 0.38)' : 'rgba(247, 168, 102, 0.5)';
+      ctx.fillRect(cx, cy + cl.h - 4, cl.w, 4);
+    }
+
+    // 5. Far Voxel Mountain Ridge
+    drawRidgeLayer(ridgeFar, 12, '#2d2445', '#423159', -smoothMouseX * 14, -smoothMouseY * 6);
+
+    // 6. Mid Voxel Hills + Distant Outpost Tower
+    drawRidgeLayer(ridgeMid, 18, '#1e1c36', '#2e294c', -smoothMouseX * 24, -smoothMouseY * 10);
+
+    // Voxel Watchtower silhouette on mid-left ridge
+    const towerCol = 9;
+    const midStep = Math.ceil((cw + 90) / ridgeMid.length);
+    const towerX = Math.round(towerCol * midStep - 45 - smoothMouseX * 24);
+    const towerGroundY = Math.round(ridgeMid[towerCol] * ch - smoothMouseY * 10);
+    const u = Math.max(8, Math.round(cw / 120));
+    ctx.fillStyle = '#18182e';
+    ctx.fillRect(towerX, towerGroundY - u * 6, u * 3, u * 6.5);
+    ctx.fillRect(towerX - u * 0.5, towerGroundY - u * 7, u * 4, u * 1.2);
+    ctx.fillRect(towerX - u * 0.5, towerGroundY - u * 7.8, u * 0.9, u * 0.8);
+    ctx.fillRect(towerX + u * 1.05, towerGroundY - u * 7.8, u * 0.9, u * 0.8);
+    ctx.fillRect(towerX + u * 2.6, towerGroundY - u * 7.8, u * 0.9, u * 0.8);
+    // Warm flickering window glow in watchtower
+    const flicker = 0.78 + 0.22 * Math.sin(t * 7.4);
+    ctx.fillStyle = `rgba(255, 198, 92, ${flicker.toFixed(2)})`;
+    ctx.fillRect(towerX + u, towerGroundY - u * 4.7, u, u * 1.2);
+    ctx.fillStyle = `rgba(242, 148, 62, ${(flicker * 0.22).toFixed(2)})`;
+    ctx.fillRect(towerX - u * 0.6, towerGroundY - u * 6, u * 4.2, u * 3.8);
+
+    // 7. Foreground Voxel Cliffs & Pine Trees
+    drawRidgeLayer(ridgeNear, 24, '#101424', '#1b2238', -smoothMouseX * 36, -smoothMouseY * 14, true);
+
+    // Subtle warm campfire glow rising from lower-left foreground
+    const campX = cw * 0.14 - smoothMouseX * 32;
+    const campY = ch * 0.94;
+    const campGrad = ctx.createRadialGradient(campX, campY, 10, campX, campY, Math.max(220, cw * 0.26));
+    campGrad.addColorStop(0, `rgba(246, 138, 56, ${(0.24 + 0.05 * Math.sin(t * 6.1)).toFixed(3)})`);
+    campGrad.addColorStop(0.5, 'rgba(214, 88, 46, 0.08)');
+    campGrad.addColorStop(1, 'rgba(214, 88, 46, 0)');
+    ctx.fillStyle = campGrad;
+    ctx.fillRect(0, ch * 0.4, cw, ch * 0.6);
+
+    // 8. Floating Square Dusk Embers & Fireflies
+    for (const p of particles) {
+      p.x += p.vx * 0.016;
+      p.y += p.vy * 0.016;
+      if (p.y < 0.05) {
+        p.y = 1.02;
+        p.x = rand();
+      }
+      if (p.x < -0.02) p.x = 1.02;
+      if (p.x > 1.02) p.x = -0.02;
+
+      const sway = Math.sin(t * 2.1 + p.phase) * 10;
+      const px = Math.round(p.x * cw + sway - smoothMouseX * 28);
+      const py = Math.round(p.y * ch - smoothMouseY * 12);
+      const pulse = 0.42 + 0.58 * (0.5 + 0.5 * Math.sin(t * 3.8 + p.phase));
+
+      if (p.kind === 'ember') {
+        ctx.fillStyle = `rgba(255, 176, 84, ${(pulse * 0.72).toFixed(3)})`;
+      } else {
+        ctx.fillStyle = `rgba(125, 240, 218, ${(pulse * 0.62).toFixed(3)})`;
+      }
+      ctx.fillRect(px, py, p.size, p.size);
+    }
+
+    requestAnimationFrame(drawDuskWorld);
+  }
+
+  function drawRidgeLayer(heights, blockSnap, fillDark, fillCap, ox, oy, withTrees = false) {
+    const colW = Math.ceil((cw + 120) / heights.length);
+    for (let i = 0; i < heights.length; i++) {
+      const x = Math.round(i * colW - 60 + ox);
+      const rawY = heights[i] * ch + oy;
+      const y = Math.round(rawY / blockSnap) * blockSnap;
+      const h = ch - y + 40;
+      ctx.fillStyle = fillDark;
+      ctx.fillRect(x, y, colW + 1, h);
+      // Top voxel grass/stone block edge
+      ctx.fillStyle = fillCap;
+      ctx.fillRect(x, y, colW + 1, Math.max(5, Math.round(blockSnap * 0.42)));
+
+      if (withTrees && (i % 5 === 1 || i % 7 === 3) && i > 2 && i < heights.length - 2) {
+        drawVoxelTree(x + Math.round(colW * 0.4), y, Math.max(6, Math.round(colW * 0.24)), '#0c101d', '#141c30');
+      }
+    }
+  }
+
+  /* =========================================================
+     10. BOOTSTRAP
+     ========================================================= */
+  seedInventory();
+  renderAll();
+  resizeCanvas();
+  requestAnimationFrame(drawDuskWorld);
+})();
+</script>
+</body>
+</html>

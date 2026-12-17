@@ -1,0 +1,3725 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Horizon — Inventory &amp; Quick Craft</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    /* World-native carved basalt & aged hearthstone palette */
+    --ground: #17151d;
+    --frame-outer: #2f2b38;
+    --frame-face: #26232e;
+    --frame-hi: #4e475c;
+    --frame-lo: #141219;
+    --frame-edge: #0f0d13;
+
+    --well-bg: #1a1821;
+    --well-hi: #3b3647;
+    --well-lo: #100e15;
+
+    --slot-bg: #23202c;
+    --slot-hover: #2d2939;
+    --slot-active: #342e42;
+    --slot-hi: #474156;
+    --slot-lo: #121017;
+
+    --ink: #f2ece0;
+    --ink-soft: #c9c0b0;
+    --ink-muted: #8f877a;
+
+    --accent: #e0a040;
+    --accent-hi: #f5c36c;
+    --accent-lo: #855617;
+
+    --brass-hi: #c49c5d;
+    --brass-mid: #8f6d3d;
+    --brass-lo: #4a371e;
+
+    --positive: #62ba7d;
+    --danger: #dc5e55;
+    --warn: #df9e42;
+
+    /* Mineral rarity tones (disciplined, zero neon) */
+    --r-common: #8b8579;
+    --r-uncommon: #5eb97d;
+    --r-rare: #559ae6;
+    --r-epic: #a974e2;
+    --r-legendary: #e59c3e;
+
+    --dur-hover: 85ms;
+    --dur-press: 55ms;
+    --dur-panel: 115ms;
+    --ease-mech: cubic-bezier(0.2, 0.9, 0.3, 1);
+
+    --font-display: 'Silkscreen', 'Bahnschrift', 'Trebuchet MS', sans-serif;
+    --font-ui: 'IBM Plex Sans', 'Segoe UI', 'Trebuchet MS', sans-serif;
+
+    --slot-size: clamp(48px, 5.2vw, 58px);
+    --slot-gap: 6px;
+  }
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body {
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    background: var(--ground);
+    color: var(--ink);
+    font-family: var(--font-ui);
+    font-size: 13px;
+    line-height: 1.35;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+  }
+
+  /* Live Dusk Voxel World Canvas */
+  #world-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    display: block;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    z-index: 0;
+  }
+
+  /* Subtle atmospheric dusk vignette (strictly zero backdrop-filter blur) */
+  .world-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse 75% 70% at 50% 50%, rgba(16, 14, 22, 0.14) 0%, rgba(12, 10, 18, 0.56) 100%),
+      linear-gradient(180deg, rgba(14, 13, 22, 0.28) 0%, rgba(18, 15, 24, 0.12) 45%, rgba(12, 10, 16, 0.42) 100%);
+    transition: opacity var(--dur-panel) var(--ease-mech);
+  }
+
+  .world-scrim.is-world-open {
+    opacity: 0.35;
+  }
+
+  /* Root HUD overlay container */
+  .hud-root {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    pointer-events: none;
+  }
+
+  /* =========================================================
+     CARVED BASALT 9-SLICE WORKBENCH SHELL
+     ========================================================= */
+  .workbench {
+    pointer-events: auto;
+    position: relative;
+    width: min(1024px, 95vw);
+    max-height: min(560px, 92vh);
+    background-color: var(--frame-face);
+    background-image:
+      linear-gradient(180deg, rgba(255, 248, 232, 0.03) 0%, rgba(0, 0, 0, 0.08) 100%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='64' height='64' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+    border: 2px solid var(--frame-edge);
+    box-shadow:
+      inset 2px 2px 0 var(--frame-hi),
+      inset -2px -2px 0 var(--frame-lo),
+      inset 4px 4px 0 rgba(255, 250, 240, 0.04),
+      0 18px 40px rgba(8, 6, 12, 0.68),
+      0 2px 0 rgba(0, 0, 0, 0.75);
+    padding: 12px 14px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    transform-origin: center center;
+    transition:
+      opacity var(--dur-panel) var(--ease-mech),
+      transform var(--dur-panel) var(--ease-mech);
+  }
+
+  .workbench.is-hidden {
+    opacity: 0;
+    transform: scale(0.97) translateY(6px);
+    pointer-events: none;
+    transition-duration: 80ms;
+  }
+
+  /* Forged brass corner pins (tactile 9-slice detail) */
+  .rivet {
+    position: absolute;
+    width: 6px;
+    height: 6px;
+    background: var(--brass-mid);
+    box-shadow:
+      inset 1px 1px 0 var(--brass-hi),
+      inset -1px -1px 0 var(--brass-lo),
+      1px 1px 0 var(--frame-edge);
+    pointer-events: none;
+  }
+  .rivet.tl { top: 5px; left: 5px; }
+  .rivet.tr { top: 5px; right: 5px; }
+  .rivet.bl { bottom: 5px; left: 5px; }
+  .rivet.br { bottom: 5px; right: 5px; }
+
+  /* Workbench Header Bar */
+  .wb-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 2px 6px 8px;
+    border-bottom: 2px solid var(--frame-lo);
+    box-shadow: 0 1px 0 rgba(255, 248, 232, 0.06);
+  }
+
+  .wb-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .wb-emblem {
+    width: 24px;
+    height: 24px;
+    background: var(--well-bg);
+    border: 1px solid var(--frame-edge);
+    box-shadow: inset 1px 1px 0 var(--well-lo), inset -1px -1px 0 var(--well-hi);
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+
+  .wb-title-group {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+
+  .wb-title {
+    font-family: var(--font-display);
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--ink);
+    text-shadow: 1px 1px 0 #100e14;
+  }
+
+  .wb-subtitle {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ink-muted);
+    letter-spacing: 0.02em;
+  }
+
+  .wb-header-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* Inline feedback notice (for pack full / sorted / crafted feedback) */
+  .status-notice {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--accent-hi);
+    background: var(--well-bg);
+    border: 1px solid var(--accent-lo);
+    box-shadow: inset 1px 1px 0 var(--well-lo);
+    padding: 3px 8px;
+    opacity: 0;
+    transform: translateY(-2px);
+    transition: opacity 90ms var(--ease-mech), transform 90ms var(--ease-mech);
+    pointer-events: none;
+    white-space: nowrap;
+  }
+
+  .status-notice.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .status-notice.is-error {
+    color: #f39a93;
+    border-color: #7d322c;
+  }
+
+  /* Tactile Stone Button */
+  .stone-btn {
+    appearance: none;
+    background: #332e3d;
+    color: var(--ink-soft);
+    font-family: var(--font-ui);
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    border: 1px solid var(--frame-edge);
+    box-shadow:
+      inset 1px 1px 0 var(--slot-hi),
+      inset -1px -1px 0 var(--frame-lo);
+    padding: 5px 9px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    position: relative;
+    transition:
+      background-color var(--dur-hover) var(--ease-mech),
+      color var(--dur-hover) var(--ease-mech),
+      transform var(--dur-press) ease-out,
+      box-shadow var(--dur-hover) var(--ease-mech);
+  }
+
+  .stone-btn:hover:not(:disabled) {
+    background: #3f394c;
+    color: var(--ink);
+    box-shadow:
+      inset 1px 1px 0 #5f5770,
+      inset -1px -1px 0 var(--frame-lo);
+  }
+
+  .stone-btn:active:not(:disabled) {
+    transform: translateY(1px);
+    background: #292533;
+    box-shadow:
+      inset 1px 1px 0 var(--frame-lo),
+      inset -1px -1px 0 var(--slot-hi);
+  }
+
+  .stone-btn:focus-visible {
+    outline: none;
+    color: var(--ink);
+    background: #3d3749;
+    box-shadow:
+      inset 3px 0 0 var(--accent),
+      inset 0 1px 0 var(--accent-hi),
+      inset -1px -1px 0 var(--accent-lo),
+      0 0 0 1px var(--accent);
+  }
+
+  .stone-btn:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+    color: var(--ink-muted);
+  }
+
+  .stone-btn--icon {
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .keycap {
+    display: inline-grid;
+    place-items: center;
+    min-width: 17px;
+    height: 16px;
+    padding: 0 4px;
+    font-family: var(--font-display);
+    font-size: 9px;
+    line-height: 1;
+    color: var(--ink-soft);
+    background: var(--well-bg);
+    border: 1px solid var(--frame-edge);
+    box-shadow: inset 1px 1px 0 var(--well-hi), inset -1px -1px 0 var(--well-lo);
+  }
+
+  /* =========================================================
+     3-COLUMN WORKBENCH GRID
+     ========================================================= */
+  .wb-body {
+    display: grid;
+    grid-template-columns: auto minmax(242px, 258px) minmax(294px, 1fr);
+    gap: 12px;
+    align-items: stretch;
+  }
+
+  /* Section Headers */
+  .section-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+    min-height: 24px;
+  }
+
+  .section-heading {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-family: var(--font-display);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    color: var(--ink-soft);
+    text-transform: uppercase;
+  }
+
+  .section-meta {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--ink-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Recessed Carved Well */
+  .well {
+    background: var(--well-bg);
+    border: 1px solid var(--frame-edge);
+    box-shadow:
+      inset 2px 2px 0 var(--well-lo),
+      inset -2px -2px 0 var(--well-hi);
+    padding: 8px;
+  }
+
+  /* =========================================================
+     LEFT COLUMN: PACK (18 SLOTS) + HOTBAR (6 SLOTS)
+     ========================================================= */
+  .col-storage {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .slot-grid {
+    display: grid;
+    grid-template-columns: repeat(6, var(--slot-size));
+    gap: var(--slot-gap);
+  }
+
+  .storage-divider {
+    height: 4px;
+    background: var(--well-lo);
+    border-bottom: 1px solid var(--well-hi);
+    margin: 2px 0;
+  }
+
+  .hotbar-well {
+    background: #1d1a24;
+    box-shadow:
+      inset 2px 2px 0 var(--well-lo),
+      inset -2px -2px 0 #463f54;
+  }
+
+  /* =========================================================
+     TACTILE VOXEL INVENTORY SLOT
+     ========================================================= */
+  .slot {
+    position: relative;
+    width: var(--slot-size);
+    height: var(--slot-size);
+    background-color: var(--slot-bg);
+    border: 1px solid var(--frame-edge);
+    box-shadow:
+      inset 2px 2px 0 var(--slot-lo),
+      inset -2px -2px 0 var(--slot-hi);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    padding: 0;
+    outline: none;
+    transition:
+      background-color var(--dur-hover) var(--ease-mech),
+      transform var(--dur-press) ease-out,
+      box-shadow var(--dur-hover) var(--ease-mech);
+  }
+
+  /* Subtle mineral floor sheen for populated rarities (zero hidden state!) */
+  .slot[data-rarity="uncommon"] {
+    background-image: linear-gradient(180deg, rgba(94, 185, 125, 0.03) 20%, rgba(94, 185, 125, 0.16) 100%);
+    box-shadow: inset 2px 2px 0 var(--slot-lo), inset -2px -2px 0 #3f584c;
+  }
+  .slot[data-rarity="rare"] {
+    background-image: linear-gradient(180deg, rgba(85, 154, 230, 0.04) 15%, rgba(85, 154, 230, 0.19) 100%);
+    box-shadow: inset 2px 2px 0 var(--slot-lo), inset -2px -2px 0 #3d526e;
+  }
+  .slot[data-rarity="epic"] {
+    background-image: linear-gradient(180deg, rgba(169, 116, 226, 0.05) 15%, rgba(169, 116, 226, 0.21) 100%);
+    box-shadow: inset 2px 2px 0 var(--slot-lo), inset -2px -2px 0 #55426e;
+  }
+  .slot[data-rarity="legendary"] {
+    background-image: linear-gradient(180deg, rgba(229, 156, 62, 0.06) 15%, rgba(229, 156, 62, 0.24) 100%);
+    box-shadow: inset 2px 2px 0 var(--slot-lo), inset -2px -2px 0 #755532;
+  }
+
+  /* Hover state */
+  .slot:hover {
+    background-color: var(--slot-hover);
+    box-shadow:
+      inset 2px 2px 0 #181520,
+      inset -2px -2px 0 #645c76,
+      0 0 0 1px rgba(242, 236, 224, 0.42);
+  }
+
+  /* Active / Press state */
+  .slot:active {
+    transform: scale(0.96);
+  }
+
+  /* Focus / Selected state (crisp left-accent & outer highlight without clipping sprite) */
+  .slot.is-focused,
+  .slot:focus-visible {
+    background-color: var(--slot-active);
+    z-index: 3;
+    box-shadow:
+      inset 3px 0 0 var(--accent),
+      inset 0 2px 0 var(--accent-hi),
+      inset -2px -2px 0 var(--accent-lo),
+      0 0 0 1px var(--accent);
+  }
+
+  /* Equipped Hotbar slot frame (gilded corner brackets) */
+  .slot.is-equipped::after {
+    content: '';
+    position: absolute;
+    inset: -3px;
+    border: 2px solid var(--accent);
+    pointer-events: none;
+    z-index: 4;
+  }
+
+  /* Origin ghost when item is lifted onto cursor */
+  .slot.is-lifted .slot-sprite {
+    opacity: 0.28;
+    filter: saturate(0.4);
+  }
+  .slot.is-lifted {
+    box-shadow:
+      inset 0 0 0 2px var(--accent-lo),
+      inset 2px 2px 0 var(--slot-lo);
+  }
+
+  /* Settle / craft feedback micro-pop */
+  @keyframes slotPop {
+    0% { transform: scale(0.91); }
+    65% { transform: scale(1.04); }
+    100% { transform: scale(1); }
+  }
+  .slot.anim-pop {
+    animation: slotPop 115ms var(--ease-mech);
+  }
+
+  @keyframes nudgeShake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-3px); }
+    75% { transform: translateX(3px); }
+  }
+  .anim-shake {
+    animation: nudgeShake 110ms ease-out;
+  }
+
+  /* Rarity corner pixel gem (direct slot-level rarity signifier) */
+  .rarity-pip {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 6px;
+    height: 6px;
+    pointer-events: none;
+    z-index: 2;
+    box-shadow: 1px 1px 0 rgba(12, 10, 16, 0.85);
+  }
+  .rarity-pip--common { display: none; }
+  .rarity-pip--uncommon { background: var(--r-uncommon); }
+  .rarity-pip--rare { background: var(--r-rare); }
+  .rarity-pip--epic {
+    background: var(--r-epic);
+    box-shadow: 1px 1px 0 rgba(12, 10, 16, 0.85), -4px 0 0 0 rgba(169, 116, 226, 0.65);
+  }
+  .rarity-pip--legendary {
+    width: 7px;
+    height: 7px;
+    background: var(--r-legendary);
+    box-shadow: inset 1px 1px 0 #fde1a4, 1px 1px 0 rgba(12, 10, 16, 0.9);
+  }
+
+  /* Hotbar key number button inside top-left of hotbar slots */
+  .slot-hotkey {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 15px;
+    height: 15px;
+    display: grid;
+    place-items: center;
+    font-family: var(--font-display);
+    font-size: 9px;
+    line-height: 1;
+    color: var(--ink-muted);
+    background: rgba(16, 14, 21, 0.82);
+    border: 1px solid #3c3648;
+    z-index: 3;
+    transition: background-color var(--dur-hover) var(--ease-mech), color var(--dur-hover) var(--ease-mech);
+  }
+
+  .slot.is-equipped .slot-hotkey {
+    background: var(--accent);
+    color: #19130a;
+    border-color: var(--accent-hi);
+    font-weight: 700;
+  }
+
+  /* Pixel Sprite Container */
+  .slot-sprite {
+    width: 34px;
+    height: 34px;
+    display: grid;
+    place-items: center;
+    pointer-events: none;
+    transition: transform var(--dur-hover) var(--ease-mech);
+  }
+
+  .slot:hover .slot-sprite {
+    transform: translateY(-1px);
+  }
+
+  .slot-sprite svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+    shape-rendering: crispEdges;
+    filter: drop-shadow(0 2px 0 rgba(12, 10, 16, 0.65));
+  }
+
+  /* Stack Count */
+  .slot-count {
+    position: absolute;
+    right: 4px;
+    bottom: 3px;
+    font-family: var(--font-display);
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+    text-shadow: 1px 1px 0 #0d0b11, -1px 0 0 #0d0b11, 0 -1px 0 #0d0b11;
+    pointer-events: none;
+    z-index: 3;
+  }
+
+  /* Durability Micro-Bar (only shown when damaged < 100%) */
+  .slot-durability {
+    position: absolute;
+    left: 5px;
+    right: 5px;
+    bottom: 4px;
+    height: 4px;
+    background: #100e14;
+    border: 1px solid #09080c;
+    pointer-events: none;
+    z-index: 3;
+  }
+
+  .slot-durability-fill {
+    height: 100%;
+    transform-origin: left center;
+  }
+
+  /* =========================================================
+     MIDDLE COLUMN: ROCK-STEADY ANCHORED ITEM INSPECTOR
+     ========================================================= */
+  .col-inspector {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .inspector-well {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 11px;
+    min-height: 332px;
+    gap: 10px;
+  }
+
+  .insp-top {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .insp-hero {
+    display: grid;
+    grid-template-columns: 56px 1fr;
+    gap: 10px;
+    align-items: center;
+    padding-bottom: 9px;
+    border-bottom: 1px solid #2e2a38;
+  }
+
+  .insp-alcove {
+    width: 56px;
+    height: 56px;
+    background: var(--slot-bg);
+    border: 1px solid var(--frame-edge);
+    box-shadow: inset 2px 2px 0 var(--slot-lo), inset -2px -2px 0 var(--slot-hi);
+    display: grid;
+    place-items: center;
+    position: relative;
+  }
+
+  .insp-alcove svg {
+    width: 40px;
+    height: 40px;
+    shape-rendering: crispEdges;
+    filter: drop-shadow(0 2px 0 rgba(10, 8, 14, 0.72));
+  }
+
+  .insp-alcove[data-rarity="uncommon"] {
+    background-image: linear-gradient(180deg, rgba(94, 185, 125, 0.05), rgba(94, 185, 125, 0.2));
+    box-shadow: inset 2px 2px 0 var(--slot-lo), inset -2px -2px 0 #456854;
+  }
+  .insp-alcove[data-rarity="rare"] {
+    background-image: linear-gradient(180deg, rgba(85, 154, 230, 0.06), rgba(85, 154, 230, 0.22));
+    box-shadow: inset 2px 2px 0 var(--slot-lo), inset -2px -2px 0 #405b7d;
+  }
+  .insp-alcove[data-rarity="epic"] {
+    background-image: linear-gradient(180deg, rgba(169, 116, 226, 0.07), rgba(169, 116, 226, 0.24));
+    box-shadow: inset 2px 2px 0 var(--slot-lo), inset -2px -2px 0 #624a82;
+  }
+  .insp-alcove[data-rarity="legendary"] {
+    background-image: linear-gradient(180deg, rgba(229, 156, 62, 0.08), rgba(229, 156, 62, 0.28));
+    box-shadow: inset 2px 2px 0 var(--slot-lo), inset -2px -2px 0 #846036;
+  }
+
+  .insp-title-wrap {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .insp-name {
+    font-size: 14.5px;
+    font-weight: 700;
+    color: var(--ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .insp-badges {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+
+  .rarity-tag {
+    font-family: var(--font-display);
+    font-size: 9px;
+    letter-spacing: 0.04em;
+    padding: 2px 5px;
+    background: #25222e;
+    border: 1px solid currentColor;
+    text-transform: uppercase;
+  }
+
+  .rarity-tag--common { color: var(--r-common); }
+  .rarity-tag--uncommon { color: var(--r-uncommon); }
+  .rarity-tag--rare { color: var(--r-rare); }
+  .rarity-tag--epic { color: var(--r-epic); }
+  .rarity-tag--legendary { color: var(--r-legendary); }
+
+  .cat-tag {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--ink-muted);
+    background: #221f2b;
+    padding: 1px 6px;
+    border: 1px solid #342f40;
+  }
+
+  .equipped-tag {
+    font-family: var(--font-display);
+    font-size: 8.5px;
+    color: #1b1409;
+    background: var(--accent);
+    padding: 2px 5px;
+    text-transform: uppercase;
+  }
+
+  /* Comparison Banner (stable fixed slot height) */
+  .insp-compare-bar {
+    height: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--ink-muted);
+    background: #211e29;
+    border: 1px solid #2e2a38;
+    padding: 0 7px;
+  }
+
+  .insp-compare-bar strong {
+    color: var(--ink-soft);
+    font-weight: 600;
+  }
+
+  .insp-compare-bar.is-idle {
+    background: transparent;
+    border-color: transparent;
+    color: transparent;
+  }
+
+  /* Stats Block (fixed min-height prevents layout jump across all items) */
+  .insp-stats {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-height: 100px;
+  }
+
+  .stat-row {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 7px;
+    background: #211e2a;
+    border: 1px solid #2c2836;
+  }
+
+  .stat-label {
+    font-size: 11.5px;
+    color: var(--ink-muted);
+    font-weight: 500;
+  }
+
+  .stat-val {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .stat-delta {
+    min-width: 46px;
+    text-align: right;
+    font-size: 11px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .stat-delta--up { color: var(--positive); }
+  .stat-delta--down { color: var(--danger); }
+  .stat-delta--even { color: var(--ink-muted); }
+
+  /* Durability / Stack Meter inside Inspector */
+  .insp-meter {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-height: 30px;
+    justify-content: center;
+  }
+
+  .insp-meter-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--ink-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .insp-meter-head strong {
+    color: var(--ink-soft);
+    font-weight: 600;
+  }
+
+  .meter-track {
+    height: 6px;
+    background: #100e15;
+    border: 1px solid #302b3b;
+    overflow: hidden;
+  }
+
+  .meter-fill {
+    height: 100%;
+    transition: transform 95ms var(--ease-mech);
+    transform-origin: left center;
+  }
+
+  /* Concise Single-Line Trait (never a wall of prose) */
+  .insp-trait {
+    min-height: 28px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 8px;
+    background: #231f2b;
+    border-left: 2px solid var(--accent);
+    font-size: 11.5px;
+    color: var(--ink-soft);
+  }
+
+  .insp-trait.is-empty {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* Inspector Contextual Actions */
+  .insp-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    padding-top: 8px;
+    border-top: 1px solid #2e2a38;
+  }
+
+  .insp-actions .stone-btn {
+    justify-content: center;
+    padding: 6px 6px;
+  }
+
+  .insp-actions .stone-btn--primary {
+    background: #48351c;
+    color: var(--accent-hi);
+    box-shadow: inset 1px 1px 0 var(--brass-hi), inset -1px -1px 0 var(--brass-lo);
+  }
+
+  .insp-actions .stone-btn--primary:hover:not(:disabled) {
+    background: #5b4322;
+    color: #fff2d4;
+  }
+
+  /* =========================================================
+     RIGHT COLUMN: 1-CLICK INLINE QUICK-CRAFT DRAWER
+     ========================================================= */
+  .col-craft {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .craft-tabs {
+    display: flex;
+    gap: 4px;
+  }
+
+  .craft-tab {
+    appearance: none;
+    background: var(--well-bg);
+    color: var(--ink-muted);
+    font-family: var(--font-ui);
+    font-size: 11px;
+    font-weight: 600;
+    border: 1px solid var(--frame-edge);
+    box-shadow: inset 1px 1px 0 var(--well-lo), inset -1px -1px 0 var(--well-hi);
+    padding: 3px 8px;
+    cursor: pointer;
+    transition:
+      background-color var(--dur-hover) var(--ease-mech),
+      color var(--dur-hover) var(--ease-mech);
+  }
+
+  .craft-tab:hover {
+    color: var(--ink);
+    background: #272330;
+  }
+
+  .craft-tab.is-active {
+    background: #3a3346;
+    color: var(--accent-hi);
+    box-shadow:
+      inset 0 2px 0 var(--accent),
+      inset 1px 0 0 var(--slot-hi),
+      inset -1px -1px 0 var(--frame-lo);
+  }
+
+  .craft-tab:focus-visible {
+    outline: none;
+    box-shadow: inset 0 0 0 1px var(--accent), 0 0 0 1px var(--accent);
+    color: var(--ink);
+  }
+
+  .craft-well {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--slot-hi) var(--well-bg);
+  }
+
+  /* Quick-Craft Recipe Card */
+  .recipe-card {
+    appearance: none;
+    width: 100%;
+    text-align: left;
+    background: #25222f;
+    border: 1px solid var(--frame-edge);
+    box-shadow:
+      inset 1px 1px 0 var(--slot-hi),
+      inset -1px -1px 0 var(--slot-lo);
+    padding: 6px 8px;
+    display: grid;
+    grid-template-columns: 38px 1fr auto;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    position: relative;
+    transition:
+      background-color var(--dur-hover) var(--ease-mech),
+      transform var(--dur-press) ease-out,
+      box-shadow var(--dur-hover) var(--ease-mech);
+  }
+
+  .recipe-card:hover:not(.is-locked) {
+    background: #2f2a3c;
+    box-shadow:
+      inset 3px 0 0 var(--positive),
+      inset 0 1px 0 #5f5772,
+      inset -1px -1px 0 var(--slot-lo);
+  }
+
+  .recipe-card:active:not(.is-locked) {
+    transform: translateY(1px) scale(0.99);
+    background: #221e2b;
+  }
+
+  .recipe-card:focus-visible,
+  .recipe-card.is-focused {
+    outline: none;
+    background: #312c3f;
+    box-shadow:
+      inset 3px 0 0 var(--accent),
+      inset 0 1px 0 var(--accent-hi),
+      inset -1px -1px 0 var(--accent-lo),
+      0 0 0 1px var(--accent);
+  }
+
+  .recipe-card.is-locked {
+    background: #1d1a24;
+    box-shadow: inset 1px 1px 0 #2b2735, inset -1px -1px 0 var(--well-lo);
+    cursor: not-allowed;
+  }
+
+  .recipe-card.is-locked .recipe-icon-box,
+  .recipe-card.is-locked .recipe-name {
+    opacity: 0.56;
+  }
+
+  @keyframes forgeFlash {
+    0% { background-color: #4f3d23; }
+    100% { background-color: #25222f; }
+  }
+  .recipe-card.anim-crafted {
+    animation: forgeFlash 180ms var(--ease-mech);
+  }
+
+  .recipe-icon-box {
+    width: 38px;
+    height: 38px;
+    background: var(--well-bg);
+    border: 1px solid var(--frame-edge);
+    box-shadow: inset 2px 2px 0 var(--slot-lo), inset -1px -1px 0 var(--slot-hi);
+    display: grid;
+    place-items: center;
+    position: relative;
+    flex-shrink: 0;
+  }
+
+  .recipe-icon-box svg {
+    width: 26px;
+    height: 26px;
+    shape-rendering: crispEdges;
+  }
+
+  .recipe-yield {
+    position: absolute;
+    right: 2px;
+    bottom: 1px;
+    font-family: var(--font-display);
+    font-size: 8.5px;
+    color: var(--ink);
+    text-shadow: 1px 1px 0 #0d0b11;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .recipe-info {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .recipe-name {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .recipe-ingredients {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: nowrap;
+  }
+
+  .ing-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 10.5px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    padding: 1px 4px;
+    background: #191720;
+    border: 1px solid #2d2938;
+    color: var(--ink-soft);
+    white-space: nowrap;
+  }
+
+  .ing-chip svg {
+    width: 12px;
+    height: 12px;
+    shape-rendering: crispEdges;
+  }
+
+  .ing-chip.is-short {
+    color: #ef8a82;
+    border-color: #6b2d28;
+    background: #261619;
+  }
+
+  .recipe-cta {
+    font-family: var(--font-display);
+    font-size: 9.5px;
+    letter-spacing: 0.04em;
+    padding: 5px 7px;
+    background: #46331a;
+    color: var(--accent-hi);
+    border: 1px solid var(--frame-edge);
+    box-shadow: inset 1px 1px 0 var(--brass-hi), inset -1px -1px 0 var(--brass-lo);
+    text-transform: uppercase;
+    flex-shrink: 0;
+  }
+
+  .recipe-card:hover:not(.is-locked) .recipe-cta {
+    background: #5b4322;
+    color: #fff2d6;
+  }
+
+  .recipe-card.is-locked .recipe-cta {
+    background: #23202b;
+    color: var(--ink-muted);
+    box-shadow: inset 1px 1px 0 #312c3c, inset -1px -1px 0 var(--well-lo);
+  }
+
+  /* =========================================================
+     FLOATING LIFTED ITEM CURSOR
+     ========================================================= */
+  .held-cursor {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 44px;
+    height: 44px;
+    pointer-events: none;
+    z-index: 90;
+    display: none;
+    place-items: center;
+    will-change: transform;
+  }
+
+  .held-cursor.is-active {
+    display: grid;
+  }
+
+  .held-cursor svg {
+    width: 38px;
+    height: 38px;
+    shape-rendering: crispEdges;
+    filter: drop-shadow(0 5px 0 rgba(10, 8, 14, 0.72));
+  }
+
+  .held-cursor-count {
+    position: absolute;
+    right: 2px;
+    bottom: 2px;
+    font-family: var(--font-display);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--ink);
+    text-shadow: 1px 1px 0 #0b090e, -1px 0 0 #0b090e, 0 -1px 0 #0b090e;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* =========================================================
+     WORLD-OPEN MINIMAL BOTTOM HOTBAR (WHEN WORKBENCH CLOSED)
+     ========================================================= */
+  .world-dock {
+    position: fixed;
+    left: 50%;
+    bottom: 22px;
+    transform: translateX(-50%) translateY(14px);
+    z-index: 15;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    background: var(--frame-face);
+    border: 2px solid var(--frame-edge);
+    box-shadow:
+      inset 2px 2px 0 var(--frame-hi),
+      inset -2px -2px 0 var(--frame-lo),
+      0 10px 24px rgba(8, 6, 12, 0.65);
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      opacity var(--dur-panel) var(--ease-mech),
+      transform var(--dur-panel) var(--ease-mech);
+  }
+
+  .world-dock.is-visible {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+    pointer-events: auto;
+  }
+
+  .world-dock-slots {
+    display: flex;
+    gap: 6px;
+  }
+
+  .world-dock .slot {
+    width: 48px;
+    height: 48px;
+  }
+
+  .world-dock .slot-sprite {
+    width: 28px;
+    height: 28px;
+  }
+
+  /* Responsive compact tuning for tighter iframes */
+  @media (max-width: 980px), (max-height: 620px) {
+    :root {
+      --slot-size: clamp(44px, 4.8vw, 52px);
+      --slot-gap: 5px;
+    }
+    .workbench {
+      padding: 10px 11px 11px;
+      gap: 8px;
+    }
+    .wb-body {
+      grid-template-columns: auto minmax(222px, 242px) minmax(248px, 1fr);
+      gap: 9px;
+    }
+    .slot-sprite {
+      width: 28px;
+      height: 28px;
+    }
+    .inspector-well {
+      padding: 9px;
+      min-height: 290px;
+      gap: 7px;
+    }
+    .recipe-card {
+      padding: 5px 6px;
+      gap: 6px;
+    }
+    .recipe-icon-box {
+      width: 32px;
+      height: 32px;
+    }
+    .recipe-icon-box svg {
+      width: 22px;
+      height: 22px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      transition-duration: 60ms !important;
+      animation-duration: 1ms !important;
+    }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="world-canvas" aria-hidden="true"></canvas>
+<div class="world-scrim" id="world-scrim" aria-hidden="true"></div>
+
+<main class="hud-root">
+  <section class="workbench" id="workbench" role="dialog" aria-label="Horizon Inventory and Quick Craft">
+    <span class="rivet tl" aria-hidden="true"></span>
+    <span class="rivet tr" aria-hidden="true"></span>
+    <span class="rivet bl" aria-hidden="true"></span>
+    <span class="rivet br" aria-hidden="true"></span>
+
+    <!-- Workbench Top Bar -->
+    <header class="wb-header">
+      <div class="wb-brand">
+        <div class="wb-emblem" aria-hidden="true">
+          <svg viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges">
+            <rect x="2" y="3" width="12" height="10" fill="#5e4736"/>
+            <rect x="3" y="4" width="10" height="4" fill="#826348"/>
+            <rect x="2" y="8" width="12" height="1" fill="#2b1f18"/>
+            <rect x="6" y="7" width="4" height="3" fill="#e0a040"/>
+            <rect x="7" y="8" width="2" height="1" fill="#fff0c2"/>
+            <rect x="3" y="10" width="10" height="2" fill="#473528"/>
+          </svg>
+        </div>
+        <div class="wb-title-group">
+          <h1 class="wb-title">HORIZON</h1>
+          <span class="wb-subtitle">Field Satchel</span>
+        </div>
+      </div>
+
+      <div class="wb-header-right">
+        <div class="status-notice" id="status-notice" role="status" aria-live="polite"></div>
+        <button class="stone-btn" id="btn-sort" type="button" title="Stack and sort backpack items">
+          <svg viewBox="0 0 16 16" width="13" height="13" shape-rendering="crispEdges" aria-hidden="true">
+            <rect x="2" y="3" width="10" height="2" fill="#d9cfb8"/>
+            <rect x="2" y="7" width="7" height="2" fill="#d9cfb8"/>
+            <rect x="2" y="11" width="4" height="2" fill="#e0a040"/>
+            <rect x="11" y="7" width="2" height="6" fill="#e0a040"/>
+            <rect x="10" y="11" width="4" height="1" fill="#e0a040"/>
+          </svg>
+          <span>Sort</span>
+          <span class="keycap">R</span>
+        </button>
+        <button class="stone-btn stone-btn--icon" id="btn-close" type="button" aria-label="Close inventory" title="Close to world view (Esc)">
+          <svg viewBox="0 0 16 16" width="12" height="12" shape-rendering="crispEdges" aria-hidden="true">
+            <rect x="3" y="3" width="2" height="2" fill="#d9cfb8"/>
+            <rect x="5" y="5" width="2" height="2" fill="#d9cfb8"/>
+            <rect x="7" y="7" width="2" height="2" fill="#d9cfb8"/>
+            <rect x="9" y="9" width="2" height="2" fill="#d9cfb8"/>
+            <rect x="11" y="11" width="2" height="2" fill="#d9cfb8"/>
+            <rect x="11" y="3" width="2" height="2" fill="#d9cfb8"/>
+            <rect x="9" y="5" width="2" height="2" fill="#d9cfb8"/>
+            <rect x="5" y="9" width="2" height="2" fill="#d9cfb8"/>
+            <rect x="3" y="11" width="2" height="2" fill="#d9cfb8"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main 3-Column Body -->
+    <div class="wb-body">
+      <!-- LEFT: Backpack (18 slots) + Hotbar (6 slots) -->
+      <div class="col-storage">
+        <div>
+          <div class="section-bar">
+            <h2 class="section-heading">
+              <svg viewBox="0 0 16 16" width="13" height="13" shape-rendering="crispEdges" aria-hidden="true">
+                <rect x="2" y="2" width="5" height="5" fill="#8f877a"/>
+                <rect x="9" y="2" width="5" height="5" fill="#8f877a"/>
+                <rect x="2" y="9" width="5" height="5" fill="#8f877a"/>
+                <rect x="9" y="9" width="5" height="5" fill="#e0a040"/>
+              </svg>
+              <span>Pack</span>
+            </h2>
+            <span class="section-meta" id="pack-count">14 / 18</span>
+          </div>
+          <div class="well">
+            <div class="slot-grid" id="backpack-grid" role="grid" aria-label="Backpack storage"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="storage-divider" aria-hidden="true"></div>
+          <div class="section-bar">
+            <h2 class="section-heading">
+              <svg viewBox="0 0 16 16" width="13" height="13" shape-rendering="crispEdges" aria-hidden="true">
+                <rect x="1" y="5" width="14" height="6" fill="#5e576d"/>
+                <rect x="2" y="6" width="3" height="4" fill="#e0a040"/>
+                <rect x="6" y="6" width="3" height="4" fill="#23202c"/>
+                <rect x="10" y="6" width="3" height="4" fill="#23202c"/>
+              </svg>
+              <span>Hotbar</span>
+            </h2>
+            <span class="section-meta" id="equipped-label">Sunforged Broadsword</span>
+          </div>
+          <div class="well hotbar-well">
+            <div class="slot-grid" id="hotbar-grid" role="grid" aria-label="Hotbar"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MIDDLE: Anchored Non-Jumping Inspector & Comparison -->
+      <div class="col-inspector">
+        <div class="section-bar">
+          <h2 class="section-heading">
+            <svg viewBox="0 0 16 16" width="13" height="13" shape-rendering="crispEdges" aria-hidden="true">
+              <rect x="4" y="2" width="6" height="2" fill="#c9c0b0"/>
+              <rect x="2" y="4" width="2" height="6" fill="#c9c0b0"/>
+              <rect x="10" y="4" width="2" height="6" fill="#c9c0b0"/>
+              <rect x="4" y="10" width="6" height="2" fill="#c9c0b0"/>
+              <rect x="10" y="10" width="2" height="2" fill="#e0a040"/>
+              <rect x="12" y="12" width="2" height="2" fill="#e0a040"/>
+            </svg>
+            <span>Inspect</span>
+          </h2>
+          <span class="section-meta" id="inspect-origin">Hotbar 1</span>
+        </div>
+
+        <div class="well inspector-well" id="inspector-panel">
+          <div class="insp-top">
+            <div class="insp-hero">
+              <div class="insp-alcove" id="insp-alcove" data-rarity="common"></div>
+              <div class="insp-title-wrap">
+                <div class="insp-name" id="insp-name">Sunforged Broadsword</div>
+                <div class="insp-badges" id="insp-badges"></div>
+              </div>
+            </div>
+
+            <div class="insp-compare-bar is-idle" id="insp-compare-bar"></div>
+            <div class="insp-stats" id="insp-stats"></div>
+
+            <div class="insp-meter" id="insp-meter"></div>
+            <div class="insp-trait is-empty" id="insp-trait"></div>
+          </div>
+
+          <div class="insp-actions" id="insp-actions">
+            <button class="stone-btn stone-btn--primary" id="act-transfer" type="button">To Pack</button>
+            <button class="stone-btn" id="act-secondary" type="button">Equip</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: 1-Click Quick-Craft Drawer -->
+      <div class="col-craft">
+        <div class="section-bar">
+          <h2 class="section-heading">
+            <svg viewBox="0 0 16 16" width="13" height="13" shape-rendering="crispEdges" aria-hidden="true">
+              <rect x="2" y="4" width="12" height="3" fill="#c9c0b0"/>
+              <rect x="4" y="7" width="8" height="2" fill="#8f877a"/>
+              <rect x="5" y="9" width="6" height="3" fill="#635c70"/>
+              <rect x="3" y="12" width="10" height="2" fill="#8f877a"/>
+            </svg>
+            <span>Quick Craft</span>
+          </h2>
+          <div class="craft-tabs" role="tablist" aria-label="Recipe categories">
+            <button class="craft-tab is-active" data-tab="all" role="tab" aria-selected="true" type="button">All</button>
+            <button class="craft-tab" data-tab="gear" role="tab" aria-selected="false" type="button">Gear</button>
+            <button class="craft-tab" data-tab="camp" role="tab" aria-selected="false" type="button">Camp</button>
+          </div>
+        </div>
+
+        <div class="well craft-well" id="craft-list" role="list" aria-label="Quick craft recipes"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- World-view Hotbar Dock when inventory is toggled closed (Esc / E) -->
+<aside class="world-dock" id="world-dock" aria-label="Active Hotbar">
+  <div class="world-dock-slots" id="world-dock-slots"></div>
+  <button class="stone-btn" id="btn-reopen" type="button">
+    <span>Pack</span>
+    <span class="keycap">E</span>
+  </button>
+</aside>
+
+<!-- Floating Cursor Preview when lifting an item -->
+<div class="held-cursor" id="held-cursor" aria-hidden="true">
+  <div id="held-cursor-sprite"></div>
+  <span class="held-cursor-count" id="held-cursor-count"></span>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================================
+     1. BESPOKE 16x16 CRISP PIXEL SPRITE ATLAS (ZERO EMOJIS)
+     ========================================================================= */
+  const SPRITES = {
+    sunforged_sword: `
+      <svg viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="11" y="1" width="3" height="2" fill="#ffe49c"/>
+        <rect x="10" y="2" width="3" height="3" fill="#f3b249"/>
+        <rect x="8" y="4" width="3" height="3" fill="#e29431"/>
+        <rect x="9" y="3" width="2" height="2" fill="#fff0be"/>
+        <rect x="6" y="6" width="3" height="3" fill="#c97423"/>
+        <rect x="7" y="5" width="2" height="2" fill="#f3b249"/>
+        <rect x="5" y="8" width="2" height="2" fill="#9c511a"/>
+        <rect x="3" y="7" width="2" height="2" fill="#463a47"/>
+        <rect x="7" y="11" width="2" height="2" fill="#463a47"/>
+        <rect x="4" y="8" width="4" height="4" fill="#6b5642"/>
+        <rect x="5" y="9" width="2" height="2" fill="#e59c3e"/>
+        <rect x="2" y="12" width="3" height="2" fill="#5e3e29"/>
+        <rect x="1" y="13" width="2" height="2" fill="#c49449"/>
+      </svg>`,
+
+    amethyst_edge: `
+      <svg viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="12" y="1" width="2" height="2" fill="#e5c8ff"/>
+        <rect x="10" y="2" width="3" height="3" fill="#b780eb"/>
+        <rect x="8" y="4" width="3" height="3" fill="#9458cf"/>
+        <rect x="9" y="3" width="2" height="2" fill="#d9b3ff"/>
+        <rect x="6" y="6" width="3" height="3" fill="#7742ad"/>
+        <rect x="5" y="8" width="2" height="2" fill="#5e338c"/>
+        <rect x="4" y="7" width="1" height="3" fill="#3b3545"/>
+        <rect x="6" y="11" width="3" height="1" fill="#3b3545"/>
+        <rect x="4" y="9" width="3" height="3" fill="#4d445c"/>
+        <rect x="5" y="10" width="1" height="1" fill="#d9b3ff"/>
+        <rect x="2" y="12" width="2" height="2" fill="#362c3f"/>
+        <rect x="1" y="13" width="2" height="2" fill="#8b62b5"/>
+      </svg>`,
+
+    iron_cleaver: `
+      <svg viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="9" y="2" width="4" height="3" fill="#c7ccd6"/>
+        <rect x="7" y="4" width="5" height="3" fill="#a2a9b5"/>
+        <rect x="10" y="2" width="3" height="1" fill="#edf1f7"/>
+        <rect x="6" y="6" width="4" height="3" fill="#7f8794"/>
+        <rect x="8" y="5" width="2" height="1" fill="#d5dae3"/>
+        <rect x="5" y="8" width="3" height="2" fill="#5e6570"/>
+        <rect x="3" y="10" width="3" height="2" fill="#735035"/>
+        <rect x="2" y="12" width="2" height="2" fill="#543924"/>
+        <rect x="1" y="13" width="2" height="2" fill="#8f877a"/>
+      </svg>`,
+
+    cobalt_blade: `
+      <svg viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="11" y="1" width="3" height="2" fill="#b7dcff"/>
+        <rect x="10" y="2" width="3" height="3" fill="#63a8ee"/>
+        <rect x="8" y="4" width="3" height="3" fill="#4181c7"/>
+        <rect x="9" y="3" width="2" height="2" fill="#99cbff"/>
+        <rect x="6" y="6" width="3" height="3" fill="#30649e"/>
+        <rect x="4" y="8" width="4" height="4" fill="#4b5363"/>
+        <rect x="5" y="9" width="2" height="2" fill="#78b7f5"/>
+        <rect x="2" y="12" width="3" height="2" fill="#614632"/>
+        <rect x="1" y="13" width="2" height="2" fill="#929db0"/>
+      </svg>`,
+
+    cobalt_pickaxe: `
+      <svg viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="4" y="2" width="7" height="2" fill="#65aaf0"/>
+        <rect x="6" y="2" width="4" height="1" fill="#b4d9ff"/>
+        <rect x="10" y="3" width="3" height="3" fill="#4686cc"/>
+        <rect x="12" y="5" width="2" height="4" fill="#33659e"/>
+        <rect x="3" y="3" width="2" height="2" fill="#4686cc"/>
+        <rect x="8" y="5" width="2" height="2" fill="#7a5435"/>
+        <rect x="6" y="7" width="2" height="2" fill="#7a5435"/>
+        <rect x="4" y="9" width="2" height="2" fill="#634228"/>
+        <rect x="2" y="11" width="2" height="3" fill="#52351f"/>
+        <rect x="9" y="4" width="2" height="2" fill="#99cbff"/>
+      </svg>`,
+
+    amethyst_pickaxe: `
+      <svg viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="4" y="2" width="7" height="2" fill="#b67de8"/>
+        <rect x="6" y="2" width="4" height="1" fill="#e6ccff"/>
+        <rect x="10" y="3" width="3" height="3" fill="#8f54c7"/>
+        <rect x="12" y="5" width="2" height="4" fill="#6b3b99"/>
+        <rect x="3" y="3" width="2" height="2" fill="#8f54c7"/>
+        <rect x="8" y="5" width="2" height="2" fill="#544b61"/>
+        <rect x="6" y="7" width="2" height="2" fill="#463e52"/>
+        <rect x="4" y="9" width="2" height="2" fill="#3b3445"/>
+        <rect x="2" y="11" width="2" height="3" fill="#2f2938"/>
+        <rect x="9" y="4" width="2" height="2" fill="#d9b3ff"/>
+      </svg>`,
+
+    timber_hatchet: `
+      <svg viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="7" y="2" width="5" height="3" fill="#83ba8f"/>
+        <rect x="8" y="2" width="4" height="1" fill="#b8e3c0"/>
+        <rect x="9" y="5" width="4" height="3" fill="#5b8f68"/>
+        <rect x="7" y="5" width="2" height="2" fill="#7a5638"/>
+        <rect x="5" y="7" width="2" height="2" fill="#7a5638"/>
+        <rect x="4" y="9" width="2" height="2" fill="#614229"/>
+        <rect x="2" y="11" width="2" height="3" fill="#4f341f"/>
+      </svg>`,
+
+    stone_mattock: `
+      <svg viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="5" y="2" width="6" height="3" fill="#8b8891"/>
+        <rect x="6" y="2" width="4" height="1" fill="#b5b2bd"/>
+        <rect x="10" y="4" width="3" height="3" fill="#6a6770"/>
+        <rect x="4" y="4" width="2" height="2" fill="#6a6770"/>
+        <rect x="7" y="6" width="2" height="2" fill="#785638"/>
+        <rect x="5" y="8" width="2" height="2" fill="#63452c"/>
+        <rect x="3" y="10" width="2" height="2" fill="#543a24"/>
+        <rect x="2" y="12" width="2" height="2" fill="#452f1d"/>
+      </svg>`,
+
+    hearth_torch: `
+      <svg viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="7" y="2" width="2" height="2" fill="#fff4c4"/>
+        <rect x="6" y="3" width="4" height="3" fill="#f2a83b"/>
+        <rect x="7" y="3" width="2" height="2" fill="#ffe694"/>
+        <rect x="6" y="5" width="4" height="2" fill="#cc6026"/>
+        <rect x="7" y="7" width="2" height="7" fill="#7c5636"/>
+        <rect x="7" y="7" width="1" height="7" fill="#9c6e46"/>
+        <rect x="6" y="7" width="4" height="1" fill="#4a3e4d"/>
+      </svg>`,
+
+    duskberry_tart: `
+      <svg viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="3" y="7" width="10" height="5" fill="#c78b46"/>
+        <rect x="2" y="8" width="12" height="3" fill="#a86d31"/>
+        <rect x="4" y="5" width="8" height="3" fill="#8c3b68"/>
+        <rect x="5" y="4" width="6" height="2" fill="#b05182"/>
+        <rect x="6" y="5" width="2" height="1" fill="#e089b4"/>
+        <rect x="4" y="11" width="8" height="1" fill="#7d4f22"/>
+        <rect x="9" y="6" width="2" height="1" fill="#5c2142"/>
+      </svg>`,
+
+    voidglass_compass: `
+      <svg viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="5" y="2" width="6" height="12" fill="#4b4459"/>
+        <rect x="2" y="5" width="12" height="6" fill="#4b4459"/>
+        <rect x="3" y="3" width="10" height="10" fill="#635a75"/>
+        <rect x="4" y="4" width="8" height="8" fill="#1f182e"/>
+        <rect x="6" y="5" width="4" height="6" fill="#32234a"/>
+        <rect x="8" y="5" width="2" height="3" fill="#f0b048"/>
+        <rect x="7" y="7" width="2" height="2" fill="#ffe6a3"/>
+        <rect x="6" y="8" width="2" height="3" fill="#a974e2"/>
+      </svg>`,
+
+    ember_lantern: `
+      <svg viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="6" y="2" width="4" height="1" fill="#8f8999"/>
+        <rect x="5" y="3" width="6" height="2" fill="#4c4757"/>
+        <rect x="4" y="5" width="8" height="7" fill="#3a3545"/>
+        <rect x="5" y="6" width="6" height="5" fill="#e0852f"/>
+        <rect x="6" y="7" width="4" height="3" fill="#ffd97d"/>
+        <rect x="7" y="8" width="2" height="1" fill="#fff8de"/>
+        <rect x="4" y="12" width="8" height="2" fill="#4c4757"/>
+        <rect x="5" y="13" width="6" height="1" fill="#2c2836"/>
+      </svg>`,
+
+    sunfire_charm: `
+      <svg viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="6" y="2" width="4" height="1" fill="#c49c5d"/>
+        <rect x="5" y="3" width="1" height="2" fill="#c49c5d"/>
+        <rect x="10" y="3" width="1" height="2" fill="#c49c5d"/>
+        <rect x="4" y="5" width="8" height="8" fill="#9c6323"/>
+        <rect x="5" y="6" width="6" height="6" fill="#e59c3e"/>
+        <rect x="6" y="7" width="4" height="4" fill="#ffe08a"/>
+        <rect x="7" y="8" width="2" height="2" fill="#fff9db"/>
+        <rect x="7" y="4" width="2" height="1" fill="#f5c36c"/>
+        <rect x="7" y="13" width="2" height="1" fill="#f5c36c"/>
+      </svg>`,
+
+    reinforced_shield: `
+      <svg viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="3" y="2" width="10" height="9" fill="#8b6543"/>
+        <rect x="4" y="3" width="8" height="7" fill="#a87d54"/>
+        <rect x="4" y="11" width="8" height="2" fill="#6b4b30"/>
+        <rect x="6" y="13" width="4" height="1" fill="#543b25"/>
+        <rect x="3" y="2" width="10" height="1" fill="#aeb5c2"/>
+        <rect x="3" y="2" width="1" height="9" fill="#848b99"/>
+        <rect x="12" y="2" width="1" height="9" fill="#666c78"/>
+        <rect x="7" y="5" width="2" height="4" fill="#cdd4e0"/>
+        <rect x="6" y="6" width="4" height="2" fill="#cdd4e0"/>
+      </svg>`,
+
+    pine_planks: `
+      <svg viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="2" y="3" width="12" height="10" fill="#8c623d"/>
+        <rect x="2" y="3" width="12" height="3" fill="#ad7d51"/>
+        <rect x="2" y="6" width="12" height="1" fill="#5e3f25"/>
+        <rect x="2" y="7" width="12" height="3" fill="#996c44"/>
+        <rect x="2" y="10" width="12" height="1" fill="#5e3f25"/>
+        <rect x="7" y="3" width="1" height="3" fill="#6e4b2d"/>
+        <rect x="10" y="7" width="1" height="3" fill="#6e4b2d"/>
+        <rect x="5" y="11" width="1" height="2" fill="#6e4b2d"/>
+      </svg>`,
+
+    basalt_cobble: `
+      <svg viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="2" y="3" width="12" height="10" fill="#4b4757"/>
+        <rect x="3" y="4" width="5" height="4" fill="#6b667a"/>
+        <rect x="9" y="4" width="4" height="3" fill="#5d586b"/>
+        <rect x="3" y="9" width="4" height="3" fill="#575263"/>
+        <rect x="8" y="8" width="5" height="4" fill="#666175"/>
+        <rect x="3" y="4" width="4" height="1" fill="#888299"/>
+        <rect x="9" y="8" width="3" height="1" fill="#807a91"/>
+      </svg>`,
+
+    basalt_brick: `
+      <svg viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="2" y="3" width="12" height="10" fill="#2d2936"/>
+        <rect x="3" y="4" width="5" height="3" fill="#5c566b"/>
+        <rect x="9" y="4" width="4" height="3" fill="#4f4a5c"/>
+        <rect x="3" y="8" width="3" height="4" fill="#4f4a5c"/>
+        <rect x="7" y="8" width="6" height="4" fill="#635d73"/>
+        <rect x="3" y="4" width="5" height="1" fill="#7c758f"/>
+        <rect x="7" y="8" width="6" height="1" fill="#7c758f"/>
+      </svg>`,
+
+    mossy_brick: `
+      <svg viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="2" y="3" width="12" height="10" fill="#2d3036"/>
+        <rect x="3" y="4" width="5" height="3" fill="#5e646b"/>
+        <rect x="9" y="4" width="4" height="3" fill="#4f565c"/>
+        <rect x="3" y="8" width="4" height="4" fill="#525961"/>
+        <rect x="8" y="8" width="5" height="4" fill="#626870"/>
+        <rect x="3" y="4" width="4" height="2" fill="#579c64"/>
+        <rect x="8" y="7" width="3" height="2" fill="#4c8c58"/>
+        <rect x="4" y="10" width="2" height="2" fill="#62ad6f"/>
+      </svg>`,
+
+    forged_iron: `
+      <svg viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="4" y="5" width="8" height="2" fill="#dbe0eb"/>
+        <rect x="3" y="7" width="10" height="4" fill="#a2aab8"/>
+        <rect x="2" y="9" width="12" height="3" fill="#7c8494"/>
+        <rect x="4" y="6" width="6" height="1" fill="#f2f5fa"/>
+        <rect x="3" y="11" width="10" height="1" fill="#59606e"/>
+      </svg>`,
+
+    raw_coal: `
+      <svg viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="5" y="3" width="6" height="2" fill="#3d3945"/>
+        <rect x="3" y="5" width="10" height="6" fill="#28252e"/>
+        <rect x="4" y="11" width="8" height="2" fill="#1c1921"/>
+        <rect x="5" y="5" width="3" height="2" fill="#555061"/>
+        <rect x="9" y="7" width="2" height="2" fill="#443f4f"/>
+      </svg>`,
+
+    cobalt_ingot: `
+      <svg viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="4" y="5" width="8" height="2" fill="#9bcaff"/>
+        <rect x="3" y="7" width="10" height="4" fill="#5295db"/>
+        <rect x="2" y="9" width="12" height="3" fill="#356ca8"/>
+        <rect x="5" y="6" width="5" height="1" fill="#d4ebff"/>
+        <rect x="3" y="11" width="10" height="1" fill="#244d7a"/>
+      </svg>`,
+
+    amethyst_shard: `
+      <svg viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="7" y="2" width="2" height="2" fill="#ebd6ff"/>
+        <rect x="6" y="4" width="4" height="4" fill="#b47be8"/>
+        <rect x="5" y="7" width="6" height="5" fill="#8e52c7"/>
+        <rect x="4" y="10" width="8" height="3" fill="#6b3b99"/>
+        <rect x="7" y="4" width="2" height="4" fill="#d9b3ff"/>
+        <rect x="10" y="6" width="2" height="5" fill="#9d63d4"/>
+      </svg>`,
+
+    ember_core: `
+      <svg viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="5" y="3" width="6" height="10" fill="#b84a1e"/>
+        <rect x="3" y="5" width="10" height="6" fill="#b84a1e"/>
+        <rect x="4" y="4" width="8" height="8" fill="#e6822e"/>
+        <rect x="5" y="5" width="6" height="6" fill="#f7c454"/>
+        <rect x="6" y="6" width="4" height="4" fill="#fff2bd"/>
+        <rect x="7" y="7" width="2" height="2" fill="#ffffff"/>
+      </svg>`,
+
+    oak_sticks: `
+      <svg viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="11" y="2" width="2" height="2" fill="#a87b4f"/>
+        <rect x="9" y="4" width="2" height="2" fill="#8f643d"/>
+        <rect x="7" y="6" width="2" height="2" fill="#a87b4f"/>
+        <rect x="5" y="8" width="2" height="2" fill="#8f643d"/>
+        <rect x="3" y="10" width="2" height="2" fill="#704d2d"/>
+        <rect x="2" y="12" width="2" height="2" fill="#593c22"/>
+        <rect x="12" y="6" width="2" height="2" fill="#8f643d"/>
+        <rect x="10" y="8" width="2" height="2" fill="#704d2d"/>
+        <rect x="8" y="10" width="2" height="2" fill="#8f643d"/>
+        <rect x="6" y="12" width="2" height="2" fill="#593c22"/>
+      </svg>`,
+
+    tanned_leather: `
+      <svg viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="4" y="3" width="8" height="10" fill="#9c6139"/>
+        <rect x="3" y="4" width="2" height="3" fill="#854f2c"/>
+        <rect x="11" y="4" width="2" height="3" fill="#854f2c"/>
+        <rect x="3" y="10" width="2" height="3" fill="#784626"/>
+        <rect x="11" y="10" width="2" height="3" fill="#784626"/>
+        <rect x="5" y="4" width="6" height="7" fill="#b57446"/>
+        <rect x="6" y="5" width="4" height="2" fill="#c98859"/>
+      </svg>`
+  };
+
+  /* =========================================================================
+     2. ITEM DEFINITIONS & RECIPES
+     ========================================================================= */
+  const RARITY_ORDER = { legendary: 5, epic: 4, rare: 3, uncommon: 2, common: 1 };
+  const CATEGORY_ORDER = { Weapon: 1, Tool: 2, Relic: 3, Shield: 4, Consumable: 5, Material: 6, Block: 7 };
+
+  const ITEMS = {
+    sunforged_sword: {
+      id: 'sunforged_sword',
+      name: 'Sunforged Broadsword',
+      rarity: 'legendary',
+      category: 'Weapon',
+      compareGroup: 'weapon',
+      maxStack: 1,
+      maxDurability: 260,
+      stats: { attack: 11.5, speed: 1.6, crit: 18 },
+      trait: 'Kindles timber and targets at dusk',
+      sprite: 'sunforged_sword'
+    },
+    amethyst_edge: {
+      id: 'amethyst_edge',
+      name: 'Amethyst Edge',
+      rarity: 'epic',
+      category: 'Weapon',
+      compareGroup: 'weapon',
+      maxStack: 1,
+      maxDurability: 200,
+      stats: { attack: 10.0, speed: 2.1, crit: 24 },
+      trait: 'Cleaves crystal deposits cleanly',
+      sprite: 'amethyst_edge'
+    },
+    iron_cleaver: {
+      id: 'iron_cleaver',
+      name: 'Iron Cleaver',
+      rarity: 'uncommon',
+      category: 'Weapon',
+      compareGroup: 'weapon',
+      maxStack: 1,
+      maxDurability: 150,
+      stats: { attack: 8.0, speed: 1.8, crit: 10 },
+      trait: '',
+      sprite: 'iron_cleaver'
+    },
+    cobalt_blade: {
+      id: 'cobalt_blade',
+      name: 'Cobalt Blade',
+      rarity: 'rare',
+      category: 'Weapon',
+      compareGroup: 'weapon',
+      maxStack: 1,
+      maxDurability: 190,
+      stats: { attack: 9.5, speed: 1.9, crit: 15 },
+      trait: 'Balanced grip reduces swing lag',
+      sprite: 'cobalt_blade'
+    },
+    cobalt_pickaxe: {
+      id: 'cobalt_pickaxe',
+      name: 'Cobalt Pickaxe',
+      rarity: 'rare',
+      category: 'Tool',
+      compareGroup: 'tool',
+      maxStack: 1,
+      maxDurability: 220,
+      stats: { mining: 8.4, speed: 1.4, tier: 3 },
+      trait: 'Harvests deep basalt and ore veins',
+      sprite: 'cobalt_pickaxe'
+    },
+    amethyst_pickaxe: {
+      id: 'amethyst_pickaxe',
+      name: 'Amethyst Pickaxe',
+      rarity: 'epic',
+      category: 'Tool',
+      compareGroup: 'tool',
+      maxStack: 1,
+      maxDurability: 280,
+      stats: { mining: 10.8, speed: 1.6, tier: 4 },
+      trait: 'Chances bonus crystal shards on break',
+      sprite: 'amethyst_pickaxe'
+    },
+    timber_hatchet: {
+      id: 'timber_hatchet',
+      name: 'Timber Hatchet',
+      rarity: 'uncommon',
+      category: 'Tool',
+      compareGroup: 'tool',
+      maxStack: 1,
+      maxDurability: 140,
+      stats: { mining: 5.8, speed: 1.5, tier: 2 },
+      trait: 'Fells pine trunks rapidly',
+      sprite: 'timber_hatchet'
+    },
+    stone_mattock: {
+      id: 'stone_mattock',
+      name: 'Stone Mattock',
+      rarity: 'common',
+      category: 'Tool',
+      compareGroup: 'tool',
+      maxStack: 1,
+      maxDurability: 90,
+      stats: { mining: 3.6, speed: 1.1, tier: 1 },
+      trait: '',
+      sprite: 'stone_mattock'
+    },
+    voidglass_compass: {
+      id: 'voidglass_compass',
+      name: 'Voidglass Compass',
+      rarity: 'epic',
+      category: 'Relic',
+      compareGroup: 'relic',
+      maxStack: 1,
+      maxDurability: 120,
+      stats: { vision: 24, luck: 12, warmth: 3 },
+      trait: 'Needle locks onto sunken shrines',
+      sprite: 'voidglass_compass'
+    },
+    ember_lantern: {
+      id: 'ember_lantern',
+      name: 'Ember Lantern',
+      rarity: 'rare',
+      category: 'Relic',
+      compareGroup: 'relic',
+      maxStack: 1,
+      maxDurability: 120,
+      stats: { vision: 32, luck: 6, warmth: 7 },
+      trait: 'Wards off dusk mist around carrier',
+      sprite: 'ember_lantern'
+    },
+    sunfire_charm: {
+      id: 'sunfire_charm',
+      name: 'Sunfire Charm',
+      rarity: 'legendary',
+      category: 'Relic',
+      compareGroup: 'relic',
+      maxStack: 1,
+      maxDurability: 180,
+      stats: { vision: 36, luck: 16, warmth: 10 },
+      trait: 'Radiates steady hearth warmth at night',
+      sprite: 'sunfire_charm'
+    },
+    reinforced_shield: {
+      id: 'reinforced_shield',
+      name: 'Reinforced Shield',
+      rarity: 'uncommon',
+      category: 'Shield',
+      compareGroup: 'shield',
+      maxStack: 1,
+      maxDurability: 180,
+      stats: { armor: 6, block: 70 },
+      trait: 'Absorbs heavy arrows and stone fall',
+      sprite: 'reinforced_shield'
+    },
+    hearth_torch: {
+      id: 'hearth_torch',
+      name: 'Hearth Torch',
+      rarity: 'common',
+      category: 'Block',
+      compareGroup: null,
+      maxStack: 64,
+      maxDurability: null,
+      stats: { light: 14 },
+      trait: 'Place on stone or timber walls',
+      sprite: 'hearth_torch'
+    },
+    duskberry_tart: {
+      id: 'duskberry_tart',
+      name: 'Duskberry Tart',
+      rarity: 'uncommon',
+      category: 'Consumable',
+      compareGroup: null,
+      maxStack: 16,
+      maxDurability: null,
+      stats: { heal: 6, warmth: 4 },
+      trait: 'Restores health and dusk stamina',
+      sprite: 'duskberry_tart'
+    },
+    pine_planks: {
+      id: 'pine_planks',
+      name: 'Pine Planks',
+      rarity: 'common',
+      category: 'Material',
+      compareGroup: null,
+      maxStack: 64,
+      maxDurability: null,
+      stats: { strength: 2 },
+      trait: '',
+      sprite: 'pine_planks'
+    },
+    basalt_cobble: {
+      id: 'basalt_cobble',
+      name: 'Basalt Cobble',
+      rarity: 'common',
+      category: 'Material',
+      compareGroup: null,
+      maxStack: 64,
+      maxDurability: null,
+      stats: { strength: 5 },
+      trait: '',
+      sprite: 'basalt_cobble'
+    },
+    basalt_brick: {
+      id: 'basalt_brick',
+      name: 'Basalt Brick',
+      rarity: 'common',
+      category: 'Block',
+      compareGroup: null,
+      maxStack: 64,
+      maxDurability: null,
+      stats: { strength: 7 },
+      trait: 'Dressed masonry block for keeps',
+      sprite: 'basalt_brick'
+    },
+    mossy_brick: {
+      id: 'mossy_brick',
+      name: 'Mossy Brick',
+      rarity: 'common',
+      category: 'Block',
+      compareGroup: null,
+      maxStack: 64,
+      maxDurability: null,
+      stats: { strength: 6 },
+      trait: '',
+      sprite: 'mossy_brick'
+    },
+    forged_iron: {
+      id: 'forged_iron',
+      name: 'Forged Iron',
+      rarity: 'common',
+      category: 'Material',
+      compareGroup: null,
+      maxStack: 64,
+      maxDurability: null,
+      stats: { purity: 72 },
+      trait: '',
+      sprite: 'forged_iron'
+    },
+    raw_coal: {
+      id: 'raw_coal',
+      name: 'Raw Coal',
+      rarity: 'common',
+      category: 'Material',
+      compareGroup: null,
+      maxStack: 64,
+      maxDurability: null,
+      stats: { burn: 80 },
+      trait: '',
+      sprite: 'raw_coal'
+    },
+    cobalt_ingot: {
+      id: 'cobalt_ingot',
+      name: 'Cobalt Ingot',
+      rarity: 'rare',
+      category: 'Material',
+      compareGroup: null,
+      maxStack: 64,
+      maxDurability: null,
+      stats: { purity: 91 },
+      trait: 'High-tensile deep-vein alloy',
+      sprite: 'cobalt_ingot'
+    },
+    amethyst_shard: {
+      id: 'amethyst_shard',
+      name: 'Amethyst Shard',
+      rarity: 'epic',
+      category: 'Material',
+      compareGroup: null,
+      maxStack: 64,
+      maxDurability: null,
+      stats: { resonance: 94 },
+      trait: 'Hums faintly near deep geodes',
+      sprite: 'amethyst_shard'
+    },
+    ember_core: {
+      id: 'ember_core',
+      name: 'Ember Core',
+      rarity: 'legendary',
+      category: 'Material',
+      compareGroup: null,
+      maxStack: 16,
+      maxDurability: null,
+      stats: { heat: 100 },
+      trait: 'Condensed volcanic hearth ember',
+      sprite: 'ember_core'
+    },
+    oak_sticks: {
+      id: 'oak_sticks',
+      name: 'Oak Sticks',
+      rarity: 'common',
+      category: 'Material',
+      compareGroup: null,
+      maxStack: 64,
+      maxDurability: null,
+      stats: { strength: 1 },
+      trait: '',
+      sprite: 'oak_sticks'
+    },
+    tanned_leather: {
+      id: 'tanned_leather',
+      name: 'Tanned Leather',
+      rarity: 'uncommon',
+      category: 'Material',
+      compareGroup: null,
+      maxStack: 64,
+      maxDurability: null,
+      stats: { supple: 65 },
+      trait: '',
+      sprite: 'tanned_leather'
+    }
+  };
+
+  const STAT_META = {
+    attack:    { label: 'Attack',       unit: '',  decimals: 1 },
+    speed:     { label: 'Swing Speed',  unit: '/s', decimals: 1 },
+    crit:      { label: 'Crit Chance',  unit: '%', decimals: 0 },
+    mining:    { label: 'Mining Power', unit: '',  decimals: 1 },
+    tier:      { label: 'Harvest Tier', unit: '',  decimals: 0 },
+    vision:    { label: 'Dusk Vision',  unit: 'm', decimals: 0 },
+    luck:      { label: 'Find Luck',    unit: '%', decimals: 0 },
+    warmth:    { label: 'Warmth',       unit: '',  decimals: 0 },
+    armor:     { label: 'Guard Armor',  unit: '',  decimals: 0 },
+    block:     { label: 'Block Ratio',  unit: '%', decimals: 0 },
+    light:     { label: 'Light Radius', unit: 'm', decimals: 0 },
+    heal:      { label: 'Restores HP',  unit: '',  decimals: 0 },
+    strength:  { label: 'Block Grade',  unit: '',  decimals: 0 },
+    purity:    { label: 'Smelt Purity', unit: '%', decimals: 0 },
+    burn:      { label: 'Fuel Burn',    unit: 's', decimals: 0 },
+    resonance: { label: 'Resonance',    unit: '',  decimals: 0 },
+    heat:      { label: 'Core Heat',    unit: '%', decimals: 0 },
+    supple:    { label: 'Hide Grade',   unit: '',  decimals: 0 }
+  };
+
+  const RECIPES = [
+    {
+      id: 'r_torch',
+      outputId: 'hearth_torch',
+      yieldCount: 4,
+      tab: 'camp',
+      ingredients: [
+        { id: 'oak_sticks', qty: 1 },
+        { id: 'raw_coal', qty: 1 }
+      ]
+    },
+    {
+      id: 'r_basalt_brick',
+      outputId: 'basalt_brick',
+      yieldCount: 4,
+      tab: 'camp',
+      ingredients: [
+        { id: 'basalt_cobble', qty: 4 }
+      ]
+    },
+    {
+      id: 'r_shield',
+      outputId: 'reinforced_shield',
+      yieldCount: 1,
+      tab: 'gear',
+      ingredients: [
+        { id: 'pine_planks', qty: 4 },
+        { id: 'forged_iron', qty: 3 },
+        { id: 'tanned_leather', qty: 2 }
+      ]
+    },
+    {
+      id: 'r_cobalt_blade',
+      outputId: 'cobalt_blade',
+      yieldCount: 1,
+      tab: 'gear',
+      ingredients: [
+        { id: 'cobalt_ingot', qty: 2 },
+        { id: 'oak_sticks', qty: 2 }
+      ]
+    },
+    {
+      id: 'r_amethyst_pick',
+      outputId: 'amethyst_pickaxe',
+      yieldCount: 1,
+      tab: 'gear',
+      ingredients: [
+        { id: 'amethyst_shard', qty: 3 },
+        { id: 'forged_iron', qty: 2 },
+        { id: 'oak_sticks', qty: 2 }
+      ]
+    },
+    {
+      id: 'r_sunfire_charm',
+      outputId: 'sunfire_charm',
+      yieldCount: 1,
+      tab: 'gear',
+      ingredients: [
+        { id: 'ember_core', qty: 3 },
+        { id: 'cobalt_ingot', qty: 3 },
+        { id: 'tanned_leather', qty: 2 }
+      ]
+    }
+  ];
+
+  /* =========================================================================
+     3. INITIAL INVENTORY STATE (18 BACKPACK + 6 HOTBAR)
+     ========================================================================= */
+  function makeStack(id, count = 1, durability = null) {
+    const def = ITEMS[id];
+    return {
+      id,
+      count,
+      durability: def.maxDurability !== null
+        ? (durability !== null ? durability : def.maxDurability)
+        : null
+    };
+  }
+
+  const state = {
+    isOpen: true,
+    activeHotbar: 0,
+    craftTab: 'all',
+    backpack: [
+      makeStack('iron_cleaver', 1, 94),
+      makeStack('amethyst_edge', 1, 185),
+      makeStack('stone_mattock', 1, 22),
+      makeStack('ember_lantern', 1, 108),
+      makeStack('pine_planks', 18),
+      makeStack('basalt_cobble', 24),
+      makeStack('forged_iron', 9),
+      makeStack('raw_coal', 12),
+      makeStack('cobalt_ingot', 5),
+      makeStack('amethyst_shard', 4),
+      makeStack('ember_core', 2),
+      makeStack('oak_sticks', 14),
+      makeStack('tanned_leather', 6),
+      makeStack('mossy_brick', 16),
+      null,
+      null,
+      null,
+      null
+    ],
+    hotbar: [
+      makeStack('sunforged_sword', 1, 218),
+      makeStack('cobalt_pickaxe', 1, 148),
+      makeStack('timber_hatchet', 1, 62),
+      makeStack('hearth_torch', 14),
+      makeStack('duskberry_tart', 6),
+      makeStack('voidglass_compass', 1, 120)
+    ],
+    // Logical focus target (synced cleanly across hover, click, keyboard)
+    focus: { zone: 'hotbar', index: 0 },
+    // Held / lifted stack state (for click-to-move/swap or right-click split)
+    held: null, // { fromZone, fromIndex, stack, isSplit }
+    lastPointer: { x: 0, y: 0, hasPointer: false },
+    statusTimer: null
+  };
+
+  /* =========================================================================
+     4. DOM REFERENCES
+     ========================================================================= */
+  const elWorkbench = document.getElementById('workbench');
+  const elScrim = document.getElementById('world-scrim');
+  const elWorldDock = document.getElementById('world-dock');
+  const elWorldDockSlots = document.getElementById('world-dock-slots');
+  const elBackpackGrid = document.getElementById('backpack-grid');
+  const elHotbarGrid = document.getElementById('hotbar-grid');
+  const elPackCount = document.getElementById('pack-count');
+  const elEquippedLabel = document.getElementById('equipped-label');
+  const elInspectOrigin = document.getElementById('inspect-origin');
+  const elInspAlcove = document.getElementById('insp-alcove');
+  const elInspName = document.getElementById('insp-name');
+  const elInspBadges = document.getElementById('insp-badges');
+  const elInspCompare = document.getElementById('insp-compare-bar');
+  const elInspStats = document.getElementById('insp-stats');
+  const elInspMeter = document.getElementById('insp-meter');
+  const elInspTrait = document.getElementById('insp-trait');
+  const elActTransfer = document.getElementById('act-transfer');
+  const elActSecondary = document.getElementById('act-secondary');
+  const elCraftList = document.getElementById('craft-list');
+  const elStatusNotice = document.getElementById('status-notice');
+  const elHeldCursor = document.getElementById('held-cursor');
+  const elHeldSprite = document.getElementById('held-cursor-sprite');
+  const elHeldCount = document.getElementById('held-cursor-count');
+  const elBtnSort = document.getElementById('btn-sort');
+  const elBtnClose = document.getElementById('btn-close');
+  const elBtnReopen = document.getElementById('btn-reopen');
+  const tabButtons = Array.from(document.querySelectorAll('.craft-tab'));
+
+  /* =========================================================================
+     5. INVENTORY HELPERS & CRAFTING ENGINE
+     ========================================================================= */
+  function getContainer(zone) {
+    return zone === 'backpack' ? state.backpack : state.hotbar;
+  }
+
+  function getSlotStack(zone, index) {
+    if (zone !== 'backpack' && zone !== 'hotbar') return null;
+    return getContainer(zone)[index] || null;
+  }
+
+  function showNotice(text, isError = false) {
+    elStatusNotice.textContent = text;
+    elStatusNotice.classList.toggle('is-error', isError);
+    elStatusNotice.classList.add('is-visible');
+    clearTimeout(state.statusTimer);
+    state.statusTimer = setTimeout(() => {
+      elStatusNotice.classList.remove('is-visible');
+    }, 1700);
+  }
+
+  function countMaterial(itemId) {
+    let total = 0;
+    for (const s of state.backpack) if (s && s.id === itemId) total += s.count;
+    for (const s of state.hotbar) if (s && s.id === itemId) total += s.count;
+    return total;
+  }
+
+  function canCraft(recipe) {
+    return recipe.ingredients.every(ing => countMaterial(ing.id) >= ing.qty);
+  }
+
+  function canFitOutput(itemId, qty) {
+    const def = ITEMS[itemId];
+    let remaining = qty;
+    if (def.maxStack > 1) {
+      for (const s of [...state.hotbar, ...state.backpack]) {
+        if (s && s.id === itemId && s.count < def.maxStack) {
+          remaining -= (def.maxStack - s.count);
+          if (remaining <= 0) return true;
+        }
+      }
+    }
+    const emptySlots =
+      state.backpack.filter(s => !s).length +
+      state.hotbar.filter(s => !s).length;
+    return emptySlots >= Math.ceil(remaining / def.maxStack);
+  }
+
+  function consumeMaterial(itemId, qty) {
+    let need = qty;
+    // Consume from backpack first so hotbar tools/torches stay intact longer
+    for (let i = state.backpack.length - 1; i >= 0 && need > 0; i--) {
+      const s = state.backpack[i];
+      if (s && s.id === itemId) {
+        const take = Math.min(s.count, need);
+        s.count -= take;
+        need -= take;
+        if (s.count <= 0) state.backpack[i] = null;
+      }
+    }
+    for (let i = state.hotbar.length - 1; i >= 0 && need > 0; i--) {
+      const s = state.hotbar[i];
+      if (s && s.id === itemId) {
+        const take = Math.min(s.count, need);
+        s.count -= take;
+        need -= take;
+        if (s.count <= 0) state.hotbar[i] = null;
+      }
+    }
+  }
+
+  function addCraftedOutput(itemId, qty) {
+    const def = ITEMS[itemId];
+    let remaining = qty;
+    let lastTarget = null;
+
+    if (def.maxStack > 1) {
+      // Merge into existing hotbar stacks first (e.g. Hearth Torch), then backpack
+      for (let i = 0; i < state.hotbar.length && remaining > 0; i++) {
+        const s = state.hotbar[i];
+        if (s && s.id === itemId && s.count < def.maxStack) {
+          const add = Math.min(def.maxStack - s.count, remaining);
+          s.count += add;
+          remaining -= add;
+          lastTarget = { zone: 'hotbar', index: i };
+        }
+      }
+      for (let i = 0; i < state.backpack.length && remaining > 0; i++) {
+        const s = state.backpack[i];
+        if (s && s.id === itemId && s.count < def.maxStack) {
+          const add = Math.min(def.maxStack - s.count, remaining);
+          s.count += add;
+          remaining -= add;
+          lastTarget = { zone: 'backpack', index: i };
+        }
+      }
+    }
+
+    // Place remaining into first open backpack slot, then open hotbar slot
+    for (let i = 0; i < state.backpack.length && remaining > 0; i++) {
+      if (!state.backpack[i]) {
+        const put = Math.min(def.maxStack, remaining);
+        state.backpack[i] = makeStack(itemId, put);
+        remaining -= put;
+        lastTarget = { zone: 'backpack', index: i };
+      }
+    }
+    for (let i = 0; i < state.hotbar.length && remaining > 0; i++) {
+      if (!state.hotbar[i]) {
+        const put = Math.min(def.maxStack, remaining);
+        state.hotbar[i] = makeStack(itemId, put);
+        remaining -= put;
+        lastTarget = { zone: 'hotbar', index: i };
+      }
+    }
+
+    return lastTarget;
+  }
+
+  function executeCraft(recipe, craftBulk = false) {
+    if (state.held) cancelHeld();
+    if (!canCraft(recipe)) {
+      const card = elCraftList.querySelector(`[data-recipe-id="${recipe.id}"]`);
+      if (card) triggerClass(card, 'anim-shake');
+      showNotice('Missing materials', true);
+      return;
+    }
+
+    const def = ITEMS[recipe.outputId];
+    const maxLoops = craftBulk && def.maxStack > 1 ? 4 : 1;
+    let craftedBatches = 0;
+    let lastTarget = null;
+
+    for (let k = 0; k < maxLoops; k++) {
+      if (!canCraft(recipe)) break;
+      if (!canFitOutput(recipe.outputId, recipe.yieldCount)) {
+        if (craftedBatches === 0) {
+          const card = elCraftList.querySelector(`[data-recipe-id="${recipe.id}"]`);
+          if (card) triggerClass(card, 'anim-shake');
+          showNotice('Pack full', true);
+          return;
+        }
+        break;
+      }
+      for (const ing of recipe.ingredients) {
+        consumeMaterial(ing.id, ing.qty);
+      }
+      lastTarget = addCraftedOutput(recipe.outputId, recipe.yieldCount);
+      craftedBatches++;
+    }
+
+    if (craftedBatches > 0) {
+      renderAll();
+      const card = elCraftList.querySelector(`[data-recipe-id="${recipe.id}"]`);
+      if (card) triggerClass(card, 'anim-crafted');
+      if (lastTarget) pulseSlot(lastTarget.zone, lastTarget.index);
+      const totalYield = craftedBatches * recipe.yieldCount;
+      showNotice(`Crafted ${def.name}${totalYield > 1 ? ' x' + totalYield : ''}`);
+    }
+  }
+
+  /* =========================================================================
+     6. SLOT TRANSFER, SWAP, SPLIT & SORT LOGIC
+     ========================================================================= */
+  function cancelHeld() {
+    if (!state.held) return;
+    if (state.held.isSplit) {
+      const origin = getContainer(state.held.fromZone)[state.held.fromIndex];
+      if (origin && origin.id === state.held.stack.id) {
+        origin.count += state.held.stack.count;
+      } else if (!origin) {
+        getContainer(state.held.fromZone)[state.held.fromIndex] = state.held.stack;
+      }
+    }
+    state.held = null;
+    updateHeldCursor();
+    renderSlots();
+  }
+
+  function quickTransferSlot(zone, index) {
+    if (state.held) cancelHeld();
+    const srcArr = getContainer(zone);
+    const dstZone = zone === 'backpack' ? 'hotbar' : 'backpack';
+    const dstArr = getContainer(dstZone);
+    const stack = srcArr[index];
+    if (!stack) return false;
+
+    const def = ITEMS[stack.id];
+    let movedAny = false;
+    let lastDest = -1;
+
+    // 1. Merge into matching partial stacks in destination
+    if (def.maxStack > 1) {
+      for (let i = 0; i < dstArr.length && stack.count > 0; i++) {
+        const d = dstArr[i];
+        if (d && d.id === stack.id && d.count < def.maxStack) {
+          const add = Math.min(def.maxStack - d.count, stack.count);
+          d.count += add;
+          stack.count -= add;
+          movedAny = true;
+          lastDest = i;
+        }
+      }
+    }
+
+    // 2. Place remaining into first empty destination slot
+    if (stack.count > 0) {
+      const emptyIdx = dstArr.findIndex(s => !s);
+      if (emptyIdx !== -1) {
+        dstArr[emptyIdx] = { ...stack };
+        srcArr[index] = null;
+        movedAny = true;
+        lastDest = emptyIdx;
+      }
+    } else {
+      srcArr[index] = null;
+    }
+
+    if (!movedAny) {
+      const slotEl = getSlotEl(zone, index);
+      if (slotEl) triggerClass(slotEl, 'anim-shake');
+      showNotice(dstZone === 'hotbar' ? 'Hotbar full' : 'Pack full', true);
+      return false;
+    }
+
+    state.focus = { zone: dstZone, index: lastDest };
+    renderAll();
+    pulseSlot(dstZone, lastDest);
+    return true;
+  }
+
+  function handleSlotPrimaryClick(zone, index, shiftKey) {
+    if (shiftKey) {
+      quickTransferSlot(zone, index);
+      return;
+    }
+
+    state.focus = { zone, index };
+    const arr = getContainer(zone);
+    const target = arr[index];
+
+    // Lift item if cursor empty
+    if (!state.held) {
+      if (!target) {
+        renderInspector();
+        renderSlots();
+        return;
+      }
+      state.held = {
+        fromZone: zone,
+        fromIndex: index,
+        stack: { ...target },
+        isSplit: false
+      };
+      updateHeldCursor();
+      renderAll();
+      return;
+    }
+
+    const { fromZone, fromIndex, stack: heldStack, isSplit } = state.held;
+
+    // Clicking back on origin cancels lift
+    if (fromZone === zone && fromIndex === index) {
+      cancelHeld();
+      renderInspector();
+      return;
+    }
+
+    const srcArr = getContainer(fromZone);
+
+    if (isSplit) {
+      // Placing a right-click split half
+      if (!target) {
+        arr[index] = { ...heldStack };
+        state.held = null;
+      } else if (target.id === heldStack.id && ITEMS[target.id].maxStack > 1) {
+        const space = ITEMS[target.id].maxStack - target.count;
+        const add = Math.min(space, heldStack.count);
+        target.count += add;
+        const leftover = heldStack.count - add;
+        if (leftover > 0) {
+          const origin = srcArr[fromIndex];
+          if (origin && origin.id === heldStack.id) origin.count += leftover;
+        }
+        state.held = null;
+      } else {
+        // Put split back to origin cleanly, then lift clicked slot
+        const origin = srcArr[fromIndex];
+        if (origin && origin.id === heldStack.id) origin.count += heldStack.count;
+        state.held = {
+          fromZone: zone,
+          fromIndex: index,
+          stack: { ...target },
+          isSplit: false
+        };
+      }
+      updateHeldCursor();
+      renderAll();
+      pulseSlot(zone, index);
+      return;
+    }
+
+    // Full-stack move, merge, or clean 2-click swap
+    if (!target) {
+      arr[index] = srcArr[fromIndex];
+      srcArr[fromIndex] = null;
+      state.held = null;
+      updateHeldCursor();
+      renderAll();
+      pulseSlot(zone, index);
+      return;
+    }
+
+    const def = ITEMS[target.id];
+    if (target.id === heldStack.id && def.maxStack > 1 && target.count < def.maxStack) {
+      const add = Math.min(def.maxStack - target.count, srcArr[fromIndex].count);
+      target.count += add;
+      srcArr[fromIndex].count -= add;
+      if (srcArr[fromIndex].count <= 0) srcArr[fromIndex] = null;
+      state.held = null;
+      updateHeldCursor();
+      renderAll();
+      pulseSlot(zone, index);
+      return;
+    }
+
+    // Direct clean swap between origin and destination
+    const tmp = arr[index];
+    arr[index] = srcArr[fromIndex];
+    srcArr[fromIndex] = tmp;
+    state.held = null;
+    updateHeldCursor();
+    renderAll();
+    pulseSlot(zone, index);
+    pulseSlot(fromZone, fromIndex);
+  }
+
+  function handleSlotSplit(zone, index, intoFreeSlot = false) {
+    if (state.held) {
+      cancelHeld();
+      return;
+    }
+    const arr = getContainer(zone);
+    const stack = arr[index];
+    if (!stack || stack.count <= 1) return;
+
+    const half = Math.ceil(stack.count / 2);
+
+    if (intoFreeSlot) {
+      const freeIdx = arr.findIndex(s => !s);
+      if (freeIdx !== -1) {
+        stack.count -= half;
+        arr[freeIdx] = makeStack(stack.id, half);
+        state.focus = { zone, index: freeIdx };
+        renderAll();
+        pulseSlot(zone, freeIdx);
+        pulseSlot(zone, index);
+        return;
+      }
+      showNotice('No open slot to split', true);
+      return;
+    }
+
+    // Lift half stack onto cursor (classic voxel right-click split)
+    stack.count -= half;
+    state.held = {
+      fromZone: zone,
+      fromIndex: index,
+      stack: makeStack(stack.id, half),
+      isSplit: true
+    };
+    state.focus = { zone, index };
+    updateHeldCursor();
+    renderAll();
+  }
+
+  function equipHotbar(index) {
+    if (index < 0 || index >= state.hotbar.length) return;
+    state.activeHotbar = index;
+    renderAll();
+    pulseSlot('hotbar', index);
+  }
+
+  function sortBackpack() {
+    if (state.held) cancelHeld();
+    // 1. Consolidate partial stacks of identical items inside backpack
+    const merged = [];
+    for (const s of state.backpack) {
+      if (!s) continue;
+      const def = ITEMS[s.id];
+      if (def.maxStack > 1) {
+        let rem = s.count;
+        for (const m of merged) {
+          if (m.id === s.id && m.count < def.maxStack) {
+            const add = Math.min(def.maxStack - m.count, rem);
+            m.count += add;
+            rem -= add;
+          }
+        }
+        if (rem > 0) merged.push(makeStack(s.id, rem));
+      } else {
+        merged.push(s);
+      }
+    }
+
+    // 2. Sort by category then rarity descending then name
+    merged.sort((a, b) => {
+      const da = ITEMS[a.id], db = ITEMS[b.id];
+      const catDiff = (CATEGORY_ORDER[da.category] || 99) - (CATEGORY_ORDER[db.category] || 99);
+      if (catDiff !== 0) return catDiff;
+      const rarDiff = (RARITY_ORDER[db.rarity] || 0) - (RARITY_ORDER[da.rarity] || 0);
+      if (rarDiff !== 0) return rarDiff;
+      return da.name.localeCompare(db.name);
+    });
+
+    for (let i = 0; i < state.backpack.length; i++) {
+      state.backpack[i] = merged[i] || null;
+    }
+
+    renderAll();
+    showNotice('Pack sorted');
+  }
+
+  /* =========================================================================
+     7. COMPARISON & INSPECTOR RENDERING (ZERO LAYOUT SHIFT)
+     ========================================================================= */
+  function findComparisonBaseline(itemDef, currentZone, currentIndex) {
+    if (!itemDef || !itemDef.compareGroup) return null;
+
+    // 1. Prefer currently active hotbar item if same gear group
+    const activeStack = state.hotbar[state.activeHotbar];
+    if (activeStack) {
+      const activeDef = ITEMS[activeStack.id];
+      if (activeDef.compareGroup === itemDef.compareGroup) {
+        if (currentZone === 'hotbar' && currentIndex === state.activeHotbar) {
+          return { isSelf: true, def: activeDef };
+        }
+        return { isSelf: false, def: activeDef };
+      }
+    }
+
+    // 2. Fallback to first matching gear group on the hotbar
+    for (let i = 0; i < state.hotbar.length; i++) {
+      const s = state.hotbar[i];
+      if (!s) continue;
+      const d = ITEMS[s.id];
+      if (d.compareGroup === itemDef.compareGroup) {
+        if (currentZone === 'hotbar' && currentIndex === i) {
+          return { isSelf: true, def: d };
+        }
+        return { isSelf: false, def: d };
+      }
+    }
+
+    return null;
+  }
+
+  function durabilityColor(ratio) {
+    if (ratio > 0.55) return '#62ba7d';
+    if (ratio > 0.28) return '#df9e42';
+    return '#dc5e55';
+  }
+
+  function formatStatValue(key, val) {
+    const meta = STAT_META[key] || { decimals: 0, unit: '' };
+    const num = meta.decimals > 0 ? val.toFixed(meta.decimals) : String(Math.round(val));
+    return `${num}${meta.unit}`;
+  }
+
+  function renderInspector() {
+    let stack = null;
+    let itemDef = null;
+    let originText = '';
+    let isRecipePreview = false;
+    let recipeObj = null;
+
+    if (state.focus.zone === 'craft') {
+      const visible = getVisibleRecipes();
+      recipeObj = visible[state.focus.index] || visible[0] || null;
+      if (recipeObj) {
+        itemDef = ITEMS[recipeObj.outputId];
+        stack = makeStack(recipeObj.outputId, recipeObj.yieldCount);
+        originText = 'Recipe Preview';
+        isRecipePreview = true;
+      }
+    } else {
+      stack = getSlotStack(state.focus.zone, state.focus.index);
+      itemDef = stack ? ITEMS[stack.id] : null;
+      originText = state.focus.zone === 'hotbar'
+        ? `Hotbar ${state.focus.index + 1}`
+        : `Pack ${state.focus.index + 1}`;
+    }
+
+    elInspectOrigin.textContent = originText;
+
+    // Empty slot state (maintains exact geometry!)
+    if (!itemDef) {
+      elInspAlcove.dataset.rarity = 'common';
+      elInspAlcove.innerHTML = `
+        <svg viewBox="0 0 16 16" shape-rendering="crispEdges" opacity="0.24" aria-hidden="true">
+          <rect x="3" y="3" width="10" height="1" fill="#8f877a"/>
+          <rect x="3" y="12" width="10" height="1" fill="#8f877a"/>
+          <rect x="3" y="4" width="1" height="8" fill="#8f877a"/>
+          <rect x="12" y="4" width="1" height="8" fill="#8f877a"/>
+        </svg>`;
+      elInspName.textContent = state.held
+        ? `Place ${ITEMS[state.held.stack.id].name}`
+        : 'Empty Slot';
+      elInspBadges.innerHTML = `<span class="cat-tag">Open</span>`;
+      elInspCompare.className = 'insp-compare-bar is-idle';
+      elInspCompare.innerHTML = '';
+      elInspStats.innerHTML = `
+        <div class="stat-row">
+          <span class="stat-label">Storage</span>
+          <span class="stat-val">${state.focus.zone === 'hotbar' ? 'Quick Access' : 'Satchel'}</span>
+          <span class="stat-delta stat-delta--even"></span>
+        </div>`;
+      elInspMeter.innerHTML = '';
+      elInspTrait.className = 'insp-trait is-empty';
+      elInspTrait.textContent = '';
+
+      elActTransfer.textContent = state.focus.zone === 'hotbar' ? 'To Pack' : 'To Hotbar';
+      elActTransfer.disabled = true;
+      elActSecondary.textContent = state.focus.zone === 'hotbar' ? 'Select' : 'Split';
+      elActSecondary.disabled = state.focus.zone !== 'hotbar' || state.focus.index === state.activeHotbar;
+      return;
+    }
+
+    // Populated item / recipe preview
+    elInspAlcove.dataset.rarity = itemDef.rarity;
+    elInspAlcove.innerHTML = SPRITES[itemDef.sprite] || '';
+    elInspName.textContent = itemDef.name;
+
+    const isEquipped =
+      !isRecipePreview &&
+      state.focus.zone === 'hotbar' &&
+      state.focus.index === state.activeHotbar;
+
+    elInspBadges.innerHTML = `
+      <span class="rarity-tag rarity-tag--${itemDef.rarity}">${itemDef.rarity}</span>
+      <span class="cat-tag">${itemDef.category}</span>
+      ${isEquipped ? '<span class="equipped-tag">In Hand</span>' : ''}
+    `;
+
+    // Comparison against equipped/hotbar gear of same category
+    const baseline = findComparisonBaseline(
+      itemDef,
+      isRecipePreview ? 'craft' : state.focus.zone,
+      state.focus.index
+    );
+
+    if (baseline && !baseline.isSelf) {
+      elInspCompare.className = 'insp-compare-bar';
+      elInspCompare.innerHTML = `<span>Compare</span><strong>${baseline.def.name}</strong>`;
+    } else if (baseline && baseline.isSelf) {
+      elInspCompare.className = 'insp-compare-bar';
+      elInspCompare.innerHTML = `<span>Gear Role</span><strong>Active ${itemDef.category}</strong>`;
+    } else {
+      elInspCompare.className = 'insp-compare-bar is-idle';
+      elInspCompare.innerHTML = '';
+    }
+
+    // Stat rows + comparison deltas
+    const statKeys = Object.keys(itemDef.stats || {});
+    elInspStats.innerHTML = statKeys.map(key => {
+      const val = itemDef.stats[key];
+      const meta = STAT_META[key] || { label: key, decimals: 0, unit: '' };
+      let deltaHtml = '<span class="stat-delta stat-delta--even"></span>';
+
+      if (baseline && !baseline.isSelf && baseline.def.stats && typeof baseline.def.stats[key] === 'number') {
+        const diff = val - baseline.def.stats[key];
+        const abs = meta.decimals > 0 ? Math.abs(diff).toFixed(meta.decimals) : String(Math.round(Math.abs(diff)));
+        if (diff > 0.001) {
+          deltaHtml = `<span class="stat-delta stat-delta--up">+${abs}${meta.unit}</span>`;
+        } else if (diff < -0.001) {
+          deltaHtml = `<span class="stat-delta stat-delta--down">-${abs}${meta.unit}</span>`;
+        } else {
+          deltaHtml = `<span class="stat-delta stat-delta--even">=</span>`;
+        }
+      }
+
+      return `
+        <div class="stat-row">
+          <span class="stat-label">${meta.label}</span>
+          <span class="stat-val">${formatStatValue(key, val)}</span>
+          ${deltaHtml}
+        </div>`;
+    }).join('');
+
+    // Durability or Stack Meter
+    if (itemDef.maxDurability !== null) {
+      const cur = stack.durability;
+      const max = itemDef.maxDurability;
+      const ratio = Math.max(0, Math.min(1, cur / max));
+      const color = durabilityColor(ratio);
+      elInspMeter.innerHTML = `
+        <div class="insp-meter-head">
+          <span>Durability</span>
+          <strong>${cur} / ${max}</strong>
+        </div>
+        <div class="meter-track">
+          <div class="meter-fill" style="background:${color}; transform:scaleX(${ratio});"></div>
+        </div>`;
+    } else {
+      const ratio = Math.max(0.05, Math.min(1, stack.count / itemDef.maxStack));
+      elInspMeter.innerHTML = `
+        <div class="insp-meter-head">
+          <span>${isRecipePreview ? 'Craft Yield' : 'Stack'}</span>
+          <strong>${stack.count} / ${itemDef.maxStack}</strong>
+        </div>
+        <div class="meter-track">
+          <div class="meter-fill" style="background:#7a728c; transform:scaleX(${ratio});"></div>
+        </div>`;
+    }
+
+    // Concise single-line trait
+    if (itemDef.trait) {
+      elInspTrait.className = 'insp-trait';
+      elInspTrait.textContent = itemDef.trait;
+    } else {
+      elInspTrait.className = 'insp-trait is-empty';
+      elInspTrait.textContent = '';
+    }
+
+    // Contextual wired actions at bottom of inspector
+    if (isRecipePreview && recipeObj) {
+      const craftable = canCraft(recipeObj);
+      elActTransfer.textContent = craftable ? 'Craft' : 'Locked';
+      elActTransfer.disabled = !craftable;
+      elActSecondary.textContent = itemDef.maxStack > 1 ? 'Craft x4' : 'Need Mats';
+      elActSecondary.disabled = !(craftable && itemDef.maxStack > 1);
+      if (itemDef.maxStack === 1) elActSecondary.textContent = 'Single';
+    } else if (state.focus.zone === 'hotbar') {
+      elActTransfer.textContent = 'To Pack';
+      elActTransfer.disabled = false;
+      if (stack.count > 1) {
+        elActSecondary.textContent = 'Split';
+        elActSecondary.disabled = false;
+      } else {
+        elActSecondary.textContent = isEquipped ? 'In Hand' : 'Equip';
+        elActSecondary.disabled = isEquipped;
+      }
+    } else {
+      elActTransfer.textContent = 'To Hotbar';
+      elActTransfer.disabled = false;
+      if (stack.count > 1) {
+        elActSecondary.textContent = 'Split';
+        elActSecondary.disabled = false;
+      } else {
+        elActSecondary.textContent = 'Swap Hand';
+        elActSecondary.disabled = false;
+      }
+    }
+  }
+
+  /* =========================================================================
+     8. RENDER SLOTS, RECIPES & WORLD DOCK
+     ========================================================================= */
+  function buildSlotMarkup(zone, index, stack) {
+    const def = stack ? ITEMS[stack.id] : null;
+    const isEquipped = zone === 'hotbar' && index === state.activeHotbar;
+    const isFocused = state.focus.zone === zone && state.focus.index === index;
+    const isLifted =
+      state.held &&
+      !state.held.isSplit &&
+      state.held.fromZone === zone &&
+      state.held.fromIndex === index;
+
+    let durabilityHtml = '';
+    if (def && def.maxDurability !== null && stack.durability < def.maxDurability) {
+      const ratio = Math.max(0.04, stack.durability / def.maxDurability);
+      durabilityHtml = `
+        <span class="slot-durability" aria-hidden="true">
+          <span class="slot-durability-fill" style="display:block; background:${durabilityColor(ratio)}; transform:scaleX(${ratio});"></span>
+        </span>`;
+    }
+
+    const hotkeyHtml = zone === 'hotbar'
+      ? `<span class="slot-hotkey" data-equip-idx="${index}" title="Equip slot ${index + 1}">${index + 1}</span>`
+      : '';
+
+    const countHtml = stack && stack.count > 1
+      ? `<span class="slot-count">${stack.count}</span>`
+      : '';
+
+    const pipHtml = def
+      ? `<span class="rarity-pip rarity-pip--${def.rarity}" aria-hidden="true"></span>`
+      : '';
+
+    const spriteHtml = def
+      ? `<span class="slot-sprite">${SPRITES[def.sprite]}</span>`
+      : '';
+
+    const classes = [
+      'slot',
+      isEquipped ? 'is-equipped' : '',
+      isFocused ? 'is-focused' : '',
+      isLifted ? 'is-lifted' : ''
+    ].filter(Boolean).join(' ');
+
+    const label = def
+      ? `${def.name}${stack.count > 1 ? ', quantity ' + stack.count : ''}, ${def.rarity}`
+      : `Empty ${zone} slot ${index + 1}`;
+
+    return `
+      <button
+        type="button"
+        class="${classes}"
+        data-zone="${zone}"
+        data-index="${index}"
+        ${def ? `data-rarity="${def.rarity}"` : ''}
+        aria-label="${label}">
+        ${hotkeyHtml}
+        ${pipHtml}
+        ${spriteHtml}
+        ${countHtml}
+        ${durabilityHtml}
+      </button>`;
+  }
+
+  function renderSlots() {
+    elBackpackGrid.innerHTML = state.backpack
+      .map((stack, i) => buildSlotMarkup('backpack', i, stack))
+      .join('');
+
+    elHotbarGrid.innerHTML = state.hotbar
+      .map((stack, i) => buildSlotMarkup('hotbar', i, stack))
+      .join('');
+
+    const usedPack = state.backpack.filter(Boolean).length;
+    elPackCount.textContent = `${usedPack} / ${state.backpack.length}`;
+
+    const activeStack = state.hotbar[state.activeHotbar];
+    elEquippedLabel.textContent = activeStack ? ITEMS[activeStack.id].name : 'Empty Hand';
+
+    // Keep world-view minimal dock synced too
+    elWorldDockSlots.innerHTML = state.hotbar
+      .map((stack, i) => buildSlotMarkup('hotbar', i, stack))
+      .join('');
+  }
+
+  function getVisibleRecipes() {
+    if (state.craftTab === 'all') return RECIPES;
+    return RECIPES.filter(r => r.tab === state.craftTab);
+  }
+
+  function renderCraftList() {
+    const list = getVisibleRecipes();
+    elCraftList.innerHTML = list.map((recipe, idx) => {
+      const out = ITEMS[recipe.outputId];
+      const craftable = canCraft(recipe);
+      const isFocused = state.focus.zone === 'craft' && state.focus.index === idx;
+
+      const ingsHtml = recipe.ingredients.map(ing => {
+        const have = countMaterial(ing.id);
+        const met = have >= ing.qty;
+        const ingDef = ITEMS[ing.id];
+        return `
+          <span class="ing-chip ${met ? '' : 'is-short'}" title="${ingDef.name}: ${have} of ${ing.qty}">
+            ${SPRITES[ingDef.sprite]}
+            <span>${have}/${ing.qty}</span>
+          </span>`;
+      }).join('');
+
+      return `
+        <button
+          type="button"
+          class="recipe-card ${craftable ? '' : 'is-locked'} ${isFocused ? 'is-focused' : ''}"
+          data-recipe-id="${recipe.id}"
+          data-recipe-index="${idx}"
+          aria-disabled="${!craftable}">
+          <span class="recipe-icon-box">
+            <span class="rarity-pip rarity-pip--${out.rarity}" aria-hidden="true"></span>
+            ${SPRITES[out.sprite]}
+            ${recipe.yieldCount > 1 ? `<span class="recipe-yield">x${recipe.yieldCount}</span>` : ''}
+          </span>
+          <span class="recipe-info">
+            <span class="recipe-name">${out.name}</span>
+            <span class="recipe-ingredients">${ingsHtml}</span>
+          </span>
+          <span class="recipe-cta">${craftable ? 'Craft' : 'Short'}</span>
+        </button>`;
+    }).join('');
+  }
+
+  function renderAll() {
+    renderSlots();
+    renderCraftList();
+    renderInspector();
+  }
+
+  function getSlotEl(zone, index) {
+    const parent = zone === 'backpack' ? elBackpackGrid : elHotbarGrid;
+    return parent.querySelector(`[data-index="${index}"]`);
+  }
+
+  function triggerClass(el, cls) {
+    el.classList.remove(cls);
+    void el.offsetWidth;
+    el.classList.add(cls);
+  }
+
+  function pulseSlot(zone, index) {
+    const el = getSlotEl(zone, index);
+    if (el) triggerClass(el, 'anim-pop');
+  }
+
+  function updateHeldCursor() {
+    if (!state.held) {
+      elHeldCursor.classList.remove('is-active');
+      elHeldSprite.innerHTML = '';
+      elHeldCount.textContent = '';
+      return;
+    }
+    const def = ITEMS[state.held.stack.id];
+    elHeldSprite.innerHTML = SPRITES[def.sprite] || '';
+    elHeldCount.textContent = state.held.stack.count > 1 ? String(state.held.stack.count) : '';
+    if (state.lastPointer.hasPointer) {
+      elHeldCursor.style.transform = `translate3d(${state.lastPointer.x - 22}px, ${state.lastPointer.y - 22}px, 0)`;
+    } else {
+      const originEl = getSlotEl(state.held.fromZone, state.held.fromIndex);
+      if (originEl) {
+        const r = originEl.getBoundingClientRect();
+        elHeldCursor.style.transform = `translate3d(${r.left + r.width * 0.5 - 22}px, ${r.top - 10}px, 0)`;
+      }
+    }
+    elHeldCursor.classList.add('is-active');
+  }
+
+  function setOverlayOpen(open) {
+    if (!open && state.held) cancelHeld();
+    state.isOpen = open;
+    elWorkbench.classList.toggle('is-hidden', !open);
+    elScrim.classList.toggle('is-world-open', !open);
+    elWorldDock.classList.toggle('is-visible', !open);
+    if (open) {
+      focusActiveElement(false);
+    }
+  }
+
+  function focusActiveElement(moveDomFocus = true) {
+    renderSlots();
+    renderCraftList();
+    renderInspector();
+    if (!moveDomFocus) return;
+    if (state.focus.zone === 'craft') {
+      const card = elCraftList.querySelector(`[data-recipe-index="${state.focus.index}"]`);
+      if (card) card.focus({ preventScroll: true });
+    } else {
+      const slot = getSlotEl(state.focus.zone, state.focus.index);
+      if (slot) slot.focus({ preventScroll: true });
+    }
+  }
+
+  /* =========================================================================
+     9. MOUSE, CONTEXT MENU & KEYBOARD FOCUS GRAPH
+     ========================================================================= */
+  document.addEventListener('pointermove', (e) => {
+    state.lastPointer.x = e.clientX;
+    state.lastPointer.y = e.clientY;
+    state.lastPointer.hasPointer = true;
+    if (state.held) {
+      elHeldCursor.style.transform = `translate3d(${e.clientX - 22}px, ${e.clientY - 22}px, 0)`;
+    }
+    worldPointer.targetX = (e.clientX / window.innerWidth - 0.5) * 2;
+    worldPointer.targetY = (e.clientY / window.innerHeight - 0.5) * 2;
+  }, { passive: true });
+
+  function wireGridEvents(gridEl) {
+    gridEl.addEventListener('pointerover', (e) => {
+      const slot = e.target.closest('.slot');
+      if (!slot) return;
+      const zone = slot.dataset.zone;
+      const idx = Number(slot.dataset.index);
+      if (state.focus.zone !== zone || state.focus.index !== idx) {
+        state.focus = { zone, index: idx };
+        // Update focused visual without full DOM rebuild on hover for zero jitter
+        document.querySelectorAll('.slot.is-focused, .recipe-card.is-focused')
+          .forEach(n => n.classList.remove('is-focused'));
+        slot.classList.add('is-focused');
+        renderInspector();
+      }
+    });
+
+    gridEl.addEventListener('click', (e) => {
+      // Clicking the small hotbar number badge equips that slot directly
+      const keyBadge = e.target.closest('[data-equip-idx]');
+      if (keyBadge) {
+        e.stopPropagation();
+        equipHotbar(Number(keyBadge.dataset.equipIdx));
+        return;
+      }
+      const slot = e.target.closest('.slot');
+      if (!slot) return;
+      handleSlotPrimaryClick(slot.dataset.zone, Number(slot.dataset.index), e.shiftKey);
+    });
+
+    gridEl.addEventListener('contextmenu', (e) => {
+      const slot = e.target.closest('.slot');
+      if (!slot) return;
+      e.preventDefault();
+      handleSlotSplit(slot.dataset.zone, Number(slot.dataset.index), false);
+    });
+  }
+
+  wireGridEvents(elBackpackGrid);
+  wireGridEvents(elHotbarGrid);
+
+  // World-view dock clicking selects equipped hotbar slot
+  elWorldDockSlots.addEventListener('click', (e) => {
+    const slot = e.target.closest('.slot');
+    if (!slot) return;
+    equipHotbar(Number(slot.dataset.index));
+  });
+
+  // Quick-craft hover preview + 1-click craft (Shift+Click crafts bulk)
+  elCraftList.addEventListener('pointerover', (e) => {
+    const card = e.target.closest('.recipe-card');
+    if (!card) return;
+    const idx = Number(card.dataset.recipeIndex);
+    if (state.focus.zone !== 'craft' || state.focus.index !== idx) {
+      state.focus = { zone: 'craft', index: idx };
+      document.querySelectorAll('.slot.is-focused, .recipe-card.is-focused')
+        .forEach(n => n.classList.remove('is-focused'));
+      card.classList.add('is-focused');
+      renderInspector();
+    }
+  });
+
+  elCraftList.addEventListener('click', (e) => {
+    const card = e.target.closest('.recipe-card');
+    if (!card) return;
+    const recipe = RECIPES.find(r => r.id === card.dataset.recipeId);
+    if (recipe) executeCraft(recipe, e.shiftKey);
+  });
+
+  // Craft filter tabs
+  tabButtons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.craftTab = btn.dataset.tab;
+      tabButtons.forEach(b => {
+        const active = b === btn;
+        b.classList.toggle('is-active', active);
+        b.setAttribute('aria-selected', String(active));
+      });
+      if (state.focus.zone === 'craft') state.focus.index = 0;
+      renderCraftList();
+      renderInspector();
+    });
+  });
+
+  // Inspector contextual buttons (100% wired)
+  elActTransfer.addEventListener('click', () => {
+    if (state.focus.zone === 'craft') {
+      const recipe = getVisibleRecipes()[state.focus.index];
+      if (recipe) executeCraft(recipe, false);
+      return;
+    }
+    quickTransferSlot(state.focus.zone, state.focus.index);
+  });
+
+  elActSecondary.addEventListener('click', () => {
+    if (state.focus.zone === 'craft') {
+      const recipe = getVisibleRecipes()[state.focus.index];
+      if (recipe) executeCraft(recipe, true);
+      return;
+    }
+    const stack = getSlotStack(state.focus.zone, state.focus.index);
+    if (state.focus.zone === 'hotbar') {
+      if (stack && stack.count > 1) {
+        handleSlotSplit('hotbar', state.focus.index, true);
+      } else {
+        equipHotbar(state.focus.index);
+      }
+    } else if (stack) {
+      if (stack.count > 1) {
+        handleSlotSplit('backpack', state.focus.index, true);
+      } else {
+        // Swap selected backpack gear directly with active hotbar slot
+        const idx = state.focus.index;
+        const activeIdx = state.activeHotbar;
+        const tmp = state.hotbar[activeIdx];
+        state.hotbar[activeIdx] = state.backpack[idx];
+        state.backpack[idx] = tmp;
+        state.focus = { zone: 'hotbar', index: activeIdx };
+        renderAll();
+        pulseSlot('hotbar', activeIdx);
+        pulseSlot('backpack', idx);
+        showNotice(`Equipped ${ITEMS[state.hotbar[activeIdx].id].name}`);
+      }
+    }
+  });
+
+  elBtnSort.addEventListener('click', sortBackpack);
+  elBtnClose.addEventListener('click', () => setOverlayOpen(false));
+  elBtnReopen.addEventListener('click', () => setOverlayOpen(true));
+
+  // Clicking backdrop cancels held item safely
+  document.addEventListener('pointerdown', (e) => {
+    if (!state.held) return;
+    if (!e.target.closest('.slot')) {
+      cancelHeld();
+    }
+  });
+
+  // Full Keyboard Focus Graph & Hotkeys
+  document.addEventListener('keydown', (e) => {
+    const tag = document.activeElement ? document.activeElement.tagName : '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+    const key = e.key;
+
+    // 1–6 equips hotbar slot in both workbench and world-view
+    if (/^[1-6]$/.test(key)) {
+      e.preventDefault();
+      equipHotbar(Number(key) - 1);
+      return;
+    }
+
+    // E or I toggles inventory overlay
+    if (key === 'e' || key === 'E' || key === 'i' || key === 'I') {
+      e.preventDefault();
+      setOverlayOpen(!state.isOpen);
+      return;
+    }
+
+    if (key === 'Escape') {
+      e.preventDefault();
+      if (state.held) {
+        cancelHeld();
+      } else {
+        setOverlayOpen(!state.isOpen);
+      }
+      return;
+    }
+
+    if (!state.isOpen) return;
+
+    if (key === 'r' || key === 'R') {
+      e.preventDefault();
+      sortBackpack();
+      return;
+    }
+
+    // Directional Focus Graph: Backpack (6x3) <-> Hotbar (6x1) <-> Quick-Craft (list)
+    const dirMap = {
+      ArrowUp: 'up', w: 'up', W: 'up',
+      ArrowDown: 'down', s: 'down', S: 'down',
+      ArrowLeft: 'left', a: 'left', A: 'left',
+      ArrowRight: 'right', d: 'right', D: 'right'
+    };
+
+    const dir = dirMap[key];
+    if (dir) {
+      e.preventDefault();
+      moveFocus(dir);
+      return;
+    }
+
+    if (key === 'Enter' || key === ' ') {
+      // Let native buttons act if user tabbed directly to header/tab controls
+      if (document.activeElement &&
+          (document.activeElement.classList.contains('stone-btn') ||
+           document.activeElement.classList.contains('craft-tab'))) {
+        return;
+      }
+      e.preventDefault();
+      if (state.focus.zone === 'craft') {
+        const recipe = getVisibleRecipes()[state.focus.index];
+        if (recipe) executeCraft(recipe, e.shiftKey);
+      } else {
+        handleSlotPrimaryClick(state.focus.zone, state.focus.index, e.shiftKey);
+      }
+    }
+  });
+
+  function moveFocus(dir) {
+    const { zone, index } = state.focus;
+    const recipes = getVisibleRecipes();
+
+    if (zone === 'backpack') {
+      const col = index % 6;
+      const row = Math.floor(index / 6);
+      if (dir === 'left') {
+        state.focus.index = row * 6 + ((col + 5) % 6);
+      } else if (dir === 'right') {
+        if (col === 5 && recipes.length > 0) {
+          state.focus = { zone: 'craft', index: Math.min(row, recipes.length - 1) };
+        } else {
+          state.focus.index = row * 6 + ((col + 1) % 6);
+        }
+      } else if (dir === 'up') {
+        if (row === 0) state.focus = { zone: 'hotbar', index: col };
+        else state.focus.index = (row - 1) * 6 + col;
+      } else if (dir === 'down') {
+        if (row === 2) state.focus = { zone: 'hotbar', index: col };
+        else state.focus.index = (row + 1) * 6 + col;
+      }
+    } else if (zone === 'hotbar') {
+      if (dir === 'left') {
+        state.focus.index = (index + 5) % 6;
+      } else if (dir === 'right') {
+        if (index === 5 && recipes.length > 0) {
+          state.focus = { zone: 'craft', index: recipes.length - 1 };
+        } else {
+          state.focus.index = (index + 1) % 6;
+        }
+      } else if (dir === 'up') {
+        state.focus = { zone: 'backpack', index: 12 + index };
+      } else if (dir === 'down') {
+        state.focus = { zone: 'backpack', index };
+      }
+    } else if (zone === 'craft') {
+      if (dir === 'left') {
+        const mappedRow = Math.min(2, Math.floor(index / 2));
+        state.focus = { zone: 'backpack', index: mappedRow * 6 + 5 };
+      } else if (dir === 'up') {
+        state.focus.index = (index + recipes.length - 1) % recipes.length;
+      } else if (dir === 'down') {
+        state.focus.index = (index + 1) % recipes.length;
+      }
+    }
+
+    focusActiveElement(true);
+  }
+
+  /* =========================================================================
+     10. ATMOSPHERIC DUSK VOXEL WORLD CANVAS BACKDROP
+     ========================================================================= */
+  const canvas = document.getElementById('world-canvas');
+  const ctx = canvas.getContext('2d', { alpha: false });
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const worldPointer = { x: 0, y: 0, targetX: 0, targetY: 0 };
+
+  // Pre-allocated atmospheric elements (zero per-frame alloc)
+  const stars = Array.from({ length: 42 }, (_, i) => ({
+    x: ((i * 73 + 19) % 100) / 100,
+    y: ((i * 37 + 7) % 38) / 100,
+    size: i % 5 === 0 ? 3 : 2,
+    phase: i * 0.9
+  }));
+
+  const clouds = [
+    { x: 0.08, y: 0.16, w: 12, h: 3, speed: 0.0022 },
+    { x: 0.42, y: 0.11, w: 16, h: 3, speed: 0.0017 },
+    { x: 0.76, y: 0.21, w: 14, h: 3, speed: 0.0026 },
+    { x: 0.25, y: 0.27, w: 10, h: 2, speed: 0.0014 }
+  ];
+
+  const embers = Array.from({ length: 24 }, (_, i) => ({
+    x: (i * 43 % 100) / 100,
+    y: 0.55 + ((i * 29) % 42) / 100,
+    vy: 0.008 + (i % 5) * 0.003,
+    drift: (i % 2 === 0 ? 1 : -1) * (0.004 + (i % 3) * 0.002),
+    size: i % 3 === 0 ? 4 : 3,
+    phase: i * 1.1
+  }));
+
+  let viewW = 1280;
+  let viewH = 720;
+  let pxUnit = 8;
+
+  function resizeWorld() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    viewW = window.innerWidth;
+    viewH = window.innerHeight;
+    canvas.width = Math.floor(viewW * dpr);
+    canvas.height = Math.floor(viewH * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+    pxUnit = Math.max(6, Math.round(Math.min(viewW, viewH) / 96));
+  }
+
+  function snap(v) {
+    return Math.round(v);
+  }
+
+  function drawVoxelCube(x, y, size, topCol, leftCol, rightCol) {
+    const s = snap(size);
+    const rx = snap(x);
+    const ry = snap(y);
+    const half = Math.round(s * 0.5);
+    const qtr = Math.round(s * 0.28);
+
+    // Top face
+    ctx.fillStyle = topCol;
+    ctx.beginPath();
+    ctx.moveTo(rx, ry);
+    ctx.lineTo(rx + half, ry - qtr);
+    ctx.lineTo(rx + s, ry);
+    ctx.lineTo(rx + half, ry + qtr);
+    ctx.closePath();
+    ctx.fill();
+
+    // Left shaded face
+    ctx.fillStyle = leftCol;
+    ctx.beginPath();
+    ctx.moveTo(rx, ry);
+    ctx.lineTo(rx + half, ry + qtr);
+    ctx.lineTo(rx + half, ry + qtr + Math.round(s * 0.6));
+    ctx.lineTo(rx, ry + Math.round(s * 0.6));
+    ctx.closePath();
+    ctx.fill();
+
+    // Right warm-dusk lit face
+    ctx.fillStyle = rightCol;
+    ctx.beginPath();
+    ctx.moveTo(rx + half, ry + qtr);
+    ctx.lineTo(rx + s, ry);
+    ctx.lineTo(rx + s, ry + Math.round(s * 0.6));
+    ctx.lineTo(rx + half, ry + qtr + Math.round(s * 0.6));
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  function drawVoxelPine(baseX, baseY, u, darkTint) {
+    const trunkW = u * 1.4;
+    const trunkH = u * 3.5;
+    ctx.fillStyle = darkTint ? '#1c1522' : '#33231d';
+    ctx.fillRect(snap(baseX - trunkW * 0.5), snap(baseY - trunkH), snap(trunkW), snap(trunkH));
+
+    const tiers = [
+      { w: 7, h: 2.2, y: 3.0 },
+      { w: 5.5, h: 2.2, y: 5.0 },
+      { w: 3.8, h: 2.2, y: 7.0 },
+      { w: 1.8, h: 1.8, y: 8.8 }
+    ];
+    for (const t of tiers) {
+      const tw = t.w * u;
+      const th = t.h * u;
+      const ty = baseY - t.y * u - th;
+      ctx.fillStyle = darkTint ? '#182128' : '#223834';
+      ctx.fillRect(snap(baseX - tw * 0.5), snap(ty), snap(tw), snap(th));
+      // Warm dusk edge highlight on sun-facing side
+      ctx.fillStyle = darkTint ? '#263038' : '#355245';
+      ctx.fillRect(snap(baseX + tw * 0.15), snap(ty), snap(tw * 0.35), snap(th));
+      ctx.fillStyle = darkTint ? '#3b3242' : '#63534a';
+      ctx.fillRect(snap(baseX + tw * 0.35), snap(ty), snap(u * 0.6), snap(th * 0.55));
+    }
+  }
+
+  function drawVoxelRidge(yBase, heights, colFill, colTop, colSide, offsetX, stepW) {
+    for (let i = -2; i < heights.length + 2; i++) {
+      const h = heights[((i % heights.length) + heights.length) % heights.length];
+      const bx = snap(i * stepW + offsetX);
+      const by = snap(yBase - h * stepW * 0.65);
+      const bw = snap(stepW + 1);
+      const bh = snap(viewH - by + 10);
+      ctx.fillStyle = colFill;
+      ctx.fillRect(bx, by, bw, bh);
+      // Warm rim on top edge of ridge blocks
+      ctx.fillStyle = colTop;
+      ctx.fillRect(bx, by, bw, Math.max(3, Math.round(stepW * 0.14)));
+      // Vertical voxel step highlight
+      ctx.fillStyle = colSide;
+      ctx.fillRect(bx, by, Math.max(2, Math.round(stepW * 0.1)), bh);
+    }
+  }
+
+  const farRidge = [2, 3, 5, 6, 4, 3, 2, 4, 7, 8, 6, 5, 3, 2, 3, 5, 4, 2, 3, 6, 5, 3];
+  const midRidge = [3, 4, 4, 2, 2, 1, 2, 3, 5, 4, 2, 1, 1, 2, 3, 4, 5, 3, 2, 3, 4, 4];
+
+  function renderWorld(nowMs) {
+    const t = nowMs * 0.001;
+
+    if (!reducedMotion) {
+      worldPointer.x += (worldPointer.targetX - worldPointer.x) * 0.05;
+      worldPointer.y += (worldPointer.targetY - worldPointer.y) * 0.05;
+    }
+
+    const px = worldPointer.x * 12;
+    const py = worldPointer.y * 6;
+    const u = pxUnit;
+
+    // 1. Dusk sky bands (crisp layered twilight palette)
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, viewH * 0.72);
+    skyGrad.addColorStop(0.0, '#131628');
+    skyGrad.addColorStop(0.28, '#232038');
+    skyGrad.addColorStop(0.56, '#4c3245');
+    skyGrad.addColorStop(0.78, '#96513c');
+    skyGrad.addColorStop(0.95, '#d68846');
+    skyGrad.addColorStop(1.0, '#eab05e');
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, viewW, viewH);
+
+    // 2. Early twilight pixel stars
+    for (const st of stars) {
+      const twinkle = 0.42 + 0.52 * Math.sin(t * 1.4 + st.phase);
+      ctx.fillStyle = `rgba(248, 238, 214, ${twinkle.toFixed(2)})`;
+      ctx.fillRect(snap(st.x * viewW - px * 0.15), snap(st.y * viewH - py * 0.15), st.size, st.size);
+    }
+
+    // 3. Blocky square dusk sun near horizon
+    const sunSize = u * 9;
+    const sunX = snap(viewW * 0.5 - sunSize * 0.5 - px * 0.22);
+    const sunY = snap(viewH * 0.43 - py * 0.2);
+    // Warm layered stepped sun corona (pixel-aligned, not blurry)
+    ctx.fillStyle = 'rgba(235, 146, 68, 0.22)';
+    ctx.fillRect(sunX - u * 3, sunY - u * 2, sunSize + u * 6, sunSize + u * 4);
+    ctx.fillStyle = 'rgba(245, 179, 92, 0.34)';
+    ctx.fillRect(sunX - u, sunY - u, sunSize + u * 2, sunSize + u * 2);
+    ctx.fillStyle = '#f8cf76';
+    ctx.fillRect(sunX, sunY, sunSize, sunSize);
+    ctx.fillStyle = '#fff0be';
+    ctx.fillRect(sunX + u, sunY + u, sunSize - u * 2, sunSize - u * 2);
+
+    // 4. Stepped voxel dusk clouds
+    for (const c of clouds) {
+      const drift = reducedMotion ? 0 : (t * c.speed) % 1.3;
+      const cx = (((c.x + drift) % 1.3) - 0.15) * viewW - px * 0.35;
+      const cy = c.y * viewH - py * 0.25;
+      const cw = c.w * u * 1.5;
+      const ch = c.h * u;
+      ctx.fillStyle = '#382a45';
+      ctx.fillRect(snap(cx), snap(cy), snap(cw), snap(ch));
+      ctx.fillStyle = '#4e3957';
+      ctx.fillRect(snap(cx + u * 2), snap(cy - u), snap(cw - u * 4), snap(u));
+      // Golden sunlit underside rim
+      ctx.fillStyle = '#ba6c48';
+      ctx.fillRect(snap(cx), snap(cy + ch - u * 0.65), snap(cw), snap(u * 0.65));
+      ctx.fillStyle = '#e09555';
+      ctx.fillRect(snap(cx + u * 1.5), snap(cy + ch - u * 0.35), snap(cw - u * 3), snap(u * 0.35));
+    }
+
+    // 5. Far voxel mountain range
+    const farStep = Math.ceil(viewW / 18);
+    drawVoxelRidge(
+      viewH * 0.66 - py * 0.35,
+      farRidge,
+      '#282138',
+      '#614152',
+      '#211b2e',
+      -px * 0.45,
+      farStep
+    );
+
+    // 6. Midground voxel valley & pine forest silhouettes
+    const midStep = Math.ceil(viewW / 16);
+    drawVoxelRidge(
+      viewH * 0.77 - py * 0.55,
+      midRidge,
+      '#1d1c2b',
+      '#393347',
+      '#171622',
+      -px * 0.75,
+      midStep
+    );
+
+    // Silhouette pines on midground ridges
+    drawVoxelPine(viewW * 0.12 - px * 0.8, viewH * 0.64 - py * 0.55, u * 0.9, true);
+    drawVoxelPine(viewW * 0.18 - px * 0.8, viewH * 0.68 - py * 0.55, u * 0.75, true);
+    drawVoxelPine(viewW * 0.84 - px * 0.8, viewH * 0.64 - py * 0.55, u * 0.95, true);
+    drawVoxelPine(viewW * 0.91 - px * 0.8, viewH * 0.62 - py * 0.55, u * 0.8, true);
+
+    // Distant stone voxel watchtower with warm hearth windows on right ridge
+    const twX = snap(viewW * 0.80 - px * 0.7);
+    const twY = snap(viewH * 0.57 - py * 0.5);
+    ctx.fillStyle = '#231e31';
+    ctx.fillRect(twX, twY, u * 4, u * 11);
+    ctx.fillStyle = '#332b44';
+    ctx.fillRect(twX - u * 0.6, twY - u * 1.4, u * 5.2, u * 1.8);
+    ctx.fillRect(twX - u * 0.6, twY - u * 2.4, u * 1.2, u);
+    ctx.fillRect(twX + u * 1.4, twY - u * 2.4, u * 1.2, u);
+    ctx.fillRect(twX + u * 3.4, twY - u * 2.4, u * 1.2, u);
+    // Warm torchlit tower slits
+    ctx.fillStyle = '#f2ae4b';
+    ctx.fillRect(twX + u * 1.2, twY + u * 1.6, u * 1.4, u * 1.8);
+    ctx.fillStyle = '#ffdf8e';
+    ctx.fillRect(twX + u * 1.5, twY + u * 1.9, u * 0.8, u * 1.2);
+    ctx.fillStyle = '#d98838';
+    ctx.fillRect(twX + u * 1.5, twY + u * 5.2, u * 0.9, u * 1.4);
+
+    // 7. Dusk lake shimmer strip in the valley center
+    const lakeY = snap(viewH * 0.76 - py * 0.5);
+    ctx.fillStyle = '#1b1d30';
+    ctx.fillRect(0, lakeY, viewW, viewH - lakeY);
+    for (let k = 0; k < 6; k++) {
+      const rw = (8 - k) * u * 2.2;
+      const rx = snap(viewW * 0.5 - rw * 0.5 + Math.sin(t * 1.6 + k) * u * 0.7 - px * 0.3);
+      const ry = snap(lakeY + u * 1.1 + k * u * 1.6);
+      ctx.fillStyle = k < 2 ? 'rgba(235, 155, 76, 0.45)' : 'rgba(181, 101, 66, 0.25)';
+      ctx.fillRect(rx, ry, snap(rw), Math.max(3, Math.round(u * 0.55)));
+    }
+
+    // 8. Foreground handcrafted isometric voxel cliff terraces (left & right framing)
+    const block = Math.max(38, Math.round(Math.min(viewW, viewH) * 0.068));
+    const flicker = reducedMotion ? 1 : (0.9 + 0.1 * Math.sin(t * 9.3) * Math.cos(t * 5.7));
+
+    // Left cliff terrace (basalt + mossy turf)
+    const lx = -block * 0.2 - px * 1.1;
+    const ly = viewH * 0.78 - py * 0.9;
+    const leftBlocks = [
+      [0, 1, 'stone'], [1, 1, 'stone'], [2, 1, 'stone'], [3, 1, 'stone'],
+      [0, 0, 'grass'], [1, 0, 'grass'], [2, 0, 'grass'], [3, 0, 'cobble'],
+      [0, -1, 'grass'], [1, -1, 'cobble']
+    ];
+    for (const [gx, gy, kind] of leftBlocks) {
+      const bx = lx + gx * block * 0.82 - gy * block * 0.18;
+      const by = ly + gy * block * 0.55 + gx * block * 0.14;
+      if (kind === 'grass') {
+        drawVoxelCube(bx, by, block, '#4b6b4c', '#26232e', '#383445');
+      } else if (kind === 'cobble') {
+        drawVoxelCube(bx, by, block, '#5c5669', '#292633', '#423d4f');
+      } else {
+        drawVoxelCube(bx, by, block, '#3a3645', '#1d1b24', '#2c2836');
+      }
+    }
+    drawVoxelPine(lx + block * 0.85, ly - block * 0.55, u * 1.25, false);
+
+    // Warm voxel camp torch on left cobble ledge
+    const torchX = snap(lx + block * 2.55);
+    const torchY = snap(ly + block * 0.18);
+    // Warm blocky light pool on surrounding blocks
+    ctx.fillStyle = `rgba(235, 146, 56, ${(0.16 * flicker).toFixed(3)})`;
+    ctx.fillRect(torchX - u * 7, torchY - u * 6, u * 15, u * 13);
+    ctx.fillStyle = `rgba(250, 194, 98, ${(0.22 * flicker).toFixed(3)})`;
+    ctx.fillRect(torchX - u * 4, torchY - u * 4, u * 9, u * 8);
+    // Torch wooden post & pixel flame
+    ctx.fillStyle = '#5c3c24';
+    ctx.fillRect(torchX, torchY, u, u * 4);
+    ctx.fillStyle = '#e07d2b';
+    ctx.fillRect(torchX - Math.round(u * 0.35), torchY - u * 2, Math.round(u * 1.7), u * 2);
+    ctx.fillStyle = '#ffe596';
+    ctx.fillRect(torchX, torchY - Math.round(u * 1.7), u, Math.round(u * 1.4));
+
+    // Right cliff terrace (basalt ruin blocks + lantern)
+    const rx = viewW - block * 2.9 - px * 1.1;
+    const ry = viewH * 0.80 - py * 0.9;
+    const rightBlocks = [
+      [0, 1, 'stone'], [1, 1, 'stone'], [2, 1, 'stone'], [3, 1, 'stone'],
+      [0, 0, 'cobble'], [1, 0, 'grass'], [2, 0, 'grass'], [3, 0, 'grass'],
+      [2, -1, 'cobble'], [3, -1, 'grass']
+    ];
+    for (const [gx, gy, kind] of rightBlocks) {
+      const bx = rx + gx * block * 0.82;
+      const by = ry + gy * block * 0.52 - gx * block * 0.12;
+      if (kind === 'grass') {
+        drawVoxelCube(bx, by, block, '#446347', '#24212c', '#363242');
+      } else if (kind === 'cobble') {
+        drawVoxelCube(bx, by, block, '#5b5569', '#272430', '#403b4d');
+      } else {
+        drawVoxelCube(bx, by, block, '#363242', '#1b1922', '#282533');
+      }
+    }
+    drawVoxelPine(rx + block * 2.85, ry - block * 0.82, u * 1.35, false);
+
+    // Warm voxel hearth lantern on right stone block
+    const lantX = snap(rx + block * 1.9);
+    const lantY = snap(ry - block * 0.65);
+    ctx.fillStyle = `rgba(235, 146, 56, ${(0.14 * flicker).toFixed(3)})`;
+    ctx.fillRect(lantX - u * 6, lantY - u * 5, u * 14, u * 12);
+    ctx.fillStyle = '#2d2938';
+    ctx.fillRect(lantX, lantY, u * 2.2, u * 2.8);
+    ctx.fillStyle = '#f2a541';
+    ctx.fillRect(lantX + Math.round(u * 0.4), lantY + Math.round(u * 0.5), Math.round(u * 1.4), Math.round(u * 1.8));
+    ctx.fillStyle = '#fff0b8';
+    ctx.fillRect(lantX + Math.round(u * 0.7), lantY + Math.round(u * 0.9), Math.round(u * 0.8), Math.round(u * 1.0));
+
+    // 9. Gently drifting dusk embers / fireflies
+    for (const em of embers) {
+      if (!reducedMotion) {
+        em.y -= em.vy * 0.016;
+        em.x += Math.sin(t * 0.8 + em.phase) * em.drift * 0.016;
+        if (em.y < 0.24) {
+          em.y = 0.96;
+          em.x = (em.x + 0.37) % 1;
+        }
+      }
+      const alpha = 0.35 + 0.55 * Math.abs(Math.sin(t * 2.1 + em.phase));
+      ctx.fillStyle = `rgba(247, 195, 102, ${alpha.toFixed(2)})`;
+      ctx.fillRect(snap(em.x * viewW - px), snap(em.y * viewH - py), em.size, em.size);
+    }
+
+    if (!reducedMotion) {
+      requestAnimationFrame(renderWorld);
+    }
+  }
+
+  window.addEventListener('resize', () => {
+    resizeWorld();
+    if (reducedMotion) renderWorld(performance.now());
+  });
+
+  // Boot sequence
+  resizeWorld();
+  renderAll();
+  requestAnimationFrame(renderWorld);
+})();
+</script>
+</body>
+</html>

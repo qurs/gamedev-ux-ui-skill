@@ -1,0 +1,4415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HORIZON — Realms &amp; Resource Packs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --font-display: 'Silkscreen', 'Bahnschrift', 'Trebuchet MS', sans-serif;
+    --font-ui: 'Barlow', 'Segoe UI', system-ui, sans-serif;
+
+    --void: #12110f;
+    --well: #1a1816;
+    --plate: #24211e;
+    --plate-alt: #2b2723;
+    --plate-raised: #332e29;
+    --plate-hover: #3e3832;
+    --frame-outer: #0d0c0a;
+
+    --bevel-light: rgba(245, 234, 214, 0.14);
+    --bevel-bright: rgba(245, 234, 214, 0.25);
+    --bevel-dark: rgba(7, 6, 5, 0.72);
+    --divider: rgba(245, 234, 214, 0.08);
+
+    --ink: #f2ece0;
+    --ink-muted: #b6ac9b;
+    --ink-dim: #7f7668;
+
+    --emerald: #5ab85a;
+    --emerald-hi: #73cf6e;
+    --emerald-deep: #2c6231;
+
+    --copper: #d9833b;
+    --copper-hi: #eb9d56;
+    --copper-deep: #7a4219;
+
+    --gold: #e5be53;
+    --gold-deep: #8c6a1d;
+
+    --rust: #cf5648;
+    --rust-hi: #e06d5e;
+    --rust-deep: #742820;
+
+    --dur-snap: 95ms;
+    --dur-press: 60ms;
+    --dur-view: 190ms;
+    --ease-mech: cubic-bezier(0.2, 0.9, 0.3, 1);
+    --ease-view: cubic-bezier(0.18, 0.92, 0.28, 1);
+  }
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body {
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    background: var(--void);
+    color: var(--ink);
+    font-family: var(--font-ui);
+    font-size: 14px;
+    line-height: 1.35;
+    user-select: none;
+    touch-action: manipulation;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Live Voxel World Canvas Backdrop */
+  #world-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    display: block;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    z-index: 0;
+  }
+
+  /* Directional ink scrim (strictly zero backdrop-filter blur) */
+  .world-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse 84% 78% at 50% 52%, rgba(16, 14, 12, 0.22) 0%, rgba(12, 11, 9, 0.72) 100%),
+      linear-gradient(180deg, rgba(14, 13, 11, 0.62) 0%, rgba(14, 13, 11, 0.18) 28%, rgba(14, 13, 11, 0.34) 74%, rgba(12, 11, 9, 0.74) 100%);
+  }
+
+  /* Subtle world reload flash pulse when packs apply */
+  .world-pulse {
+    position: fixed;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    background: rgba(242, 232, 212, 0.16);
+    opacity: 0;
+    transition: opacity 220ms ease-out;
+  }
+  .world-pulse.is-flashing {
+    opacity: 1;
+    transition: opacity 45ms ease-in;
+  }
+
+  /* Root App Shell */
+  .shell {
+    position: relative;
+    z-index: 3;
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 18px 24px 20px;
+    gap: 14px;
+    pointer-events: none;
+  }
+
+  .shell > * {
+    width: 100%;
+    max-width: 1120px;
+    pointer-events: auto;
+  }
+
+  /* Shared Carved Voxel Stone Texture Utility */
+  .stone-panel {
+    position: relative;
+    background-color: rgba(33, 30, 27, 0.94);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='64' height='64' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+    border: 2px solid var(--frame-outer);
+    box-shadow:
+      inset 2px 2px 0 var(--bevel-light),
+      inset -2px -2px 0 var(--bevel-dark),
+      0 8px 0 rgba(8, 7, 6, 0.48);
+  }
+
+  .stone-well {
+    background: rgba(21, 19, 17, 0.92);
+    border: 2px solid var(--frame-outer);
+    box-shadow:
+      inset 2px 2px 0 rgba(6, 5, 4, 0.8),
+      inset -1px -1px 0 rgba(245, 234, 214, 0.08);
+  }
+
+  /* Header Bar */
+  .top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-shrink: 0;
+  }
+
+  .brand-group {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+  }
+
+  .brand-lockup {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 12px 6px 8px;
+    background: rgba(24, 22, 19, 0.9);
+    border: 2px solid var(--frame-outer);
+    box-shadow:
+      inset 2px 2px 0 var(--bevel-light),
+      inset -2px -2px 0 var(--bevel-dark),
+      0 4px 0 rgba(8, 7, 6, 0.5);
+  }
+
+  .brand-title {
+    font-family: var(--font-display);
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--ink);
+    text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.7);
+  }
+
+  /* Screen Switch Tabs */
+  .nav-tabs {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .tab-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    height: 42px;
+    padding: 0 16px;
+    background: rgba(37, 33, 29, 0.92);
+    color: var(--ink-muted);
+    font-family: var(--font-display);
+    font-size: 13px;
+    letter-spacing: 0.04em;
+    border: 2px solid var(--frame-outer);
+    box-shadow:
+      inset 2px 2px 0 var(--bevel-light),
+      inset -2px -2px 0 var(--bevel-dark),
+      0 4px 0 rgba(8, 7, 6, 0.45);
+    cursor: pointer;
+    transition:
+      transform var(--dur-snap) var(--ease-mech),
+      background-color var(--dur-snap) var(--ease-mech),
+      color var(--dur-snap) var(--ease-mech);
+  }
+
+  .tab-btn:hover {
+    background: rgba(54, 49, 43, 0.96);
+    color: var(--ink);
+    transform: translateY(-2px);
+  }
+
+  .tab-btn:focus-visible {
+    outline: none;
+    color: var(--ink);
+    background: rgba(54, 49, 43, 0.96);
+    box-shadow:
+      inset 4px 0 0 var(--copper),
+      inset 2px 2px 0 var(--bevel-bright),
+      inset -2px -2px 0 var(--bevel-dark),
+      0 4px 0 rgba(8, 7, 6, 0.45);
+  }
+
+  .tab-btn:active {
+    transform: translateY(1.5px) scale(0.98);
+    transition-duration: var(--dur-press);
+  }
+
+  .tab-btn.is-active {
+    background: #332c24;
+    color: var(--ink);
+    box-shadow:
+      inset 0 -3px 0 var(--copper),
+      inset 2px 2px 0 rgba(235, 157, 86, 0.25),
+      inset -2px -2px 0 var(--bevel-dark),
+      0 4px 0 rgba(8, 7, 6, 0.5);
+  }
+
+  .tab-count {
+    font-family: var(--font-ui);
+    font-size: 12px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    padding: 1px 6px;
+    background: rgba(16, 14, 12, 0.72);
+    border: 1px solid rgba(245, 234, 214, 0.14);
+    color: var(--copper-hi);
+  }
+
+  /* Header Contextual Action Area */
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  /* Tactile Beveled Buttons */
+  .btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 40px;
+    padding: 0 16px;
+    font-family: var(--font-display);
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    color: var(--ink);
+    background: var(--plate-raised);
+    border: 2px solid var(--frame-outer);
+    box-shadow:
+      inset 2px 2px 0 var(--bevel-light),
+      inset -2px -2px 0 var(--bevel-dark),
+      0 3px 0 rgba(8, 7, 6, 0.52);
+    cursor: pointer;
+    transition:
+      transform var(--dur-snap) var(--ease-mech),
+      background-color var(--dur-snap) var(--ease-mech),
+      color var(--dur-snap) var(--ease-mech);
+  }
+
+  .btn:hover:not(:disabled) {
+    background: var(--plate-hover);
+    transform: translateY(-2px);
+    box-shadow:
+      inset 2px 2px 0 var(--bevel-bright),
+      inset -2px -2px 0 var(--bevel-dark),
+      0 5px 0 rgba(8, 7, 6, 0.52);
+  }
+
+  .btn:focus-visible {
+    outline: none;
+    box-shadow:
+      inset 4px 0 0 var(--copper-hi),
+      inset 2px 2px 0 var(--bevel-bright),
+      inset -2px -2px 0 var(--bevel-dark),
+      0 3px 0 rgba(8, 7, 6, 0.52);
+  }
+
+  .btn:active:not(:disabled) {
+    transform: translateY(2px) scale(0.98);
+    box-shadow:
+      inset 2px 2px 0 var(--bevel-dark),
+      inset -1px -1px 0 var(--bevel-light),
+      0 1px 0 rgba(8, 7, 6, 0.5);
+    transition-duration: var(--dur-press);
+  }
+
+  .btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  .btn-primary {
+    background: #3d7d3f;
+    color: #f6f8f2;
+    box-shadow:
+      inset 2px 2px 0 rgba(163, 232, 152, 0.35),
+      inset -2px -2px 0 var(--emerald-deep),
+      0 4px 0 rgba(8, 7, 6, 0.6);
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: #48924a;
+    box-shadow:
+      inset 2px 2px 0 rgba(186, 245, 174, 0.48),
+      inset -2px -2px 0 var(--emerald-deep),
+      0 6px 0 rgba(8, 7, 6, 0.6);
+  }
+
+  .btn-primary:focus-visible {
+    outline: none;
+    box-shadow:
+      inset 4px 0 0 #d9f7cb,
+      inset 2px 2px 0 rgba(186, 245, 174, 0.48),
+      inset -2px -2px 0 var(--emerald-deep),
+      0 4px 0 rgba(8, 7, 6, 0.6);
+  }
+
+  .btn-copper {
+    background: #8f4f22;
+    color: #fdf6ec;
+    box-shadow:
+      inset 2px 2px 0 rgba(246, 184, 122, 0.35),
+      inset -2px -2px 0 #4f280e,
+      0 4px 0 rgba(8, 7, 6, 0.56);
+  }
+
+  .btn-copper:hover:not(:disabled) {
+    background: #a55c28;
+    box-shadow:
+      inset 2px 2px 0 rgba(255, 200, 146, 0.46),
+      inset -2px -2px 0 #4f280e,
+      0 6px 0 rgba(8, 7, 6, 0.56);
+  }
+
+  .btn-danger {
+    background: #8d362d;
+    color: #fdf2ef;
+    box-shadow:
+      inset 2px 2px 0 rgba(242, 144, 132, 0.32),
+      inset -2px -2px 0 var(--rust-deep),
+      0 4px 0 rgba(8, 7, 6, 0.56);
+  }
+
+  .btn-danger:hover:not(:disabled) {
+    background: #a34036;
+  }
+
+  .btn-sm {
+    height: 34px;
+    padding: 0 12px;
+    font-size: 11px;
+  }
+
+  .btn-icon {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+  }
+
+  @keyframes confirmStamp {
+    0% { transform: scale(0.97); }
+    45% { transform: scale(1.025); }
+    100% { transform: scale(1); }
+  }
+  .confirm-stamp {
+    animation: confirmStamp 150ms var(--ease-mech);
+  }
+
+  @keyframes lockedNudge {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-4px); }
+    75% { transform: translateX(4px); }
+  }
+  .locked-nudge {
+    animation: lockedNudge 170ms ease-out;
+  }
+
+  /* Main Stage — Strictly 2 Focal Zones per Screen */
+  .stage {
+    flex: 1;
+    min-height: 0;
+    position: relative;
+  }
+
+  .screen {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    gap: 16px;
+    opacity: 0;
+    transform: translateY(8px);
+    pointer-events: none;
+    transition:
+      opacity var(--dur-view) var(--ease-view),
+      transform var(--dur-view) var(--ease-view);
+  }
+
+  .screen.is-active {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+  }
+
+  /* REALMS 2-Zone Layout */
+  .screen-realms {
+    grid-template-columns: minmax(0, 1.68fr) minmax(300px, 1fr);
+  }
+
+  /* RESOURCE PACKS 2-Zone Layout */
+  .screen-packs {
+    grid-template-columns: minmax(0, 1.56fr) minmax(310px, 1fr);
+  }
+
+  /* Zone Containers */
+  .zone {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding: 16px;
+    gap: 12px;
+  }
+
+  /* =========================================================
+     SCREEN 1: REALMS BROWSER
+     ========================================================= */
+  .filter-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+
+  .search-wrap {
+    position: relative;
+    flex: 1;
+    min-width: 140px;
+    display: flex;
+    align-items: center;
+  }
+
+  .search-icon {
+    position: absolute;
+    left: 11px;
+    pointer-events: none;
+    opacity: 0.7;
+  }
+
+  .search-input {
+    width: 100%;
+    height: 36px;
+    padding: 0 32px 0 34px;
+    background: var(--well);
+    color: var(--ink);
+    font-family: var(--font-ui);
+    font-size: 14px;
+    font-weight: 500;
+    border: 2px solid var(--frame-outer);
+    box-shadow:
+      inset 2px 2px 0 rgba(6, 5, 4, 0.85),
+      inset -1px -1px 0 rgba(245, 234, 214, 0.08);
+    transition: border-color var(--dur-snap) var(--ease-mech), background-color var(--dur-snap) var(--ease-mech);
+  }
+
+  .search-input::placeholder {
+    color: var(--ink-dim);
+  }
+
+  .search-input:focus {
+    outline: none;
+    background: #141210;
+    box-shadow:
+      inset 3px 0 0 var(--copper),
+      inset 2px 2px 0 rgba(6, 5, 4, 0.85),
+      inset -1px -1px 0 rgba(235, 157, 86, 0.25);
+  }
+
+  .search-clear {
+    position: absolute;
+    right: 6px;
+    width: 24px;
+    height: 24px;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: var(--plate-raised);
+    color: var(--ink-muted);
+    border: 1px solid var(--frame-outer);
+    cursor: pointer;
+  }
+
+  .search-clear.is-visible {
+    display: inline-flex;
+  }
+
+  .search-clear:hover {
+    color: var(--ink);
+    background: var(--plate-hover);
+  }
+
+  .search-clear:active {
+    transform: translateY(1px);
+  }
+
+  .region-group {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .filter-btn {
+    height: 36px;
+    padding: 0 11px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    background: var(--plate-alt);
+    color: var(--ink-muted);
+    font-family: var(--font-display);
+    font-size: 11px;
+    border: 2px solid var(--frame-outer);
+    box-shadow:
+      inset 1px 1px 0 var(--bevel-light),
+      inset -2px -2px 0 var(--bevel-dark);
+    cursor: pointer;
+    transition:
+      transform var(--dur-snap) var(--ease-mech),
+      background-color var(--dur-snap) var(--ease-mech),
+      color var(--dur-snap) var(--ease-mech);
+  }
+
+  .filter-btn:hover {
+    background: var(--plate-hover);
+    color: var(--ink);
+    transform: translateY(-1px);
+  }
+
+  .filter-btn:focus-visible {
+    outline: none;
+    color: var(--ink);
+    box-shadow:
+      inset 3px 0 0 var(--copper-hi),
+      inset 1px 1px 0 var(--bevel-bright),
+      inset -2px -2px 0 var(--bevel-dark);
+  }
+
+  .filter-btn:active {
+    transform: translateY(1.5px) scale(0.975);
+    transition-duration: var(--dur-press);
+  }
+
+  .filter-btn.is-selected {
+    background: #3b2d20;
+    color: var(--copper-hi);
+    box-shadow:
+      inset 0 -2px 0 var(--copper),
+      inset 1px 1px 0 rgba(235, 157, 86, 0.25),
+      inset -1px -1px 0 var(--bevel-dark);
+  }
+
+  .filter-btn.is-fav-active {
+    background: #3c321b;
+    color: var(--gold);
+    box-shadow:
+      inset 0 -2px 0 var(--gold),
+      inset 1px 1px 0 rgba(229, 190, 83, 0.28),
+      inset -1px -1px 0 var(--bevel-dark);
+  }
+
+  @keyframes spinOnce {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+  .is-spinning svg {
+    animation: spinOnce 360ms var(--ease-mech);
+  }
+
+  /* Realm List Well */
+  .realm-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  /* Carved scrollbar */
+  .realm-list::-webkit-scrollbar,
+  .pack-scroll::-webkit-scrollbar {
+    width: 10px;
+  }
+  .realm-list::-webkit-scrollbar-track,
+  .pack-scroll::-webkit-scrollbar-track {
+    background: #141210;
+    border-left: 2px solid var(--frame-outer);
+  }
+  .realm-list::-webkit-scrollbar-thumb,
+  .pack-scroll::-webkit-scrollbar-thumb {
+    background: #3d3731;
+    border: 2px solid var(--frame-outer);
+    box-shadow: inset 1px 1px 0 var(--bevel-light);
+  }
+
+  .realm-row {
+    position: relative;
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr) auto auto auto;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    background: rgba(39, 35, 31, 0.88);
+    border: 2px solid rgba(13, 12, 10, 0.9);
+    box-shadow:
+      inset 1px 1px 0 rgba(245, 234, 214, 0.08),
+      inset -2px -2px 0 rgba(7, 6, 5, 0.55);
+    cursor: pointer;
+    transition:
+      transform var(--dur-snap) var(--ease-mech),
+      background-color var(--dur-snap) var(--ease-mech),
+      box-shadow var(--dur-snap) var(--ease-mech);
+  }
+
+  .realm-row:hover {
+    background: rgba(54, 48, 42, 0.96);
+    transform: translateX(3px);
+  }
+
+  .realm-row.is-focused,
+  .realm-row:focus-visible {
+    outline: none;
+    background: #3a332b;
+    transform: translateX(4px);
+    box-shadow:
+      inset 4px 0 0 var(--copper),
+      inset 2px 2px 0 rgba(245, 234, 214, 0.18),
+      inset -2px -2px 0 rgba(7, 6, 5, 0.65);
+  }
+
+  .realm-row:active {
+    transform: translateX(4px) translateY(1.5px) scale(0.99);
+    transition-duration: var(--dur-press);
+  }
+
+  .realm-crest {
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #1a1815;
+    border: 2px solid var(--frame-outer);
+    box-shadow: inset 1px 1px 0 rgba(0, 0, 0, 0.7), inset -1px -1px 0 rgba(245, 234, 214, 0.1);
+    flex-shrink: 0;
+  }
+
+  .realm-meta {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .realm-name-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .realm-name {
+    font-family: var(--font-display);
+    font-size: 13px;
+    color: var(--ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .realm-mode {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .region-stamp {
+    font-family: var(--font-display);
+    font-size: 10px;
+    padding: 3px 6px;
+    background: #1b1916;
+    color: var(--ink-muted);
+    border: 1px solid rgba(245, 234, 214, 0.12);
+    letter-spacing: 0.05em;
+  }
+
+  .realm-stats {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .stat-pair {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+    min-width: 68px;
+    justify-content: flex-end;
+  }
+
+  .stat-pair .dim {
+    color: var(--ink-dim);
+    font-weight: 500;
+  }
+
+  .ping-pair {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    min-width: 62px;
+    justify-content: flex-end;
+  }
+
+  .ping-good { color: var(--emerald-hi); }
+  .ping-mid { color: var(--gold); }
+  .ping-high { color: var(--rust-hi); }
+
+  .row-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .enter-cue {
+    display: none;
+    padding: 2px 6px;
+    font-family: var(--font-display);
+    font-size: 10px;
+    color: var(--copper-hi);
+    background: rgba(20, 17, 14, 0.85);
+    border: 1px solid rgba(217, 131, 59, 0.45);
+  }
+
+  .realm-row.is-focused .enter-cue {
+    display: inline-block;
+  }
+
+  .fav-btn {
+    width: 30px;
+    height: 30px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: 2px solid transparent;
+    color: var(--ink-dim);
+    cursor: pointer;
+    transition: transform var(--dur-snap) var(--ease-mech), color var(--dur-snap) var(--ease-mech), background-color var(--dur-snap) var(--ease-mech);
+  }
+
+  .fav-btn:hover {
+    background: rgba(20, 18, 15, 0.72);
+    border-color: var(--frame-outer);
+    color: var(--gold);
+    transform: scale(1.08);
+  }
+
+  .fav-btn:focus-visible {
+    outline: none;
+    border-color: var(--copper-hi);
+    background: rgba(20, 18, 15, 0.85);
+  }
+
+  .fav-btn:active {
+    transform: scale(0.92);
+    transition-duration: var(--dur-press);
+  }
+
+  .fav-btn.is-fav {
+    color: var(--gold);
+  }
+
+  .empty-state {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 32px 16px;
+    text-align: center;
+    color: var(--ink-muted);
+  }
+
+  .empty-title {
+    font-family: var(--font-display);
+    font-size: 13px;
+    color: var(--ink);
+  }
+
+  /* Zone 2: Realm Detail & Launch Panel */
+  .realm-detail {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 14px;
+    min-height: 0;
+  }
+
+  .detail-top {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-height: 0;
+  }
+
+  .realm-banner {
+    position: relative;
+    height: 132px;
+    overflow: hidden;
+    background: #171512;
+    border: 2px solid var(--frame-outer);
+    box-shadow:
+      inset 2px 2px 0 rgba(0, 0, 0, 0.72),
+      inset -2px -2px 0 rgba(245, 234, 214, 0.1);
+  }
+
+  .realm-banner canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
+
+  .banner-crest-overlay {
+    position: absolute;
+    left: 12px;
+    bottom: 10px;
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+  }
+
+  .banner-crest-box {
+    width: 48px;
+    height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(22, 20, 17, 0.94);
+    border: 2px solid var(--frame-outer);
+    box-shadow:
+      inset 2px 2px 0 var(--bevel-light),
+      inset -2px -2px 0 var(--bevel-dark),
+      0 3px 0 rgba(0, 0, 0, 0.55);
+  }
+
+  .banner-title-group {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding-bottom: 2px;
+  }
+
+  .detail-title {
+    font-family: var(--font-display);
+    font-size: 16px;
+    color: var(--ink);
+    text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.85);
+  }
+
+  .detail-subtitle {
+    font-size: 13px;
+    font-weight: 600;
+    color: #e4dac8;
+    text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.9);
+  }
+
+  .detail-desc {
+    font-size: 14px;
+    color: var(--ink-muted);
+    line-height: 1.45;
+  }
+
+  .detail-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .detail-cell {
+    padding: 9px 11px;
+    background: rgba(21, 19, 17, 0.88);
+    border: 2px solid var(--frame-outer);
+    box-shadow: inset 1px 1px 0 rgba(0, 0, 0, 0.65), inset -1px -1px 0 rgba(245, 234, 214, 0.06);
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .cell-label {
+    font-family: var(--font-display);
+    font-size: 10px;
+    color: var(--ink-dim);
+    letter-spacing: 0.04em;
+  }
+
+  .cell-value {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .address-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 10px;
+    background: rgba(18, 16, 14, 0.92);
+    border: 2px solid var(--frame-outer);
+    box-shadow: inset 2px 2px 0 rgba(0, 0, 0, 0.72);
+  }
+
+  .address-text {
+    font-family: var(--font-ui);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    user-select: text;
+  }
+
+  .copy-btn {
+    height: 28px;
+    padding: 0 10px;
+    font-family: var(--font-display);
+    font-size: 10px;
+    background: var(--plate-raised);
+    color: var(--ink);
+    border: 2px solid var(--frame-outer);
+    box-shadow: inset 1px 1px 0 var(--bevel-light), inset -1px -1px 0 var(--bevel-dark);
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: transform var(--dur-snap) var(--ease-mech), background-color var(--dur-snap) var(--ease-mech);
+  }
+
+  .copy-btn:hover {
+    background: var(--plate-hover);
+    transform: translateY(-1px);
+  }
+  .copy-btn:focus-visible {
+    outline: none;
+    box-shadow: inset 3px 0 0 var(--copper-hi);
+  }
+  .copy-btn:active {
+    transform: translateY(1px);
+  }
+
+  .detail-cta {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .btn-join {
+    width: 100%;
+    height: 46px;
+    font-size: 14px;
+    letter-spacing: 0.06em;
+  }
+
+  /* =========================================================
+     SCREEN 2: RESOURCE PACKS MANAGER
+     ========================================================= */
+  .packs-workbench {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .pack-col {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    gap: 8px;
+  }
+
+  .col-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 0 2px;
+    flex-shrink: 0;
+  }
+
+  .col-title {
+    font-family: var(--font-display);
+    font-size: 12px;
+    color: var(--ink);
+    letter-spacing: 0.04em;
+  }
+
+  .col-sub {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-dim);
+  }
+
+  .pack-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    position: relative;
+    transition: background-color var(--dur-snap) var(--ease-mech), box-shadow var(--dur-snap) var(--ease-mech);
+  }
+
+  .pack-scroll.is-drop-target {
+    background: rgba(54, 42, 28, 0.92);
+    box-shadow:
+      inset 0 0 0 2px var(--copper),
+      inset 2px 2px 0 rgba(6, 5, 4, 0.75);
+  }
+
+  .pack-card {
+    position: relative;
+    display: grid;
+    grid-template-columns: 42px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 9px;
+    background: rgba(42, 38, 34, 0.92);
+    border: 2px solid var(--frame-outer);
+    box-shadow:
+      inset 1px 1px 0 rgba(245, 234, 214, 0.1),
+      inset -2px -2px 0 rgba(7, 6, 5, 0.6);
+    cursor: grab;
+    transition:
+      transform var(--dur-snap) var(--ease-mech),
+      background-color var(--dur-snap) var(--ease-mech),
+      opacity var(--dur-snap) var(--ease-mech);
+  }
+
+  .pack-card:hover {
+    background: #3d3730;
+    transform: translateY(-1px);
+  }
+
+  .pack-card.is-focused,
+  .pack-card:focus-visible {
+    outline: none;
+    background: #3c342b;
+    box-shadow:
+      inset 4px 0 0 var(--copper),
+      inset 2px 2px 0 rgba(245, 234, 214, 0.18),
+      inset -2px -2px 0 rgba(7, 6, 5, 0.65);
+  }
+
+  .pack-card:active:not(.is-locked) {
+    transform: translateY(1.5px) scale(0.985);
+    transition-duration: var(--dur-press);
+  }
+
+  .pack-card.is-dragging-source {
+    opacity: 0.32;
+  }
+
+  .pack-card.is-locked {
+    cursor: default;
+    background: rgba(31, 28, 25, 0.9);
+  }
+
+  .pack-card.is-locked:hover {
+    transform: none;
+    background: rgba(35, 32, 28, 0.92);
+  }
+
+  .pack-card.drop-before::before,
+  .pack-card.drop-after::after {
+    content: '';
+    position: absolute;
+    left: 2px;
+    right: 2px;
+    height: 3px;
+    background: var(--copper-hi);
+    pointer-events: none;
+  }
+  .pack-card.drop-before::before { top: -6px; }
+  .pack-card.drop-after::after { bottom: -6px; }
+
+  .pack-thumb {
+    width: 42px;
+    height: 42px;
+    background: #171513;
+    border: 2px solid var(--frame-outer);
+    box-shadow: inset 1px 1px 0 rgba(0, 0, 0, 0.72), inset -1px -1px 0 rgba(245, 234, 214, 0.1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .pack-info {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .pack-title-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .pack-name {
+    font-family: var(--font-display);
+    font-size: 11px;
+    color: var(--ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .pack-res {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 4px;
+    background: #1a1815;
+    color: var(--ink-muted);
+    border: 1px solid rgba(245, 234, 214, 0.12);
+    flex-shrink: 0;
+  }
+
+  .pack-desc {
+    font-size: 12px;
+    color: var(--ink-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .pack-controls {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    flex-shrink: 0;
+  }
+
+  .mini-ctrl {
+    width: 24px;
+    height: 24px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #25211d;
+    color: var(--ink-muted);
+    border: 1px solid var(--frame-outer);
+    box-shadow: inset 1px 1px 0 var(--bevel-light), inset -1px -1px 0 var(--bevel-dark);
+    cursor: pointer;
+    transition: transform var(--dur-snap) var(--ease-mech), background-color var(--dur-snap) var(--ease-mech), color var(--dur-snap) var(--ease-mech);
+  }
+
+  .mini-ctrl:hover:not(:disabled) {
+    background: var(--plate-hover);
+    color: var(--ink);
+    transform: translateY(-1px);
+  }
+
+  .mini-ctrl:focus-visible {
+    outline: none;
+    color: var(--copper-hi);
+    border-color: var(--copper-hi);
+  }
+
+  .mini-ctrl:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+
+  .mini-ctrl:disabled {
+    opacity: 0.28;
+    cursor: not-allowed;
+  }
+
+  .priority-rank {
+    position: absolute;
+    top: -1px;
+    left: -1px;
+    font-family: var(--font-display);
+    font-size: 9px;
+    padding: 1px 4px;
+    background: var(--copper-deep);
+    color: #fff4e6;
+    border-right: 1px solid var(--frame-outer);
+    border-bottom: 1px solid var(--frame-outer);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .priority-rank.is-base {
+    background: #2a2723;
+    color: var(--ink-dim);
+  }
+
+  /* Drag Ghost */
+  .drag-ghost {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 60;
+    pointer-events: none;
+    width: 260px;
+    padding: 8px 10px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #423a30;
+    border: 2px solid var(--copper-hi);
+    box-shadow:
+      inset 2px 2px 0 rgba(255, 232, 198, 0.25),
+      inset -2px -2px 0 rgba(7, 6, 5, 0.72),
+      0 10px 0 rgba(6, 5, 4, 0.45);
+    opacity: 0;
+    transform: translate(-9999px, -9999px);
+  }
+
+  .drag-ghost.is-visible {
+    opacity: 1;
+  }
+
+  /* Zone 2: Live Voxel Preview Diorama */
+  .preview-zone {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 0;
+  }
+
+  .preview-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .preview-title {
+    font-family: var(--font-display);
+    font-size: 13px;
+    color: var(--ink);
+  }
+
+  .diorama-frame {
+    position: relative;
+    flex: 1;
+    min-height: 175px;
+    background: #171513;
+    border: 2px solid var(--frame-outer);
+    box-shadow:
+      inset 2px 2px 0 rgba(0, 0, 0, 0.8),
+      inset -2px -2px 0 rgba(245, 234, 214, 0.1);
+    overflow: hidden;
+    cursor: pointer;
+  }
+
+  #preview-canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
+
+  .rotate-chip {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 26px;
+    padding: 0 8px;
+    background: rgba(24, 22, 19, 0.9);
+    color: var(--ink-muted);
+    font-family: var(--font-display);
+    font-size: 10px;
+    border: 2px solid var(--frame-outer);
+    box-shadow: inset 1px 1px 0 var(--bevel-light);
+    cursor: pointer;
+    transition: transform var(--dur-snap) var(--ease-mech), color var(--dur-snap) var(--ease-mech);
+  }
+
+  .rotate-chip:hover {
+    color: var(--ink);
+    transform: translateY(-1px);
+  }
+  .rotate-chip:active {
+    transform: translateY(1px);
+  }
+
+  .swatch-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+
+  .swatch-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    padding: 7px 6px;
+    background: rgba(21, 19, 17, 0.9);
+    border: 2px solid var(--frame-outer);
+    box-shadow: inset 1px 1px 0 rgba(0, 0, 0, 0.72), inset -1px -1px 0 rgba(245, 234, 214, 0.06);
+  }
+
+  .swatch-canvas {
+    width: 44px;
+    height: 44px;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    border: 2px solid var(--frame-outer);
+  }
+
+  .swatch-name {
+    font-family: var(--font-display);
+    font-size: 9px;
+    color: var(--ink-muted);
+    letter-spacing: 0.04em;
+  }
+
+  .override-summary {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+
+  .override-item {
+    padding: 6px 8px;
+    background: rgba(21, 19, 17, 0.86);
+    border: 2px solid var(--frame-outer);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .override-channel {
+    font-family: var(--font-display);
+    font-size: 9px;
+    color: var(--ink-dim);
+  }
+
+  .override-source {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--copper-hi);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .pack-apply-row {
+    display: flex;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .pack-apply-row .btn-primary {
+    flex: 1;
+  }
+
+  /* =========================================================
+     MODALS (Same Carved Basalt Materiality — Zero Style Cliff)
+     ========================================================= */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(10, 9, 8, 0.76);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 150ms var(--ease-mech);
+  }
+
+  .modal-backdrop.is-open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .modal-dialog {
+    width: min(440px, calc(100vw - 32px));
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    transform: translateY(10px) scale(0.98);
+    transition: transform 170ms var(--ease-view);
+  }
+
+  .modal-backdrop.is-open .modal-dialog {
+    transform: translateY(0) scale(1);
+  }
+
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .modal-title {
+    font-family: var(--font-display);
+    font-size: 15px;
+    color: var(--ink);
+  }
+
+  .field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .field-label {
+    font-family: var(--font-display);
+    font-size: 11px;
+    color: var(--ink-muted);
+  }
+
+  .text-field {
+    height: 40px;
+    padding: 0 12px;
+    background: var(--well);
+    color: var(--ink);
+    font-family: var(--font-ui);
+    font-size: 14px;
+    font-weight: 600;
+    border: 2px solid var(--frame-outer);
+    box-shadow: inset 2px 2px 0 rgba(6, 5, 4, 0.85);
+  }
+
+  .text-field:focus {
+    outline: none;
+    background: #141210;
+    box-shadow:
+      inset 3px 0 0 var(--copper),
+      inset 2px 2px 0 rgba(6, 5, 4, 0.85);
+  }
+
+  .field-error {
+    min-height: 16px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--rust-hi);
+  }
+
+  .recent-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .recent-chip {
+    height: 28px;
+    padding: 0 9px;
+    background: var(--plate-alt);
+    color: var(--ink-muted);
+    font-size: 12px;
+    font-weight: 600;
+    border: 2px solid var(--frame-outer);
+    box-shadow: inset 1px 1px 0 var(--bevel-light);
+    cursor: pointer;
+    transition: transform var(--dur-snap) var(--ease-mech), color var(--dur-snap) var(--ease-mech);
+  }
+
+  .recent-chip:hover {
+    color: var(--ink);
+    background: var(--plate-hover);
+    transform: translateY(-1px);
+  }
+  .recent-chip:focus-visible {
+    outline: none;
+    color: var(--copper-hi);
+    box-shadow: inset 3px 0 0 var(--copper-hi);
+  }
+  .recent-chip:active {
+    transform: translateY(1px);
+  }
+
+  .modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+
+  /* Connection Progress Modal */
+  .connect-target {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    background: rgba(20, 18, 16, 0.9);
+    border: 2px solid var(--frame-outer);
+    box-shadow: inset 2px 2px 0 rgba(0, 0, 0, 0.72);
+  }
+
+  .connect-name {
+    font-family: var(--font-display);
+    font-size: 14px;
+    color: var(--ink);
+  }
+
+  .connect-addr {
+    font-size: 13px;
+    color: var(--ink-muted);
+  }
+
+  .progress-stage {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .progress-pct {
+    font-family: var(--font-display);
+    font-size: 12px;
+    color: var(--emerald-hi);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .voxel-progress-track {
+    display: grid;
+    grid-template-columns: repeat(16, 1fr);
+    gap: 3px;
+    padding: 6px;
+    background: #141210;
+    border: 2px solid var(--frame-outer);
+    box-shadow: inset 2px 2px 0 rgba(0, 0, 0, 0.85);
+  }
+
+  .voxel-seg {
+    height: 16px;
+    background: #26231f;
+    border: 1px solid #0e0d0b;
+    transition: background-color 90ms var(--ease-mech), transform 90ms var(--ease-mech);
+  }
+
+  .voxel-seg.is-filled {
+    background: var(--emerald);
+    box-shadow: inset 1px 1px 0 rgba(188, 248, 178, 0.45), inset -1px -1px 0 var(--emerald-deep);
+  }
+
+  .voxel-seg.is-leading {
+    background: var(--copper-hi);
+    box-shadow: inset 1px 1px 0 rgba(255, 224, 178, 0.55), inset -1px -1px 0 var(--copper-deep);
+  }
+
+  .connected-banner {
+    display: none;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    background: rgba(44, 84, 46, 0.45);
+    border: 2px solid var(--emerald);
+    color: #e6f7e2;
+    font-weight: 600;
+    font-size: 13px;
+  }
+
+  .connected-banner.is-visible {
+    display: flex;
+  }
+
+  /* Compact Inline Notice Stamp */
+  .toast-stamp {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    z-index: 50;
+    padding: 8px 16px;
+    background: #2c2722;
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-size: 11px;
+    border: 2px solid var(--frame-outer);
+    box-shadow:
+      inset 3px 0 0 var(--copper-hi),
+      inset 1px 1px 0 var(--bevel-light),
+      inset -2px -2px 0 var(--bevel-dark),
+      0 4px 0 rgba(8, 7, 6, 0.55);
+    opacity: 0;
+    pointer-events: none;
+    transform: translate(-50%, 10px);
+    transition: opacity 130ms var(--ease-mech), transform 130ms var(--ease-mech);
+  }
+
+  .toast-stamp.is-visible {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+
+  /* Responsive Tightening for Compact Viewports */
+  @media (max-width: 960px) {
+    .shell {
+      padding: 12px 14px 14px;
+      gap: 10px;
+    }
+    .screen-realms {
+      grid-template-columns: minmax(0, 1.4fr) minmax(260px, 1fr);
+    }
+    .screen-packs {
+      grid-template-columns: minmax(0, 1.35fr) minmax(270px, 1fr);
+    }
+    .realm-row {
+      grid-template-columns: 36px minmax(0, 1fr) auto auto;
+      gap: 8px;
+    }
+    .region-stamp {
+      display: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 60ms !important;
+    }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="world-canvas" aria-hidden="true"></canvas>
+<div class="world-scrim" aria-hidden="true"></div>
+<div class="world-pulse" id="world-pulse" aria-hidden="true"></div>
+
+<div class="shell">
+  <!-- Slim World-Native Top Navigation -->
+  <header class="top-bar">
+    <div class="brand-group">
+      <div class="brand-lockup" aria-label="Horizon">
+        <svg width="26" height="26" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+          <rect x="2" y="1" width="12" height="14" fill="#0d0c0a"/>
+          <rect x="1" y="2" width="14" height="12" fill="#0d0c0a"/>
+          <rect x="3" y="2" width="10" height="4" fill="#6ac963"/>
+          <rect x="2" y="3" width="12" height="3" fill="#58b354"/>
+          <rect x="4" y="2" width="4" height="2" fill="#8ce07e"/>
+          <rect x="2" y="6" width="12" height="7" fill="#7c5b40"/>
+          <rect x="3" y="6" width="3" height="2" fill="#58b354"/>
+          <rect x="9" y="6" width="2" height="1" fill="#58b354"/>
+          <rect x="4" y="8" width="3" height="2" fill="#9a7250"/>
+          <rect x="10" y="9" width="2" height="3" fill="#5c422e"/>
+          <rect x="3" y="12" width="10" height="2" fill="#503a28"/>
+        </svg>
+        <span class="brand-title">HORIZON</span>
+      </div>
+
+      <nav class="nav-tabs" role="tablist" aria-label="Menu Views">
+        <button class="tab-btn is-active" id="tab-realms" role="tab" aria-selected="true" aria-controls="screen-realms" type="button">
+          <svg width="16" height="16" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+            <rect x="4" y="1" width="8" height="14" fill="currentColor"/>
+            <rect x="1" y="4" width="14" height="8" fill="currentColor"/>
+            <rect x="3" y="3" width="10" height="10" fill="currentColor"/>
+            <rect x="5" y="3" width="3" height="3" fill="#1e1b18"/>
+            <rect x="9" y="6" width="4" height="3" fill="#1e1b18"/>
+            <rect x="4" y="9" width="4" height="3" fill="#1e1b18"/>
+          </svg>
+          <span>Realms</span>
+        </button>
+
+        <button class="tab-btn" id="tab-packs" role="tab" aria-selected="false" aria-controls="screen-packs" type="button">
+          <svg width="16" height="16" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+            <rect x="2" y="2" width="12" height="4" fill="currentColor"/>
+            <rect x="1" y="7" width="14" height="3" fill="currentColor" opacity="0.82"/>
+            <rect x="2" y="11" width="12" height="3" fill="currentColor" opacity="0.62"/>
+            <rect x="4" y="3" width="3" height="1" fill="#1e1b18"/>
+          </svg>
+          <span>Resource Packs</span>
+          <span class="tab-count" id="active-pack-badge">3</span>
+        </button>
+      </nav>
+    </div>
+
+    <div class="top-actions" id="top-actions">
+      <button class="btn btn-copper" id="btn-direct-connect" type="button">
+        <svg width="15" height="15" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+          <rect x="1" y="6" width="5" height="4" fill="currentColor"/>
+          <rect x="10" y="6" width="5" height="4" fill="currentColor"/>
+          <rect x="4" y="7" width="8" height="2" fill="currentColor"/>
+          <rect x="2" y="7" width="2" height="2" fill="#4f280e"/>
+          <rect x="12" y="7" width="2" height="2" fill="#4f280e"/>
+        </svg>
+        <span>Direct Connect</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Stage -->
+  <main class="stage">
+    <!-- ===================================================
+         SCREEN 1: MULTIPLAYER REALM BROWSER (2 Focal Zones)
+         =================================================== -->
+    <section class="screen screen-realms is-active" id="screen-realms" role="tabpanel" aria-labelledby="tab-realms">
+      <!-- Zone 1: Realm Directory -->
+      <div class="zone stone-panel">
+        <div class="filter-bar">
+          <div class="search-wrap">
+            <svg class="search-icon" width="15" height="15" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+              <rect x="3" y="2" width="6" height="2" fill="#b6ac9b"/>
+              <rect x="2" y="4" width="2" height="5" fill="#b6ac9b"/>
+              <rect x="9" y="4" width="2" height="5" fill="#b6ac9b"/>
+              <rect x="3" y="9" width="6" height="2" fill="#b6ac9b"/>
+              <rect x="10" y="10" width="2" height="2" fill="#b6ac9b"/>
+              <rect x="12" y="12" width="2" height="2" fill="#b6ac9b"/>
+            </svg>
+            <input
+              type="text"
+              class="search-input"
+              id="realm-search"
+              placeholder="Search realms or mode"
+              autocomplete="off"
+              spellcheck="false"
+              aria-label="Search realms"
+            >
+            <button class="search-clear" id="search-clear" type="button" aria-label="Clear search">
+              <svg width="10" height="10" viewBox="0 0 10 10" shape-rendering="crispEdges" aria-hidden="true">
+                <rect x="1" y="1" width="2" height="2" fill="currentColor"/>
+                <rect x="3" y="3" width="4" height="4" fill="currentColor"/>
+                <rect x="7" y="1" width="2" height="2" fill="currentColor"/>
+                <rect x="1" y="7" width="2" height="2" fill="currentColor"/>
+                <rect x="7" y="7" width="2" height="2" fill="currentColor"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="region-group" role="group" aria-label="Filter by region">
+            <button class="filter-btn is-selected" data-region="ALL" type="button">All</button>
+            <button class="filter-btn" data-region="NA" type="button">NA</button>
+            <button class="filter-btn" data-region="EU" type="button">EU</button>
+            <button class="filter-btn" data-region="AP" type="button">AP</button>
+          </div>
+
+          <button class="filter-btn" id="btn-fav-filter" type="button" aria-pressed="false" title="Favorites only">
+            <svg width="14" height="14" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+              <rect x="7" y="1" width="2" height="4" fill="currentColor"/>
+              <rect x="1" y="5" width="14" height="2" fill="currentColor"/>
+              <rect x="3" y="7" width="10" height="2" fill="currentColor"/>
+              <rect x="5" y="9" width="6" height="2" fill="currentColor"/>
+              <rect x="3" y="11" width="3" height="3" fill="currentColor"/>
+              <rect x="10" y="11" width="3" height="3" fill="currentColor"/>
+            </svg>
+          </button>
+
+          <button class="filter-btn" id="btn-refresh-realms" type="button" aria-label="Refresh ping" title="Refresh ping">
+            <svg width="14" height="14" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+              <rect x="4" y="2" width="7" height="2" fill="currentColor"/>
+              <rect x="10" y="4" width="3" height="2" fill="currentColor"/>
+              <rect x="12" y="3" width="2" height="4" fill="currentColor"/>
+              <rect x="2" y="4" width="2" height="5" fill="currentColor"/>
+              <rect x="12" y="8" width="2" height="4" fill="currentColor"/>
+              <rect x="5" y="12" width="7" height="2" fill="currentColor"/>
+              <rect x="3" y="10" width="3" height="2" fill="currentColor"/>
+              <rect x="2" y="9" width="2" height="4" fill="currentColor"/>
+            </svg>
+          </button>
+        </div>
+
+        <div class="realm-list stone-well" id="realm-list" role="listbox" aria-label="Multiplayer Realms"></div>
+      </div>
+
+      <!-- Zone 2: Selected Realm Inspector & Launch -->
+      <aside class="zone stone-panel realm-detail" aria-label="Selected Realm">
+        <div class="detail-top">
+          <div class="realm-banner">
+            <canvas id="realm-banner-canvas" width="220" height="90"></canvas>
+            <div class="banner-crest-overlay">
+              <div class="banner-crest-box" id="detail-crest"></div>
+              <div class="banner-title-group">
+                <h2 class="detail-title" id="detail-name">Oakridge Commons</h2>
+                <div class="detail-subtitle" id="detail-mode">Survival Frontier</div>
+              </div>
+            </div>
+          </div>
+
+          <p class="detail-desc" id="detail-desc"></p>
+
+          <div class="detail-grid">
+            <div class="detail-cell">
+              <span class="cell-label">Players</span>
+              <span class="cell-value" id="detail-players">148 / 200</span>
+            </div>
+            <div class="detail-cell">
+              <span class="cell-label">Latency</span>
+              <span class="cell-value" id="detail-ping">24 ms</span>
+            </div>
+            <div class="detail-cell">
+              <span class="cell-label">Region</span>
+              <span class="cell-value" id="detail-region">North America</span>
+            </div>
+            <div class="detail-cell">
+              <span class="cell-label">World Biome</span>
+              <span class="cell-value" id="detail-biome">Sunlit Meadow</span>
+            </div>
+          </div>
+
+          <div class="address-bar">
+            <span class="address-text" id="detail-address">oakridge.horizon.gg</span>
+            <button class="copy-btn" id="btn-copy-address" type="button">Copy</button>
+          </div>
+        </div>
+
+        <div class="detail-cta">
+          <button class="btn btn-primary btn-join" id="btn-join-realm" type="button">
+            <svg width="15" height="15" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+              <rect x="4" y="2" width="2" height="12" fill="currentColor"/>
+              <rect x="6" y="4" width="3" height="8" fill="currentColor"/>
+              <rect x="9" y="6" width="3" height="4" fill="currentColor"/>
+              <rect x="12" y="7" width="2" height="2" fill="currentColor"/>
+            </svg>
+            <span>Join Realm</span>
+          </button>
+        </div>
+      </aside>
+    </section>
+
+    <!-- ===================================================
+         SCREEN 2: RESOURCE PACK MANAGER (2 Focal Zones)
+         =================================================== -->
+    <section class="screen screen-packs" id="screen-packs" role="tabpanel" aria-labelledby="tab-packs" aria-hidden="true">
+      <!-- Zone 1: Available vs Active Pack Workbench -->
+      <div class="zone stone-panel">
+        <div class="packs-workbench">
+          <div class="pack-col">
+            <div class="col-header">
+              <h2 class="col-title">Available</h2>
+              <span class="col-sub" id="avail-count">4 packs</span>
+            </div>
+            <div class="pack-scroll stone-well" id="available-list" data-zone="available" role="listbox" aria-label="Available Resource Packs"></div>
+          </div>
+
+          <div class="pack-col">
+            <div class="col-header">
+              <h2 class="col-title">Active Priority</h2>
+              <span class="col-sub">Top loads first</span>
+            </div>
+            <div class="pack-scroll stone-well" id="active-list" data-zone="active" role="listbox" aria-label="Active Resource Packs"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Zone 2: Live World & Block Preview -->
+      <aside class="zone stone-panel preview-zone" aria-label="Live Pack Preview">
+        <div class="preview-head">
+          <h2 class="preview-title">Live World Preview</h2>
+          <button class="btn btn-sm" id="btn-rotate-diorama" type="button">
+            <svg width="13" height="13" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+              <rect x="4" y="2" width="7" height="2" fill="currentColor"/>
+              <rect x="10" y="4" width="3" height="2" fill="currentColor"/>
+              <rect x="12" y="3" width="2" height="4" fill="currentColor"/>
+              <rect x="2" y="4" width="2" height="7" fill="currentColor"/>
+              <rect x="4" y="11" width="7" height="2" fill="currentColor"/>
+            </svg>
+            <span>Rotate</span>
+          </button>
+        </div>
+
+        <div class="diorama-frame" id="diorama-frame" title="Click to rotate chunk angle">
+          <canvas id="preview-canvas" width="240" height="168"></canvas>
+          <span class="rotate-chip" id="diorama-angle-label">NE View</span>
+        </div>
+
+        <div class="swatch-row" id="swatch-row">
+          <div class="swatch-card">
+            <canvas class="swatch-canvas" id="swatch-turf" width="16" height="16"></canvas>
+            <span class="swatch-name">Turf</span>
+          </div>
+          <div class="swatch-card">
+            <canvas class="swatch-canvas" id="swatch-stone" width="16" height="16"></canvas>
+            <span class="swatch-name">Stone</span>
+          </div>
+          <div class="swatch-card">
+            <canvas class="swatch-canvas" id="swatch-timber" width="16" height="16"></canvas>
+            <span class="swatch-name">Timber</span>
+          </div>
+          <div class="swatch-card">
+            <canvas class="swatch-canvas" id="swatch-water" width="16" height="16"></canvas>
+            <span class="swatch-name">Water</span>
+          </div>
+        </div>
+
+        <div class="override-summary">
+          <div class="override-item">
+            <span class="override-channel">Sky</span>
+            <span class="override-source" id="src-sky">Horizon Native</span>
+          </div>
+          <div class="override-item">
+            <span class="override-channel">Terrain</span>
+            <span class="override-source" id="src-terrain">Verdant Canopy</span>
+          </div>
+          <div class="override-item">
+            <span class="override-channel">Detail</span>
+            <span class="override-source" id="src-detail">Crisp Pixel 32x</span>
+          </div>
+        </div>
+
+        <div class="pack-apply-row">
+          <button class="btn btn-primary" id="btn-apply-packs" type="button">Apply Packs</button>
+          <button class="btn" id="btn-reset-packs" type="button">Reset</button>
+        </div>
+      </aside>
+    </section>
+  </main>
+</div>
+
+<!-- Pointer Drag Ghost -->
+<div class="drag-ghost" id="drag-ghost" aria-hidden="true"></div>
+
+<!-- Modal 1: Direct Connect -->
+<div class="modal-backdrop" id="modal-direct" role="dialog" aria-modal="true" aria-labelledby="direct-modal-title" aria-hidden="true">
+  <div class="modal-dialog stone-panel">
+    <div class="modal-head">
+      <h2 class="modal-title" id="direct-modal-title">Direct Connect</h2>
+      <button class="btn btn-icon" id="btn-direct-close" type="button" aria-label="Close Direct Connect">
+        <svg width="11" height="11" viewBox="0 0 10 10" shape-rendering="crispEdges" aria-hidden="true">
+          <rect x="1" y="1" width="2" height="2" fill="currentColor"/>
+          <rect x="3" y="3" width="4" height="4" fill="currentColor"/>
+          <rect x="7" y="1" width="2" height="2" fill="currentColor"/>
+          <rect x="1" y="7" width="2" height="2" fill="currentColor"/>
+          <rect x="7" y="7" width="2" height="2" fill="currentColor"/>
+        </svg>
+      </button>
+    </div>
+
+    <form id="direct-form" novalidate>
+      <div class="field-group">
+        <label class="field-label" for="direct-input">Realm Address</label>
+        <input
+          type="text"
+          class="text-field"
+          id="direct-input"
+          placeholder="play.horizon.gg:25565"
+          autocomplete="off"
+          spellcheck="false"
+        >
+        <div class="field-error" id="direct-error" aria-live="polite"></div>
+      </div>
+
+      <div class="field-group" style="margin-top: 8px; margin-bottom: 16px;">
+        <span class="field-label">Recent Addresses</span>
+        <div class="recent-chips" id="recent-chips">
+          <button type="button" class="recent-chip" data-addr="sanctum.horizon.gg:25565">sanctum.horizon.gg:25565</button>
+          <button type="button" class="recent-chip" data-addr="198.51.100.42:25565">198.51.100.42:25565</button>
+          <button type="button" class="recent-chip" data-addr="basalt.horizon.gg">basalt.horizon.gg</button>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn" id="btn-direct-cancel">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="btn-direct-submit">Connect</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal 2: Join Realm Connection Progress -->
+<div class="modal-backdrop" id="modal-connect" role="dialog" aria-modal="true" aria-labelledby="connect-modal-title" aria-hidden="true">
+  <div class="modal-dialog stone-panel">
+    <div class="modal-head">
+      <h2 class="modal-title" id="connect-modal-title">Joining Realm</h2>
+    </div>
+
+    <div class="connect-target">
+      <div class="realm-crest" id="connect-crest"></div>
+      <div class="realm-meta">
+        <div class="connect-name" id="connect-name">Oakridge Commons</div>
+        <div class="connect-addr" id="connect-addr">oakridge.horizon.gg</div>
+      </div>
+    </div>
+
+    <div class="progress-stage">
+      <span id="connect-stage-text">Resolving realm address</span>
+      <span class="progress-pct" id="connect-pct">0%</span>
+    </div>
+
+    <div class="voxel-progress-track" id="voxel-progress-track" aria-hidden="true"></div>
+
+    <div class="connected-banner" id="connected-banner">
+      <svg width="16" height="16" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+        <rect x="2" y="8" width="2" height="3" fill="#73cf6e"/>
+        <rect x="4" y="10" width="2" height="3" fill="#73cf6e"/>
+        <rect x="6" y="8" width="2" height="3" fill="#73cf6e"/>
+        <rect x="8" y="6" width="2" height="3" fill="#73cf6e"/>
+        <rect x="10" y="4" width="2" height="3" fill="#73cf6e"/>
+        <rect x="12" y="2" width="2" height="3" fill="#73cf6e"/>
+      </svg>
+      <span id="connected-msg">Spawn chunks synced. Ready in world.</span>
+    </div>
+
+    <div class="modal-footer">
+      <button type="button" class="btn btn-danger" id="btn-connect-cancel">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- Subtle Toast Stamp -->
+<div class="toast-stamp" id="toast-stamp" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================
+     PIXEL ART SVG ICON LIBRARY (Zero Emojis)
+     ========================================================= */
+  const CREST_SVGS = {
+    oakridge: `<svg width="28" height="28" viewBox="0 0 16 16" shape-rendering="crispEdges">
+      <rect x="0" y="0" width="16" height="16" fill="#2d4a3a"/>
+      <rect x="0" y="11" width="16" height="5" fill="#5da94d"/>
+      <rect x="0" y="13" width="16" height="3" fill="#705139"/>
+      <rect x="7" y="7" width="2" height="5" fill="#6b4528"/>
+      <rect x="4" y="3" width="8" height="5" fill="#3f8f3b"/>
+      <rect x="5" y="2" width="6" height="3" fill="#64bd57"/>
+      <rect x="6" y="4" width="2" height="1" fill="#92df7a"/>
+      <rect x="12" y="2" width="2" height="2" fill="#f3d277"/>
+    </svg>`,
+    cinder: `<svg width="28" height="28" viewBox="0 0 16 16" shape-rendering="crispEdges">
+      <rect x="0" y="0" width="16" height="16" fill="#2a1916"/>
+      <rect x="2" y="3" width="3" height="11" fill="#463e3c"/>
+      <rect x="11" y="3" width="3" height="11" fill="#463e3c"/>
+      <rect x="5" y="6" width="6" height="8" fill="#383230"/>
+      <rect x="7" y="9" width="2" height="5" fill="#ef8736"/>
+      <rect x="7" y="11" width="2" height="3" fill="#f9d267"/>
+      <rect x="3" y="2" width="1" height="1" fill="#ef8736"/>
+      <rect x="12" y="2" width="1" height="1" fill="#ef8736"/>
+      <rect x="0" y="14" width="16" height="2" fill="#1e1817"/>
+    </svg>`,
+    cloudspire: `<svg width="28" height="28" viewBox="0 0 16 16" shape-rendering="crispEdges">
+      <rect x="0" y="0" width="16" height="16" fill="#3b688c"/>
+      <rect x="2" y="8" width="12" height="2" fill="#63bd5b"/>
+      <rect x="3" y="10" width="10" height="2" fill="#825f42"/>
+      <rect x="5" y="12" width="6" height="2" fill="#636972"/>
+      <rect x="7" y="14" width="2" height="1" fill="#4c5159"/>
+      <rect x="7" y="4" width="2" height="4" fill="#e5edf2"/>
+      <rect x="6" y="3" width="4" height="2" fill="#c4d9e8"/>
+      <rect x="1" y="3" width="3" height="1" fill="#dce9f2"/>
+      <rect x="12" y="5" width="3" height="1" fill="#dce9f2"/>
+    </svg>`,
+    ironworks: `<svg width="28" height="28" viewBox="0 0 16 16" shape-rendering="crispEdges">
+      <rect x="0" y="0" width="16" height="16" fill="#2b2b2c"/>
+      <rect x="6" y="2" width="4" height="12" fill="#8b9094"/>
+      <rect x="2" y="6" width="12" height="4" fill="#8b9094"/>
+      <rect x="4" y="4" width="8" height="8" fill="#a8adb0"/>
+      <rect x="6" y="6" width="4" height="4" fill="#d9833b"/>
+      <rect x="7" y="7" width="2" height="2" fill="#2b2b2c"/>
+    </svg>`,
+    kuroshio: `<svg width="28" height="28" viewBox="0 0 16 16" shape-rendering="crispEdges">
+      <rect x="0" y="0" width="16" height="10" fill="#263b5e"/>
+      <rect x="0" y="10" width="16" height="6" fill="#2b8ea0"/>
+      <rect x="2" y="11" width="4" height="1" fill="#7be0e8"/>
+      <rect x="10" y="13" width="4" height="1" fill="#7be0e8"/>
+      <rect x="5" y="6" width="6" height="4" fill="#4f5659"/>
+      <rect x="7" y="4" width="2" height="2" fill="#5fb85c"/>
+      <rect x="11" y="2" width="3" height="3" fill="#f0c869"/>
+    </svg>`,
+    frosthollow: `<svg width="28" height="28" viewBox="0 0 16 16" shape-rendering="crispEdges">
+      <rect x="0" y="0" width="16" height="16" fill="#3a526b"/>
+      <rect x="2" y="10" width="12" height="6" fill="#6b7e91"/>
+      <rect x="4" y="6" width="8" height="4" fill="#8fa5ba"/>
+      <rect x="6" y="3" width="4" height="3" fill="#e8f3fa"/>
+      <rect x="5" y="5" width="6" height="2" fill="#d2e6f5"/>
+      <rect x="3" y="9" width="10" height="2" fill="#dcebf7"/>
+      <rect x="2" y="3" width="1" height="1" fill="#ffffff"/>
+      <rect x="13" y="5" width="1" height="1" fill="#ffffff"/>
+    </svg>`,
+    duskwatch: `<svg width="28" height="28" viewBox="0 0 16 16" shape-rendering="crispEdges">
+      <rect x="0" y="0" width="16" height="16" fill="#1d2238"/>
+      <rect x="6" y="3" width="4" height="10" fill="#3e424d"/>
+      <rect x="5" y="5" width="6" height="6" fill="#292d36"/>
+      <rect x="6" y="6" width="4" height="4" fill="#f3b648"/>
+      <rect x="7" y="7" width="2" height="2" fill="#fff2b8"/>
+      <rect x="2" y="3" width="1" height="1" fill="#e8d89b"/>
+      <rect x="13" y="4" width="1" height="1" fill="#e8d89b"/>
+      <rect x="0" y="13" width="16" height="3" fill="#29313d"/>
+    </svg>`,
+    direct: `<svg width="28" height="28" viewBox="0 0 16 16" shape-rendering="crispEdges">
+      <rect x="0" y="0" width="16" height="16" fill="#211d1a"/>
+      <rect x="2" y="2" width="12" height="12" fill="#463e37"/>
+      <rect x="4" y="4" width="8" height="8" fill="#d9833b"/>
+      <rect x="6" y="6" width="4" height="4" fill="#f6d186"/>
+    </svg>`
+  };
+
+  const PACK_ICON_SVGS = {
+    verdant: `<svg width="32" height="32" viewBox="0 0 16 16" shape-rendering="crispEdges">
+      <rect x="0" y="0" width="16" height="16" fill="#2e5c34"/>
+      <rect x="0" y="0" width="16" height="7" fill="#52b84e"/>
+      <rect x="2" y="1" width="4" height="2" fill="#7be06b"/>
+      <rect x="10" y="2" width="3" height="2" fill="#7be06b"/>
+      <rect x="0" y="7" width="16" height="9" fill="#6f4e37"/>
+      <rect x="2" y="7" width="3" height="3" fill="#3f993d"/>
+      <rect x="9" y="7" width="4" height="2" fill="#3f993d"/>
+      <rect x="5" y="4" width="2" height="2" fill="#f5d75f"/>
+      <rect x="12" y="5" width="2" height="2" fill="#f0826c"/>
+    </svg>`,
+    hd32: `<svg width="32" height="32" viewBox="0 0 16 16" shape-rendering="crispEdges">
+      <rect x="0" y="0" width="16" height="16" fill="#5c5954"/>
+      <rect x="0" y="0" width="7" height="3" fill="#7f7b74"/>
+      <rect x="8" y="0" width="8" height="3" fill="#726e67"/>
+      <rect x="0" y="4" width="4" height="3" fill="#6e6a63"/>
+      <rect x="5" y="4" width="7" height="3" fill="#87827a"/>
+      <rect x="13" y="4" width="3" height="3" fill="#75716a"/>
+      <rect x="0" y="8" width="8" height="3" fill="#7c7870"/>
+      <rect x="9" y="8" width="7" height="3" fill="#6b6760"/>
+      <rect x="0" y="12" width="5" height="4" fill="#736f68"/>
+      <rect x="6" y="12" width="10" height="4" fill="#827d75"/>
+      <rect x="0" y="3" width="16" height="1" fill="#3b3834"/>
+      <rect x="0" y="7" width="16" height="1" fill="#3b3834"/>
+      <rect x="0" y="11" width="16" height="1" fill="#3b3834"/>
+    </svg>`,
+    native: `<svg width="32" height="32" viewBox="0 0 16 16" shape-rendering="crispEdges">
+      <rect x="0" y="0" width="16" height="6" fill="#63b559"/>
+      <rect x="3" y="1" width="4" height="2" fill="#82cf74"/>
+      <rect x="0" y="6" width="16" height="10" fill="#7d5c40"/>
+      <rect x="2" y="6" width="2" height="2" fill="#529e4a"/>
+      <rect x="10" y="6" width="3" height="2" fill="#529e4a"/>
+      <rect x="3" y="10" width="3" height="2" fill="#946f4e"/>
+      <rect x="10" y="11" width="3" height="2" fill="#61452e"/>
+    </svg>`,
+    ember: `<svg width="32" height="32" viewBox="0 0 16 16" shape-rendering="crispEdges">
+      <rect x="0" y="0" width="16" height="16" fill="#2c2524"/>
+      <rect x="1" y="1" width="6" height="6" fill="#423735"/>
+      <rect x="9" y="1" width="6" height="6" fill="#3a3130"/>
+      <rect x="1" y="9" width="6" height="6" fill="#3a3130"/>
+      <rect x="9" y="9" width="6" height="6" fill="#473b39"/>
+      <rect x="7" y="0" width="2" height="16" fill="#db6c28"/>
+      <rect x="0" y="7" width="16" height="2" fill="#db6c28"/>
+      <rect x="7" y="7" width="2" height="2" fill="#ffd670"/>
+    </svg>`,
+    frost: `<svg width="32" height="32" viewBox="0 0 16 16" shape-rendering="crispEdges">
+      <rect x="0" y="0" width="16" height="6" fill="#e6f2fa"/>
+      <rect x="2" y="5" width="3" height="2" fill="#cce2f2"/>
+      <rect x="9" y="5" width="4" height="3" fill="#cce2f2"/>
+      <rect x="0" y="6" width="16" height="10" fill="#5b6f80"/>
+      <rect x="3" y="9" width="4" height="2" fill="#73899c"/>
+      <rect x="10" y="11" width="4" height="2" fill="#465766"/>
+    </svg>`,
+    dusk: `<svg width="32" height="32" viewBox="0 0 16 16" shape-rendering="crispEdges">
+      <rect x="0" y="0" width="16" height="16" fill="#1e243d"/>
+      <rect x="5" y="2" width="6" height="2" fill="#4b5060"/>
+      <rect x="4" y="4" width="8" height="8" fill="#363a47"/>
+      <rect x="5" y="5" width="6" height="6" fill="#f0af3c"/>
+      <rect x="6" y="6" width="4" height="4" fill="#fff0ad"/>
+      <rect x="5" y="12" width="6" height="2" fill="#4b5060"/>
+      <rect x="2" y="2" width="1" height="1" fill="#e8dc9e"/>
+      <rect x="13" y="4" width="1" height="1" fill="#e8dc9e"/>
+    </svg>`,
+    water: `<svg width="32" height="32" viewBox="0 0 16 16" shape-rendering="crispEdges">
+      <rect x="0" y="0" width="16" height="16" fill="#23889e"/>
+      <rect x="0" y="0" width="16" height="4" fill="#32a4bc"/>
+      <rect x="2" y="2" width="5" height="1" fill="#9bf0f5"/>
+      <rect x="10" y="5" width="4" height="1" fill="#78dce6"/>
+      <rect x="3" y="9" width="6" height="1" fill="#63cad9"/>
+      <rect x="9" y="12" width="5" height="2" fill="#1c6c7d"/>
+      <rect x="2" y="13" width="4" height="2" fill="#466c69"/>
+    </svg>`
+  };
+
+  function starSvg(filled) {
+    return filled
+      ? `<svg width="15" height="15" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+          <rect x="7" y="1" width="2" height="4" fill="currentColor"/>
+          <rect x="1" y="5" width="14" height="2" fill="currentColor"/>
+          <rect x="3" y="7" width="10" height="2" fill="currentColor"/>
+          <rect x="5" y="9" width="6" height="2" fill="currentColor"/>
+          <rect x="3" y="11" width="3" height="3" fill="currentColor"/>
+          <rect x="10" y="11" width="3" height="3" fill="currentColor"/>
+        </svg>`
+      : `<svg width="15" height="15" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+          <rect x="7" y="1" width="2" height="3" fill="currentColor"/>
+          <rect x="1" y="5" width="5" height="2" fill="currentColor"/>
+          <rect x="10" y="5" width="5" height="2" fill="currentColor"/>
+          <rect x="3" y="7" width="2" height="2" fill="currentColor"/>
+          <rect x="11" y="7" width="2" height="2" fill="currentColor"/>
+          <rect x="4" y="9" width="2" height="2" fill="currentColor"/>
+          <rect x="10" y="9" width="2" height="2" fill="currentColor"/>
+          <rect x="3" y="11" width="3" height="3" fill="currentColor"/>
+          <rect x="10" y="11" width="3" height="3" fill="currentColor"/>
+          <rect x="6" y="10" width="4" height="1" fill="currentColor"/>
+        </svg>`;
+  }
+
+  function pingBarsSvg(ms) {
+    const level = ms < 45 ? 4 : ms < 85 ? 3 : ms < 130 ? 2 : 1;
+    const color = level >= 3 ? '#73cf6e' : level === 2 ? '#e5be53' : '#e06d5e';
+    const dim = '#413c36';
+    return `<svg width="14" height="12" viewBox="0 0 14 12" shape-rendering="crispEdges" aria-hidden="true">
+      <rect x="0" y="8" width="2" height="4" fill="${level >= 1 ? color : dim}"/>
+      <rect x="4" y="6" width="2" height="6" fill="${level >= 2 ? color : dim}"/>
+      <rect x="8" y="3" width="2" height="9" fill="${level >= 3 ? color : dim}"/>
+      <rect x="12" y="0" width="2" height="12" fill="${level >= 4 ? color : dim}"/>
+    </svg>`;
+  }
+
+  function playerIconSvg() {
+    return `<svg width="12" height="12" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true">
+      <rect x="4" y="1" width="4" height="4" fill="#b6ac9b"/>
+      <rect x="2" y="6" width="8" height="5" fill="#b6ac9b"/>
+    </svg>`;
+  }
+
+  /* =========================================================
+     DATA MODELS
+     ========================================================= */
+  const REGION_NAMES = {
+    NA: 'North America',
+    EU: 'Europe',
+    AP: 'Asia Pacific'
+  };
+
+  const REALMS = [
+    {
+      id: 'oakridge',
+      name: 'Oakridge Commons',
+      mode: 'Survival Frontier',
+      biome: 'Sunlit Meadow',
+      region: 'NA',
+      players: 148,
+      maxPlayers: 200,
+      ping: 24,
+      favorite: true,
+      address: 'oakridge.horizon.gg',
+      desc: 'Cooperative frontier towns with seasonal harvests, rail lines, and player markets.',
+      mood: 'meadow'
+    },
+    {
+      id: 'cinder',
+      name: 'Cinderhold Keep',
+      mode: 'Hardcore Citadel',
+      biome: 'Basalt Caldera',
+      region: 'EU',
+      players: 84,
+      maxPlayers: 120,
+      ping: 38,
+      favorite: true,
+      address: 'cinder.horizon.gg',
+      desc: 'Single-life volcanic fortress raids, forged copper relics, and shifting ember storms.',
+      mood: 'ember'
+    },
+    {
+      id: 'cloudspire',
+      name: 'Cloudspire Isles',
+      mode: 'Co-op Skyblock',
+      biome: 'Alpine Drift',
+      region: 'NA',
+      players: 216,
+      maxPlayers: 250,
+      ping: 31,
+      favorite: false,
+      address: 'cloudspire.horizon.gg',
+      desc: 'Floating archipelagos linked by timber airbridges and automated windcraft lifts.',
+      mood: 'frost'
+    },
+    {
+      id: 'ironworks',
+      name: 'Ironworks Valley',
+      mode: 'Technical Quarry',
+      biome: 'Highland Gorge',
+      region: 'EU',
+      players: 62,
+      maxPlayers: 100,
+      ping: 44,
+      favorite: false,
+      address: 'ironworks.horizon.gg',
+      desc: 'High-tick engineering valleys built for ore smelters, sorting yards, and rail networks.',
+      mood: 'meadow'
+    },
+    {
+      id: 'kuroshio',
+      name: 'Kuroshio Atoll',
+      mode: 'Sea Expedition',
+      biome: 'Twilight Reef',
+      region: 'AP',
+      players: 119,
+      maxPlayers: 150,
+      ping: 108,
+      favorite: false,
+      address: 'kuroshio.horizon.gg',
+      desc: 'Volcanic coral archipelagos, sunken lantern temples, and open-water timber voyages.',
+      mood: 'dusk'
+    },
+    {
+      id: 'frosthollow',
+      name: 'Frosthollow Peak',
+      mode: 'Creative Plots',
+      biome: 'Glacier Ridge',
+      region: 'NA',
+      players: 41,
+      maxPlayers: 120,
+      ping: 19,
+      favorite: false,
+      address: 'frosthollow.horizon.gg',
+      desc: 'Collaborative alpine megabuild preserves with live brush tools and schematic export.',
+      mood: 'frost'
+    },
+    {
+      id: 'duskwatch',
+      name: 'Duskwatch Frontier',
+      mode: 'Night Survival',
+      biome: 'Lantern Woods',
+      region: 'AP',
+      players: 95,
+      maxPlayers: 150,
+      ping: 136,
+      favorite: false,
+      address: 'duskwatch.horizon.gg',
+      desc: 'Lantern-lit border outposts defending timber keeps against nightly phantom sieges.',
+      mood: 'dusk'
+    }
+  ];
+
+  const PACK_CATALOG = {
+    verdant: {
+      id: 'verdant',
+      name: 'Verdant Canopy',
+      res: '16x',
+      desc: 'Lush moss turf and wildflowers',
+      icon: 'verdant',
+      locked: false,
+      overrides: { terrain: 'verdant', foliage: 'lush', motes: 'pollen' }
+    },
+    hd32: {
+      id: 'hd32',
+      name: 'Crisp Pixel 32x',
+      res: '32x',
+      desc: 'Chiseled stone and mortar grain',
+      icon: 'hd32',
+      locked: false,
+      overrides: { detail: 'hd32' }
+    },
+    ember: {
+      id: 'ember',
+      name: 'Ember Forge',
+      res: '16x',
+      desc: 'Molten sky and charred basalt',
+      icon: 'ember',
+      locked: false,
+      overrides: { sky: 'ember', terrain: 'ember', lantern: 'molten', motes: 'embers' }
+    },
+    frost: {
+      id: 'frost',
+      name: 'Frostpeak Timber',
+      res: '16x',
+      desc: 'Snow caps and glacier daylight',
+      icon: 'frost',
+      locked: false,
+      overrides: { sky: 'frost', terrain: 'frost', foliage: 'snow', motes: 'snow' }
+    },
+    dusk: {
+      id: 'dusk',
+      name: 'Dusk Lanterns',
+      res: '16x',
+      desc: 'Twilight sky and lantern fireflies',
+      icon: 'dusk',
+      locked: false,
+      overrides: { sky: 'dusk', lantern: 'bright', motes: 'fireflies' }
+    },
+    water: {
+      id: 'water',
+      name: 'Clear Waters',
+      res: '16x',
+      desc: 'Turquoise streams and pebbles',
+      icon: 'water',
+      locked: false,
+      overrides: { water: 'clear' }
+    },
+    native: {
+      id: 'native',
+      name: 'Horizon Native',
+      res: '16x',
+      desc: 'Base carved world materials',
+      icon: 'native',
+      locked: true,
+      overrides: {
+        sky: 'meadow',
+        terrain: 'meadow',
+        foliage: 'meadow',
+        water: 'classic',
+        detail: 'px16',
+        lantern: 'warm',
+        motes: 'dust'
+      }
+    }
+  };
+
+  const DEFAULT_ACTIVE_PACKS = ['verdant', 'hd32', 'native'];
+  const DEFAULT_AVAILABLE_PACKS = ['ember', 'frost', 'dusk', 'water'];
+
+  /* =========================================================
+     APPLICATION STATE
+     ========================================================= */
+  const state = {
+    screen: 'realms', // 'realms' | 'packs'
+    region: 'ALL',
+    search: '',
+    favOnly: false,
+    focusedRealmId: 'oakridge',
+    activePacks: [...DEFAULT_ACTIVE_PACKS],
+    availablePacks: [...DEFAULT_AVAILABLE_PACKS],
+    appliedSignature: DEFAULT_ACTIVE_PACKS.join(','),
+    packFocusCol: 'active', // 'available' | 'active'
+    packFocusIndex: 0,
+    dioramaAngle: 0, // 0..3
+    modal: null, // null | 'direct' | 'connect'
+    lastModalTrigger: null,
+    connectTimerIds: [],
+    connectDone: false
+  };
+
+  /* =========================================================
+     THEME / PACK RESOLVER
+     ========================================================= */
+  const SKY_PALETTES = {
+    meadow: {
+      top: [62, 108, 152],
+      mid: [120, 168, 198],
+      horizon: [224, 196, 146],
+      sun: '#f8e39d',
+      cloud: '#efe8da',
+      cloudShade: '#c6bea9',
+      farMtn: '#4e697a',
+      midMtn: '#3c5956',
+      stars: false
+    },
+    ember: {
+      top: [44, 24, 28],
+      mid: [112, 46, 36],
+      horizon: [216, 118, 54],
+      sun: '#ffbc5e',
+      cloud: '#8c5344',
+      cloudShade: '#573029',
+      farMtn: '#3d2424',
+      midMtn: '#2c1c1c',
+      stars: false
+    },
+    frost: {
+      top: [54, 88, 128],
+      mid: [116, 158, 194],
+      horizon: [210, 232, 245],
+      sun: '#f4fbff',
+      cloud: '#e8f3fa',
+      cloudShade: '#b2cadb',
+      farMtn: '#5f7d99',
+      midMtn: '#466178',
+      stars: false
+    },
+    dusk: {
+      top: [20, 26, 52],
+      mid: [42, 49, 86],
+      horizon: [120, 84, 102],
+      sun: '#e9e4c8',
+      cloud: '#525474',
+      cloudShade: '#343652',
+      farMtn: '#2a314d',
+      midMtn: '#20273b',
+      stars: true
+    }
+  };
+
+  const TERRAIN_PALETTES = {
+    meadow: {
+      grassTop: '#66b557',
+      grassLight: '#82cf6d',
+      grassSide: '#4c9442',
+      dirt: '#7c5b40',
+      dirtShade: '#5c412c',
+      stone: '#73706a',
+      stoneLight: '#8f8b84',
+      stoneDark: '#4f4c48',
+      wood: '#78563a',
+      woodDark: '#573c27',
+      leaves: '#428c3e',
+      leavesLight: '#5eb054',
+      flowers: false,
+      lavaSeams: false
+    },
+    verdant: {
+      grassTop: '#4bb84c',
+      grassLight: '#7ce368',
+      grassSide: '#33943c',
+      dirt: '#6b4d37',
+      dirtShade: '#4d3625',
+      stone: '#666b64',
+      stoneLight: '#848c80',
+      stoneDark: '#464a45',
+      wood: '#6f4f33',
+      woodDark: '#4d3520',
+      leaves: '#2f8a3c',
+      leavesLight: '#58c95d',
+      flowers: true,
+      lavaSeams: false
+    },
+    ember: {
+      grassTop: '#564742',
+      grassLight: '#735e56',
+      grassSide: '#3d322f',
+      dirt: '#382f2d',
+      dirtShade: '#261f1e',
+      stone: '#3f3837',
+      stoneLight: '#594e4c',
+      stoneDark: '#262120',
+      wood: '#5e3c2a',
+      woodDark: '#3f261a',
+      leaves: '#8c4b2b',
+      leavesLight: '#c46c35',
+      flowers: false,
+      lavaSeams: true
+    },
+    frost: {
+      grassTop: '#e3f1fa',
+      grassLight: '#ffffff',
+      grassSide: '#bfd6e6',
+      dirt: '#665b54',
+      dirtShade: '#4a413c',
+      stone: '#6b7985',
+      stoneLight: '#8a9aa8',
+      stoneDark: '#495561',
+      wood: '#615246',
+      woodDark: '#42372e',
+      leaves: '#3c6e69',
+      leavesLight: '#b9dbe8',
+      flowers: false,
+      lavaSeams: false
+    }
+  };
+
+  function resolvePacks(packIds = state.activePacks) {
+    const resolved = {
+      sky: 'meadow',
+      terrain: 'meadow',
+      foliage: 'meadow',
+      water: 'classic',
+      detail: 'px16',
+      lantern: 'warm',
+      motes: 'dust',
+      sources: {
+        sky: 'Horizon Native',
+        terrain: 'Horizon Native',
+        detail: 'Horizon Native'
+      }
+    };
+
+    const assigned = new Set();
+    for (const id of packIds) {
+      const pack = PACK_CATALOG[id];
+      if (!pack) continue;
+      for (const [k, v] of Object.entries(pack.overrides)) {
+        if (!assigned.has(k)) {
+          resolved[k] = v;
+          assigned.add(k);
+          if (k === 'sky' || k === 'terrain' || k === 'detail') {
+            resolved.sources[k] = pack.name;
+          }
+        }
+      }
+    }
+    return resolved;
+  }
+
+  function getActiveWorldLook() {
+    const base = resolvePacks();
+    if (state.screen === 'realms' && base.sources.sky === 'Horizon Native') {
+      const realm = REALMS.find((r) => r.id === state.focusedRealmId) || REALMS[0];
+      if (realm) {
+        const mood = realm.mood;
+        return {
+          ...base,
+          sky: mood,
+          terrain: mood === 'ember' ? 'ember' : mood === 'frost' ? 'frost' : base.terrain,
+          lantern: mood === 'dusk' ? 'bright' : mood === 'ember' ? 'molten' : base.lantern,
+          motes: mood === 'ember' ? 'embers' : mood === 'frost' ? 'snow' : mood === 'dusk' ? 'fireflies' : base.motes
+        };
+      }
+    }
+    return base;
+  }
+
+  /* =========================================================
+     DOM REFERENCES
+     ========================================================= */
+  const el = {
+    tabRealms: document.getElementById('tab-realms'),
+    tabPacks: document.getElementById('tab-packs'),
+    activePackBadge: document.getElementById('active-pack-badge'),
+    screenRealms: document.getElementById('screen-realms'),
+    screenPacks: document.getElementById('screen-packs'),
+    topActions: document.getElementById('top-actions'),
+    btnDirectConnect: document.getElementById('btn-direct-connect'),
+
+    realmSearch: document.getElementById('realm-search'),
+    searchClear: document.getElementById('search-clear'),
+    regionBtns: Array.from(document.querySelectorAll('[data-region]')),
+    btnFavFilter: document.getElementById('btn-fav-filter'),
+    btnRefreshRealms: document.getElementById('btn-refresh-realms'),
+    realmList: document.getElementById('realm-list'),
+
+    realmBannerCanvas: document.getElementById('realm-banner-canvas'),
+    detailCrest: document.getElementById('detail-crest'),
+    detailName: document.getElementById('detail-name'),
+    detailMode: document.getElementById('detail-mode'),
+    detailDesc: document.getElementById('detail-desc'),
+    detailPlayers: document.getElementById('detail-players'),
+    detailPing: document.getElementById('detail-ping'),
+    detailRegion: document.getElementById('detail-region'),
+    detailBiome: document.getElementById('detail-biome'),
+    detailAddress: document.getElementById('detail-address'),
+    btnCopyAddress: document.getElementById('btn-copy-address'),
+    btnJoinRealm: document.getElementById('btn-join-realm'),
+
+    availList: document.getElementById('available-list'),
+    activeList: document.getElementById('active-list'),
+    availCount: document.getElementById('avail-count'),
+    previewCanvas: document.getElementById('preview-canvas'),
+    dioramaFrame: document.getElementById('diorama-frame'),
+    btnRotateDiorama: document.getElementById('btn-rotate-diorama'),
+    dioramaAngleLabel: document.getElementById('diorama-angle-label'),
+    swatchTurf: document.getElementById('swatch-turf'),
+    swatchStone: document.getElementById('swatch-stone'),
+    swatchTimber: document.getElementById('swatch-timber'),
+    swatchWater: document.getElementById('swatch-water'),
+    srcSky: document.getElementById('src-sky'),
+    srcTerrain: document.getElementById('src-terrain'),
+    srcDetail: document.getElementById('src-detail'),
+    btnApplyPacks: document.getElementById('btn-apply-packs'),
+    btnResetPacks: document.getElementById('btn-reset-packs'),
+    dragGhost: document.getElementById('drag-ghost'),
+
+    modalDirect: document.getElementById('modal-direct'),
+    directForm: document.getElementById('direct-form'),
+    directInput: document.getElementById('direct-input'),
+    directError: document.getElementById('direct-error'),
+    btnDirectClose: document.getElementById('btn-direct-close'),
+    btnDirectCancel: document.getElementById('btn-direct-cancel'),
+    recentChips: Array.from(document.querySelectorAll('.recent-chip')),
+
+    modalConnect: document.getElementById('modal-connect'),
+    connectCrest: document.getElementById('connect-crest'),
+    connectName: document.getElementById('connect-name'),
+    connectAddr: document.getElementById('connect-addr'),
+    connectStageText: document.getElementById('connect-stage-text'),
+    connectPct: document.getElementById('connect-pct'),
+    voxelTrack: document.getElementById('voxel-progress-track'),
+    connectedBanner: document.getElementById('connected-banner'),
+    connectedMsg: document.getElementById('connected-msg'),
+    btnConnectCancel: document.getElementById('btn-connect-cancel'),
+
+    worldCanvas: document.getElementById('world-canvas'),
+    worldPulse: document.getElementById('world-pulse'),
+    toastStamp: document.getElementById('toast-stamp')
+  };
+
+  /* Build 16 progress segments once */
+  const progressSegs = [];
+  for (let i = 0; i < 16; i++) {
+    const seg = document.createElement('div');
+    seg.className = 'voxel-seg';
+    el.voxelTrack.appendChild(seg);
+    progressSegs.push(seg);
+  }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    el.toastStamp.textContent = msg;
+    el.toastStamp.classList.add('is-visible');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      el.toastStamp.classList.remove('is-visible');
+    }, 1800);
+  }
+
+  function pulseWorldFlash() {
+    el.worldPulse.classList.add('is-flashing');
+    setTimeout(() => el.worldPulse.classList.remove('is-flashing'), 85);
+  }
+
+  /* =========================================================
+     SCREEN SWITCHING
+     ========================================================= */
+  function setScreen(next) {
+    if (state.screen === next) return;
+    state.screen = next;
+    const isRealms = next === 'realms';
+
+    el.tabRealms.classList.toggle('is-active', isRealms);
+    el.tabRealms.setAttribute('aria-selected', String(isRealms));
+    el.tabPacks.classList.toggle('is-active', !isRealms);
+    el.tabPacks.setAttribute('aria-selected', String(!isRealms));
+
+    el.screenRealms.classList.toggle('is-active', isRealms);
+    el.screenRealms.setAttribute('aria-hidden', String(!isRealms));
+    el.screenPacks.classList.toggle('is-active', !isRealms);
+    el.screenPacks.setAttribute('aria-hidden', String(isRealms));
+
+    el.btnDirectConnect.style.display = isRealms ? 'inline-flex' : 'none';
+
+    if (!isRealms) {
+      renderPacks();
+      renderPackPreview();
+    } else {
+      renderRealmList();
+      renderRealmDetail();
+    }
+  }
+
+  el.tabRealms.addEventListener('click', () => setScreen('realms'));
+  el.tabPacks.addEventListener('click', () => setScreen('packs'));
+
+  /* =========================================================
+     REALMS BROWSER LOGIC & RENDERING
+     ========================================================= */
+  function getFilteredRealms() {
+    const q = state.search.trim().toLowerCase();
+    return REALMS.filter((r) => {
+      if (state.region !== 'ALL' && r.region !== state.region) return false;
+      if (state.favOnly && !r.favorite) return false;
+      if (q) {
+        const hay = `${r.name} ${r.mode} ${r.biome} ${r.address} ${r.region}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    }).sort((a, b) => Number(b.favorite) - Number(a.favorite));
+  }
+
+  function pingClass(ms) {
+    return ms < 55 ? 'ping-good' : ms < 115 ? 'ping-mid' : 'ping-high';
+  }
+
+  function renderRealmList() {
+    const list = getFilteredRealms();
+    el.realmList.innerHTML = '';
+
+    if (!list.length) {
+      el.btnJoinRealm.disabled = true;
+      el.realmList.innerHTML = `
+        <div class="empty-state">
+          <div class="empty-title">No realms match this filter</div>
+          <button class="btn btn-sm" id="btn-clear-filters" type="button">Show All Realms</button>
+        </div>
+      `;
+      const clearBtn = document.getElementById('btn-clear-filters');
+      if (clearBtn) {
+        clearBtn.addEventListener('click', () => {
+          state.region = 'ALL';
+          state.search = '';
+          state.favOnly = false;
+          el.realmSearch.value = '';
+          syncFilterUi();
+          renderRealmList();
+          renderRealmDetail();
+        });
+      }
+      return;
+    }
+
+    el.btnJoinRealm.disabled = false;
+
+    if (!list.some((r) => r.id === state.focusedRealmId)) {
+      state.focusedRealmId = list[0].id;
+    }
+
+    for (const realm of list) {
+      const row = document.createElement('div');
+      row.className = 'realm-row' + (realm.id === state.focusedRealmId ? ' is-focused' : '');
+      row.setAttribute('role', 'option');
+      row.setAttribute('aria-selected', String(realm.id === state.focusedRealmId));
+      row.dataset.id = realm.id;
+      row.tabIndex = 0;
+
+      row.innerHTML = `
+        <div class="realm-crest">${CREST_SVGS[realm.id]}</div>
+        <div class="realm-meta">
+          <div class="realm-name-line">
+            <span class="realm-name">${realm.name}</span>
+          </div>
+          <span class="realm-mode">${realm.mode}</span>
+        </div>
+        <span class="region-stamp">${realm.region}</span>
+        <div class="realm-stats">
+          <span class="stat-pair" title="Players">
+            ${playerIconSvg()}
+            <span>${realm.players}<span class="dim">/${realm.maxPlayers}</span></span>
+          </span>
+          <span class="ping-pair ${pingClass(realm.ping)}" title="Ping">
+            <span>${realm.ping} ms</span>
+            ${pingBarsSvg(realm.ping)}
+          </span>
+        </div>
+        <div class="row-actions">
+          <span class="enter-cue">ENTER</span>
+          <button
+            type="button"
+            class="fav-btn ${realm.favorite ? 'is-fav' : ''}"
+            data-fav="${realm.id}"
+            aria-label="${realm.favorite ? 'Remove favorite' : 'Favorite realm'}"
+            aria-pressed="${realm.favorite}"
+          >${starSvg(realm.favorite)}</button>
+        </div>
+      `;
+
+      row.addEventListener('mouseenter', () => {
+        if (state.focusedRealmId !== realm.id) {
+          focusRealm(realm.id, false);
+        }
+      });
+
+      row.addEventListener('click', (e) => {
+        const favTarget = e.target.closest('[data-fav]');
+        if (favTarget) {
+          e.stopPropagation();
+          toggleFavorite(realm.id);
+          return;
+        }
+        focusRealm(realm.id, false);
+      });
+
+      row.addEventListener('dblclick', (e) => {
+        if (e.target.closest('[data-fav]')) return;
+        focusRealm(realm.id, false);
+        startConnect(realm, row);
+      });
+
+      el.realmList.appendChild(row);
+    }
+  }
+
+  function focusRealm(id, scrollIntoView = true) {
+    state.focusedRealmId = id;
+    const rows = el.realmList.querySelectorAll('.realm-row');
+    rows.forEach((r) => {
+      const match = r.dataset.id === id;
+      r.classList.toggle('is-focused', match);
+      r.setAttribute('aria-selected', String(match));
+      if (match && scrollIntoView) {
+        r.scrollIntoView({ block: 'nearest' });
+      }
+    });
+    renderRealmDetail();
+  }
+
+  function toggleFavorite(id) {
+    const realm = REALMS.find((r) => r.id === id);
+    if (!realm) return;
+    realm.favorite = !realm.favorite;
+    renderRealmList();
+    renderRealmDetail();
+  }
+
+  function drawRealmBanner(realm) {
+    const cvs = el.realmBannerCanvas;
+    const ctx = cvs.getContext('2d');
+    const w = cvs.width;
+    const h = cvs.height;
+    const sky = SKY_PALETTES[realm.mood] || SKY_PALETTES.meadow;
+    const ter = TERRAIN_PALETTES[realm.mood === 'ember' ? 'ember' : realm.mood === 'frost' ? 'frost' : 'meadow'];
+
+    ctx.imageSmoothingEnabled = false;
+
+    // Stepped sky bands
+    for (let y = 0; y < h; y += 6) {
+      const t = y / h;
+      const c1 = t < 0.5 ? sky.top : sky.mid;
+      const c2 = t < 0.5 ? sky.mid : sky.horizon;
+      const lt = t < 0.5 ? t * 2 : (t - 0.5) * 2;
+      const r = Math.round(c1[0] + (c2[0] - c1[0]) * lt);
+      const g = Math.round(c1[1] + (c2[1] - c1[1]) * lt);
+      const b = Math.round(c1[2] + (c2[2] - c1[2]) * lt);
+      ctx.fillStyle = `rgb(${r},${g},${b})`;
+      ctx.fillRect(0, y, w, 6);
+    }
+
+    // Sun / moon
+    ctx.fillStyle = sky.sun;
+    ctx.fillRect(w - 42, 12, 14, 14);
+    if (sky.stars) {
+      ctx.fillStyle = '#f2e8bd';
+      [[24, 12], [58, 8], [104, 16], [148, 10], [82, 24]].forEach(([sx, sy]) => {
+        ctx.fillRect(sx, sy, 2, 2);
+      });
+    }
+
+    // Clouds
+    ctx.fillStyle = sky.cloud;
+    ctx.fillRect(26, 16, 32, 6);
+    ctx.fillRect(118, 22, 28, 5);
+    ctx.fillStyle = sky.cloudShade;
+    ctx.fillRect(26, 21, 32, 2);
+    ctx.fillRect(118, 26, 28, 2);
+
+    // Distant ridge
+    ctx.fillStyle = sky.farMtn;
+    const heights = [36, 44, 52, 46, 38, 42, 56, 60, 48, 40, 34];
+    heights.forEach((mh, idx) => {
+      ctx.fillRect(idx * 20, h - mh, 20, mh);
+    });
+
+    // Foreground terrain blocks
+    for (let x = 0; x < w; x += 10) {
+      const topY = h - 22 - ((x * 7 + realm.ping) % 3) * 4;
+      ctx.fillStyle = ter.grassTop;
+      ctx.fillRect(x, topY, 10, 4);
+      ctx.fillStyle = ter.dirt;
+      ctx.fillRect(x, topY + 4, 10, h - topY);
+    }
+
+    // Dark bottom scrim for crisp title readability
+    const grad = ctx.createLinearGradient(0, h * 0.35, 0, h);
+    grad.addColorStop(0, 'rgba(14,13,11,0)');
+    grad.addColorStop(1, 'rgba(14,13,11,0.88)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+  }
+
+  function renderRealmDetail() {
+    const realm = REALMS.find((r) => r.id === state.focusedRealmId) || REALMS[0];
+    if (!realm) return;
+
+    el.detailCrest.innerHTML = CREST_SVGS[realm.id];
+    el.detailName.textContent = realm.name;
+    el.detailMode.textContent = realm.mode;
+    el.detailDesc.textContent = realm.desc;
+    el.detailPlayers.textContent = `${realm.players} / ${realm.maxPlayers}`;
+    el.detailPing.innerHTML = `<span class="${pingClass(realm.ping)}">${realm.ping} ms</span> ${pingBarsSvg(realm.ping)}`;
+    el.detailRegion.textContent = REGION_NAMES[realm.region];
+    el.detailBiome.textContent = realm.biome;
+    el.detailAddress.textContent = realm.address;
+    drawRealmBanner(realm);
+  }
+
+  function syncFilterUi() {
+    el.searchClear.classList.toggle('is-visible', state.search.length > 0);
+    el.regionBtns.forEach((btn) => {
+      btn.classList.toggle('is-selected', btn.dataset.region === state.region);
+    });
+    el.btnFavFilter.classList.toggle('is-fav-active', state.favOnly);
+    el.btnFavFilter.setAttribute('aria-pressed', String(state.favOnly));
+  }
+
+  el.realmSearch.addEventListener('input', () => {
+    state.search = el.realmSearch.value;
+    syncFilterUi();
+    renderRealmList();
+    renderRealmDetail();
+  });
+
+  el.searchClear.addEventListener('click', () => {
+    state.search = '';
+    el.realmSearch.value = '';
+    syncFilterUi();
+    renderRealmList();
+    renderRealmDetail();
+    el.realmSearch.focus();
+  });
+
+  el.regionBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.region = btn.dataset.region;
+      syncFilterUi();
+      renderRealmList();
+      renderRealmDetail();
+    });
+  });
+
+  el.btnFavFilter.addEventListener('click', () => {
+    state.favOnly = !state.favOnly;
+    syncFilterUi();
+    renderRealmList();
+    renderRealmDetail();
+  });
+
+  el.btnRefreshRealms.addEventListener('click', () => {
+    el.btnRefreshRealms.classList.remove('is-spinning');
+    void el.btnRefreshRealms.offsetWidth;
+    el.btnRefreshRealms.classList.add('is-spinning');
+
+    REALMS.forEach((r) => {
+      const pDelta = Math.floor(Math.random() * 7) - 3;
+      r.ping = Math.max(12, Math.min(185, r.ping + pDelta));
+      const cDelta = Math.floor(Math.random() * 5) - 2;
+      r.players = Math.max(4, Math.min(r.maxPlayers, r.players + cDelta));
+    });
+
+    renderRealmList();
+    renderRealmDetail();
+    showToast('Realms refreshed');
+  });
+
+  el.btnCopyAddress.addEventListener('click', () => {
+    const realm = REALMS.find((r) => r.id === state.focusedRealmId);
+    if (!realm) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(realm.address).catch(() => {});
+    }
+    el.btnCopyAddress.textContent = 'Copied';
+    el.btnCopyAddress.classList.add('confirm-stamp');
+    setTimeout(() => {
+      el.btnCopyAddress.textContent = 'Copy';
+      el.btnCopyAddress.classList.remove('confirm-stamp');
+    }, 1100);
+  });
+
+  el.btnJoinRealm.addEventListener('click', () => {
+    const realm = REALMS.find((r) => r.id === state.focusedRealmId);
+    if (!realm) return;
+    el.btnJoinRealm.classList.remove('confirm-stamp');
+    void el.btnJoinRealm.offsetWidth;
+    el.btnJoinRealm.classList.add('confirm-stamp');
+    startConnect(realm, el.btnJoinRealm);
+  });
+
+  /* =========================================================
+     DIRECT CONNECT & JOIN PROGRESS MODALS
+     ========================================================= */
+  function openDirectModal(trigger) {
+    state.modal = 'direct';
+    state.lastModalTrigger = trigger || el.btnDirectConnect;
+    el.directError.textContent = '';
+    el.modalDirect.classList.add('is-open');
+    el.modalDirect.setAttribute('aria-hidden', 'false');
+    setTimeout(() => {
+      el.directInput.focus();
+      el.directInput.select();
+    }, 40);
+  }
+
+  function closeDirectModal() {
+    state.modal = null;
+    el.modalDirect.classList.remove('is-open');
+    el.modalDirect.setAttribute('aria-hidden', 'true');
+    if (state.lastModalTrigger && typeof state.lastModalTrigger.focus === 'function') {
+      state.lastModalTrigger.focus();
+    }
+  }
+
+  el.btnDirectConnect.addEventListener('click', () => openDirectModal(el.btnDirectConnect));
+  el.btnDirectClose.addEventListener('click', closeDirectModal);
+  el.btnDirectCancel.addEventListener('click', closeDirectModal);
+
+  el.modalDirect.addEventListener('click', (e) => {
+    if (e.target === el.modalDirect) closeDirectModal();
+  });
+
+  el.recentChips.forEach((chip) => {
+    chip.addEventListener('click', () => {
+      el.directInput.value = chip.dataset.addr;
+      el.directError.textContent = '';
+      el.directInput.focus();
+    });
+  });
+
+  el.directForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const raw = el.directInput.value.trim();
+    if (!raw || raw.length < 3 || /\s/.test(raw)) {
+      el.directError.textContent = 'Enter a valid host name or IP address.';
+      el.directInput.focus();
+      return;
+    }
+    const trigger = state.lastModalTrigger;
+    el.modalDirect.classList.remove('is-open');
+    el.modalDirect.setAttribute('aria-hidden', 'true');
+
+    const hostLabel = raw.split(':')[0].split('.')[0];
+    const cleanName = hostLabel.charAt(0).toUpperCase() + hostLabel.slice(1) + ' Realm';
+    startConnect({
+      id: 'direct',
+      name: cleanName,
+      address: raw
+    }, trigger);
+  });
+
+  function clearConnectTimers() {
+    state.connectTimerIds.forEach((id) => clearTimeout(id));
+    state.connectTimerIds = [];
+  }
+
+  function setProgressVisual(pct) {
+    el.connectPct.textContent = `${pct}%`;
+    const filled = Math.round((pct / 100) * progressSegs.length);
+    progressSegs.forEach((seg, idx) => {
+      seg.classList.toggle('is-filled', idx < filled - (pct < 100 ? 1 : 0));
+      seg.classList.toggle('is-leading', pct < 100 && filled > 0 && idx === filled - 1);
+    });
+  }
+
+  function startConnect(target, trigger) {
+    clearConnectTimers();
+    state.modal = 'connect';
+    state.connectDone = false;
+    state.lastModalTrigger = trigger || el.btnJoinRealm;
+
+    el.connectCrest.innerHTML = CREST_SVGS[target.id] || CREST_SVGS.direct;
+    el.connectName.textContent = target.name;
+    el.connectAddr.textContent = target.address;
+    el.connectedBanner.classList.remove('is-visible');
+    el.btnConnectCancel.textContent = 'Cancel';
+    el.btnConnectCancel.className = 'btn btn-danger';
+    el.connectStageText.textContent = 'Resolving realm address';
+    setProgressVisual(6);
+
+    el.modalConnect.classList.add('is-open');
+    el.modalConnect.setAttribute('aria-hidden', 'false');
+    setTimeout(() => el.btnConnectCancel.focus(), 40);
+
+    const steps = [
+      { ms: 380, pct: 24, text: 'Opening encrypted channel' },
+      { ms: 840, pct: 48, text: 'Verifying session handshake' },
+      { ms: 1360, pct: 74, text: `Syncing ${state.activePacks.length} active resource packs` },
+      { ms: 1920, pct: 92, text: 'Streaming spawn terrain chunks' },
+      { ms: 2380, pct: 100, text: 'Entered realm' }
+    ];
+
+    steps.forEach((step) => {
+      const tid = setTimeout(() => {
+        if (state.modal !== 'connect') return;
+        el.connectStageText.textContent = step.text;
+        setProgressVisual(step.pct);
+
+        if (step.pct >= 100) {
+          state.connectDone = true;
+          el.connectedMsg.textContent = `Connected to ${target.name} with ${state.activePacks.length} packs loaded.`;
+          el.connectedBanner.classList.add('is-visible');
+          el.btnConnectCancel.textContent = 'Return to Browser';
+          el.btnConnectCancel.className = 'btn btn-primary';
+          pulseWorldFlash();
+        }
+      }, step.ms);
+      state.connectTimerIds.push(tid);
+    });
+  }
+
+  function cancelConnect(silent = false) {
+    const wasInProgress = state.modal === 'connect' && !state.connectDone;
+    clearConnectTimers();
+    state.modal = null;
+    state.connectDone = false;
+    el.modalConnect.classList.remove('is-open');
+    el.modalConnect.setAttribute('aria-hidden', 'true');
+
+    if (wasInProgress && !silent) {
+      showToast('Connection cancelled');
+    }
+    if (state.lastModalTrigger && typeof state.lastModalTrigger.focus === 'function') {
+      state.lastModalTrigger.focus();
+    }
+  }
+
+  el.btnConnectCancel.addEventListener('click', () => cancelConnect(false));
+
+  /* =========================================================
+     RESOURCE PACKS MANAGER (Click + Drag & Drop + Reorder)
+     ========================================================= */
+  function updatePackHeaderBadge() {
+    el.activePackBadge.textContent = String(state.activePacks.length);
+    el.availCount.textContent = `${state.availablePacks.length} ${state.availablePacks.length === 1 ? 'pack' : 'packs'}`;
+
+    const dirty = state.activePacks.join(',') !== state.appliedSignature;
+    el.btnApplyPacks.textContent = dirty ? 'Apply Packs' : 'Applied';
+    el.btnApplyPacks.disabled = !dirty;
+
+    const isDefault = state.activePacks.join(',') === DEFAULT_ACTIVE_PACKS.join(',');
+    el.btnResetPacks.disabled = isDefault;
+  }
+
+  function enablePack(packId, insertIndex = 0) {
+    const idx = state.availablePacks.indexOf(packId);
+    if (idx === -1) return;
+    state.availablePacks.splice(idx, 1);
+    const maxPos = Math.max(0, state.activePacks.length - 1); // Always above locked base pack
+    const clamped = Math.max(0, Math.min(insertIndex, maxPos));
+    state.activePacks.splice(clamped, 0, packId);
+    state.packFocusCol = 'active';
+    state.packFocusIndex = clamped;
+    renderPacks();
+    renderPackPreview();
+  }
+
+  function disablePack(packId) {
+    const pack = PACK_CATALOG[packId];
+    if (!pack || pack.locked) return false;
+    const idx = state.activePacks.indexOf(packId);
+    if (idx === -1) return false;
+    state.activePacks.splice(idx, 1);
+    state.availablePacks.unshift(packId);
+    state.packFocusCol = 'active';
+    state.packFocusIndex = Math.min(idx, state.activePacks.length - 1);
+    renderPacks();
+    renderPackPreview();
+    return true;
+  }
+
+  function moveActivePack(packId, delta) {
+    const pack = PACK_CATALOG[packId];
+    if (!pack || pack.locked) return;
+    const idx = state.activePacks.indexOf(packId);
+    const maxMovable = state.activePacks.length - 2; // Above locked base pack
+    const next = idx + delta;
+    if (idx === -1 || next < 0 || next > maxMovable) return;
+    state.activePacks.splice(idx, 1);
+    state.activePacks.splice(next, 0, packId);
+    state.packFocusCol = 'active';
+    state.packFocusIndex = next;
+    renderPacks();
+    renderPackPreview();
+  }
+
+  function reorderActivePackTo(packId, insertIdx) {
+    const pack = PACK_CATALOG[packId];
+    if (!pack || pack.locked) return;
+    const fromIdx = state.activePacks.indexOf(packId);
+    if (fromIdx === -1) return;
+    let dest = insertIdx;
+    if (fromIdx < dest) dest -= 1;
+    const maxMovable = state.activePacks.length - 2;
+    dest = Math.max(0, Math.min(dest, maxMovable));
+    if (fromIdx === dest) return;
+    state.activePacks.splice(fromIdx, 1);
+    state.activePacks.splice(dest, 0, packId);
+    state.packFocusCol = 'active';
+    state.packFocusIndex = dest;
+    renderPacks();
+    renderPackPreview();
+  }
+
+  function createPackCard(packId, zone, idx) {
+    const pack = PACK_CATALOG[packId];
+    const card = document.createElement('div');
+    const isFocused = state.packFocusCol === zone && state.packFocusIndex === idx;
+    card.className = 'pack-card' + (pack.locked ? ' is-locked' : '') + (isFocused ? ' is-focused' : '');
+    card.dataset.packId = packId;
+    card.dataset.zone = zone;
+    card.dataset.index = String(idx);
+    card.setAttribute('role', 'option');
+    card.setAttribute('aria-selected', String(isFocused));
+    card.tabIndex = 0;
+
+    const isActive = zone === 'active';
+    const maxMovable = state.activePacks.length - 2;
+
+    let controlsHtml = '';
+    if (!isActive) {
+      controlsHtml = `
+        <button type="button" class="mini-ctrl" data-action="enable" title="Enable pack" aria-label="Enable ${pack.name}">
+          <svg width="10" height="10" viewBox="0 0 10 10" shape-rendering="crispEdges"><rect x="4" y="1" width="2" height="8" fill="currentColor"/><rect x="1" y="4" width="8" height="2" fill="currentColor"/></svg>
+        </button>
+      `;
+    } else if (pack.locked) {
+      controlsHtml = `
+        <span class="mini-ctrl" style="cursor:default;opacity:0.65" title="Required base pack" aria-label="Locked base pack">
+          <svg width="10" height="10" viewBox="0 0 10 10" shape-rendering="crispEdges">
+            <rect x="3" y="1" width="4" height="3" fill="none" stroke="currentColor" stroke-width="1.5"/>
+            <rect x="2" y="4" width="6" height="5" fill="currentColor"/>
+          </svg>
+        </span>
+      `;
+    } else {
+      controlsHtml = `
+        <button type="button" class="mini-ctrl" data-action="up" ${idx === 0 ? 'disabled' : ''} title="Higher priority" aria-label="Move ${pack.name} up">
+          <svg width="10" height="10" viewBox="0 0 10 10" shape-rendering="crispEdges"><rect x="4" y="2" width="2" height="2" fill="currentColor"/><rect x="3" y="4" width="4" height="2" fill="currentColor"/><rect x="2" y="6" width="6" height="2" fill="currentColor"/></svg>
+        </button>
+        <button type="button" class="mini-ctrl" data-action="down" ${idx >= maxMovable ? 'disabled' : ''} title="Lower priority" aria-label="Move ${pack.name} down">
+          <svg width="10" height="10" viewBox="0 0 10 10" shape-rendering="crispEdges"><rect x="2" y="2" width="6" height="2" fill="currentColor"/><rect x="3" y="4" width="4" height="2" fill="currentColor"/><rect x="4" y="6" width="2" height="2" fill="currentColor"/></svg>
+        </button>
+        <button type="button" class="mini-ctrl" data-action="disable" title="Disable pack" aria-label="Disable ${pack.name}">
+          <svg width="10" height="10" viewBox="0 0 10 10" shape-rendering="crispEdges"><rect x="1" y="4" width="8" height="2" fill="currentColor"/></svg>
+        </button>
+      `;
+    }
+
+    card.innerHTML = `
+      ${isActive ? `<span class="priority-rank ${pack.locked ? 'is-base' : ''}">${pack.locked ? 'BASE' : '#' + (idx + 1)}</span>` : ''}
+      <div class="pack-thumb">${PACK_ICON_SVGS[pack.icon]}</div>
+      <div class="pack-info">
+        <div class="pack-title-row">
+          <span class="pack-name">${pack.name}</span>
+          <span class="pack-res">${pack.res}</span>
+        </div>
+        <span class="pack-desc">${pack.desc}</span>
+      </div>
+      <div class="pack-controls">${controlsHtml}</div>
+    `;
+
+    card.addEventListener('mouseenter', () => {
+      if (drag.active) return;
+      state.packFocusCol = zone;
+      state.packFocusIndex = idx;
+      syncPackFocusClasses();
+    });
+
+    card.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      if (e.target.closest('[data-action]')) return;
+      if (pack.locked) {
+        card.classList.remove('locked-nudge');
+        void card.offsetWidth;
+        card.classList.add('locked-nudge');
+        showToast('Horizon Native is required');
+        return;
+      }
+      beginPackPointerDown(e, packId, zone, card);
+    });
+
+    card.addEventListener('click', (e) => {
+      const actBtn = e.target.closest('[data-action]');
+      if (actBtn) {
+        e.stopPropagation();
+        const act = actBtn.dataset.action;
+        if (act === 'enable') enablePack(packId, 0);
+        else if (act === 'disable') disablePack(packId);
+        else if (act === 'up') moveActivePack(packId, -1);
+        else if (act === 'down') moveActivePack(packId, 1);
+        return;
+      }
+      if (drag.justDropped) return;
+      if (pack.locked) return;
+      if (zone === 'available') enablePack(packId, 0);
+      else disablePack(packId);
+    });
+
+    return card;
+  }
+
+  function syncPackFocusClasses(scrollIntoView = false) {
+    [el.availList, el.activeList].forEach((container) => {
+      const z = container.dataset.zone;
+      container.querySelectorAll('.pack-card').forEach((card, idx) => {
+        const match = state.packFocusCol === z && state.packFocusIndex === idx;
+        card.classList.toggle('is-focused', match);
+        card.setAttribute('aria-selected', String(match));
+        if (match && scrollIntoView) {
+          card.scrollIntoView({ block: 'nearest' });
+        }
+      });
+    });
+  }
+
+  function renderPacks() {
+    const availLen = state.availablePacks.length;
+    const activeLen = state.activePacks.length;
+
+    if (state.packFocusCol === 'available' && availLen === 0) {
+      state.packFocusCol = 'active';
+      state.packFocusIndex = 0;
+    } else if (state.packFocusCol === 'available') {
+      state.packFocusIndex = Math.max(0, Math.min(state.packFocusIndex, availLen - 1));
+    } else {
+      state.packFocusIndex = Math.max(0, Math.min(state.packFocusIndex, activeLen - 1));
+    }
+
+    el.availList.innerHTML = '';
+    if (!availLen) {
+      el.availList.innerHTML = `<div class="empty-state"><div class="empty-title">All packs active</div></div>`;
+    } else {
+      state.availablePacks.forEach((id, i) => {
+        el.availList.appendChild(createPackCard(id, 'available', i));
+      });
+    }
+
+    el.activeList.innerHTML = '';
+    state.activePacks.forEach((id, i) => {
+      el.activeList.appendChild(createPackCard(id, 'active', i));
+    });
+
+    updatePackHeaderBadge();
+  }
+
+  /* Custom Smooth Pointer Drag-and-Drop */
+  const drag = {
+    pending: false,
+    active: false,
+    justDropped: false,
+    packId: null,
+    fromZone: null,
+    sourceEl: null,
+    startX: 0,
+    startY: 0,
+    offsetX: 0,
+    offsetY: 0,
+    targetZone: null,
+    insertIndex: 0
+  };
+
+  function beginPackPointerDown(e, packId, zone, cardEl) {
+    const rect = cardEl.getBoundingClientRect();
+    drag.pending = true;
+    drag.active = false;
+    drag.packId = packId;
+    drag.fromZone = zone;
+    drag.sourceEl = cardEl;
+    drag.startX = e.clientX;
+    drag.startY = e.clientY;
+    drag.offsetX = e.clientX - rect.left;
+    drag.offsetY = e.clientY - rect.top;
+    drag.targetZone = null;
+  }
+
+  function clearDropIndicators() {
+    el.availList.classList.remove('is-drop-target');
+    el.activeList.classList.remove('is-drop-target');
+    el.activeList.querySelectorAll('.pack-card').forEach((c) => {
+      c.classList.remove('drop-before', 'drop-after');
+    });
+  }
+
+  window.addEventListener('pointermove', (e) => {
+    if (!drag.pending && !drag.active) return;
+
+    if (drag.pending) {
+      const dist = Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY);
+      if (dist < 6) return;
+      drag.pending = false;
+      drag.active = true;
+      drag.sourceEl.classList.add('is-dragging-source');
+
+      const pack = PACK_CATALOG[drag.packId];
+      el.dragGhost.innerHTML = `
+        <div class="pack-thumb">${PACK_ICON_SVGS[pack.icon]}</div>
+        <div class="pack-info">
+          <span class="pack-name">${pack.name}</span>
+          <span class="pack-desc">${pack.desc}</span>
+        </div>
+      `;
+      el.dragGhost.classList.add('is-visible');
+    }
+
+    el.dragGhost.style.transform = `translate(${e.clientX - drag.offsetX}px, ${e.clientY - drag.offsetY}px)`;
+    clearDropIndicators();
+
+    const availRect = el.availList.getBoundingClientRect();
+    const activeRect = el.activeList.getBoundingClientRect();
+
+    if (e.clientX >= availRect.left && e.clientX <= availRect.right && e.clientY >= availRect.top && e.clientY <= availRect.bottom) {
+      drag.targetZone = 'available';
+      el.availList.classList.add('is-drop-target');
+    } else if (e.clientX >= activeRect.left && e.clientX <= activeRect.right && e.clientY >= activeRect.top && e.clientY <= activeRect.bottom) {
+      drag.targetZone = 'active';
+      el.activeList.classList.add('is-drop-target');
+
+      // Find exact insertion index above locked base pack
+      const cards = Array.from(el.activeList.querySelectorAll('.pack-card'));
+      const movableCards = cards.filter((c) => !c.classList.contains('is-locked'));
+      let insertIdx = movableCards.length;
+
+      for (let i = 0; i < movableCards.length; i++) {
+        const r = movableCards[i].getBoundingClientRect();
+        if (e.clientY < r.top + r.height * 0.5) {
+          insertIdx = i;
+          movableCards[i].classList.add('drop-before');
+          break;
+        }
+      }
+      if (insertIdx === movableCards.length && movableCards.length > 0) {
+        movableCards[movableCards.length - 1].classList.add('drop-after');
+      }
+      drag.insertIndex = insertIdx;
+    } else {
+      drag.targetZone = null;
+    }
+  });
+
+  window.addEventListener('pointerup', () => {
+    if (drag.pending) {
+      drag.pending = false;
+      return;
+    }
+    if (!drag.active) return;
+
+    drag.active = false;
+    drag.justDropped = true;
+    setTimeout(() => { drag.justDropped = false; }, 40);
+
+    el.dragGhost.classList.remove('is-visible');
+    el.dragGhost.style.transform = 'translate(-9999px, -9999px)';
+    if (drag.sourceEl) drag.sourceEl.classList.remove('is-dragging-source');
+    clearDropIndicators();
+
+    if (drag.targetZone === 'available' && drag.fromZone === 'active') {
+      disablePack(drag.packId);
+    } else if (drag.targetZone === 'active' && drag.fromZone === 'available') {
+      enablePack(drag.packId, drag.insertIndex);
+    } else if (drag.targetZone === 'active' && drag.fromZone === 'active') {
+      reorderActivePackTo(drag.packId, drag.insertIndex);
+    }
+  });
+
+  /* Pack Action Buttons */
+  el.btnApplyPacks.addEventListener('click', () => {
+    state.appliedSignature = state.activePacks.join(',');
+    updatePackHeaderBadge();
+    pulseWorldFlash();
+    showToast(`${state.activePacks.length} packs applied`);
+  });
+
+  el.btnResetPacks.addEventListener('click', () => {
+    state.activePacks = [...DEFAULT_ACTIVE_PACKS];
+    state.availablePacks = [...DEFAULT_AVAILABLE_PACKS];
+    state.packFocusCol = 'active';
+    state.packFocusIndex = 0;
+    renderPacks();
+    renderPackPreview();
+    showToast('Default pack order restored');
+  });
+
+  const ANGLE_LABELS = ['NE View', 'SE View', 'SW View', 'NW View'];
+  function rotateDiorama() {
+    state.dioramaAngle = (state.dioramaAngle + 1) % 4;
+    el.dioramaAngleLabel.textContent = ANGLE_LABELS[state.dioramaAngle];
+    renderPackPreview();
+  }
+  el.btnRotateDiorama.addEventListener('click', rotateDiorama);
+  el.dioramaFrame.addEventListener('click', rotateDiorama);
+
+  /* =========================================================
+     LIVE BLOCK SWATCHES & ISOMETRIC DIORAMA PREVIEW
+     ========================================================= */
+  function drawBlockSwatch(canvas, kind, look) {
+    const ctx = canvas.getContext('2d');
+    const ter = TERRAIN_PALETTES[look.terrain] || TERRAIN_PALETTES.meadow;
+    const hd = look.detail === 'hd32';
+    ctx.imageSmoothingEnabled = false;
+    ctx.clearRect(0, 0, 16, 16);
+
+    if (kind === 'turf') {
+      ctx.fillStyle = ter.dirt;
+      ctx.fillRect(0, 0, 16, 16);
+      ctx.fillStyle = ter.grassTop;
+      ctx.fillRect(0, 0, 16, 5);
+      ctx.fillStyle = ter.grassLight;
+      ctx.fillRect(2, 1, hd ? 2 : 4, hd ? 1 : 2);
+      ctx.fillRect(10, 2, hd ? 2 : 3, 1);
+      ctx.fillStyle = ter.grassSide;
+      for (let x = 0; x < 16; x += hd ? 2 : 4) {
+        const drop = ((x * 5) % 3) + 1;
+        ctx.fillRect(x, 5, hd ? 1 : 2, drop);
+      }
+      ctx.fillStyle = ter.dirtShade;
+      ctx.fillRect(3, 10, 2, 2);
+      ctx.fillRect(11, 12, 3, 2);
+      if (ter.flowers) {
+        ctx.fillStyle = '#f5d75f';
+        ctx.fillRect(4, 2, 2, 2);
+        ctx.fillStyle = '#f0826c';
+        ctx.fillRect(12, 1, 2, 2);
+      }
+      if (hd) {
+        ctx.fillStyle = 'rgba(0,0,0,0.22)';
+        ctx.fillRect(0, 5, 16, 1);
+        ctx.fillRect(6, 9, 1, 2);
+        ctx.fillRect(13, 8, 1, 2);
+      }
+    } else if (kind === 'stone') {
+      ctx.fillStyle = ter.stone;
+      ctx.fillRect(0, 0, 16, 16);
+      if (hd) {
+        ctx.fillStyle = ter.stoneDark;
+        ctx.fillRect(0, 3, 16, 1);
+        ctx.fillRect(0, 7, 16, 1);
+        ctx.fillRect(0, 11, 16, 1);
+        ctx.fillRect(7, 0, 1, 4);
+        ctx.fillRect(3, 4, 1, 4);
+        ctx.fillRect(11, 4, 1, 4);
+        ctx.fillRect(8, 8, 1, 4);
+        ctx.fillRect(4, 12, 1, 4);
+        ctx.fillStyle = ter.stoneLight;
+        ctx.fillRect(1, 1, 5, 1);
+        ctx.fillRect(9, 1, 5, 1);
+        ctx.fillRect(5, 5, 5, 1);
+        ctx.fillRect(1, 9, 6, 1);
+      } else {
+        ctx.fillStyle = ter.stoneLight;
+        ctx.fillRect(2, 2, 5, 3);
+        ctx.fillRect(9, 8, 5, 3);
+        ctx.fillStyle = ter.stoneDark;
+        ctx.fillRect(1, 10, 5, 3);
+        ctx.fillRect(10, 3, 4, 2);
+      }
+      if (ter.lavaSeams) {
+        ctx.fillStyle = '#e0722b';
+        ctx.fillRect(7, 0, 2, 16);
+        ctx.fillRect(0, 7, 16, 2);
+        ctx.fillStyle = '#ffd670';
+        ctx.fillRect(7, 7, 2, 2);
+      }
+    } else if (kind === 'timber') {
+      ctx.fillStyle = ter.wood;
+      ctx.fillRect(0, 0, 16, 16);
+      ctx.fillStyle = ter.woodDark;
+      ctx.fillRect(0, 4, 16, 1);
+      ctx.fillRect(0, 9, 16, 1);
+      ctx.fillRect(0, 14, 16, 1);
+      if (hd) {
+        ctx.fillRect(6, 0, 1, 4);
+        ctx.fillRect(11, 5, 1, 4);
+        ctx.fillRect(4, 10, 1, 4);
+        ctx.fillStyle = 'rgba(255,240,210,0.16)';
+        ctx.fillRect(1, 1, 4, 1);
+        ctx.fillRect(8, 2, 6, 1);
+        ctx.fillRect(2, 6, 8, 1);
+        ctx.fillRect(6, 11, 8, 1);
+      } else {
+        ctx.fillStyle = 'rgba(255,240,210,0.12)';
+        ctx.fillRect(2, 2, 10, 1);
+        ctx.fillRect(3, 7, 9, 1);
+      }
+    } else if (kind === 'water') {
+      const clear = look.water === 'clear';
+      ctx.fillStyle = clear ? '#2498ad' : '#2a6596';
+      ctx.fillRect(0, 0, 16, 16);
+      if (clear) {
+        ctx.fillStyle = '#477875';
+        ctx.fillRect(2, 11, 4, 3);
+        ctx.fillRect(10, 9, 4, 3);
+        ctx.fillStyle = '#8ef0f7';
+        ctx.fillRect(2, 2, 5, 1);
+        ctx.fillRect(9, 5, 5, 1);
+        ctx.fillRect(4, 8, 4, 1);
+      } else {
+        ctx.fillStyle = '#3f84bd';
+        ctx.fillRect(1, 3, 6, 2);
+        ctx.fillRect(8, 9, 6, 2);
+        ctx.fillStyle = '#73b7e6';
+        ctx.fillRect(2, 3, 3, 1);
+        ctx.fillRect(10, 9, 3, 1);
+      }
+    }
+  }
+
+  function renderPackPreview(timeSec = performance.now() / 1000) {
+    const look = resolvePacks();
+
+    // Update source labels
+    el.srcSky.textContent = look.sources.sky;
+    el.srcTerrain.textContent = look.sources.terrain;
+    el.srcDetail.textContent = look.sources.detail;
+
+    // Draw 4 live swatches
+    drawBlockSwatch(el.swatchTurf, 'turf', look);
+    drawBlockSwatch(el.swatchStone, 'stone', look);
+    drawBlockSwatch(el.swatchTimber, 'timber', look);
+    drawBlockSwatch(el.swatchWater, 'water', look);
+
+    // Draw Isometric Voxel Chunk Diorama
+    const cvs = el.previewCanvas;
+    const ctx = cvs.getContext('2d');
+    const w = cvs.width;
+    const h = cvs.height;
+    const sky = SKY_PALETTES[look.sky] || SKY_PALETTES.meadow;
+    const ter = TERRAIN_PALETTES[look.terrain] || TERRAIN_PALETTES.meadow;
+    const hd = look.detail === 'hd32';
+    const clearWater = look.water === 'clear';
+
+    ctx.imageSmoothingEnabled = false;
+
+    // Sky backdrop inside diorama
+    for (let y = 0; y < h; y += 8) {
+      const t = y / h;
+      const c1 = t < 0.55 ? sky.top : sky.mid;
+      const c2 = t < 0.55 ? sky.mid : sky.horizon;
+      const lt = t < 0.55 ? t / 0.55 : (t - 0.55) / 0.45;
+      const r = Math.round(c1[0] + (c2[0] - c1[0]) * lt);
+      const g = Math.round(c1[1] + (c2[1] - c1[1]) * lt);
+      const b = Math.round(c1[2] + (c2[2] - c1[2]) * lt);
+      ctx.fillStyle = `rgb(${r},${g},${b})`;
+      ctx.fillRect(0, y, w, 8);
+    }
+
+    if (sky.stars) {
+      ctx.fillStyle = '#f5ebbf';
+      [[22, 16], [56, 26], [188, 18], [212, 34], [142, 12], [92, 20]].forEach(([sx, sy]) => {
+        ctx.fillRect(sx, sy, 2, 2);
+      });
+    }
+
+    // Subtle floating bob
+    const bob = Math.round(Math.sin(timeSec * 1.9) * 2);
+    const originX = Math.floor(w / 2);
+    const originY = 72 + bob;
+    const tw = 16;
+    const th = 8;
+    const bh = 11;
+
+    function rotCoord(x, y) {
+      const n = 4;
+      if (state.dioramaAngle === 0) return [x, y];
+      if (state.dioramaAngle === 1) return [y, n - x];
+      if (state.dioramaAngle === 2) return [n - x, n - y];
+      return [n - y, x];
+    }
+
+    function drawIsoVoxel(gx, gy, gz, topCol, leftCol, rightCol, opts = {}) {
+      const [rx, ry] = rotCoord(gx, gy);
+      const sx = originX + (rx - ry) * tw;
+      const sy = originY + (rx + ry) * th - gz * bh;
+
+      // Top face
+      ctx.fillStyle = topCol;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy - th);
+      ctx.lineTo(sx + tw, sy);
+      ctx.lineTo(sx, sy + th);
+      ctx.lineTo(sx - tw, sy);
+      ctx.closePath();
+      ctx.fill();
+
+      // Left face
+      ctx.fillStyle = leftCol;
+      ctx.beginPath();
+      ctx.moveTo(sx - tw, sy);
+      ctx.lineTo(sx, sy + th);
+      ctx.lineTo(sx, sy + th + bh);
+      ctx.lineTo(sx - tw, sy + bh);
+      ctx.closePath();
+      ctx.fill();
+
+      // Right face
+      ctx.fillStyle = rightCol;
+      ctx.beginPath();
+      ctx.moveTo(sx + tw, sy);
+      ctx.lineTo(sx, sy + th);
+      ctx.lineTo(sx, sy + th + bh);
+      ctx.lineTo(sx + tw, sy + bh);
+      ctx.closePath();
+      ctx.fill();
+
+      // Detail lines for 32x chiseled pack or grass overhangs / lava seams
+      if (opts.grassOverhang) {
+        ctx.fillStyle = ter.grassSide;
+        ctx.fillRect(sx - tw + 2, sy + 1, 5, 3);
+        ctx.fillRect(sx - 6, sy + 5, 4, 3);
+        ctx.fillRect(sx + 3, sy + 5, 5, 3);
+      }
+      if (opts.chiseled && hd) {
+        ctx.fillStyle = 'rgba(0,0,0,0.28)';
+        ctx.fillRect(sx - tw + 2, sy + 5, tw - 3, 1);
+        ctx.fillRect(sx + 2, sy + 6, tw - 4, 1);
+        ctx.fillStyle = 'rgba(255,255,255,0.14)';
+        ctx.fillRect(sx - 5, sy - 2, 10, 1);
+      }
+      if (opts.lava && ter.lavaSeams) {
+        ctx.fillStyle = '#e8762c';
+        ctx.fillRect(sx - 9, sy + 5, 4, 2);
+        ctx.fillRect(sx + 5, sy + 6, 4, 2);
+      }
+      if (opts.flowers && ter.flowers) {
+        ctx.fillStyle = '#f5d75f';
+        ctx.fillRect(sx - 4, sy - 2, 2, 2);
+        ctx.fillStyle = '#f0826c';
+        ctx.fillRect(sx + 3, sy - 1, 2, 2);
+      }
+      if (opts.waterGlint) {
+        if (clearWater) {
+          ctx.fillStyle = '#38706e';
+          ctx.fillRect(sx - 6, sy + 2, 4, 2);
+          ctx.fillRect(sx + 2, sy + 1, 3, 2);
+        }
+        const wave = Math.sin(timeSec * 3.5 + gx + gy) > 0;
+        ctx.fillStyle = clearWater ? '#9af2f7' : '#7ec2eb';
+        ctx.fillRect(sx - (wave ? 5 : 2), sy - 1, 6, 1);
+      }
+      if (opts.lantern) {
+        const glow = look.lantern === 'bright' ? '#fff4b5' : look.lantern === 'molten' ? '#ff9d42' : '#f2c15a';
+        ctx.fillStyle = glow;
+        ctx.fillRect(sx - 5, sy + 2, 4, 5);
+        ctx.fillRect(sx + 2, sy + 2, 4, 5);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(sx - 4, sy + 3, 2, 2);
+      }
+    }
+
+    // Build painter-sorted voxel list for 5x5 island
+    const voxels = [];
+    for (let x = 0; x < 5; x++) {
+      for (let y = 0; y < 5; y++) {
+        // Bedrock / stone lower layer (z = 0)
+        voxels.push({
+          x, y, z: 0,
+          top: ter.stoneLight, left: ter.stone, right: ter.stoneDark,
+          opts: { chiseled: true, lava: (x + y) % 2 === 0 }
+        });
+
+        const isPond = x >= 3 && y >= 3;
+        if (isPond) {
+          voxels.push({
+            x, y, z: 1,
+            top: clearWater ? '#29a8bd' : '#2d6ea3',
+            left: clearWater ? '#208094' : '#22547d',
+            right: clearWater ? '#186475' : '#193f5e',
+            opts: { waterGlint: true }
+          });
+        } else {
+          const isElevated = (x <= 1 && y <= 1);
+          voxels.push({
+            x, y, z: 1,
+            top: ter.grassTop,
+            left: ter.dirt,
+            right: ter.dirtShade,
+            opts: { grassOverhang: true, flowers: (x + y) % 2 === 1 && !isElevated }
+          });
+          if (isElevated) {
+            voxels.push({
+              x, y, z: 2,
+              top: ter.grassTop,
+              left: ter.dirt,
+              right: ter.dirtShade,
+              opts: { grassOverhang: true, flowers: x === 0 && y === 1 }
+            });
+          }
+        }
+      }
+    }
+
+    // Voxel Tree at (0, 0, z=3..5)
+    voxels.push({ x: 0, y: 0, z: 3, top: ter.wood, left: ter.wood, right: ter.woodDark, opts: { chiseled: true } });
+    voxels.push({ x: 0, y: 0, z: 4, top: ter.wood, left: ter.wood, right: ter.woodDark, opts: { chiseled: true } });
+    for (let dx = 0; dx <= 1; dx++) {
+      for (let dy = 0; dy <= 1; dy++) {
+        voxels.push({
+          x: dx, y: dy, z: 5,
+          top: ter.leavesLight, left: ter.leaves, right: '#254a2b',
+          opts: { chiseled: true }
+        });
+      }
+    }
+    voxels.push({ x: 0, y: 0, z: 6, top: ter.leavesLight, left: ter.leaves, right: '#254a2b', opts: {} });
+
+    // Stone Pillar + Lantern at (4, 1, z=2..3)
+    voxels.push({ x: 4, y: 1, z: 2, top: ter.stoneLight, left: ter.stone, right: ter.stoneDark, opts: { chiseled: true } });
+    voxels.push({
+      x: 4, y: 1, z: 3,
+      top: '#47433e', left: '#34302c', right: '#24211e',
+      opts: { lantern: true }
+    });
+
+    // Sort back-to-front by rotated depth (rx + ry) then z
+    voxels.sort((a, b) => {
+      const [ax, ay] = rotCoord(a.x, a.y);
+      const [bx, by] = rotCoord(b.x, b.y);
+      const da = ax + ay;
+      const db = bx + by;
+      if (da !== db) return da - db;
+      return a.z - b.z;
+    });
+
+    for (const v of voxels) {
+      drawIsoVoxel(v.x, v.y, v.z, v.top, v.left, v.right, v.opts);
+    }
+
+    // Ambient motes inside diorama
+    const moteColor = look.motes === 'embers' ? '#ff9c3b'
+      : look.motes === 'snow' ? '#ffffff'
+      : look.motes === 'fireflies' ? '#ffe878'
+      : look.motes === 'pollen' ? '#c8f582'
+      : '#f0dfba';
+    ctx.fillStyle = moteColor;
+    for (let i = 0; i < 10; i++) {
+      const mx = Math.floor((i * 37 + timeSec * (look.motes === 'snow' ? 8 : 12)) % w);
+      const my = look.motes === 'snow'
+        ? Math.floor((i * 29 + timeSec * 18) % h)
+        : Math.floor((h - ((i * 23 + timeSec * 14) % h)) % h);
+      ctx.fillRect(mx, my, 2, 2);
+    }
+  }
+
+  /* =========================================================
+     FULL-SCREEN LIVE ANIMATED VOXEL WORLD BACKDROP
+     ========================================================= */
+  const world = {
+    ctx: el.worldCanvas.getContext('2d'),
+    w: 360,
+    h: 202,
+    mx: 0,
+    my: 0,
+    curSkyTop: [62, 108, 152],
+    curSkyMid: [120, 168, 198],
+    curSkyHor: [224, 196, 146],
+    clouds: [
+      { x: 18, y: 22, w: 46, h: 9, spd: 2.1 },
+      { x: 120, y: 14, w: 62, h: 11, spd: 1.5 },
+      { x: 245, y: 28, w: 50, h: 9, spd: 1.9 },
+      { x: 310, y: 16, w: 42, h: 8, spd: 1.3 }
+    ],
+    motes: Array.from({ length: 34 }, (_, i) => ({
+      x: (i * 43) % 360,
+      y: (i * 29) % 202,
+      s: (i % 3 === 0) ? 2 : 1,
+      spd: 4 + (i % 5) * 2.2,
+      phase: i * 1.1
+    }))
+  };
+
+  function resizeWorldCanvas() {
+    const aspect = window.innerWidth / Math.max(1, window.innerHeight);
+    world.h = 200;
+    world.w = Math.max(280, Math.min(440, Math.round(world.h * aspect)));
+    el.worldCanvas.width = world.w;
+    el.worldCanvas.height = world.h;
+  }
+  resizeWorldCanvas();
+  window.addEventListener('resize', resizeWorldCanvas);
+
+  window.addEventListener('pointermove', (e) => {
+    world.mx = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 2;
+    world.my = (e.clientY / Math.max(1, window.innerHeight) - 0.5) * 2;
+  });
+
+  function lerpRgb(cur, target, alpha) {
+    cur[0] += (target[0] - cur[0]) * alpha;
+    cur[1] += (target[1] - cur[1]) * alpha;
+    cur[2] += (target[2] - cur[2]) * alpha;
+    return `rgb(${Math.round(cur[0])},${Math.round(cur[1])},${Math.round(cur[2])})`;
+  }
+
+  let lastFrame = performance.now();
+  let lastDioramaTick = 0;
+
+  function tickWorld(now) {
+    const dt = Math.min(0.05, (now - lastFrame) / 1000);
+    lastFrame = now;
+    const t = now / 1000;
+
+    const look = getActiveWorldLook();
+    const sky = SKY_PALETTES[look.sky] || SKY_PALETTES.meadow;
+    const ter = TERRAIN_PALETTES[look.terrain] || TERRAIN_PALETTES.meadow;
+    const hd = look.detail === 'hd32';
+    const clearWater = look.water === 'clear';
+
+    const ctx = world.ctx;
+    const w = world.w;
+    const h = world.h;
+    ctx.imageSmoothingEnabled = false;
+
+    const blend = Math.min(1, dt * 4.5);
+    lerpRgb(world.curSkyTop, sky.top, blend);
+    lerpRgb(world.curSkyMid, sky.mid, blend);
+    lerpRgb(world.curSkyHor, sky.horizon, blend);
+
+    // 1. Stepped Pixel Sky
+    for (let y = 0; y < h; y += 8) {
+      const frac = y / h;
+      const a = frac < 0.52 ? world.curSkyTop : world.curSkyMid;
+      const b = frac < 0.52 ? world.curSkyMid : world.curSkyHor;
+      const lt = frac < 0.52 ? frac / 0.52 : (frac - 0.52) / 0.48;
+      const r = Math.round(a[0] + (b[0] - a[0]) * lt);
+      const g = Math.round(a[1] + (b[1] - a[1]) * lt);
+      const bl = Math.round(a[2] + (b[2] - a[2]) * lt);
+      ctx.fillStyle = `rgb(${r},${g},${bl})`;
+      ctx.fillRect(0, y, w, 8);
+    }
+
+    // 2. Stars (in Dusk mode) & Blocky Sun/Moon
+    const px = Math.round(world.mx * -6);
+    const py = Math.round(world.my * -3);
+
+    if (sky.stars) {
+      ctx.fillStyle = '#f5e9bd';
+      for (let i = 0; i < 24; i++) {
+        const sx = (i * 53 + 17) % w;
+        const sy = (i * 23 + 7) % Math.floor(h * 0.48);
+        if (Math.sin(t * 2.5 + i) > -0.3) {
+          ctx.fillRect(sx, sy, 1, 1);
+        }
+      }
+    }
+
+    const sunX = Math.floor(w * 0.78) + Math.round(px * 0.3);
+    const sunY = 24 + Math.round(py * 0.3);
+    ctx.fillStyle = sky.sun;
+    ctx.fillRect(sunX, sunY, 16, 16);
+    ctx.fillStyle = 'rgba(255,255,255,0.28)';
+    ctx.fillRect(sunX - 3, sunY - 3, 22, 22);
+
+    // 3. Drifting Blocky Voxel Clouds
+    world.clouds.forEach((c) => {
+      c.x += c.spd * dt;
+      if (c.x > w + 20) c.x = -c.w - 10;
+      const cx = Math.round(c.x + px * 0.45);
+      const cy = Math.round(c.y + py * 0.35);
+      ctx.fillStyle = sky.cloud;
+      ctx.fillRect(cx, cy, c.w, c.h);
+      ctx.fillRect(cx + 6, cy - 4, c.w - 16, 4);
+      ctx.fillStyle = sky.cloudShade;
+      ctx.fillRect(cx, cy + c.h - 2, c.w, 2);
+    });
+
+    // 4. Far Voxel Mountain Peaks
+    const farShift = Math.round(px * 0.65);
+    const farCols = Math.ceil(w / 14) + 3;
+    for (let i = -1; i < farCols; i++) {
+      const colX = i * 14 + farShift;
+      const peak = Math.floor((Math.sin(i * 0.55) * 0.5 + 0.5) * 44 + 46 + (i % 3) * 6);
+      ctx.fillStyle = sky.farMtn;
+      ctx.fillRect(colX, h - peak, 14, peak);
+      if (look.sky === 'frost' || look.terrain === 'frost') {
+        ctx.fillStyle = '#e2f0fa';
+        ctx.fillRect(colX, h - peak, 14, 7);
+      }
+    }
+
+    // 5. Midground Voxel Hills + Distant Watchtower
+    const midShift = Math.round(px * 1.1);
+    const midCols = Math.ceil(w / 12) + 4;
+    for (let i = -2; i < midCols; i++) {
+      const colX = i * 12 + midShift;
+      const hill = Math.floor((Math.cos(i * 0.42 + 1.2) * 0.5 + 0.5) * 28 + 38);
+      ctx.fillStyle = sky.midMtn;
+      ctx.fillRect(colX, h - hill, 12, hill);
+      ctx.fillStyle = ter.grassSide;
+      ctx.fillRect(colX, h - hill, 12, 4);
+    }
+
+    // Carved Stone Watchtower Silhouette on Right-Mid Ridge
+    const towerX = Math.floor(w * 0.74) + midShift;
+    const towerBaseY = h - 54;
+    ctx.fillStyle = ter.stoneDark;
+    ctx.fillRect(towerX, towerBaseY - 34, 18, 36);
+    ctx.fillStyle = ter.stone;
+    ctx.fillRect(towerX + 2, towerBaseY - 34, 10, 34);
+    // Battlements
+    ctx.fillRect(towerX - 2, towerBaseY - 38, 6, 5);
+    ctx.fillRect(towerX + 6, towerBaseY - 38, 6, 5);
+    ctx.fillRect(towerX + 14, towerBaseY - 38, 6, 5);
+    // Flickering Tower Lantern
+    const flicker = Math.sin(t * 7.5) > -0.25;
+    ctx.fillStyle = look.lantern === 'bright' ? '#fff3b0' : look.lantern === 'molten' ? '#ff8b38' : '#f5c258';
+    ctx.fillRect(towerX + 7, towerBaseY - 26, 4, 5);
+    if (flicker) {
+      ctx.fillStyle = 'rgba(255, 214, 118, 0.24)';
+      ctx.fillRect(towerX + 4, towerBaseY - 29, 10, 11);
+    }
+
+    // 6. Voxel River Band
+    const waterY = h - 38;
+    ctx.fillStyle = clearWater ? '#2498ad' : '#296394';
+    ctx.fillRect(0, waterY, w, 24);
+    ctx.fillStyle = clearWater ? '#1c7c8f' : '#204e75';
+    ctx.fillRect(0, waterY + 12, w, 12);
+    // Animated water glints
+    ctx.fillStyle = clearWater ? '#97f0f5' : '#73b7e6';
+    for (let i = 0; i < 16; i++) {
+      const wx = Math.floor(((i * 39 + t * (10 + (i % 3) * 4)) % (w + 30)) - 15);
+      const wy = waterY + 3 + (i % 4) * 4;
+      ctx.fillRect(wx, wy, 10 + (i % 3) * 4, 1);
+    }
+
+    // 7. Foreground Terraced Voxel Shore & Trees
+    const fgShift = Math.round(px * 1.7);
+    const blockW = 10;
+    const fgCols = Math.ceil(w / blockW) + 4;
+    for (let i = -2; i < fgCols; i++) {
+      const bx = i * blockW + fgShift;
+      const isLeftBank = i < fgCols * 0.34;
+      const isRightBank = i > fgCols * 0.66;
+      const elev = isLeftBank ? 34 + ((i * 3) % 3) * 6 : isRightBank ? 30 + ((i * 5) % 3) * 6 : 16 + (i % 2) * 4;
+      const by = h - elev;
+
+      // Grass top
+      ctx.fillStyle = ter.grassTop;
+      ctx.fillRect(bx, by, blockW, 4);
+      ctx.fillStyle = ter.grassLight;
+      ctx.fillRect(bx + 1, by, 4, 2);
+
+      // Dirt & stone body
+      ctx.fillStyle = ter.dirt;
+      ctx.fillRect(bx, by + 4, blockW, 10);
+      ctx.fillStyle = ter.stone;
+      ctx.fillRect(bx, by + 14, blockW, elev);
+
+      // Grass side overhang
+      ctx.fillStyle = ter.grassSide;
+      ctx.fillRect(bx + (i % 2) * 3, by + 4, 4, 2);
+
+      // 32x chiseled stone detail
+      if (hd) {
+        ctx.fillStyle = ter.stoneDark;
+        ctx.fillRect(bx, by + 18, blockW, 1);
+        ctx.fillRect(bx, by + 24, blockW, 1);
+        ctx.fillRect(bx + 4, by + 14, 1, 5);
+        ctx.fillRect(bx + 7, by + 19, 1, 5);
+      }
+
+      if (ter.lavaSeams && i % 3 === 0) {
+        ctx.fillStyle = '#e0722b';
+        ctx.fillRect(bx + 3, by + 16, 4, 2);
+      }
+
+      if (ter.flowers && (i % 4 === 1)) {
+        ctx.fillStyle = i % 8 === 1 ? '#f5d75f' : '#f0826c';
+        ctx.fillRect(bx + 4, by - 2, 2, 2);
+      }
+
+      // Foreground Voxel Trees on Banks
+      if ((isLeftBank && (i === 3 || i === 8)) || (isRightBank && (i === fgCols - 7))) {
+        ctx.fillStyle = ter.wood;
+        ctx.fillRect(bx + 3, by - 22, 4, 22);
+        ctx.fillStyle = ter.woodDark;
+        ctx.fillRect(bx + 6, by - 22, 1, 22);
+        ctx.fillStyle = ter.leaves;
+        ctx.fillRect(bx - 7, by - 36, 24, 16);
+        ctx.fillStyle = ter.leavesLight;
+        ctx.fillRect(bx - 4, by - 40, 18, 8);
+        ctx.fillRect(bx - 5, by - 32, 8, 4);
+      }
+    }
+
+    // 8. Drifting Ambient Particles
+    const moteColor = look.motes === 'embers' ? '#ff9638'
+      : look.motes === 'snow' ? '#ffffff'
+      : look.motes === 'fireflies' ? '#ffe97a'
+      : look.motes === 'pollen' ? '#c2f279'
+      : 'rgba(242, 232, 206, 0.75)';
+    ctx.fillStyle = moteColor;
+
+    world.motes.forEach((m) => {
+      if (look.motes === 'snow') {
+        m.y += m.spd * 1.4 * dt;
+        m.x += Math.sin(t * 1.4 + m.phase) * 5 * dt;
+      } else if (look.motes === 'embers') {
+        m.y -= m.spd * 1.6 * dt;
+        m.x += Math.sin(t * 2.2 + m.phase) * 6 * dt;
+      } else {
+        m.x += m.spd * 0.7 * dt;
+        m.y += Math.sin(t * 1.5 + m.phase) * 4 * dt;
+      }
+      if (m.x > w) m.x -= w;
+      if (m.x < 0) m.x += w;
+      if (m.y > h) m.y -= h;
+      if (m.y < 0) m.y += h;
+      ctx.fillRect(Math.round(m.x), Math.round(m.y), m.s, m.s);
+    });
+
+    // Keep live isometric diorama breathing smoothly when on Resource Packs tab
+    if (state.screen === 'packs' && now - lastDioramaTick > 80) {
+      lastDioramaTick = now;
+      renderPackPreview(t);
+    }
+
+    requestAnimationFrame(tickWorld);
+  }
+
+  /* =========================================================
+     KEYBOARD NAVIGATION (Full Parity + Typing Guard)
+     ========================================================= */
+  function isTypingInField(target) {
+    if (!target) return false;
+    const tag = target.tagName;
+    return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
+  }
+
+  window.addEventListener('keydown', (e) => {
+    const key = e.key;
+    const lower = key.toLowerCase();
+
+    // 1. Modal keyboard handling first
+    if (state.modal === 'direct') {
+      if (key === 'Escape') {
+        e.preventDefault();
+        closeDirectModal();
+      }
+      return;
+    }
+
+    if (state.modal === 'connect') {
+      if (key === 'Escape' || (key === 'Enter' && state.connectDone)) {
+        e.preventDefault();
+        cancelConnect(false);
+      }
+      return;
+    }
+
+    // 2. Typing guard for Search Input
+    if (isTypingInField(document.activeElement)) {
+      if (key === 'Escape') {
+        e.preventDefault();
+        if (state.search.length > 0) {
+          state.search = '';
+          el.realmSearch.value = '';
+          syncFilterUi();
+          renderRealmList();
+          renderRealmDetail();
+        } else {
+          el.realmSearch.blur();
+        }
+      } else if (key === 'ArrowDown' || key === 'Enter') {
+        e.preventDefault();
+        el.realmSearch.blur();
+        const visible = getFilteredRealms();
+        if (visible.length) focusRealm(visible[0].id, true);
+      }
+      return;
+    }
+
+    // 3. Global Screen Switch Shortcuts
+    if (key === '1') {
+      e.preventDefault();
+      setScreen('realms');
+      return;
+    }
+    if (key === '2') {
+      e.preventDefault();
+      setScreen('packs');
+      return;
+    }
+    if (key === 'Tab' && !e.shiftKey && !e.ctrlKey && !e.altKey) {
+      e.preventDefault();
+      setScreen(state.screen === 'realms' ? 'packs' : 'realms');
+      return;
+    }
+
+    // 4. Realms Screen Navigation
+    if (state.screen === 'realms') {
+      if (key === '/') {
+        e.preventDefault();
+        el.realmSearch.focus();
+        return;
+      }
+
+      const list = getFilteredRealms();
+      if (key === 'ArrowDown' || lower === 's') {
+        e.preventDefault();
+        if (!list.length) return;
+        if (document.activeElement && document.activeElement.tagName === 'BUTTON') {
+          document.activeElement.blur();
+        }
+        const idx = list.findIndex((r) => r.id === state.focusedRealmId);
+        const next = list[(idx + 1) % list.length];
+        focusRealm(next.id, true);
+      } else if (key === 'ArrowUp' || lower === 'w') {
+        e.preventDefault();
+        if (!list.length) return;
+        if (document.activeElement && document.activeElement.tagName === 'BUTTON') {
+          document.activeElement.blur();
+        }
+        const idx = list.findIndex((r) => r.id === state.focusedRealmId);
+        const next = list[(idx - 1 + list.length) % list.length];
+        focusRealm(next.id, true);
+      } else if (key === 'Enter') {
+        if (document.activeElement && document.activeElement.tagName === 'BUTTON') return;
+        e.preventDefault();
+        const current = list.find((r) => r.id === state.focusedRealmId);
+        if (current) startConnect(current, el.btnJoinRealm);
+      } else if (lower === 'f') {
+        e.preventDefault();
+        if (state.focusedRealmId) toggleFavorite(state.focusedRealmId);
+      } else if (key === 'Escape') {
+        if (state.region !== 'ALL' || state.favOnly || state.search) {
+          e.preventDefault();
+          state.region = 'ALL';
+          state.favOnly = false;
+          state.search = '';
+          el.realmSearch.value = '';
+          syncFilterUi();
+          renderRealmList();
+          renderRealmDetail();
+        }
+      }
+      return;
+    }
+
+    // 5. Resource Packs Screen Navigation
+    if (state.screen === 'packs') {
+      const curList = state.packFocusCol === 'available' ? state.availablePacks : state.activePacks;
+      const curPackId = curList[state.packFocusIndex];
+
+      // Shift+Up / Shift+Down reorders Active pack load priority
+      if (e.shiftKey && state.packFocusCol === 'active' && curPackId) {
+        if (key === 'ArrowUp' || lower === 'w') {
+          e.preventDefault();
+          moveActivePack(curPackId, -1);
+          return;
+        }
+        if (key === 'ArrowDown' || lower === 's') {
+          e.preventDefault();
+          moveActivePack(curPackId, 1);
+          return;
+        }
+      }
+
+      if (key === 'ArrowDown' || lower === 's') {
+        e.preventDefault();
+        if (!curList.length) return;
+        if (document.activeElement && document.activeElement.tagName === 'BUTTON') {
+          document.activeElement.blur();
+        }
+        state.packFocusIndex = (state.packFocusIndex + 1) % curList.length;
+        syncPackFocusClasses(true);
+      } else if (key === 'ArrowUp' || lower === 'w') {
+        e.preventDefault();
+        if (!curList.length) return;
+        if (document.activeElement && document.activeElement.tagName === 'BUTTON') {
+          document.activeElement.blur();
+        }
+        state.packFocusIndex = (state.packFocusIndex - 1 + curList.length) % curList.length;
+        syncPackFocusClasses(true);
+      } else if (key === 'ArrowLeft' || lower === 'a') {
+        e.preventDefault();
+        if (state.availablePacks.length > 0) {
+          if (document.activeElement && document.activeElement.tagName === 'BUTTON') {
+            document.activeElement.blur();
+          }
+          state.packFocusCol = 'available';
+          state.packFocusIndex = Math.min(state.packFocusIndex, state.availablePacks.length - 1);
+          syncPackFocusClasses(true);
+        }
+      } else if (key === 'ArrowRight' || lower === 'd') {
+        e.preventDefault();
+        if (document.activeElement && document.activeElement.tagName === 'BUTTON') {
+          document.activeElement.blur();
+        }
+        state.packFocusCol = 'active';
+        state.packFocusIndex = Math.min(state.packFocusIndex, state.activePacks.length - 1);
+        syncPackFocusClasses(true);
+      } else if (key === 'Enter' || key === ' ') {
+        if (document.activeElement && document.activeElement.tagName === 'BUTTON') return;
+        e.preventDefault();
+        if (!curPackId) return;
+        if (state.packFocusCol === 'available') {
+          enablePack(curPackId, 0);
+        } else {
+          const ok = disablePack(curPackId);
+          if (!ok) showToast('Horizon Native is required');
+        }
+      } else if (key === 'Escape') {
+        e.preventDefault();
+        setScreen('realms');
+      }
+    }
+  });
+
+  /* =========================================================
+     INITIAL BOOT
+     ========================================================= */
+  syncFilterUi();
+  renderRealmList();
+  renderRealmDetail();
+  renderPacks();
+  renderPackPreview();
+  requestAnimationFrame(tickWorld);
+})();
+</script>
+</body>
+</html>

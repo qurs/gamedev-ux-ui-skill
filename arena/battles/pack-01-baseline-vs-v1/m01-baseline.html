@@ -1,0 +1,3143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>EXTRACTION OPS // TACTICAL HUD</title>
+<style>
+  :root {
+    --hud-bg: rgba(11, 15, 21, 0.82);
+    --hud-bg-strong: rgba(9, 13, 18, 0.9);
+    --hud-border: rgba(226, 232, 240, 0.16);
+    --hud-border-bright: rgba(226, 232, 240, 0.34);
+    --text-primary: #f1f5f9;
+    --text-secondary: #94a3b8;
+    --text-dim: #64748b;
+    --hp-ok: #34d399;
+    --hp-warn: #f59e0b;
+    --hp-crit: #ef4444;
+    --armor: #38bdf8;
+    --recon: #22d3ee;
+    --smoke: #cbd5e1;
+    --accent: #f59e0b;
+    --danger: #ef4444;
+    --font-ui: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+    --font-mono: 'Cascadia Mono', 'Consolas', 'SFMono-Regular', Menlo, Monaco, monospace;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    background: #141920;
+    color: var(--text-primary);
+    font-family: var(--font-ui);
+    font-variant-numeric: tabular-nums;
+  }
+
+  #gameCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    display: block;
+    cursor: crosshair;
+  }
+
+  /* Damage & Status Screen Overlays */
+  #damageVignette {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(circle at center, transparent 42%, rgba(220, 38, 38, 0.55) 82%, rgba(153, 27, 27, 0.85) 100%);
+    transition: opacity 0.12s ease-out;
+    z-index: 4;
+  }
+
+  #armorVignette {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(circle at center, transparent 52%, rgba(56, 189, 248, 0.35) 86%, rgba(14, 165, 233, 0.58) 100%);
+    transition: opacity 0.12s ease-out;
+    z-index: 4;
+  }
+
+  #lowHpPulse {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(circle at center, transparent 50%, rgba(185, 28, 28, 0.45) 100%);
+    z-index: 3;
+  }
+
+  #lowHpPulse.active {
+    animation: lowHpBeat 1.2s ease-in-out infinite;
+  }
+
+  @keyframes lowHpBeat {
+    0%, 100% { opacity: 0.25; }
+    45% { opacity: 0.75; }
+  }
+
+  /* Main HUD Layer */
+  .hud-layer {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 10;
+    padding: clamp(10px, 1.8vh, 20px) clamp(12px, 2vw, 24px);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .hud-panel {
+    background: var(--hud-bg);
+    border: 1px solid var(--hud-border);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    position: relative;
+  }
+
+  .hud-panel::before,
+  .hud-panel::after {
+    content: '';
+    position: absolute;
+    width: 6px;
+    height: 6px;
+    pointer-events: none;
+  }
+
+  .hud-panel::before {
+    top: -1px;
+    left: -1px;
+    border-top: 1.5px solid rgba(255, 255, 255, 0.45);
+    border-left: 1.5px solid rgba(255, 255, 255, 0.45);
+  }
+
+  .hud-panel::after {
+    bottom: -1px;
+    right: -1px;
+    border-bottom: 1.5px solid rgba(255, 255, 255, 0.45);
+    border-right: 1.5px solid rgba(255, 255, 255, 0.45);
+  }
+
+  /* TOP BAR */
+  .hud-top {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: start;
+    gap: 12px;
+  }
+
+  /* Top Left: Raid Telemetry */
+  .raid-meta {
+    justify-self: start;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 7px 12px;
+    border-radius: 3px;
+  }
+
+  .raid-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--hp-ok);
+    box-shadow: 0 0 8px var(--hp-ok);
+    flex-shrink: 0;
+  }
+
+  .raid-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .raid-sector {
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    color: var(--text-secondary);
+    font-weight: 600;
+    text-transform: uppercase;
+  }
+
+  .raid-row {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    font-family: var(--font-mono);
+  }
+
+  .raid-timer {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text-primary);
+    letter-spacing: 0.05em;
+  }
+
+  .raid-exfil {
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 0.06em;
+    font-weight: 600;
+  }
+
+  /* Top Center: Compass */
+  .compass-wrap {
+    justify-self: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .compass-bar {
+    width: clamp(280px, 38vw, 480px);
+    height: 36px;
+    border-radius: 3px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  #compassCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .compass-caret {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 0;
+    height: 0;
+    border-left: 5px solid transparent;
+    border-right: 5px solid transparent;
+    border-top: 6px solid var(--accent);
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.8));
+    pointer-events: none;
+  }
+
+  .compass-readout {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 10px;
+    background: var(--hud-bg-strong);
+    border: 1px solid var(--hud-border);
+    border-radius: 2px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--text-primary);
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.4);
+  }
+
+  .compass-cardinal {
+    color: var(--accent);
+  }
+
+  /* Top Right: Tactical Triggers & Audio */
+  .controls-bar {
+    justify-self: end;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    pointer-events: auto;
+    padding: 5px 7px;
+    border-radius: 3px;
+  }
+
+  .ctrl-btn {
+    appearance: none;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(30, 41, 59, 0.72);
+    color: var(--text-primary);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    padding: 6px 10px;
+    border-radius: 2px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: background 0.1s ease, border-color 0.1s ease, transform 0.08s ease;
+    outline: none;
+    white-space: nowrap;
+  }
+
+  .ctrl-btn:hover {
+    background: rgba(51, 65, 85, 0.9);
+    border-color: rgba(255, 255, 255, 0.35);
+  }
+
+  .ctrl-btn:active,
+  .ctrl-btn.pressed {
+    transform: translateY(1px) scale(0.98);
+  }
+
+  .ctrl-btn.fire-btn {
+    border-color: rgba(245, 158, 11, 0.45);
+    background: rgba(180, 83, 9, 0.28);
+  }
+
+  .ctrl-btn.fire-btn:hover,
+  .ctrl-btn.fire-btn.pressed {
+    background: rgba(245, 158, 11, 0.42);
+    border-color: rgba(251, 191, 36, 0.85);
+  }
+
+  .ctrl-btn.dmg-btn {
+    border-color: rgba(239, 68, 68, 0.45);
+    background: rgba(153, 27, 27, 0.3);
+  }
+
+  .ctrl-btn.dmg-btn:hover,
+  .ctrl-btn.dmg-btn.pressed {
+    background: rgba(239, 68, 68, 0.45);
+    border-color: rgba(248, 113, 113, 0.88);
+  }
+
+  .ctrl-btn.icon-only {
+    padding: 6px 7px;
+  }
+
+  .keycap {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 17px;
+    padding: 0 4px;
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    font-weight: 700;
+    color: #0f172a;
+    background: #e2e8f0;
+    border-radius: 2px;
+    line-height: 1;
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.4);
+  }
+
+  /* MID LAYER: Reticle, Hitmarker, Directional Damage, Tactical Feed */
+  .center-reticle-layer {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 8;
+  }
+
+  .reticle {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 0;
+    height: 0;
+  }
+
+  .reticle-dot {
+    position: absolute;
+    left: -1.5px;
+    top: -1.5px;
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.85);
+  }
+
+  .reticle-line {
+    position: absolute;
+    background: #f8fafc;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.82);
+  }
+
+  .reticle-top {
+    width: 2px;
+    height: 9px;
+    left: -1px;
+    bottom: var(--spread, 7px);
+  }
+
+  .reticle-bottom {
+    width: 2px;
+    height: 9px;
+    left: -1px;
+    top: var(--spread, 7px);
+  }
+
+  .reticle-left {
+    height: 2px;
+    width: 9px;
+    top: -1px;
+    right: var(--spread, 7px);
+  }
+
+  .reticle-right {
+    height: 2px;
+    width: 9px;
+    top: -1px;
+    left: var(--spread, 7px);
+  }
+
+  /* Hitmarker */
+  .hitmarker {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 28px;
+    height: 28px;
+    transform: translate(-50%, -50%) scale(0.8);
+    opacity: 0;
+    transition: opacity 0.14s ease-out, transform 0.1s ease-out;
+  }
+
+  .hitmarker.show {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+
+  .hitmarker.kill line {
+    stroke: #ef4444;
+  }
+
+  /* Center Reload Ring */
+  .reload-ring {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 54px;
+    height: 54px;
+    transform: translate(-50%, -50%) rotate(-90deg);
+    opacity: 0;
+    transition: opacity 0.12s ease;
+  }
+
+  .reload-ring.active {
+    opacity: 1;
+  }
+
+  /* Directional Damage Arc */
+  .damage-arc {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 136px;
+    height: 136px;
+    margin-left: -68px;
+    margin-top: -68px;
+    opacity: 0;
+    transition: opacity 0.25s ease-out;
+    pointer-events: none;
+  }
+
+  /* Tactical Event Feed */
+  .tactical-feed {
+    position: fixed;
+    left: clamp(12px, 2vw, 24px);
+    bottom: clamp(126px, 19vh, 168px);
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    pointer-events: none;
+    z-index: 9;
+    max-width: 290px;
+  }
+
+  .feed-item {
+    background: rgba(10, 14, 20, 0.78);
+    border-left: 2.5px solid var(--accent);
+    padding: 4px 9px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.05em;
+    color: var(--text-primary);
+    backdrop-filter: blur(4px);
+    animation: feedIn 0.16s ease-out;
+    transition: opacity 0.35s ease;
+  }
+
+  .feed-item.recon { border-left-color: var(--recon); }
+  .feed-item.damage { border-left-color: var(--danger); }
+  .feed-item.smoke { border-left-color: var(--smoke); }
+  .feed-item.kill { border-left-color: var(--hp-ok); }
+
+  @keyframes feedIn {
+    from { opacity: 0; transform: translateX(-8px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  /* Center Banner for Downed / Empty Warning */
+  .center-alert {
+    position: fixed;
+    left: 50%;
+    top: calc(50% + 44px);
+    transform: translateX(-50%);
+    padding: 4px 12px;
+    background: rgba(15, 20, 28, 0.86);
+    border: 1px solid rgba(239, 68, 68, 0.65);
+    color: #fca5a5;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    border-radius: 2px;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 11;
+    transition: opacity 0.15s ease;
+    white-space: nowrap;
+  }
+
+  .center-alert.show {
+    opacity: 1;
+  }
+
+  .center-alert.redeploy {
+    top: 50%;
+    transform: translate(-50%, -50%);
+    padding: 10px 22px;
+    font-size: 14px;
+    background: rgba(127, 29, 29, 0.88);
+    border-color: #f87171;
+    color: #ffffff;
+    box-shadow: 0 0 32px rgba(220, 38, 38, 0.45);
+  }
+
+  /* BOTTOM BAR */
+  .hud-bottom {
+    display: grid;
+    grid-template-columns: minmax(210px, 270px) auto minmax(215px, 280px);
+    align-items: end;
+    justify-content: space-between;
+    gap: clamp(10px, 1.5vw, 20px);
+  }
+
+  /* Bottom Left: Vitals (Armor + Health) */
+  .vitals-panel {
+    padding: 11px 14px 12px;
+    border-radius: 3px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  .vitals-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 10px;
+    letter-spacing: 0.13em;
+    color: var(--text-secondary);
+    font-weight: 700;
+  }
+
+  .status-pill {
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    padding: 1px 6px;
+    border-radius: 2px;
+    background: rgba(52, 211, 153, 0.16);
+    color: var(--hp-ok);
+    border: 1px solid rgba(52, 211, 153, 0.35);
+  }
+
+  .status-pill.warn {
+    background: rgba(245, 158, 11, 0.18);
+    color: var(--hp-warn);
+    border-color: rgba(245, 158, 11, 0.45);
+  }
+
+  .status-pill.crit {
+    background: rgba(239, 68, 68, 0.22);
+    color: #fca5a5;
+    border-color: rgba(239, 68, 68, 0.6);
+  }
+
+  .vital-block {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .vital-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+
+  .vital-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: var(--text-secondary);
+  }
+
+  .vital-value {
+    font-family: var(--font-mono);
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--text-primary);
+  }
+
+  .vital-value small {
+    font-size: 10.5px;
+    font-weight: 500;
+    color: var(--text-dim);
+  }
+
+  /* Segmented Armor Plates */
+  .armor-segments {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+    height: 9px;
+  }
+
+  .armor-cell {
+    position: relative;
+    background: rgba(148, 163, 184, 0.16);
+    border: 1px solid rgba(56, 189, 248, 0.22);
+    border-radius: 1.5px;
+    overflow: hidden;
+  }
+
+  .armor-cell-ghost {
+    position: absolute;
+    inset: 0;
+    background: rgba(255, 255, 255, 0.72);
+    width: 100%;
+    transition: width 0.42s ease-out;
+  }
+
+  .armor-cell-fill {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, #0284c7, #38bdf8);
+    box-shadow: 0 0 8px rgba(56, 189, 248, 0.45);
+    width: 100%;
+    transition: width 0.1s ease-out;
+  }
+
+  /* Health Bar */
+  .hp-track {
+    position: relative;
+    height: 12px;
+    background: rgba(148, 163, 184, 0.15);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .hp-ghost {
+    position: absolute;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    background: rgba(254, 202, 202, 0.8);
+    transition: width 0.45s ease-out;
+  }
+
+  .hp-fill {
+    position: absolute;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    background: linear-gradient(90deg, #10b981, #34d399);
+    transition: width 0.1s ease-out, background 0.2s ease;
+  }
+
+  .hp-ticks {
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+      90deg,
+      transparent,
+      transparent calc(25% - 1px),
+      rgba(9, 13, 18, 0.55) calc(25% - 1px),
+      rgba(9, 13, 18, 0.55) 25%
+    );
+    pointer-events: none;
+  }
+
+  /* Bottom Center: 3 Tactical Abilities */
+  .abilities-dock {
+    justify-self: center;
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+    pointer-events: auto;
+  }
+
+  .ability-btn {
+    appearance: none;
+    position: relative;
+    width: clamp(82px, 9.2vw, 108px);
+    padding: 9px 8px 8px;
+    border-radius: 3px;
+    background: var(--hud-bg);
+    border: 1px solid var(--hud-border);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: var(--text-primary);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    overflow: hidden;
+    transition: border-color 0.14s ease, transform 0.08s ease, background 0.14s ease;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    outline: none;
+  }
+
+  .ability-btn:hover {
+    border-color: var(--hud-border-bright);
+    background: rgba(20, 28, 39, 0.88);
+  }
+
+  .ability-btn:active,
+  .ability-btn.pressed {
+    transform: translateY(1px) scale(0.97);
+  }
+
+  .ability-btn.active-state {
+    border-color: var(--recon);
+    box-shadow: 0 0 18px rgba(34, 211, 238, 0.28), inset 0 0 12px rgba(34, 211, 238, 0.12);
+  }
+
+  .ability-btn[data-ability="smoke"].active-state {
+    border-color: #e2e8f0;
+    box-shadow: 0 0 16px rgba(226, 232, 240, 0.26);
+  }
+
+  .ability-btn[data-ability="reload"].active-state {
+    border-color: var(--accent);
+    box-shadow: 0 0 16px rgba(245, 158, 11, 0.3);
+  }
+
+  .ability-btn.on-cooldown {
+    border-color: rgba(148, 163, 184, 0.18);
+  }
+
+  .ability-btn.shake {
+    animation: btnShake 0.22s ease;
+  }
+
+  @keyframes btnShake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-3px); }
+    75% { transform: translateX(3px); }
+  }
+
+  .ability-cd-fill {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 0%;
+    background: rgba(15, 23, 42, 0.72);
+    border-top: 1.5px solid rgba(148, 163, 184, 0.5);
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .ability-active-bar {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    height: 3px;
+    width: 0%;
+    background: var(--recon);
+    pointer-events: none;
+    z-index: 3;
+  }
+
+  .ability-btn[data-ability="smoke"] .ability-active-bar { background: #e2e8f0; }
+  .ability-btn[data-ability="reload"] .ability-active-bar { background: var(--accent); }
+
+  .ability-top {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    z-index: 2;
+  }
+
+  .ability-state-tag {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: var(--hp-ok);
+  }
+
+  .ability-btn.on-cooldown .ability-state-tag {
+    color: var(--text-secondary);
+  }
+
+  .ability-btn.active-state .ability-state-tag {
+    color: var(--accent);
+  }
+
+  .ability-icon {
+    width: 24px;
+    height: 24px;
+    color: var(--text-primary);
+    z-index: 2;
+    transition: opacity 0.15s ease;
+  }
+
+  .ability-btn.on-cooldown .ability-icon {
+    opacity: 0.35;
+  }
+
+  .ability-cd-num {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -52%);
+    font-family: var(--font-mono);
+    font-size: 16px;
+    font-weight: 700;
+    color: #ffffff;
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+    z-index: 4;
+    display: none;
+  }
+
+  .ability-btn.on-cooldown .ability-cd-num {
+    display: block;
+  }
+
+  .ability-name {
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    color: var(--text-secondary);
+    z-index: 2;
+    white-space: nowrap;
+  }
+
+  /* Bottom Right: Weapon & Ammo */
+  .weapon-panel {
+    padding: 11px 14px 12px;
+    border-radius: 3px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .weapon-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .weapon-name {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: var(--text-primary);
+  }
+
+  .weapon-caliber {
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    color: var(--text-secondary);
+    padding: 1px 5px;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 2px;
+  }
+
+  .ammo-main {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .ammo-numbers {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    font-family: var(--font-mono);
+  }
+
+  .ammo-mag {
+    font-size: 32px;
+    font-weight: 800;
+    line-height: 0.95;
+    color: var(--text-primary);
+    letter-spacing: -0.02em;
+    transition: color 0.12s ease;
+  }
+
+  .ammo-mag.low { color: var(--accent); }
+  .ammo-mag.empty { color: var(--danger); }
+
+  .ammo-sep {
+    font-size: 16px;
+    color: var(--text-dim);
+  }
+
+  .ammo-reserve {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text-secondary);
+  }
+
+  .fire-mode-block {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+  }
+
+  .fire-mode-badge {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+  }
+
+  .reload-status-text {
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    color: var(--text-secondary);
+    letter-spacing: 0.06em;
+  }
+
+  /* Bullet Pips Strip */
+  .mag-strip {
+    display: grid;
+    grid-template-columns: repeat(30, 1fr);
+    gap: 2px;
+    height: 10px;
+    align-items: end;
+  }
+
+  .bullet-pip {
+    height: 100%;
+    background: rgba(241, 245, 249, 0.88);
+    border-radius: 1px 1px 0 0;
+    transition: opacity 0.08s ease, background 0.12s ease, transform 0.08s ease;
+  }
+
+  .bullet-pip.spent {
+    opacity: 0.14;
+    transform: scaleY(0.55);
+    transform-origin: bottom;
+  }
+
+  .bullet-pip.low {
+    background: var(--accent);
+  }
+
+  .reload-bar-track {
+    height: 3px;
+    width: 100%;
+    background: rgba(148, 163, 184, 0.16);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .reload-bar-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    box-shadow: 0 0 8px rgba(245, 158, 11, 0.7);
+  }
+
+  /* Compact viewport adjustments */
+  @media (max-width: 820px) {
+    .hud-bottom {
+      grid-template-columns: 1fr auto 1fr;
+    }
+    .raid-sector {
+      display: none;
+    }
+    .weapon-caliber {
+      display: none;
+    }
+    .ammo-mag {
+      font-size: 26px;
+    }
+    .ctrl-btn .btn-label {
+      display: none;
+    }
+  }
+</style>
+</head>
+<body>
+  <canvas id="gameCanvas"></canvas>
+
+  <div id="lowHpPulse"></div>
+  <div id="damageVignette"></div>
+  <div id="armorVignette"></div>
+
+  <!-- Center Reticle & Combat Indicators -->
+  <div class="center-reticle-layer">
+    <div class="reticle" id="reticle">
+      <div class="reticle-dot"></div>
+      <div class="reticle-line reticle-top"></div>
+      <div class="reticle-line reticle-bottom"></div>
+      <div class="reticle-line reticle-left"></div>
+      <div class="reticle-line reticle-right"></div>
+    </div>
+
+    <svg class="hitmarker" id="hitmarker" viewBox="0 0 28 28" fill="none">
+      <line x1="4" y1="4" x2="10" y2="10" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/>
+      <line x1="24" y1="4" x2="18" y2="10" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/>
+      <line x1="4" y1="24" x2="10" y2="18" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/>
+      <line x1="24" y1="24" x2="18" y2="18" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/>
+    </svg>
+
+    <svg class="reload-ring" id="reloadRing" viewBox="0 0 54 54">
+      <circle cx="27" cy="27" r="22" fill="none" stroke="rgba(15,23,42,0.65)" stroke-width="3.5" />
+      <circle id="reloadRingProgress" cx="27" cy="27" r="22" fill="none" stroke="#f59e0b" stroke-width="3"
+        stroke-dasharray="138.23" stroke-dashoffset="138.23" stroke-linecap="round" />
+    </svg>
+
+    <svg class="damage-arc" id="damageArc" viewBox="0 0 136 136">
+      <path d="M 38 18 A 58 58 0 0 1 98 18" fill="none" stroke="#ef4444" stroke-width="5" stroke-linecap="round"
+        filter="drop-shadow(0 0 6px rgba(239,68,68,0.85))" />
+    </svg>
+  </div>
+
+  <div class="center-alert" id="centerAlert">LOW AMMO // PRESS R TO RELOAD</div>
+  <div class="tactical-feed" id="tacticalFeed"></div>
+
+  <!-- Main HUD Grid -->
+  <div class="hud-layer">
+    <!-- TOP ROW -->
+    <div class="hud-top">
+      <!-- Raid Info -->
+      <div class="hud-panel raid-meta">
+        <div class="raid-dot"></div>
+        <div class="raid-info">
+          <div class="raid-sector">SECTOR 04 // INDUSTRIAL YARD</div>
+          <div class="raid-row">
+            <span class="raid-timer" id="raidTimer">19:45</span>
+            <span class="raid-exfil" id="exfilDist">EXFIL 218m</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Compass Heading -->
+      <div class="compass-wrap">
+        <div class="hud-panel compass-bar">
+          <canvas id="compassCanvas"></canvas>
+          <div class="compass-caret"></div>
+        </div>
+        <div class="compass-readout">
+          <span id="headingDeg">035°</span>
+          <span class="compass-cardinal" id="headingCard">NE</span>
+        </div>
+      </div>
+
+      <!-- On-Screen Tactical Controls -->
+      <div class="hud-panel controls-bar">
+        <button type="button" class="ctrl-btn fire-btn" id="btnFire" title="Fire Weapon (Space)">
+          <span class="keycap">SPACE</span>
+          <span class="btn-label">FIRE</span>
+        </button>
+        <button type="button" class="ctrl-btn dmg-btn" id="btnDamage" title="Take Hit (H)">
+          <span class="keycap">H</span>
+          <span class="btn-label">DAMAGE</span>
+        </button>
+        <button type="button" class="ctrl-btn icon-only" id="btnMute" title="Toggle Audio">
+          <svg id="iconSoundOn" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <svg id="iconSoundOff" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- BOTTOM ROW -->
+    <div class="hud-bottom">
+      <!-- Bottom Left: Vitals -->
+      <div class="hud-panel vitals-panel">
+        <div class="vitals-header">
+          <span>OPERATOR VITALS</span>
+          <span class="status-pill" id="vitalStatus">NOMINAL</span>
+        </div>
+
+        <div class="vital-block">
+          <div class="vital-meta">
+            <span class="vital-label">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.2">
+                <path d="M12 2L4 5v6c0 5.55 3.84 10.74 8 12 4.16-1.26 8-6.45 8-12V5l-8-3z"/>
+              </svg>
+              ARMOR PLATES
+            </span>
+            <span class="vital-value"><span id="armorVal">100</span> <small>/ 100</small></span>
+          </div>
+          <div class="armor-segments" id="armorSegments">
+            <div class="armor-cell"><div class="armor-cell-ghost"></div><div class="armor-cell-fill"></div></div>
+            <div class="armor-cell"><div class="armor-cell-ghost"></div><div class="armor-cell-fill"></div></div>
+            <div class="armor-cell"><div class="armor-cell-ghost"></div><div class="armor-cell-fill"></div></div>
+            <div class="armor-cell"><div class="armor-cell-ghost"></div><div class="armor-cell-fill"></div></div>
+          </div>
+        </div>
+
+        <div class="vital-block">
+          <div class="vital-meta">
+            <span class="vital-label">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2.4">
+                <path d="M12 5v14M5 12h14"/>
+              </svg>
+              HEALTH
+            </span>
+            <span class="vital-value"><span id="hpVal">100</span> <small>/ 100</small></span>
+          </div>
+          <div class="hp-track">
+            <div class="hp-ghost" id="hpGhost"></div>
+            <div class="hp-fill" id="hpFill"></div>
+            <div class="hp-ticks"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Center: 3 Tactical Abilities -->
+      <div class="abilities-dock">
+        <button type="button" class="ability-btn" id="btnSmoke" data-ability="smoke" title="Deploy Smoke (Q)">
+          <div class="ability-cd-fill" id="smokeCdFill"></div>
+          <div class="ability-active-bar" id="smokeActiveBar"></div>
+          <div class="ability-top">
+            <span class="keycap">Q</span>
+            <span class="ability-state-tag" id="smokeState">READY</span>
+          </div>
+          <svg class="ability-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17.5 19H9a5 5 0 0 1-.5-9.98A6 6 0 0 1 20 11a4 4 0 0 1-2.5 8Z"/>
+            <path d="M4 15.5c0-1.1.9-2 2-2"/>
+          </svg>
+          <span class="ability-cd-num" id="smokeCdNum">0.0</span>
+          <span class="ability-name">SMOKE</span>
+        </button>
+
+        <button type="button" class="ability-btn" id="btnRecon" data-ability="recon" title="Recon Pulse (E)">
+          <div class="ability-cd-fill" id="reconCdFill"></div>
+          <div class="ability-active-bar" id="reconActiveBar"></div>
+          <div class="ability-top">
+            <span class="keycap">E</span>
+            <span class="ability-state-tag" id="reconState">READY</span>
+          </div>
+          <svg class="ability-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="2.2" fill="currentColor"/>
+            <path d="M16.24 7.76a6 6 0 0 1 0 8.48"/>
+            <path d="M7.76 16.24a6 6 0 0 1 0-8.48"/>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+            <path d="M4.93 19.07a10 10 0 0 1 0-14.14"/>
+          </svg>
+          <span class="ability-cd-num" id="reconCdNum">0.0</span>
+          <span class="ability-name">RECON PULSE</span>
+        </button>
+
+        <button type="button" class="ability-btn" id="btnReload" data-ability="reload" title="Reload Weapon (R)">
+          <div class="ability-cd-fill" id="reloadCdFill"></div>
+          <div class="ability-active-bar" id="reloadActiveBar"></div>
+          <div class="ability-top">
+            <span class="keycap">R</span>
+            <span class="ability-state-tag" id="reloadState">READY</span>
+          </div>
+          <svg class="ability-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+            <polyline points="21 3 21 9 15 9"/>
+          </svg>
+          <span class="ability-cd-num" id="reloadCdNum">0.0</span>
+          <span class="ability-name">RELOAD</span>
+        </button>
+      </div>
+
+      <!-- Bottom Right: Weapon & Ammo -->
+      <div class="hud-panel weapon-panel">
+        <div class="weapon-top">
+          <span class="weapon-name">MK-18 MOD 2</span>
+          <span class="weapon-caliber">5.56 NATO</span>
+        </div>
+
+        <div class="ammo-main">
+          <div class="ammo-numbers">
+            <span class="ammo-mag" id="ammoMag">30</span>
+            <span class="ammo-sep">/</span>
+            <span class="ammo-reserve" id="ammoReserve">120</span>
+          </div>
+          <div class="fire-mode-block">
+            <span class="fire-mode-badge">AUTO</span>
+            <span class="reload-status-text" id="weaponStatus">CHAMBERED</span>
+          </div>
+        </div>
+
+        <div class="mag-strip" id="magStrip"></div>
+
+        <div class="reload-bar-track">
+          <div class="reload-bar-fill" id="reloadBarFill"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================================
+   * AUDIO SYNTHESIZER (Web Audio API - zero external files)
+   * ========================================================================= */
+  class TacticalAudio {
+    constructor() {
+      this.ctx = null;
+      this.muted = false;
+    }
+
+    ensure() {
+      if (this.muted) return null;
+      if (!this.ctx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return null;
+        this.ctx = new AudioCtx();
+      }
+      if (this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
+      }
+      return this.ctx;
+    }
+
+    playShot() {
+      const ctx = this.ensure();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+
+      // Crisp crack (filtered noise)
+      const bufSize = Math.floor(ctx.sampleRate * 0.11);
+      const buffer = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufSize * 0.2));
+      }
+      const noise = ctx.createBufferSource();
+      noise.buffer = buffer;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(1400, now);
+      filter.Q.setValueAtTime(0.8, now);
+
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.24, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+
+      noise.connect(filter).connect(gain).connect(ctx.destination);
+      noise.start(now);
+
+      // Low mechanical punch
+      const osc = ctx.createOscillator();
+      const oGain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(155, now);
+      osc.frequency.exponentialRampToValueAtTime(42, now + 0.08);
+      oGain.gain.setValueAtTime(0.22, now);
+      oGain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+      osc.connect(oGain).connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.095);
+    }
+
+    playDryFire() {
+      const ctx = this.ensure();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(920, now);
+      osc.frequency.exponentialRampToValueAtTime(280, now + 0.025);
+      g.gain.setValueAtTime(0.09, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.03);
+      osc.connect(g).connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.032);
+    }
+
+    playHitmarker(isKill) {
+      const ctx = this.ensure();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(isKill ? 1480 : 1950, now);
+      osc.frequency.exponentialRampToValueAtTime(isKill ? 720 : 1200, now + 0.055);
+      g.gain.setValueAtTime(isKill ? 0.14 : 0.09, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+      osc.connect(g).connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.065);
+    }
+
+    playDamage(armored) {
+      const ctx = this.ensure();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = armored ? 'sawtooth' : 'sine';
+      osc.frequency.setValueAtTime(armored ? 210 : 115, now);
+      osc.frequency.exponentialRampToValueAtTime(34, now + 0.18);
+      g.gain.setValueAtTime(0.24, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+      const filt = ctx.createBiquadFilter();
+      filt.type = 'lowpass';
+      filt.frequency.setValueAtTime(armored ? 760 : 320, now);
+      osc.connect(filt).connect(g).connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.2);
+    }
+
+    playSmoke() {
+      const ctx = this.ensure();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const bufSize = Math.floor(ctx.sampleRate * 0.65);
+      const buffer = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) {
+        const env = Math.min(1, i / (ctx.sampleRate * 0.08)) * Math.exp(-i / (bufSize * 0.45));
+        data[i] = (Math.random() * 2 - 1) * env;
+      }
+      const src = ctx.createBufferSource();
+      src.buffer = buffer;
+      const filt = ctx.createBiquadFilter();
+      filt.type = 'highpass';
+      filt.frequency.setValueAtTime(900, now);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.16, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
+      src.connect(filt).connect(g).connect(ctx.destination);
+      src.start(now);
+    }
+
+    playRecon() {
+      const ctx = this.ensure();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(520, now);
+      osc.frequency.exponentialRampToValueAtTime(1180, now + 0.14);
+      osc.frequency.exponentialRampToValueAtTime(760, now + 0.45);
+      g.gain.setValueAtTime(0.14, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+      osc.connect(g).connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.52);
+    }
+
+    playReloadStart() {
+      const ctx = this.ensure();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(420, now);
+      osc.frequency.exponentialRampToValueAtTime(180, now + 0.06);
+      g.gain.setValueAtTime(0.12, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+      osc.connect(g).connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.075);
+    }
+
+    playReloadComplete() {
+      const ctx = this.ensure();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      [0, 0.07].forEach((offset, idx) => {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(idx === 0 ? 540 : 880, now + offset);
+        osc.frequency.exponentialRampToValueAtTime(idx === 0 ? 300 : 520, now + offset + 0.045);
+        g.gain.setValueAtTime(0.08, now + offset);
+        g.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.05);
+        osc.connect(g).connect(ctx.destination);
+        osc.start(now + offset);
+        osc.stop(now + offset + 0.055);
+      });
+    }
+  }
+
+  const audio = new TacticalAudio();
+
+  /* =========================================================================
+   * DOM REFERENCES
+   * ========================================================================= */
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  const compassCanvas = document.getElementById('compassCanvas');
+  const cCtx = compassCanvas.getContext('2d');
+
+  const els = {
+    headingDeg: document.getElementById('headingDeg'),
+    headingCard: document.getElementById('headingCard'),
+    raidTimer: document.getElementById('raidTimer'),
+    exfilDist: document.getElementById('exfilDist'),
+    hpVal: document.getElementById('hpVal'),
+    hpFill: document.getElementById('hpFill'),
+    hpGhost: document.getElementById('hpGhost'),
+    armorVal: document.getElementById('armorVal'),
+    armorCells: Array.from(document.querySelectorAll('#armorSegments .armor-cell')),
+    vitalStatus: document.getElementById('vitalStatus'),
+    ammoMag: document.getElementById('ammoMag'),
+    ammoReserve: document.getElementById('ammoReserve'),
+    weaponStatus: document.getElementById('weaponStatus'),
+    magStrip: document.getElementById('magStrip'),
+    reloadBarFill: document.getElementById('reloadBarFill'),
+    reticle: document.getElementById('reticle'),
+    hitmarker: document.getElementById('hitmarker'),
+    reloadRing: document.getElementById('reloadRing'),
+    reloadRingProgress: document.getElementById('reloadRingProgress'),
+    damageArc: document.getElementById('damageArc'),
+    damageVignette: document.getElementById('damageVignette'),
+    armorVignette: document.getElementById('armorVignette'),
+    lowHpPulse: document.getElementById('lowHpPulse'),
+    centerAlert: document.getElementById('centerAlert'),
+    tacticalFeed: document.getElementById('tacticalFeed'),
+    btnFire: document.getElementById('btnFire'),
+    btnDamage: document.getElementById('btnDamage'),
+    btnMute: document.getElementById('btnMute'),
+    iconSoundOn: document.getElementById('iconSoundOn'),
+    iconSoundOff: document.getElementById('iconSoundOff'),
+    btnSmoke: document.getElementById('btnSmoke'),
+    smokeCdFill: document.getElementById('smokeCdFill'),
+    smokeActiveBar: document.getElementById('smokeActiveBar'),
+    smokeState: document.getElementById('smokeState'),
+    smokeCdNum: document.getElementById('smokeCdNum'),
+    btnRecon: document.getElementById('btnRecon'),
+    reconCdFill: document.getElementById('reconCdFill'),
+    reconActiveBar: document.getElementById('reconActiveBar'),
+    reconState: document.getElementById('reconState'),
+    reconCdNum: document.getElementById('reconCdNum'),
+    btnReload: document.getElementById('btnReload'),
+    reloadCdFill: document.getElementById('reloadCdFill'),
+    reloadActiveBar: document.getElementById('reloadActiveBar'),
+    reloadState: document.getElementById('reloadState'),
+    reloadCdNum: document.getElementById('reloadCdNum')
+  };
+
+  // Build 30 bullet pips
+  const bulletPips = [];
+  for (let i = 0; i < 30; i++) {
+    const pip = document.createElement('div');
+    pip.className = 'bullet-pip';
+    els.magStrip.appendChild(pip);
+    bulletPips.push(pip);
+  }
+
+  /* =========================================================================
+   * GAME STATE
+   * ========================================================================= */
+  const FOV_DEG = 86;
+  const EXFIL_AZIMUTH = 56;
+  const MAG_SIZE = 30;
+
+  const state = {
+    width: window.innerWidth,
+    height: window.innerHeight,
+    dpr: Math.min(window.devicePixelRatio || 1, 2),
+    time: 0,
+    raidSecondsLeft: 19 * 60 + 45,
+
+    // Camera / Compass
+    baseHeading: 35,
+    heading: 35,
+    mouseOffsetDeg: 0,
+    targetMouseOffsetDeg: 0,
+    keyPanDir: 0,
+    isDragging: false,
+    dragLastX: 0,
+    shakeX: 0,
+    shakeY: 0,
+    shakeMag: 0,
+
+    // Vitals
+    hp: 100,
+    maxHp: 100,
+    armor: 100,
+    maxArmor: 100,
+    downedTimer: 0,
+
+    // Weapon
+    mag: 30,
+    reserve: 120,
+    fireCooldown: 0,
+    isFiringHeld: false,
+    recoilKick: 0,
+    reticleSpread: 7,
+    muzzleFlash: 0,
+    hitmarkerTimer: 0,
+    hitmarkerKill: false,
+    damageArcTimer: 0,
+    damageArcAngle: 0,
+
+    // Abilities
+    smoke: {
+      cooldown: 0,
+      maxCooldown: 10.0,
+      active: 0,
+      maxActive: 6.5
+    },
+    recon: {
+      cooldown: 0,
+      maxCooldown: 9.0,
+      active: 0,
+      maxActive: 5.5,
+      waveProgress: 0
+    },
+    reload: {
+      active: false,
+      elapsed: 0,
+      duration: 1.9,
+      isCheck: false
+    }
+  };
+
+  /* =========================================================================
+   * WORLD ENTITIES (360-degree industrial extraction yard)
+   * ========================================================================= */
+  const clouds = [];
+  for (let i = 0; i < 24; i++) {
+    clouds.push({
+      angle: (i * 15.7 + Math.random() * 10) % 360,
+      yNorm: 0.05 + Math.random() * 0.34,
+      w: 110 + Math.random() * 210,
+      h: 22 + Math.random() * 44,
+      speed: 0.18 + Math.random() * 0.32,
+      alpha: 0.25 + Math.random() * 0.35
+    });
+  }
+
+  // Far industrial skyline structures around 360 degrees
+  const skyline = [
+    { angle: 342, type: 'warehouse', w: 18, h: 0.12 },
+    { angle: 356, type: 'tower', w: 5, h: 0.21, beacon: true },
+    { angle: 10, type: 'cooling', w: 13, h: 0.18, steam: true },
+    { angle: 24, type: 'cooling', w: 11, h: 0.15, steam: true },
+    { angle: 41, type: 'crane', w: 15, h: 0.23, beacon: true },
+    { angle: 56, type: 'silo', w: 12, h: 0.14 },
+    { angle: 74, type: 'factory', w: 22, h: 0.13 },
+    { angle: 96, type: 'tower', w: 4, h: 0.24, beacon: true },
+    { angle: 118, type: 'warehouse', w: 20, h: 0.11 },
+    { angle: 145, type: 'crane', w: 16, h: 0.21, beacon: true },
+    { angle: 175, type: 'cooling', w: 14, h: 0.17, steam: true },
+    { angle: 205, type: 'factory', w: 24, h: 0.12 },
+    { angle: 238, type: 'silo', w: 11, h: 0.15 },
+    { angle: 268, type: 'warehouse', w: 19, h: 0.13 },
+    { angle: 298, type: 'tower', w: 5, h: 0.22, beacon: true },
+    { angle: 320, type: 'factory', w: 18, h: 0.11 }
+  ];
+
+  // Dark industrial ground cover blocks
+  const coverProps = [
+    { angle: 14, depth: 0.34, type: 'container', color: '#24303c', w: 11.5, h: 0.135 },
+    { angle: 39, depth: 0.48, type: 'barrier', color: '#2c333b', w: 9.2, h: 0.068 },
+    { angle: 54, depth: 0.30, type: 'container', color: '#332824', w: 12.5, h: 0.14 },
+    { angle: 26, depth: 0.65, type: 'crates', color: '#232a31', w: 7.0, h: 0.075 },
+    { angle: 68, depth: 0.56, type: 'barrier', color: '#2b323a', w: 8.5, h: 0.065 },
+    { angle: 356, depth: 0.44, type: 'container', color: '#232e2c', w: 11.0, h: 0.13 },
+    { angle: 90, depth: 0.42, type: 'container', color: '#2b3440', w: 12.0, h: 0.13 },
+    { angle: 126, depth: 0.52, type: 'barrier', color: '#2c333b', w: 9.0, h: 0.07 },
+    { angle: 165, depth: 0.38, type: 'container', color: '#342925', w: 12.0, h: 0.135 },
+    { angle: 215, depth: 0.46, type: 'crates', color: '#242c34', w: 8.0, h: 0.08 },
+    { angle: 260, depth: 0.36, type: 'container', color: '#222d38', w: 11.5, h: 0.13 },
+    { angle: 310, depth: 0.50, type: 'barrier', color: '#2a3139', w: 9.5, h: 0.07 }
+  ];
+
+  // Reflective wet puddles on dark asphalt
+  const puddles = [
+    { angle: 22, depth: 0.72, rx: 64, ry: 11 },
+    { angle: 46, depth: 0.62, rx: 52, ry: 9 },
+    { angle: 33, depth: 0.84, rx: 80, ry: 14 },
+    { angle: 66, depth: 0.76, rx: 58, ry: 10 },
+    { angle: 4, depth: 0.68, rx: 54, ry: 9 },
+    { angle: 112, depth: 0.74, rx: 66, ry: 11 },
+    { angle: 230, depth: 0.70, rx: 60, ry: 10 }
+  ];
+
+  // Moving hostile silhouettes patrolling between cover
+  const targets = [
+    { id: 'H-01', minA: 17, maxA: 37, angle: 28, dir: 1, speed: 4.1, depth: 0.39, hp: 100, alive: true, respawn: 0, hitFlash: 0, phase: 0.2, pause: 0, dist: 54 },
+    { id: 'H-02', minA: 30, maxA: 51, angle: 43, dir: -1, speed: 3.4, depth: 0.52, hp: 100, alive: true, respawn: 0, hitFlash: 0, phase: 1.8, pause: 0, dist: 38 },
+    { id: 'H-03', minA: 46, maxA: 68, angle: 57, dir: -1, speed: 3.9, depth: 0.34, hp: 100, alive: true, respawn: 0, hitFlash: 0, phase: 3.1, pause: 0, dist: 68 },
+    { id: 'H-04', minA: 358, maxA: 22, angle: 8, dir: 1, speed: 4.6, depth: 0.46, hp: 100, alive: true, respawn: 0, hitFlash: 0, phase: 4.5, pause: 0, dist: 45 },
+    { id: 'H-05', minA: 82, maxA: 118, angle: 98, dir: 1, speed: 3.7, depth: 0.44, hp: 100, alive: true, respawn: 0, hitFlash: 0, phase: 2.3, pause: 0, dist: 51 }
+  ];
+
+  // Visual Particles (Tracers, Sparks, Casings, Smoke Puffs, Canister, Steam)
+  const tracers = [];
+  const sparks = [];
+  const casings = [];
+  const smokeClouds = [];
+  let smokeCanister = null;
+  const ambientDust = [];
+  for (let i = 0; i < 36; i++) {
+    ambientDust.push({
+      x: Math.random(),
+      y: 0.45 + Math.random() * 0.55,
+      r: 0.8 + Math.random() * 1.4,
+      vx: 0.008 + Math.random() * 0.015,
+      vy: -0.003 - Math.random() * 0.006,
+      alpha: 0.12 + Math.random() * 0.25
+    });
+  }
+
+  /* =========================================================================
+   * UTILITY FUNCTIONS
+   * ========================================================================= */
+  function wrap360(deg) {
+    return ((deg % 360) + 360) % 360;
+  }
+
+  function angleDiff(target, source) {
+    let d = ((target - source + 540) % 360) - 180;
+    return d;
+  }
+
+  function angleToScreenX(worldAngle) {
+    const delta = angleDiff(worldAngle, state.heading);
+    return state.width * (0.5 + delta / FOV_DEG);
+  }
+
+  function cardinalLabel(deg) {
+    const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+    return dirs[Math.round(wrap360(deg) / 45) % 8];
+  }
+
+  function pushFeed(text, type = '') {
+    const item = document.createElement('div');
+    item.className = 'feed-item' + (type ? ' ' + type : '');
+    item.textContent = text;
+    els.tacticalFeed.appendChild(item);
+
+    while (els.tacticalFeed.children.length > 4) {
+      els.tacticalFeed.removeChild(els.tacticalFeed.firstChild);
+    }
+
+    setTimeout(() => {
+      item.style.opacity = '0';
+      setTimeout(() => {
+        if (item.parentNode) item.parentNode.removeChild(item);
+      }, 360);
+    }, 3200);
+  }
+
+  function flashButton(btn) {
+    btn.classList.add('pressed');
+    setTimeout(() => btn.classList.remove('pressed'), 120);
+  }
+
+  function shakeButton(btn) {
+    btn.classList.remove('shake');
+    void btn.offsetWidth;
+    btn.classList.add('shake');
+  }
+
+  /* =========================================================================
+   * CORE GAMEPLAY ACTIONS
+   * ========================================================================= */
+  function fireWeapon() {
+    if (state.downedTimer > 0) return;
+    if (state.reload.active) return;
+    if (state.fireCooldown > 0) return;
+
+    if (state.mag <= 0) {
+      state.fireCooldown = 0.24;
+      audio.playDryFire();
+      showAlert('MAGAZINE EMPTY // PRESS [R] TO RELOAD', 1100);
+      els.ammoMag.classList.add('empty');
+      return;
+    }
+
+    state.mag -= 1;
+    state.fireCooldown = 0.108;
+    state.recoilKick = Math.min(1.0, state.recoilKick + 0.55);
+    state.reticleSpread = Math.min(24, state.reticleSpread + 4.8);
+    state.muzzleFlash = 1.0;
+    state.shakeMag = Math.max(state.shakeMag, 3.8);
+
+    audio.playShot();
+
+    // Eject brass shell casing from weapon viewmodel area
+    casings.push({
+      x: state.width * 0.72,
+      y: state.height * 0.76,
+      vx: 180 + Math.random() * 140,
+      vy: -240 - Math.random() * 110,
+      rot: Math.random() * Math.PI,
+      vrot: 14 + Math.random() * 12,
+      life: 0.75
+    });
+
+    // Hit check against patrolling silhouettes near reticle
+    const cx = state.width * 0.5 + (Math.random() - 0.5) * state.reticleSpread * 0.7;
+    const cy = state.height * 0.5 + (Math.random() - 0.5) * state.reticleSpread * 0.7;
+
+    // Tracer from weapon barrel to aim point
+    tracers.push({
+      x0: state.width * 0.67,
+      y0: state.height * 0.79,
+      x1: cx,
+      y1: cy,
+      life: 0.085,
+      maxLife: 0.085
+    });
+
+    const horizonY = state.height * 0.47;
+    let hitTarget = null;
+    let bestDist = Infinity;
+
+    for (const t of targets) {
+      if (!t.alive) continue;
+      const sx = angleToScreenX(t.angle);
+      const groundY = horizonY + (state.height - horizonY) * (0.09 + t.depth * 0.68);
+      const scale = 0.45 + t.depth * 0.95;
+      const h = 84 * scale;
+      const w = 34 * scale;
+      const ty = groundY - h * 0.55;
+
+      const dx = Math.abs(cx - sx);
+      const dy = Math.abs(cy - ty);
+      if (dx <= w * 0.95 + 14 && dy <= h * 0.68 + 16) {
+        const d = Math.hypot(dx, dy);
+        if (d < bestDist) {
+          bestDist = d;
+          hitTarget = { t, sx, ty };
+        }
+      }
+    }
+
+    if (hitTarget) {
+      const { t, sx, ty } = hitTarget;
+      t.hp -= 35;
+      t.hitFlash = 1.0;
+      state.hitmarkerTimer = 0.18;
+
+      if (t.hp <= 0) {
+        t.alive = false;
+        t.respawn = 3.2;
+        state.hitmarkerKill = true;
+        audio.playHitmarker(true);
+        pushFeed(`HOSTILE ${t.id} ELIMINATED`, 'kill');
+      } else {
+        state.hitmarkerKill = false;
+        audio.playHitmarker(false);
+      }
+
+      spawnSparks(sx, ty, state.hitmarkerKill ? '#fca5a5' : '#fde047', 11);
+    } else {
+      // Concrete/steel impact dust near center
+      spawnSparks(cx, cy, '#cbd5e1', 6);
+    }
+
+    if (state.mag === 0) {
+      showAlert('MAGAZINE EMPTY // PRESS [R] TO RELOAD', 1800);
+    } else if (state.mag <= 6) {
+      showAlert('LOW AMMO', 900);
+    }
+
+    syncWeaponHUD();
+  }
+
+  function spawnSparks(x, y, color, count) {
+    for (let i = 0; i < count; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = 65 + Math.random() * 190;
+      sparks.push({
+        x, y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 40,
+        color,
+        life: 0.18 + Math.random() * 0.18,
+        maxLife: 0.36
+      });
+    }
+  }
+
+  function takeDamage() {
+    if (state.downedTimer > 0) return;
+
+    flashButton(els.btnDamage);
+    const hadArmor = state.armor > 0;
+    let armorDmg = 0;
+    let hpDmg = 0;
+
+    if (state.armor >= 24) {
+      armorDmg = 24;
+      hpDmg = 6;
+    } else if (state.armor > 0) {
+      armorDmg = state.armor;
+      hpDmg = 30 - armorDmg;
+    } else {
+      hpDmg = 28;
+    }
+
+    state.armor = Math.max(0, state.armor - armorDmg);
+    state.hp = Math.max(0, state.hp - hpDmg);
+    state.shakeMag = Math.max(state.shakeMag, hadArmor ? 8.5 : 13.5);
+
+    // Directional indicator pointing toward a random flank or nearest visible target
+    state.damageArcAngle = (Math.random() * 220 - 110);
+    state.damageArcTimer = 0.85;
+    els.damageArc.style.transform = `rotate(${state.damageArcAngle}deg)`;
+    els.damageArc.style.opacity = '1';
+
+    // Screen flash
+    if (hadArmor && state.armor > 0) {
+      els.armorVignette.style.opacity = '0.85';
+      els.damageVignette.style.opacity = '0.35';
+      setTimeout(() => {
+        els.armorVignette.style.opacity = '0';
+        els.damageVignette.style.opacity = '0';
+      }, 170);
+    } else {
+      els.damageVignette.style.opacity = '0.92';
+      setTimeout(() => {
+        els.damageVignette.style.opacity = '0';
+      }, 210);
+    }
+
+    audio.playDamage(hadArmor);
+
+    if (hadArmor && state.armor === 0) {
+      pushFeed(`ARMOR SHATTERED // -${hpDmg} HP`, 'damage');
+    } else if (hadArmor) {
+      pushFeed(`BALLISTIC HIT // -${armorDmg} AP  -${hpDmg} HP`, 'damage');
+    } else {
+      pushFeed(`DIRECT HIT // -${hpDmg} HP`, 'damage');
+    }
+
+    if (state.hp <= 0) {
+      state.downedTimer = 1.9;
+      els.centerAlert.textContent = 'OPERATOR CRITICAL // AUTO-STIM RECOVERING...';
+      els.centerAlert.classList.add('show', 'redeploy');
+      pushFeed('EMERGENCY STIM INJECTED', 'damage');
+    }
+
+    syncVitalsHUD();
+  }
+
+  function triggerSmoke() {
+    if (state.downedTimer > 0) return;
+    if (state.smoke.cooldown > 0) {
+      shakeButton(els.btnSmoke);
+      return;
+    }
+
+    flashButton(els.btnSmoke);
+    state.smoke.cooldown = state.smoke.maxCooldown;
+    state.smoke.active = state.smoke.maxActive;
+
+    const targetAngle = wrap360(state.heading + (Math.random() - 0.5) * 6);
+    smokeCanister = {
+      t: 0,
+      duration: 0.34,
+      targetAngle,
+      targetDepth: 0.45
+    };
+
+    audio.playSmoke();
+    pushFeed('M18 SMOKE SCREEN DEPLOYED', 'smoke');
+    syncAbilitiesHUD();
+  }
+
+  function deploySmokeCloud(worldAngle, depth) {
+    for (let i = 0; i < 24; i++) {
+      smokeClouds.push({
+        angle: wrap360(worldAngle + (Math.random() - 0.5) * 20),
+        depth: depth + (Math.random() - 0.5) * 0.14,
+        yOffset: -10 - Math.random() * 88,
+        radius: 34 + Math.random() * 44,
+        maxRadius: 68 + Math.random() * 58,
+        drift: (0.4 + Math.random() * 0.8),
+        age: 0,
+        maxAge: state.smoke.maxActive - 0.2 + Math.random() * 1.1,
+        shade: 188 + Math.floor(Math.random() * 34)
+      });
+    }
+  }
+
+  function triggerRecon() {
+    if (state.downedTimer > 0) return;
+    if (state.recon.cooldown > 0) {
+      shakeButton(els.btnRecon);
+      return;
+    }
+
+    flashButton(els.btnRecon);
+    state.recon.cooldown = state.recon.maxCooldown;
+    state.recon.active = state.recon.maxActive;
+    state.recon.waveProgress = 0.001;
+
+    audio.playRecon();
+    const aliveCount = targets.filter(t => t.alive).length;
+    pushFeed(`RECON PULSE // ${aliveCount} HOSTILES TAGGED`, 'recon');
+    syncAbilitiesHUD();
+  }
+
+  function triggerReload() {
+    if (state.downedTimer > 0) return;
+    if (state.reload.active) {
+      shakeButton(els.btnReload);
+      return;
+    }
+
+    flashButton(els.btnReload);
+    state.reload.active = true;
+    state.reload.elapsed = 0;
+
+    if (state.mag === MAG_SIZE) {
+      state.reload.isCheck = true;
+      state.reload.duration = 1.15;
+      pushFeed('TACTICAL MAG CHECK', '');
+    } else {
+      state.reload.isCheck = false;
+      state.reload.duration = 1.85;
+      if (state.reserve === 0) {
+        state.reserve = 120;
+        pushFeed('AMMO RESUPPLY +120 // RELOADING', '');
+      } else {
+        pushFeed('RELOADING MK-18 MOD 2', '');
+      }
+    }
+
+    audio.playReloadStart();
+    els.reloadRing.classList.add('active');
+    syncWeaponHUD();
+    syncAbilitiesHUD();
+  }
+
+  let alertTimeout = null;
+  function showAlert(msg, durationMs) {
+    if (state.downedTimer > 0) return;
+    els.centerAlert.classList.remove('redeploy');
+    els.centerAlert.textContent = msg;
+    els.centerAlert.classList.add('show');
+    clearTimeout(alertTimeout);
+    alertTimeout = setTimeout(() => {
+      if (state.downedTimer <= 0) {
+        els.centerAlert.classList.remove('show');
+      }
+    }, durationMs);
+  }
+
+  /* =========================================================================
+   * HUD SYNCHRONIZATION
+   * ========================================================================= */
+  function syncVitalsHUD() {
+    const hpPct = (state.hp / state.maxHp) * 100;
+    els.hpVal.textContent = Math.ceil(state.hp);
+    els.hpFill.style.width = hpPct + '%';
+    els.hpGhost.style.width = hpPct + '%';
+
+    if (hpPct <= 30) {
+      els.hpFill.style.background = 'linear-gradient(90deg, #b91c1c, #ef4444)';
+      els.lowHpPulse.classList.add('active');
+    } else if (hpPct <= 60) {
+      els.hpFill.style.background = 'linear-gradient(90deg, #d97706, #f59e0b)';
+      els.lowHpPulse.classList.remove('active');
+    } else {
+      els.hpFill.style.background = 'linear-gradient(90deg, #10b981, #34d399)';
+      els.lowHpPulse.classList.remove('active');
+    }
+
+    // 4 armor segments (25 AP each)
+    els.armorVal.textContent = Math.ceil(state.armor);
+    els.armorCells.forEach((cell, idx) => {
+      const segMin = idx * 25;
+      const segPct = Math.max(0, Math.min(100, ((state.armor - segMin) / 25) * 100));
+      cell.querySelector('.armor-cell-fill').style.width = segPct + '%';
+      cell.querySelector('.armor-cell-ghost').style.width = segPct + '%';
+    });
+
+    // Status pill
+    els.vitalStatus.classList.remove('warn', 'crit');
+    if (state.hp <= 30) {
+      els.vitalStatus.textContent = 'CRITICAL';
+      els.vitalStatus.classList.add('crit');
+    } else if (state.armor === 0 || state.hp <= 65) {
+      els.vitalStatus.textContent = state.armor === 0 ? 'NO ARMOR' : 'INJURED';
+      els.vitalStatus.classList.add('warn');
+    } else {
+      els.vitalStatus.textContent = 'NOMINAL';
+    }
+  }
+
+  function syncWeaponHUD() {
+    els.ammoMag.textContent = String(state.mag).padStart(2, '0');
+    els.ammoReserve.textContent = String(state.reserve);
+
+    els.ammoMag.classList.toggle('empty', state.mag === 0);
+    els.ammoMag.classList.toggle('low', state.mag > 0 && state.mag <= 7);
+
+    const isLow = state.mag <= 7;
+    for (let i = 0; i < MAG_SIZE; i++) {
+      const pip = bulletPips[i];
+      const spent = i >= state.mag;
+      pip.classList.toggle('spent', spent);
+      pip.classList.toggle('low', !spent && isLow);
+    }
+
+    if (state.reload.active) {
+      els.weaponStatus.textContent = state.reload.isCheck ? 'CHECKING' : 'RELOADING';
+      els.weaponStatus.style.color = '#f59e0b';
+    } else if (state.mag === 0) {
+      els.weaponStatus.textContent = 'EMPTY [R]';
+      els.weaponStatus.style.color = '#ef4444';
+    } else {
+      els.weaponStatus.textContent = 'CHAMBERED';
+      els.weaponStatus.style.color = '#94a3b8';
+    }
+  }
+
+  function syncAbilitiesHUD() {
+    // Smoke (Q)
+    const sm = state.smoke;
+    const smCdPct = (sm.cooldown / sm.maxCooldown) * 100;
+    els.smokeCdFill.style.height = smCdPct + '%';
+    els.btnSmoke.classList.toggle('on-cooldown', sm.cooldown > 0);
+    els.btnSmoke.classList.toggle('active-state', sm.active > 0);
+    els.smokeActiveBar.style.width = sm.active > 0 ? ((sm.active / sm.maxActive) * 100) + '%' : '0%';
+    if (sm.active > 0) {
+      els.smokeState.textContent = 'ACTIVE';
+      els.smokeCdNum.textContent = sm.cooldown.toFixed(1);
+    } else if (sm.cooldown > 0) {
+      els.smokeState.textContent = 'COOLING';
+      els.smokeCdNum.textContent = sm.cooldown.toFixed(1);
+    } else {
+      els.smokeState.textContent = 'READY';
+    }
+
+    // Recon (E)
+    const rc = state.recon;
+    const rcCdPct = (rc.cooldown / rc.maxCooldown) * 100;
+    els.reconCdFill.style.height = rcCdPct + '%';
+    els.btnRecon.classList.toggle('on-cooldown', rc.cooldown > 0);
+    els.btnRecon.classList.toggle('active-state', rc.active > 0);
+    els.reconActiveBar.style.width = rc.active > 0 ? ((rc.active / rc.maxActive) * 100) + '%' : '0%';
+    if (rc.active > 0) {
+      els.reconState.textContent = 'SCAN';
+      els.reconCdNum.textContent = rc.cooldown.toFixed(1);
+    } else if (rc.cooldown > 0) {
+      els.reconState.textContent = 'COOLING';
+      els.reconCdNum.textContent = rc.cooldown.toFixed(1);
+    } else {
+      els.reconState.textContent = 'READY';
+    }
+
+    // Reload (R)
+    const rl = state.reload;
+    if (rl.active) {
+      const rem = Math.max(0, rl.duration - rl.elapsed);
+      const pct = Math.min(1, rl.elapsed / rl.duration);
+      els.btnReload.classList.add('active-state', 'on-cooldown');
+      els.reloadCdFill.style.height = ((1 - pct) * 100) + '%';
+      els.reloadActiveBar.style.width = (pct * 100) + '%';
+      els.reloadState.textContent = 'CYCLING';
+      els.reloadCdNum.textContent = rem.toFixed(1);
+      els.reloadBarFill.style.width = (pct * 100) + '%';
+      els.reloadRingProgress.style.strokeDashoffset = (138.23 * (1 - pct)).toFixed(2);
+    } else {
+      els.btnReload.classList.remove('active-state', 'on-cooldown');
+      els.reloadCdFill.style.height = '0%';
+      els.reloadActiveBar.style.width = '0%';
+      els.reloadState.textContent = state.mag < MAG_SIZE ? 'READY' : 'FULL';
+      els.reloadBarFill.style.width = '0%';
+      els.reloadRing.classList.remove('active');
+    }
+  }
+
+  /* =========================================================================
+   * COMPASS RENDERER
+   * ========================================================================= */
+  function renderCompass() {
+    const rect = compassCanvas.getBoundingClientRect();
+    const w = rect.width;
+    const h = rect.height;
+    if (w <= 0 || h <= 0) return;
+
+    const dpr = state.dpr;
+    const targetW = Math.round(w * dpr);
+    const targetH = Math.round(h * dpr);
+    if (compassCanvas.width !== targetW || compassCanvas.height !== targetH) {
+      compassCanvas.width = targetW;
+      compassCanvas.height = targetH;
+    }
+
+    cCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cCtx.clearRect(0, 0, w, h);
+
+    const spanDeg = 130;
+    const pxPerDeg = w / spanDeg;
+    const center = w * 0.5;
+    const startDeg = Math.floor((state.heading - spanDeg / 2) / 5) * 5;
+    const endDeg = Math.ceil((state.heading + spanDeg / 2) / 5) * 5;
+
+    cCtx.textAlign = 'center';
+    cCtx.textBaseline = 'middle';
+
+    const cardinals = { 0: 'N', 45: 'NE', 90: 'E', 135: 'SE', 180: 'S', 225: 'SW', 270: 'W', 315: 'NW' };
+
+    for (let d = startDeg; d <= endDeg; d += 5) {
+      const deg = wrap360(d);
+      const x = center + (d - state.heading) * pxPerDeg;
+      const distFromCenter = Math.abs(x - center) / (w * 0.5);
+      const alpha = Math.max(0, 1 - Math.pow(distFromCenter, 2.2));
+      if (alpha <= 0.02) continue;
+
+      const isCardinal = cardinals[deg] !== undefined;
+      const isMajor = deg % 15 === 0;
+
+      cCtx.strokeStyle = isCardinal
+        ? `rgba(245, 158, 11, ${alpha})`
+        : isMajor
+          ? `rgba(226, 232, 240, ${alpha * 0.72})`
+          : `rgba(148, 163, 184, ${alpha * 0.42})`;
+      cCtx.lineWidth = isCardinal ? 1.6 : 1;
+
+      const tickH = isCardinal ? 9 : isMajor ? 7 : 4;
+      cCtx.beginPath();
+      cCtx.moveTo(x, h - tickH);
+      cCtx.lineTo(x, h);
+      cCtx.stroke();
+
+      if (isCardinal) {
+        cCtx.fillStyle = deg === 0 ? `rgba(248, 113, 113, ${alpha})` : `rgba(248, 250, 252, ${alpha})`;
+        cCtx.font = '700 12px "Cascadia Mono", Consolas, monospace';
+        cCtx.fillText(cardinals[deg], x, 14);
+      } else if (isMajor) {
+        cCtx.fillStyle = `rgba(148, 163, 184, ${alpha * 0.92})`;
+        cCtx.font = '600 10px "Cascadia Mono", Consolas, monospace';
+        cCtx.fillText(String(deg).padStart(3, '0'), x, 14);
+      }
+    }
+
+    // Extraction Beacon Marker on Compass
+    const exfilDelta = angleDiff(EXFIL_AZIMUTH, state.heading);
+    if (Math.abs(exfilDelta) <= spanDeg * 0.52) {
+      const exX = center + exfilDelta * pxPerDeg;
+      cCtx.save();
+      cCtx.translate(exX, h - 10);
+      cCtx.fillStyle = '#f59e0b';
+      cCtx.beginPath();
+      cCtx.moveTo(0, -5);
+      cCtx.lineTo(5, 0);
+      cCtx.lineTo(0, 5);
+      cCtx.lineTo(-5, 0);
+      cCtx.closePath();
+      cCtx.fill();
+      cCtx.restore();
+    }
+
+    // Recon-tagged Hostile Pips on Compass
+    if (state.recon.active > 0) {
+      for (const t of targets) {
+        if (!t.alive) continue;
+        const tDelta = angleDiff(t.angle, state.heading);
+        if (Math.abs(tDelta) <= spanDeg * 0.52) {
+          const tx = center + tDelta * pxPerDeg;
+          cCtx.fillStyle = '#22d3ee';
+          cCtx.beginPath();
+          cCtx.arc(tx, 5, 2.6, 0, Math.PI * 2);
+          cCtx.fill();
+        }
+      }
+    }
+
+    const rounded = Math.round(wrap360(state.heading)) % 360;
+    els.headingDeg.textContent = String(rounded).padStart(3, '0') + '°';
+    els.headingCard.textContent = cardinalLabel(rounded);
+  }
+
+  /* =========================================================================
+   * MAIN SCENE CANVAS RENDERER
+   * ========================================================================= */
+  function resize() {
+    state.width = window.innerWidth;
+    state.height = window.innerHeight;
+    state.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(state.width * state.dpr);
+    canvas.height = Math.floor(state.height * state.dpr);
+    ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+  }
+
+  function renderScene() {
+    const w = state.width;
+    const h = state.height;
+    const horizonY = h * 0.47;
+
+    ctx.save();
+    ctx.translate(state.shakeX, state.shakeY);
+
+    /* 1. BRIGHT OVERCAST SKY */
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY + 12);
+    skyGrad.addColorStop(0.0, '#b5c2ce');
+    skyGrad.addColorStop(0.38, '#d4dde6');
+    skyGrad.addColorStop(0.78, '#e8eef3');
+    skyGrad.addColorStop(1.0, '#f4f7f9');
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(-20, -20, w + 40, horizonY + 34);
+
+    // Subtle overcast sun diffusion glow around NE horizon
+    const sunX = angleToScreenX(42);
+    const sunGlow = ctx.createRadialGradient(sunX, horizonY * 0.58, 12, sunX, horizonY * 0.58, w * 0.36);
+    sunGlow.addColorStop(0, 'rgba(255, 255, 255, 0.58)');
+    sunGlow.addColorStop(0.45, 'rgba(241, 245, 249, 0.22)');
+    sunGlow.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    ctx.fillStyle = sunGlow;
+    ctx.fillRect(0, 0, w, horizonY + 20);
+
+    // Drifting overcast cloud layers
+    for (const c of clouds) {
+      const cx = angleToScreenX(c.angle);
+      if (cx < -c.w || cx > w + c.w) continue;
+      const cy = horizonY * c.yNorm;
+      const cGrad = ctx.createRadialGradient(cx, cy, c.h * 0.15, cx, cy, c.w * 0.55);
+      cGrad.addColorStop(0, `rgba(255, 255, 255, ${c.alpha})`);
+      cGrad.addColorStop(0.55, `rgba(216, 226, 236, ${c.alpha * 0.65})`);
+      cGrad.addColorStop(1, 'rgba(190, 204, 218, 0)');
+      ctx.fillStyle = cGrad;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, c.w * 0.55, c.h * 0.65, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    /* 2. DISTANT INDUSTRIAL SKYLINE */
+    for (const s of skyline) {
+      const sx = angleToScreenX(s.angle);
+      const sw = (s.w / FOV_DEG) * w;
+      const sh = h * s.h;
+      if (sx + sw < -60 || sx - sw > w + 60) continue;
+
+      ctx.fillStyle = '#687684';
+      const baseY = horizonY + 2;
+
+      if (s.type === 'cooling') {
+        // Hyperbolic industrial cooling tower
+        ctx.beginPath();
+        ctx.moveTo(sx - sw * 0.52, baseY);
+        ctx.quadraticCurveTo(sx - sw * 0.32, baseY - sh * 0.55, sx - sw * 0.38, baseY - sh);
+        ctx.lineTo(sx + sw * 0.38, baseY - sh);
+        ctx.quadraticCurveTo(sx + sw * 0.32, baseY - sh * 0.55, sx + sw * 0.52, baseY);
+        ctx.closePath();
+        ctx.fill();
+
+        // Pale rising steam plume against bright sky
+        if (s.steam) {
+          const drift = Math.sin(state.time * 0.6 + s.angle) * 14;
+          const stGrad = ctx.createRadialGradient(sx + drift * 0.4, baseY - sh - 28, 6, sx + drift, baseY - sh - 46, sw * 0.8);
+          stGrad.addColorStop(0, 'rgba(250, 252, 255, 0.52)');
+          stGrad.addColorStop(1, 'rgba(235, 242, 248, 0)');
+          ctx.fillStyle = stGrad;
+          ctx.beginPath();
+          ctx.ellipse(sx + drift * 0.7, baseY - sh - 34, sw * 0.65, 26, -0.15, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (s.type === 'crane') {
+        ctx.strokeStyle = '#5c6976';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        // Mast
+        ctx.moveTo(sx, baseY);
+        ctx.lineTo(sx, baseY - sh);
+        // Jib arm
+        ctx.moveTo(sx - sw * 0.45, baseY - sh * 0.88);
+        ctx.lineTo(sx + sw * 0.9, baseY - sh * 0.96);
+        // Support cable
+        ctx.moveTo(sx, baseY - sh);
+        ctx.lineTo(sx + sw * 0.75, baseY - sh * 0.94);
+        ctx.moveTo(sx, baseY - sh);
+        ctx.lineTo(sx - sw * 0.4, baseY - sh * 0.88);
+        ctx.stroke();
+      } else if (s.type === 'tower') {
+        ctx.strokeStyle = '#576572';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(sx - sw * 0.25, baseY);
+        ctx.lineTo(sx, baseY - sh);
+        ctx.lineTo(sx + sw * 0.25, baseY);
+        ctx.stroke();
+      } else if (s.type === 'factory') {
+        ctx.beginPath();
+        ctx.moveTo(sx - sw * 0.5, baseY);
+        ctx.lineTo(sx - sw * 0.5, baseY - sh * 0.72);
+        ctx.lineTo(sx - sw * 0.16, baseY - sh);
+        ctx.lineTo(sx - sw * 0.16, baseY - sh * 0.72);
+        ctx.lineTo(sx + sw * 0.18, baseY - sh);
+        ctx.lineTo(sx + sw * 0.18, baseY - sh * 0.72);
+        ctx.lineTo(sx + sw * 0.5, baseY - sh * 0.96);
+        ctx.lineTo(sx + sw * 0.5, baseY);
+        ctx.closePath();
+        ctx.fill();
+      } else {
+        ctx.fillRect(sx - sw * 0.5, baseY - sh, sw, sh);
+      }
+
+      // Red aviation obstruction beacon
+      if (s.beacon && Math.sin(state.time * 3.2 + s.angle) > 0.2) {
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.arc(sx, baseY - sh - 2, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(239, 68, 68, 0.28)';
+        ctx.beginPath();
+        ctx.arc(sx, baseY - sh - 2, 7, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Horizon atmospheric haze strip
+    const hazeGrad = ctx.createLinearGradient(0, horizonY - 26, 0, horizonY + 14);
+    hazeGrad.addColorStop(0, 'rgba(226, 234, 242, 0)');
+    hazeGrad.addColorStop(0.65, 'rgba(226, 234, 242, 0.42)');
+    hazeGrad.addColorStop(1, 'rgba(42, 50, 60, 0.22)');
+    ctx.fillStyle = hazeGrad;
+    ctx.fillRect(0, horizonY - 26, w, 40);
+
+    // Distant perimeter concrete wall along horizon
+    ctx.fillStyle = '#333c46';
+    ctx.fillRect(-20, horizonY - 6, w + 40, 12);
+
+    /* 3. DARK INDUSTRIAL GROUND */
+    const groundGrad = ctx.createLinearGradient(0, horizonY, 0, h);
+    groundGrad.addColorStop(0.0, '#272f38');
+    groundGrad.addColorStop(0.18, '#1d232b');
+    groundGrad.addColorStop(0.55, '#151a20');
+    groundGrad.addColorStop(1.0, '#0d1015');
+    ctx.fillStyle = groundGrad;
+    ctx.fillRect(-20, horizonY, w + 40, h - horizonY + 30);
+
+    // Perspective concrete slab seams & industrial lane markings
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.045)';
+    ctx.lineWidth = 1;
+    for (let i = 1; i <= 7; i++) {
+      const y = horizonY + Math.pow(i / 7, 1.85) * (h - horizonY);
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(w, y);
+      ctx.stroke();
+    }
+
+    for (let deg = 0; deg < 360; deg += 15) {
+      const topX = angleToScreenX(deg);
+      if (topX < -w * 0.8 || topX > w * 1.8) continue;
+      const botX = w * 0.5 + (topX - w * 0.5) * 3.8;
+      ctx.beginPath();
+      ctx.moveTo(topX, horizonY);
+      ctx.lineTo(botX, h);
+      ctx.stroke();
+    }
+
+    // Wet puddles reflecting bright overcast sky
+    for (const p of puddles) {
+      const px = angleToScreenX(p.angle);
+      if (px < -120 || px > w + 120) continue;
+      const py = horizonY + (h - horizonY) * p.depth;
+      const pGrad = ctx.createRadialGradient(px, py, 4, px, py, p.rx);
+      pGrad.addColorStop(0, 'rgba(195, 212, 228, 0.16)');
+      pGrad.addColorStop(0.65, 'rgba(148, 168, 188, 0.08)');
+      pGrad.addColorStop(1, 'rgba(20, 26, 33, 0)');
+      ctx.fillStyle = pGrad;
+      ctx.beginPath();
+      ctx.ellipse(px, py, p.rx, p.ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    /* 4. RECON PULSE EXPANDING GROUND WAVE */
+    if (state.recon.waveProgress > 0 && state.recon.waveProgress < 1) {
+      const p = state.recon.waveProgress;
+      const waveY = h - p * (h - horizonY + 30);
+      const rx = w * (0.15 + p * 1.15);
+      const ry = (h - horizonY) * (0.06 + p * 0.22);
+      const alpha = (1 - p) * 0.72;
+
+      ctx.save();
+      ctx.strokeStyle = `rgba(34, 211, 238, ${alpha})`;
+      ctx.lineWidth = 3 * (1 - p * 0.5);
+      ctx.shadowColor = '#22d3ee';
+      ctx.shadowBlur = 14;
+      ctx.beginPath();
+      ctx.ellipse(w * 0.5, waveY, rx, ry, 0, Math.PI, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = `rgba(34, 211, 238, ${alpha * 0.12})`;
+      ctx.beginPath();
+      ctx.ellipse(w * 0.5, waveY, rx, ry, 0, Math.PI, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    /* 5. DEPTH-SORTED INDUSTRIAL COVER + MOVING TARGET SILHOUETTES */
+    const renderList = [];
+    for (const prop of coverProps) {
+      renderList.push({ kind: 'cover', depth: prop.depth, data: prop });
+    }
+    for (const t of targets) {
+      if (t.alive) {
+        renderList.push({ kind: 'target', depth: t.depth, data: t });
+      }
+    }
+    renderList.sort((a, b) => a.depth - b.depth);
+
+    for (const item of renderList) {
+      if (item.kind === 'cover') {
+        drawCoverProp(item.data, horizonY, w, h);
+      } else {
+        drawTargetSilhouette(item.data, horizonY, w, h, false);
+      }
+    }
+
+    /* 6. SMOKE CANISTER & VOLUMETRIC SMOKE CLOUDS */
+    if (smokeCanister) {
+      const p = smokeCanister.t / smokeCanister.duration;
+      const startX = w * 0.25;
+      const startY = h * 0.92;
+      const endX = angleToScreenX(smokeCanister.targetAngle);
+      const endY = horizonY + (h - horizonY) * (0.09 + smokeCanister.targetDepth * 0.68);
+      const cx = startX + (endX - startX) * p;
+      const cy = startY + (endY - startY) * p - Math.sin(p * Math.PI) * 140;
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.beginPath();
+      ctx.arc(cx, cy, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    for (const s of smokeClouds) {
+      const sx = angleToScreenX(s.angle);
+      if (sx < -s.maxRadius * 1.5 || sx > w + s.maxRadius * 1.5) continue;
+      const sy = horizonY + (h - horizonY) * (0.09 + s.depth * 0.68) + s.yOffset;
+      const lifeRatio = s.age / s.maxAge;
+      const grow = Math.min(1, s.age / 0.55);
+      const fade = lifeRatio > 0.72 ? Math.max(0, 1 - (lifeRatio - 0.72) / 0.28) : 1;
+      const r = s.radius + (s.maxRadius - s.radius) * Math.sqrt(lifeRatio);
+      const alpha = grow * fade * 0.68;
+
+      const sg = ctx.createRadialGradient(sx, sy, r * 0.12, sx, sy, r);
+      sg.addColorStop(0, `rgba(${s.shade + 22}, ${s.shade + 26}, ${s.shade + 30}, ${alpha})`);
+      sg.addColorStop(0.6, `rgba(${s.shade}, ${s.shade + 5}, ${s.shade + 10}, ${alpha * 0.78})`);
+      sg.addColorStop(1, `rgba(${s.shade - 20}, ${s.shade - 15}, ${s.shade - 10}, 0)`);
+      ctx.fillStyle = sg;
+      ctx.beginPath();
+      ctx.arc(sx, sy, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    /* 7. RECON HOLOGRAPHIC OVERLAY (Draws THROUGH Smoke & Cover!) */
+    if (state.recon.active > 0) {
+      for (const t of targets) {
+        if (t.alive) {
+          drawTargetSilhouette(t, horizonY, w, h, true);
+        }
+      }
+    }
+
+    /* 8. TRACERS, SPARKS, SHELL CASINGS & AMBIENT DUST */
+    for (const tr of tracers) {
+      const a = tr.life / tr.maxLife;
+      ctx.save();
+      ctx.strokeStyle = `rgba(254, 240, 138, ${a * 0.92})`;
+      ctx.lineWidth = 2.2;
+      ctx.shadowColor = '#f59e0b';
+      ctx.shadowBlur = 8;
+      ctx.beginPath();
+      ctx.moveTo(tr.x0 + (tr.x1 - tr.x0) * (1 - a) * 0.4, tr.y0 + (tr.y1 - tr.y0) * (1 - a) * 0.4);
+      ctx.lineTo(tr.x1, tr.y1);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    for (const sp of sparks) {
+      const a = Math.max(0, sp.life / sp.maxLife);
+      ctx.fillStyle = sp.color;
+      ctx.globalAlpha = a;
+      ctx.fillRect(sp.x - 1.5, sp.y - 1.5, 3, 3);
+    }
+    ctx.globalAlpha = 1;
+
+    for (const cs of casings) {
+      ctx.save();
+      ctx.translate(cs.x, cs.y);
+      ctx.rotate(cs.rot);
+      ctx.fillStyle = '#eab308';
+      ctx.fillRect(-4, -1.5, 8, 3);
+      ctx.restore();
+    }
+
+    for (const d of ambientDust) {
+      ctx.fillStyle = `rgba(203, 213, 225, ${d.alpha})`;
+      ctx.beginPath();
+      ctx.arc(d.x * w, d.y * h, d.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    /* 9. FIRST-PERSON RIFLE SILHOUETTE & MUZZLE FLASH */
+    drawWeaponViewmodel(w, h);
+
+    ctx.restore();
+  }
+
+  function drawCoverProp(prop, horizonY, w, h) {
+    const x = angleToScreenX(prop.angle);
+    const baseY = horizonY + (h - horizonY) * (0.09 + prop.depth * 0.68);
+    const pw = (prop.w / FOV_DEG) * w * (0.75 + prop.depth * 0.55);
+    const ph = h * prop.h * (0.72 + prop.depth * 0.5);
+
+    if (x + pw < -80 || x - pw > w + 80) return;
+
+    // Ground contact shadow
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.48)';
+    ctx.beginPath();
+    ctx.ellipse(x, baseY + 3, pw * 0.56, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    const left = x - pw * 0.5;
+    const top = baseY - ph;
+
+    if (prop.type === 'container') {
+      // Dark industrial shipping container
+      ctx.fillStyle = prop.color;
+      ctx.fillRect(left, top, pw, ph);
+
+      // Corrugated ribs
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.24)';
+      const ribs = 10;
+      const ribW = pw / ribs;
+      for (let i = 0; i < ribs; i++) {
+        ctx.fillRect(left + i * ribW + ribW * 0.45, top + 4, ribW * 0.32, ph - 8);
+      }
+
+      // Overcast top rim highlight
+      ctx.fillStyle = 'rgba(203, 213, 225, 0.22)';
+      ctx.fillRect(left, top, pw, 2.5);
+
+      // Industrial stencil stripe
+      ctx.fillStyle = 'rgba(245, 158, 11, 0.24)';
+      ctx.fillRect(left + pw * 0.08, top + ph * 0.22, pw * 0.18, 4);
+    } else if (prop.type === 'barrier') {
+      // Concrete Jersey barrier
+      ctx.fillStyle = prop.color;
+      ctx.beginPath();
+      ctx.moveTo(left, baseY);
+      ctx.lineTo(left + pw * 0.08, top);
+      ctx.lineTo(left + pw * 0.92, top);
+      ctx.lineTo(left + pw, baseY);
+      ctx.closePath();
+      ctx.fill();
+
+      // Top overcast bevel
+      ctx.fillStyle = 'rgba(226, 232, 240, 0.18)';
+      ctx.fillRect(left + pw * 0.08, top, pw * 0.84, 3);
+
+      // Hazard corner stripes
+      ctx.fillStyle = 'rgba(217, 119, 6, 0.45)';
+      ctx.fillRect(left + pw * 0.12, top + 5, pw * 0.11, ph * 0.26);
+      ctx.fillRect(left + pw * 0.77, top + 5, pw * 0.11, ph * 0.26);
+    } else {
+      // Stacked supply crates
+      ctx.fillStyle = prop.color;
+      ctx.fillRect(left, top + ph * 0.22, pw * 0.62, ph * 0.78);
+      ctx.fillStyle = '#1b2229';
+      ctx.fillRect(left + pw * 0.42, top, pw * 0.58, ph);
+      ctx.strokeStyle = 'rgba(226, 232, 240, 0.14)';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(left + pw * 0.42, top, pw * 0.58, ph);
+    }
+  }
+
+  function drawTargetSilhouette(t, horizonY, w, h, reconPass) {
+    const sx = angleToScreenX(t.angle);
+    if (sx < -90 || sx > w + 90) return;
+
+    const groundY = horizonY + (h - horizonY) * (0.09 + t.depth * 0.68);
+    const scale = 0.45 + t.depth * 0.95;
+    const stride = t.pause > 0 ? 0 : Math.sin(t.phase * 6.5);
+    const bob = Math.abs(stride) * 2.4 * scale;
+
+    ctx.save();
+    ctx.translate(sx, groundY - bob);
+
+    if (!reconPass) {
+      // Ground shadow
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+      ctx.beginPath();
+      ctx.ellipse(0, bob + 2, 14 * scale, 4 * scale, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      const bodyColor = t.hitFlash > 0 ? '#f87171' : '#0f141a';
+      const rimColor = t.hitFlash > 0 ? '#fecaca' : 'rgba(186, 204, 220, 0.28)';
+      drawOperatorShape(ctx, scale, stride, t.dir, bodyColor, rimColor, false);
+    } else {
+      // Recon pulse holographic highlight (visible through smoke/cover)
+      const alpha = Math.min(1, state.recon.active * 0.9);
+      drawOperatorShape(
+        ctx, scale, stride, t.dir,
+        `rgba(34, 211, 238, ${0.26 * alpha})`,
+        `rgba(34, 211, 238, ${0.95 * alpha})`,
+        true
+      );
+
+      // Tactical diamond + bracket tag above head
+      const headY = -88 * scale;
+      ctx.strokeStyle = `rgba(34, 211, 238, ${alpha})`;
+      ctx.fillStyle = `rgba(34, 211, 238, ${alpha})`;
+      ctx.lineWidth = 1.5;
+
+      // Diamond
+      ctx.beginPath();
+      ctx.moveTo(0, headY - 14);
+      ctx.lineTo(5, headY - 9);
+      ctx.lineTo(0, headY - 4);
+      ctx.lineTo(-5, headY - 9);
+      ctx.closePath();
+      ctx.stroke();
+
+      // Label
+      ctx.font = '700 10px "Cascadia Mono", Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(`${t.id} · ${t.dist}m`, 0, headY - 20);
+    }
+
+    ctx.restore();
+  }
+
+  function drawOperatorShape(c, s, stride, dir, fill, stroke, glow) {
+    c.save();
+    if (glow) {
+      c.shadowColor = '#22d3ee';
+      c.shadowBlur = 10;
+    }
+    c.fillStyle = fill;
+    c.strokeStyle = stroke;
+    c.lineWidth = glow ? 1.5 : 1;
+
+    // Legs
+    const legSpread = stride * 8 * s;
+    c.beginPath();
+    c.moveTo(-4 * s, -34 * s);
+    c.lineTo(-6 * s - legSpread, 0);
+    c.lineTo(-1 * s - legSpread, 0);
+    c.lineTo(0, -28 * s);
+    c.lineTo(1 * s + legSpread, 0);
+    c.lineTo(6 * s + legSpread, 0);
+    c.lineTo(4 * s, -34 * s);
+    c.closePath();
+    c.fill();
+    c.stroke();
+
+    // Torso & Tactical Rig
+    c.beginPath();
+    c.moveTo(-11 * s, -65 * s);
+    c.lineTo(11 * s, -65 * s);
+    c.lineTo(8 * s, -33 * s);
+    c.lineTo(-8 * s, -33 * s);
+    c.closePath();
+    c.fill();
+    c.stroke();
+
+    // Helmet / Head
+    c.beginPath();
+    c.arc(0, -75 * s, 7.6 * s, 0, Math.PI * 2);
+    c.fill();
+    c.stroke();
+
+    // Rifle Silhouette held across chest
+    const f = dir >= 0 ? 1 : -1;
+    c.lineWidth = 3.2 * s;
+    c.strokeStyle = glow ? stroke : '#0b0f14';
+    c.beginPath();
+    c.moveTo(-10 * s * f, -53 * s);
+    c.lineTo(22 * s * f, -56 * s);
+    c.stroke();
+
+    c.restore();
+  }
+
+  function drawWeaponViewmodel(w, h) {
+    const swayX = Math.sin(state.time * 1.45) * 4.5;
+    const swayY = Math.cos(state.time * 2.9) * 2.5;
+
+    // Reload dip animation
+    let reloadDipY = 0;
+    let reloadTilt = 0;
+    if (state.reload.active) {
+      const p = state.reload.elapsed / state.reload.duration;
+      const env = Math.sin(p * Math.PI);
+      reloadDipY = env * 68;
+      reloadTilt = -env * 0.24;
+    }
+
+    const recoilX = state.recoilKick * 12;
+    const recoilY = state.recoilKick * 18;
+
+    ctx.save();
+    ctx.translate(w * 0.69 + swayX + recoilX, h * 0.87 + swayY + recoilY + reloadDipY);
+    ctx.rotate(-0.18 + reloadTilt - state.recoilKick * 0.06);
+
+    // Muzzle Flash behind barrel tip
+    if (state.muzzleFlash > 0.05) {
+      const mf = state.muzzleFlash;
+      ctx.save();
+      ctx.translate(-92, -62);
+      const fg = ctx.createRadialGradient(0, 0, 4, 0, 0, 62 * mf);
+      fg.addColorStop(0, `rgba(255, 255, 240, ${mf})`);
+      fg.addColorStop(0.35, `rgba(251, 191, 36, ${mf * 0.85})`);
+      fg.addColorStop(1, 'rgba(234, 88, 12, 0)');
+      ctx.fillStyle = fg;
+      ctx.beginPath();
+      ctx.arc(0, 0, 62 * mf, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Rifle Body Silhouette (sleek dark tactical carbine)
+    ctx.fillStyle = '#0e1319';
+    ctx.strokeStyle = 'rgba(186, 204, 224, 0.18)';
+    ctx.lineWidth = 1.2;
+
+    // Handguard & Barrel
+    ctx.beginPath();
+    ctx.moveTo(-94, -58);
+    ctx.lineTo(130, -16);
+    ctx.lineTo(145, 58);
+    ctx.lineTo(35, 52);
+    ctx.lineTo(-10, -14);
+    ctx.lineTo(-82, -44);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Suppressor / Muzzle device
+    ctx.fillStyle = '#151c24';
+    ctx.fillRect(-108, -62, 30, 11);
+
+    // Optic Sight Hood
+    ctx.fillStyle = '#141b23';
+    ctx.fillRect(10, -48, 38, 22);
+    ctx.strokeStyle = 'rgba(226, 232, 240, 0.25)';
+    ctx.strokeRect(10, -48, 38, 22);
+
+    // Subtle glowing amber optic dot
+    ctx.fillStyle = 'rgba(245, 158, 11, 0.72)';
+    ctx.beginPath();
+    ctx.arc(28, -37, 2, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  /* =========================================================================
+   * UPDATE LOOP
+   * ========================================================================= */
+  let lastTs = performance.now();
+
+  function tick(ts) {
+    const dt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+    state.time += dt;
+
+    // Raid countdown timer
+    state.raidSecondsLeft = Math.max(0, state.raidSecondsLeft - dt);
+    const mins = Math.floor(state.raidSecondsLeft / 60);
+    const secs = Math.floor(state.raidSecondsLeft % 60);
+    els.raidTimer.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+    // Smooth camera pan (keyboard A/D + subtle organic idle sweep + mouse offset)
+    if (state.keyPanDir !== 0) {
+      state.baseHeading = wrap360(state.baseHeading + state.keyPanDir * 58 * dt);
+    }
+    const idleSweep = Math.sin(state.time * 0.34) * 6.5;
+    state.mouseOffsetDeg += (state.targetMouseOffsetDeg - state.mouseOffsetDeg) * Math.min(1, dt * 6);
+    state.heading = wrap360(state.baseHeading + idleSweep + state.mouseOffsetDeg);
+
+    // Exfil distance subtle variation
+    const exfilDelta = Math.abs(angleDiff(EXFIL_AZIMUTH, state.heading));
+    els.exfilDist.style.opacity = exfilDelta < 45 ? '1' : '0.72';
+
+    // Camera shake decay
+    if (state.shakeMag > 0.1) {
+      state.shakeX = (Math.random() - 0.5) * state.shakeMag * 2;
+      state.shakeY = (Math.random() - 0.5) * state.shakeMag * 2;
+      state.shakeMag *= Math.pow(0.0008, dt);
+    } else {
+      state.shakeX = 0;
+      state.shakeY = 0;
+      state.shakeMag = 0;
+    }
+
+    // Downed recovery sequence
+    if (state.downedTimer > 0) {
+      state.downedTimer -= dt;
+      if (state.downedTimer <= 0) {
+        state.hp = state.maxHp;
+        state.armor = state.maxArmor;
+        els.centerAlert.classList.remove('show', 'redeploy');
+        pushFeed('VITALS STABILIZED // ARMOR RESTORED', 'kill');
+        syncVitalsHUD();
+      }
+    }
+
+    // Weapon cooldown & auto-fire hold
+    if (state.fireCooldown > 0) state.fireCooldown = Math.max(0, state.fireCooldown - dt);
+    if (state.isFiringHeld && state.fireCooldown <= 0 && !state.reload.active && state.mag > 0) {
+      fireWeapon();
+    }
+
+    state.recoilKick = Math.max(0, state.recoilKick - dt * 5.2);
+    state.muzzleFlash = Math.max(0, state.muzzleFlash - dt * 16);
+    state.reticleSpread += (7 - state.reticleSpread) * Math.min(1, dt * 11);
+    els.reticle.style.setProperty('--spread', state.reticleSpread.toFixed(1) + 'px');
+
+    // Hitmarker timer
+    if (state.hitmarkerTimer > 0) {
+      state.hitmarkerTimer -= dt;
+      els.hitmarker.classList.add('show');
+      els.hitmarker.classList.toggle('kill', state.hitmarkerKill);
+    } else {
+      els.hitmarker.classList.remove('show');
+    }
+
+    // Directional damage arc fade
+    if (state.damageArcTimer > 0) {
+      state.damageArcTimer -= dt;
+      if (state.damageArcTimer <= 0) {
+        els.damageArc.style.opacity = '0';
+      }
+    }
+
+    // Ability timers: Smoke
+    let abilitiesDirty = false;
+    if (state.smoke.cooldown > 0) {
+      state.smoke.cooldown = Math.max(0, state.smoke.cooldown - dt);
+      abilitiesDirty = true;
+    }
+    if (state.smoke.active > 0) {
+      state.smoke.active = Math.max(0, state.smoke.active - dt);
+      abilitiesDirty = true;
+    }
+    if (smokeCanister) {
+      smokeCanister.t += dt;
+      if (smokeCanister.t >= smokeCanister.duration) {
+        deploySmokeCloud(smokeCanister.targetAngle, smokeCanister.targetDepth);
+        smokeCanister = null;
+      }
+    }
+
+    // Ability timers: Recon
+    if (state.recon.cooldown > 0) {
+      state.recon.cooldown = Math.max(0, state.recon.cooldown - dt);
+      abilitiesDirty = true;
+    }
+    if (state.recon.active > 0) {
+      state.recon.active = Math.max(0, state.recon.active - dt);
+      abilitiesDirty = true;
+    }
+    if (state.recon.waveProgress > 0) {
+      state.recon.waveProgress += dt * 1.15;
+      if (state.recon.waveProgress >= 1) {
+        state.recon.waveProgress = 0;
+      }
+    }
+
+    // Ability timers: Reload
+    if (state.reload.active) {
+      state.reload.elapsed += dt;
+      abilitiesDirty = true;
+      if (state.reload.elapsed >= state.reload.duration) {
+        state.reload.active = false;
+        if (!state.reload.isCheck) {
+          const needed = MAG_SIZE - state.mag;
+          const loaded = Math.min(needed, state.reserve);
+          state.mag += loaded;
+          state.reserve -= loaded;
+        }
+        audio.playReloadComplete();
+        syncWeaponHUD();
+      }
+    }
+
+    if (abilitiesDirty) syncAbilitiesHUD();
+
+    // Update clouds
+    for (const c of clouds) {
+      c.angle = wrap360(c.angle + c.speed * dt);
+    }
+
+    // Update patrolling target silhouettes
+    for (const t of targets) {
+      if (!t.alive) {
+        t.respawn -= dt;
+        if (t.respawn <= 0) {
+          t.alive = true;
+          t.hp = 100;
+          t.angle = t.minA;
+          t.dir = 1;
+        }
+        continue;
+      }
+
+      t.hitFlash = Math.max(0, t.hitFlash - dt * 6);
+      if (t.pause > 0) {
+        t.pause -= dt;
+        continue;
+      }
+
+      t.phase += dt;
+      t.angle = wrap360(t.angle + t.dir * t.speed * dt);
+
+      // Patrol bounds check (handle wraparound for H-04)
+      const relMin = angleDiff(t.angle, t.minA);
+      const span = ((t.maxA - t.minA + 360) % 360);
+      if (t.dir > 0 && relMin >= span) {
+        t.dir = -1;
+        t.pause = 0.55 + Math.random() * 0.7;
+      } else if (t.dir < 0 && relMin <= 0) {
+        t.dir = 1;
+        t.pause = 0.55 + Math.random() * 0.7;
+      }
+    }
+
+    // Update tracers
+    for (let i = tracers.length - 1; i >= 0; i--) {
+      tracers[i].life -= dt;
+      if (tracers[i].life <= 0) tracers.splice(i, 1);
+    }
+
+    // Update sparks
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const sp = sparks[i];
+      sp.x += sp.vx * dt;
+      sp.y += sp.vy * dt;
+      sp.vy += 420 * dt;
+      sp.life -= dt;
+      if (sp.life <= 0) sparks.splice(i, 1);
+    }
+
+    // Update shell casings
+    for (let i = casings.length - 1; i >= 0; i--) {
+      const cs = casings[i];
+      cs.x += cs.vx * dt;
+      cs.y += cs.vy * dt;
+      cs.vy += 880 * dt;
+      cs.rot += cs.vrot * dt;
+      cs.life -= dt;
+      if (cs.life <= 0) casings.splice(i, 1);
+    }
+
+    // Update smoke clouds
+    for (let i = smokeClouds.length - 1; i >= 0; i--) {
+      const s = smokeClouds[i];
+      s.age += dt;
+      s.angle = wrap360(s.angle + s.drift * dt);
+      s.yOffset -= 4.5 * dt;
+      if (s.age >= s.maxAge) smokeClouds.splice(i, 1);
+    }
+
+    // Update ambient dust
+    for (const d of ambientDust) {
+      d.x = (d.x + d.vx * dt) % 1;
+      d.y += d.vy * dt;
+      if (d.y < 0.44) d.y = 1.0;
+    }
+
+    renderScene();
+    renderCompass();
+    requestAnimationFrame(tick);
+  }
+
+  /* =========================================================================
+   * INPUT BINDINGS (Keyboard + On-Screen Buttons + Canvas Pointer)
+   * ========================================================================= */
+  window.addEventListener('keydown', (e) => {
+    const code = e.code;
+    const key = e.key.toLowerCase();
+
+    if (code === 'Space') {
+      e.preventDefault();
+      if (!e.repeat) {
+        els.btnFire.classList.add('pressed');
+        fireWeapon();
+      }
+      state.isFiringHeld = true;
+      return;
+    }
+
+    if (key === 'h' && !e.repeat) {
+      takeDamage();
+    } else if (key === 'q' && !e.repeat) {
+      triggerSmoke();
+    } else if (key === 'e' && !e.repeat) {
+      triggerRecon();
+    } else if (key === 'r' && !e.repeat) {
+      triggerReload();
+    } else if (key === 'a' || code === 'ArrowLeft') {
+      state.keyPanDir = -1;
+    } else if (key === 'd' || code === 'ArrowRight') {
+      state.keyPanDir = 1;
+    }
+  });
+
+  window.addEventListener('keyup', (e) => {
+    const code = e.code;
+    const key = e.key.toLowerCase();
+
+    if (code === 'Space') {
+      state.isFiringHeld = false;
+      els.btnFire.classList.remove('pressed');
+    } else if ((key === 'a' || code === 'ArrowLeft') && state.keyPanDir < 0) {
+      state.keyPanDir = 0;
+    } else if ((key === 'd' || code === 'ArrowRight') && state.keyPanDir > 0) {
+      state.keyPanDir = 0;
+    }
+  });
+
+  window.addEventListener('blur', () => {
+    state.isFiringHeld = false;
+    state.keyPanDir = 0;
+    state.isDragging = false;
+    els.btnFire.classList.remove('pressed');
+  });
+
+  // On-Screen Fire Button (click & hold)
+  els.btnFire.addEventListener('pointerdown', (e) => {
+    e.stopPropagation();
+    els.btnFire.classList.add('pressed');
+    state.isFiringHeld = true;
+    fireWeapon();
+  });
+
+  const releaseFireBtn = () => {
+    state.isFiringHeld = false;
+    els.btnFire.classList.remove('pressed');
+    els.btnFire.blur();
+  };
+  els.btnFire.addEventListener('pointerup', releaseFireBtn);
+  els.btnFire.addEventListener('pointerleave', releaseFireBtn);
+  els.btnFire.addEventListener('pointercancel', releaseFireBtn);
+
+  // On-Screen Damage Button
+  els.btnDamage.addEventListener('click', (e) => {
+    e.stopPropagation();
+    takeDamage();
+    els.btnDamage.blur();
+  });
+
+  // On-Screen Ability Buttons (Q / E / R)
+  els.btnSmoke.addEventListener('click', (e) => {
+    e.stopPropagation();
+    triggerSmoke();
+    els.btnSmoke.blur();
+  });
+
+  els.btnRecon.addEventListener('click', (e) => {
+    e.stopPropagation();
+    triggerRecon();
+    els.btnRecon.blur();
+  });
+
+  els.btnReload.addEventListener('click', (e) => {
+    e.stopPropagation();
+    triggerReload();
+    els.btnReload.blur();
+  });
+
+  // Audio Mute Toggle
+  els.btnMute.addEventListener('click', (e) => {
+    e.stopPropagation();
+    audio.muted = !audio.muted;
+    els.iconSoundOn.style.display = audio.muted ? 'none' : 'block';
+    els.iconSoundOff.style.display = audio.muted ? 'block' : 'none';
+    els.btnMute.blur();
+  });
+
+  // Canvas pointer: subtle aim look + drag to pan 360 + click to fire
+  let pointerDownX = 0;
+  let pointerMoved = false;
+
+  canvas.addEventListener('pointermove', (e) => {
+    const nx = (e.clientX / state.width) * 2 - 1;
+    state.targetMouseOffsetDeg = nx * 12;
+
+    if (state.isDragging) {
+      const dx = e.clientX - state.dragLastX;
+      state.dragLastX = e.clientX;
+      if (Math.abs(e.clientX - pointerDownX) > 6) pointerMoved = true;
+      state.baseHeading = wrap360(state.baseHeading - dx * 0.22);
+    }
+  });
+
+  canvas.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    state.isDragging = true;
+    pointerDownX = e.clientX;
+    state.dragLastX = e.clientX;
+    pointerMoved = false;
+  });
+
+  window.addEventListener('pointerup', () => {
+    if (state.isDragging && !pointerMoved) {
+      fireWeapon();
+    }
+    state.isDragging = false;
+  });
+
+  window.addEventListener('resize', resize);
+
+  /* =========================================================================
+   * INIT
+   * ========================================================================= */
+  resize();
+  syncVitalsHUD();
+  syncWeaponHUD();
+  syncAbilitiesHUD();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

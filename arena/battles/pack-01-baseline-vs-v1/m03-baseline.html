@@ -1,0 +1,2970 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ashen Sanctum — Altar of Boons</title>
+  <style>
+    :root {
+      --bg-void: #070609;
+      --bg-obsidian: #110e14;
+      --bg-panel: rgba(18, 14, 21, 0.9);
+      --bg-panel-solid: #151119;
+      --border-subtle: rgba(201, 162, 94, 0.22);
+      --border-gold: rgba(201, 162, 94, 0.58);
+      --gold: #c9a25e;
+      --gold-bright: #f2d79c;
+      --gold-dim: #7c6036;
+      --ember: #e8622c;
+      --ember-bright: #ff9c59;
+      --crimson: #b52b3b;
+      --crimson-bright: #e64c5e;
+      --arcane: #9b6dff;
+      --arcane-bright: #c5a8ff;
+      --verdigris: #4fb39b;
+      --text-primary: #efe7d8;
+      --text-secondary: #afa392;
+      --text-muted: #756b5e;
+      --font-display: 'Cinzel', 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
+      --font-lore: 'Cormorant Garamond', 'Palatino Linotype', Georgia, serif;
+      --font-ui: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      --brightness: 1;
+      --shadow-deep: 0 24px 60px rgba(0, 0, 0, 0.78);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background-color: var(--bg-void);
+      color: var(--text-primary);
+      font-family: var(--font-ui);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    #viewport-root {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      filter: brightness(var(--brightness));
+      transition: filter 0.25s ease;
+    }
+
+    /* Animated Sanctuary Canvas Backdrop */
+    #sanctuary-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 0;
+    }
+
+    .vignette-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      background:
+        radial-gradient(ellipse 75% 65% at 50% 48%, rgba(0, 0, 0, 0) 35%, rgba(5, 4, 7, 0.72) 100%),
+        linear-gradient(to bottom, rgba(6, 5, 8, 0.75) 0%, rgba(6, 5, 8, 0) 18%, rgba(6, 5, 8, 0) 80%, rgba(6, 5, 8, 0.88) 100%);
+      transition: opacity 0.35s ease;
+    }
+
+    .vignette-layer.dimmed {
+      opacity: 0.45;
+    }
+
+    /* Main UI Layer */
+    .game-shell {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      padding: clamp(12px, 2vh, 22px) clamp(16px, 3vw, 40px);
+      gap: clamp(8px, 1.5vh, 18px);
+      transition: filter 0.3s ease, transform 0.35s ease, opacity 0.3s ease;
+    }
+
+    .game-shell.blurred {
+      filter: blur(5px) saturate(0.75) brightness(0.65);
+      transform: scale(0.992);
+      pointer-events: none;
+    }
+
+    /* Top HUD Bar */
+    .top-hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 44px;
+    }
+
+    .run-status {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .chamber-pill {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 14px;
+      background: linear-gradient(90deg, rgba(22, 17, 25, 0.88), rgba(16, 12, 18, 0.72));
+      border: 1px solid var(--border-subtle);
+      border-left: 2px solid var(--gold);
+      border-radius: 3px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+    }
+
+    .chamber-sigil {
+      width: 10px;
+      height: 10px;
+      transform: rotate(45deg);
+      background: linear-gradient(135deg, var(--ember-bright), var(--crimson));
+      box-shadow: 0 0 10px rgba(232, 98, 44, 0.75);
+      flex-shrink: 0;
+    }
+
+    .chamber-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+
+    .chamber-depth {
+      font-family: var(--font-display);
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      color: var(--gold);
+      text-transform: uppercase;
+    }
+
+    .chamber-name {
+      font-size: 12px;
+      color: var(--text-secondary);
+      letter-spacing: 0.04em;
+    }
+
+    .vital-cluster {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 6px 12px;
+      background: rgba(16, 13, 19, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 3px;
+    }
+
+    .hp-bar-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hp-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: var(--crimson-bright);
+    }
+
+    .hp-track {
+      width: 78px;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 2px;
+      overflow: hidden;
+      border: 1px solid rgba(181, 43, 59, 0.35);
+    }
+
+    .hp-fill {
+      width: 78%;
+      height: 100%;
+      background: linear-gradient(90deg, #8e1b29, #e34252);
+      box-shadow: 0 0 8px rgba(227, 66, 82, 0.5);
+    }
+
+    .hp-value {
+      font-size: 11px;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .relic-tray {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding-left: 10px;
+      border-left: 1px solid rgba(201, 162, 94, 0.18);
+    }
+
+    .relic-tray-label {
+      font-size: 10px;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .relic-badges {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .relic-chip {
+      width: 24px;
+      height: 24px;
+      border-radius: 3px;
+      display: grid;
+      place-items: center;
+      background: rgba(28, 22, 32, 0.92);
+      border: 1px solid var(--border-gold);
+      color: var(--gold-bright);
+      position: relative;
+      cursor: pointer;
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .relic-chip:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 12px rgba(201, 162, 94, 0.45);
+    }
+
+    .relic-chip svg {
+      width: 14px;
+      height: 14px;
+    }
+
+    .relic-empty {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-style: italic;
+    }
+
+    .top-right-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .run-clock {
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-muted);
+      letter-spacing: 0.08em;
+      padding: 6px 10px;
+      background: rgba(14, 11, 17, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 3px;
+    }
+
+    .pause-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 8px 14px;
+      background: linear-gradient(180deg, rgba(32, 25, 34, 0.92), rgba(18, 14, 21, 0.95));
+      border: 1px solid var(--border-gold);
+      border-radius: 3px;
+      color: var(--text-primary);
+      font-family: var(--font-display);
+      font-size: 12px;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(242, 215, 156, 0.14);
+      transition: border-color 0.2s ease, background 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
+    }
+
+    .pause-btn:hover, .pause-btn:focus-visible {
+      border-color: var(--gold-bright);
+      background: linear-gradient(180deg, rgba(46, 35, 44, 0.96), rgba(24, 18, 26, 0.98));
+      box-shadow: 0 0 18px rgba(201, 162, 94, 0.28), inset 0 1px 0 rgba(242, 215, 156, 0.28);
+      transform: translateY(-1px);
+      outline: none;
+    }
+
+    .pause-btn:active {
+      transform: translateY(0);
+    }
+
+    .key-cap {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 22px;
+      height: 19px;
+      padding: 0 5px;
+      font-family: var(--font-ui);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--gold-bright);
+      background: rgba(8, 6, 10, 0.85);
+      border: 1px solid rgba(201, 162, 94, 0.42);
+      border-bottom-width: 2px;
+      border-radius: 3px;
+      line-height: 1;
+    }
+
+    .hints-hidden .hint-key {
+      display: none !important;
+    }
+
+    /* Center Sanctuary Stage */
+    .sanctuary-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 0;
+      gap: clamp(10px, 1.8vh, 20px);
+    }
+
+    .altar-header {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .altar-eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-family: var(--font-display);
+      font-size: 11px;
+      letter-spacing: 0.26em;
+      color: var(--gold);
+      text-transform: uppercase;
+    }
+
+    .eyebrow-line {
+      width: 48px;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--gold));
+    }
+
+    .eyebrow-line.right {
+      background: linear-gradient(90deg, var(--gold), transparent);
+    }
+
+    .altar-title {
+      font-family: var(--font-display);
+      font-size: clamp(22px, 3vw, 34px);
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--text-primary);
+      text-shadow: 0 2px 16px rgba(232, 98, 44, 0.25), 0 4px 24px rgba(0, 0, 0, 0.9);
+      line-height: 1.15;
+    }
+
+    .altar-subtitle {
+      font-family: var(--font-lore);
+      font-size: clamp(14px, 1.6vw, 17px);
+      font-style: italic;
+      color: var(--text-secondary);
+      letter-spacing: 0.03em;
+    }
+
+    /* 3 Boon Cards Grid */
+    .cards-grid {
+      width: 100%;
+      max-width: 1080px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: clamp(12px, 2vw, 26px);
+      align-items: stretch;
+      min-height: 0;
+      perspective: 1100px;
+    }
+
+    .boon-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: clamp(14px, 2vh, 22px) clamp(14px, 1.7vw, 22px);
+      background:
+        radial-gradient(circle at 50% 0%, var(--rarity-glow-soft, rgba(201, 162, 94, 0.14)), transparent 58%),
+        linear-gradient(175deg, rgba(26, 21, 30, 0.93) 0%, rgba(13, 10, 16, 0.97) 100%);
+      border: 1px solid rgba(201, 162, 94, 0.26);
+      border-radius: 5px;
+      box-shadow: 0 16px 38px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 240, 210, 0.07);
+      cursor: pointer;
+      transition:
+        transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+        border-color 0.25s ease,
+        box-shadow 0.28s ease,
+        opacity 0.35s ease,
+        filter 0.35s ease;
+      overflow: hidden;
+      min-height: 0;
+      outline: none;
+    }
+
+    .boon-card::before {
+      content: '';
+      position: absolute;
+      inset: 5px;
+      border: 1px solid rgba(201, 162, 94, 0.12);
+      border-radius: 3px;
+      pointer-events: none;
+      transition: border-color 0.25s ease;
+    }
+
+    /* Ornate corner marks */
+    .card-corner {
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      border-color: var(--rarity-accent, var(--gold));
+      border-style: solid;
+      opacity: 0.55;
+      pointer-events: none;
+      transition: opacity 0.25s ease, width 0.25s ease, height 0.25s ease;
+    }
+    .card-corner.tl { top: 4px; left: 4px; border-width: 2px 0 0 2px; }
+    .card-corner.tr { top: 4px; right: 4px; border-width: 2px 2px 0 0; }
+    .card-corner.bl { bottom: 4px; left: 4px; border-width: 0 0 2px 2px; }
+    .card-corner.br { bottom: 4px; right: 4px; border-width: 0 2px 2px 0; }
+
+    /* Rarity themes */
+    .boon-card[data-rarity="relic"] {
+      --rarity-accent: #c9a25e;
+      --rarity-bright: #f2d79c;
+      --rarity-glow-soft: rgba(201, 162, 94, 0.17);
+      --rarity-glow-strong: rgba(201, 162, 94, 0.38);
+    }
+    .boon-card[data-rarity="blood"] {
+      --rarity-accent: #c83747;
+      --rarity-bright: #ff7a88;
+      --rarity-glow-soft: rgba(200, 55, 71, 0.2);
+      --rarity-glow-strong: rgba(200, 55, 71, 0.42);
+    }
+    .boon-card[data-rarity="mythic"] {
+      --rarity-accent: #e8722c;
+      --rarity-bright: #ffb36b;
+      --rarity-glow-soft: rgba(232, 114, 44, 0.22);
+      --rarity-glow-strong: rgba(232, 114, 44, 0.46);
+    }
+    .boon-card[data-rarity="cursed"] {
+      --rarity-accent: #9666f7;
+      --rarity-bright: #cfb5ff;
+      --rarity-glow-soft: rgba(150, 102, 247, 0.2);
+      --rarity-glow-strong: rgba(150, 102, 247, 0.45);
+    }
+
+    .boon-card:hover:not(.forsaken):not(.claimed),
+    .boon-card:focus-visible:not(.forsaken):not(.claimed) {
+      transform: translateY(-6px);
+      border-color: var(--rarity-accent);
+      box-shadow:
+        0 22px 46px rgba(0, 0, 0, 0.78),
+        0 0 26px var(--rarity-glow-strong),
+        inset 0 1px 0 rgba(255, 245, 225, 0.18);
+    }
+
+    .boon-card:hover .card-corner,
+    .boon-card.selected .card-corner {
+      opacity: 1;
+      width: 16px;
+      height: 16px;
+    }
+
+    .boon-card.selected:not(.claimed) {
+      transform: translateY(-9px) scale(1.015);
+      border-color: var(--rarity-bright);
+      box-shadow:
+        0 26px 56px rgba(0, 0, 0, 0.85),
+        0 0 36px var(--rarity-glow-strong),
+        inset 0 0 24px var(--rarity-glow-soft);
+    }
+
+    .boon-card.selected::before {
+      border-color: rgba(242, 215, 156, 0.35);
+    }
+
+    .boon-card.claimed {
+      transform: translateY(-6px) scale(1.02);
+      border-color: var(--gold-bright);
+      box-shadow:
+        0 24px 60px rgba(0, 0, 0, 0.85),
+        0 0 44px rgba(242, 215, 156, 0.42),
+        inset 0 0 32px rgba(201, 162, 94, 0.22);
+      cursor: default;
+    }
+
+    .boon-card.forsaken {
+      opacity: 0.34;
+      filter: grayscale(0.75) brightness(0.7);
+      transform: scale(0.96);
+      cursor: default;
+    }
+
+    .boon-card.dealing {
+      animation: dealCard 0.42s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+    }
+
+    @keyframes dealCard {
+      0% {
+        opacity: 0;
+        transform: translateY(24px) scale(0.94);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .card-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: clamp(8px, 1.3vh, 14px);
+    }
+
+    .rarity-badge {
+      font-family: var(--font-display);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--rarity-bright);
+      padding: 3px 8px;
+      background: rgba(8, 6, 11, 0.72);
+      border: 1px solid var(--rarity-accent);
+      border-radius: 2px;
+    }
+
+    .card-emblem-wrap {
+      position: relative;
+      width: clamp(64px, 9.5vh, 88px);
+      height: clamp(64px, 9.5vh, 88px);
+      margin: 0 auto clamp(8px, 1.4vh, 14px);
+      display: grid;
+      place-items: center;
+    }
+
+    .emblem-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 1px solid var(--rarity-accent);
+      background: radial-gradient(circle, var(--rarity-glow-soft) 0%, rgba(10, 8, 13, 0.9) 70%);
+      box-shadow: 0 0 22px var(--rarity-glow-soft), inset 0 0 14px rgba(0, 0, 0, 0.8);
+      transition: transform 0.5s ease, box-shadow 0.3s ease;
+    }
+
+    .emblem-ring::after {
+      content: '';
+      position: absolute;
+      inset: 5px;
+      border-radius: 50%;
+      border: 1px dashed rgba(242, 215, 156, 0.28);
+    }
+
+    .boon-card.selected .emblem-ring,
+    .boon-card:hover:not(.forsaken) .emblem-ring {
+      transform: scale(1.06) rotate(12deg);
+      box-shadow: 0 0 28px var(--rarity-glow-strong), inset 0 0 12px var(--rarity-glow-soft);
+    }
+
+    .card-emblem-svg {
+      position: relative;
+      z-index: 1;
+      width: 54%;
+      height: 54%;
+      color: var(--rarity-bright);
+      filter: drop-shadow(0 0 8px var(--rarity-glow-strong));
+    }
+
+    .card-heading {
+      text-align: center;
+      margin-bottom: clamp(8px, 1.3vh, 12px);
+    }
+
+    .card-name {
+      font-family: var(--font-display);
+      font-size: clamp(15px, 1.65vw, 19px);
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      color: var(--text-primary);
+      line-height: 1.2;
+      margin-bottom: 3px;
+    }
+
+    .card-slot {
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--rarity-accent);
+    }
+
+    .card-divider {
+      height: 1px;
+      width: 100%;
+      background: linear-gradient(90deg, transparent, rgba(201, 162, 94, 0.35), transparent);
+      margin-bottom: clamp(8px, 1.3vh, 12px);
+    }
+
+    .card-effect {
+      font-size: clamp(12.5px, 1.15vw, 13.5px);
+      line-height: 1.48;
+      color: #dfd6c7;
+      text-align: center;
+      margin-bottom: clamp(8px, 1.3vh, 12px);
+      min-height: 3.1em;
+    }
+
+    .card-effect .stat-hi {
+      color: var(--gold-bright);
+      font-weight: 700;
+    }
+
+    .card-effect .stat-curse {
+      color: var(--crimson-bright);
+      font-weight: 600;
+    }
+
+    .card-tags {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: clamp(8px, 1.3vh, 12px);
+    }
+
+    .stat-tag {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 3px 7px;
+      border-radius: 2px;
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      color: var(--text-secondary);
+    }
+
+    .card-lore {
+      font-family: var(--font-lore);
+      font-size: 13px;
+      font-style: italic;
+      color: var(--text-muted);
+      text-align: center;
+      line-height: 1.35;
+      margin-bottom: clamp(10px, 1.4vh, 14px);
+    }
+
+    .card-cta {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 3px;
+      border: 1px solid rgba(201, 162, 94, 0.32);
+      background: rgba(10, 8, 13, 0.72);
+      color: var(--text-secondary);
+      font-family: var(--font-display);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .boon-card.selected .card-cta {
+      background: linear-gradient(180deg, rgba(201, 162, 94, 0.28), rgba(145, 98, 42, 0.36));
+      border-color: var(--gold-bright);
+      color: var(--gold-bright);
+      box-shadow: 0 0 16px rgba(201, 162, 94, 0.26);
+    }
+
+    .boon-card.selected .card-cta:hover {
+      background: linear-gradient(180deg, rgba(232, 185, 108, 0.42), rgba(168, 114, 48, 0.5));
+      color: #fff6e0;
+    }
+
+    .boon-card.claimed .card-cta {
+      background: linear-gradient(180deg, rgba(79, 179, 155, 0.24), rgba(40, 104, 88, 0.32));
+      border-color: var(--verdigris);
+      color: #b4f5e4;
+      pointer-events: none;
+    }
+
+    .boon-card.forsaken .card-cta {
+      opacity: 0.5;
+      pointer-events: none;
+    }
+
+    /* Claimed Seal Overlay */
+    .card-seal {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%) scale(0.7);
+      padding: 4px 12px;
+      background: linear-gradient(90deg, rgba(16, 28, 24, 0.96), rgba(26, 48, 42, 0.96));
+      border: 1px solid var(--verdigris);
+      color: #b4f5e4;
+      font-family: var(--font-display);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      border-radius: 2px;
+      box-shadow: 0 4px 18px rgba(79, 179, 155, 0.4);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.28s ease, transform 0.32s cubic-bezier(0.2, 1.2, 0.3, 1);
+      z-index: 4;
+    }
+
+    .boon-card.claimed .card-seal {
+      opacity: 1;
+      transform: translateX(-50%) scale(1);
+    }
+
+    /* Bottom Inspection & Action Dock */
+    .bottom-dock {
+      width: 100%;
+      max-width: 1080px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 16px;
+      padding: 11px 18px;
+      background: linear-gradient(90deg, rgba(19, 15, 23, 0.92), rgba(14, 11, 18, 0.88));
+      border: 1px solid var(--border-subtle);
+      border-radius: 4px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+    }
+
+    .inspect-panel {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .inspect-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 3px;
+      display: grid;
+      place-items: center;
+      background: rgba(201, 162, 94, 0.1);
+      border: 1px solid var(--border-gold);
+      color: var(--gold-bright);
+      flex-shrink: 0;
+    }
+
+    .inspect-icon svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    .inspect-copy {
+      min-width: 0;
+    }
+
+    .inspect-title {
+      font-family: var(--font-display);
+      font-size: 13px;
+      letter-spacing: 0.1em;
+      color: var(--gold-bright);
+      margin-bottom: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .inspect-detail {
+      font-size: 12px;
+      color: var(--text-secondary);
+      line-height: 1.35;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .dock-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .btn-fantasy {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 9px 16px;
+      border-radius: 3px;
+      font-family: var(--font-display);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .btn-fantasy:focus-visible {
+      outline: 2px solid var(--gold-bright);
+      outline-offset: 2px;
+    }
+
+    .btn-secondary {
+      background: linear-gradient(180deg, rgba(30, 24, 34, 0.92), rgba(18, 14, 22, 0.95));
+      border: 1px solid rgba(201, 162, 94, 0.36);
+      color: var(--text-primary);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      border-color: var(--gold-bright);
+      background: linear-gradient(180deg, rgba(44, 35, 48, 0.96), rgba(24, 19, 28, 0.98));
+      box-shadow: 0 0 16px rgba(201, 162, 94, 0.22);
+    }
+
+    .btn-secondary:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #b8883e 0%, #875c24 100%);
+      border: 1px solid var(--gold-bright);
+      color: #fff8ea;
+      box-shadow: 0 4px 20px rgba(201, 162, 94, 0.3), inset 0 1px 0 rgba(255, 244, 214, 0.35);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: linear-gradient(180deg, #ce9c4c 0%, #9b6b2b 100%);
+      box-shadow: 0 6px 26px rgba(232, 160, 68, 0.45), inset 0 1px 0 rgba(255, 248, 228, 0.45);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .btn-danger {
+      background: linear-gradient(180deg, rgba(168, 38, 52, 0.9), rgba(112, 22, 33, 0.95));
+      border: 1px solid var(--crimson-bright);
+      color: #ffe8eb;
+    }
+
+    .btn-danger:hover {
+      background: linear-gradient(180deg, rgba(196, 48, 64, 0.96), rgba(132, 26, 39, 0.98));
+      box-shadow: 0 0 20px rgba(227, 66, 82, 0.4);
+    }
+
+    .charges-pill {
+      font-family: var(--font-ui);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 2px;
+      background: rgba(232, 98, 44, 0.22);
+      border: 1px solid rgba(232, 98, 44, 0.5);
+      color: var(--ember-bright);
+    }
+
+    /* Toast Notification */
+    .sanctum-toast {
+      position: fixed;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-14px);
+      z-index: 40;
+      padding: 9px 20px;
+      background: linear-gradient(90deg, rgba(20, 15, 24, 0.96), rgba(32, 24, 28, 0.96));
+      border: 1px solid var(--gold);
+      border-radius: 3px;
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.78), 0 0 20px rgba(201, 162, 94, 0.22);
+      font-family: var(--font-display);
+      font-size: 12px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--gold-bright);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.26s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .sanctum-toast.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Overlay Modals (Pause Menu & Title Screen) */
+    .overlay-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 45%, rgba(16, 11, 20, 0.72), rgba(5, 4, 7, 0.9));
+      backdrop-filter: blur(4px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+      padding: 20px;
+    }
+
+    .overlay-backdrop.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-frame {
+      position: relative;
+      width: 100%;
+      max-width: 460px;
+      max-height: calc(100vh - 40px);
+      display: flex;
+      flex-direction: column;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(201, 162, 94, 0.12), transparent 55%),
+        linear-gradient(180deg, rgba(24, 19, 28, 0.97) 0%, rgba(12, 10, 15, 0.98) 100%);
+      border: 1px solid var(--border-gold);
+      border-radius: 5px;
+      box-shadow: var(--shadow-deep), 0 0 42px rgba(0, 0, 0, 0.85);
+      transform: translateY(12px) scale(0.97);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), max-width 0.25s ease;
+      overflow: hidden;
+    }
+
+    .overlay-backdrop.active .modal-frame {
+      transform: translateY(0) scale(1);
+    }
+
+    .modal-frame.wide {
+      max-width: 680px;
+    }
+
+    .modal-frame::before {
+      content: '';
+      position: absolute;
+      inset: 6px;
+      border: 1px solid rgba(201, 162, 94, 0.14);
+      border-radius: 3px;
+      pointer-events: none;
+    }
+
+    .pause-view {
+      display: none;
+      flex-direction: column;
+      padding: clamp(20px, 3vh, 30px) clamp(20px, 3vw, 32px);
+      gap: 16px;
+      overflow-y: auto;
+    }
+
+    .pause-view.active {
+      display: flex;
+    }
+
+    .modal-header {
+      text-align: center;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(201, 162, 94, 0.2);
+    }
+
+    .modal-header.with-back {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      text-align: left;
+      gap: 12px;
+    }
+
+    .modal-title {
+      font-family: var(--font-display);
+      font-size: 22px;
+      font-weight: 600;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--gold-bright);
+    }
+
+    .modal-sub {
+      margin-top: 4px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      letter-spacing: 0.06em;
+    }
+
+    .pause-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 6px 0;
+    }
+
+    .pause-menu-btn {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      padding: 13px 18px;
+      background: linear-gradient(90deg, rgba(28, 22, 33, 0.85), rgba(18, 14, 22, 0.85));
+      border: 1px solid rgba(201, 162, 94, 0.24);
+      border-radius: 3px;
+      color: var(--text-primary);
+      font-family: var(--font-display);
+      font-size: 14px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .pause-menu-btn:hover, .pause-menu-btn:focus-visible {
+      background: linear-gradient(90deg, rgba(201, 162, 94, 0.2), rgba(32, 24, 34, 0.94));
+      border-color: var(--gold-bright);
+      color: #fff8e8;
+      padding-left: 24px;
+      box-shadow: 0 0 20px rgba(201, 162, 94, 0.18);
+      outline: none;
+    }
+
+    .pause-menu-btn.quit-btn:hover, .pause-menu-btn.quit-btn:focus-visible {
+      background: linear-gradient(90deg, rgba(181, 43, 59, 0.25), rgba(32, 16, 22, 0.94));
+      border-color: var(--crimson-bright);
+      color: #ffdce0;
+      box-shadow: 0 0 20px rgba(181, 43, 59, 0.25);
+    }
+
+    .pause-menu-btn .btn-meta {
+      font-family: var(--font-ui);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+    }
+
+    .pause-footer-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
+      font-size: 11px;
+      color: var(--text-muted);
+      letter-spacing: 0.06em;
+    }
+
+    /* Sub-view Tabs (Settings & Controls) */
+    .tab-bar {
+      display: flex;
+      gap: 8px;
+      background: rgba(8, 6, 11, 0.72);
+      padding: 4px;
+      border: 1px solid rgba(201, 162, 94, 0.2);
+      border-radius: 3px;
+    }
+
+    .tab-btn {
+      flex: 1;
+      padding: 8px 14px;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 2px;
+      color: var(--text-secondary);
+      font-family: var(--font-display);
+      font-size: 12px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .tab-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .tab-btn.active {
+      background: linear-gradient(180deg, rgba(201, 162, 94, 0.24), rgba(145, 98, 42, 0.2));
+      border-color: rgba(201, 162, 94, 0.55);
+      color: var(--gold-bright);
+    }
+
+    .tab-panel {
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .tab-panel.active {
+      display: flex;
+    }
+
+    /* Settings Rows */
+    .setting-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 16px;
+      padding: 10px 14px;
+      background: rgba(11, 9, 14, 0.62);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 3px;
+    }
+
+    .setting-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .setting-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      letter-spacing: 0.03em;
+    }
+
+    .setting-desc {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .slider-control {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .range-input {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 150px;
+      height: 5px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 3px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .range-input::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 2px;
+      transform: rotate(45deg);
+      background: var(--gold-bright);
+      border: 1px solid #4a3416;
+      box-shadow: 0 0 10px rgba(201, 162, 94, 0.65);
+      cursor: pointer;
+    }
+
+    .range-input::-moz-range-thumb {
+      width: 15px;
+      height: 15px;
+      border-radius: 2px;
+      transform: rotate(45deg);
+      background: var(--gold-bright);
+      border: 1px solid #4a3416;
+      box-shadow: 0 0 10px rgba(201, 162, 94, 0.65);
+      cursor: pointer;
+    }
+
+    .slider-val {
+      min-width: 40px;
+      text-align: right;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      color: var(--gold-bright);
+      font-weight: 600;
+    }
+
+    /* Segmented Selector */
+    .segment-group {
+      display: inline-flex;
+      background: rgba(8, 6, 10, 0.85);
+      border: 1px solid rgba(201, 162, 94, 0.25);
+      border-radius: 3px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .segment-opt {
+      padding: 5px 10px;
+      background: transparent;
+      border: none;
+      border-radius: 2px;
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .segment-opt.active {
+      background: rgba(201, 162, 94, 0.26);
+      color: var(--gold-bright);
+    }
+
+    /* Toggle Switch */
+    .toggle-btn {
+      position: relative;
+      width: 44px;
+      height: 22px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(201, 162, 94, 0.3);
+      cursor: pointer;
+      transition: background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .toggle-btn::after {
+      content: '';
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--text-secondary);
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+
+    .toggle-btn[aria-checked="true"] {
+      background: rgba(201, 162, 94, 0.34);
+      border-color: var(--gold-bright);
+    }
+
+    .toggle-btn[aria-checked="true"]::after {
+      transform: translateX(22px);
+      background: var(--gold-bright);
+      box-shadow: 0 0 8px rgba(242, 215, 156, 0.7);
+    }
+
+    .subview-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(201, 162, 94, 0.18);
+    }
+
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      background: rgba(12, 9, 16, 0.8);
+      border: 1px solid rgba(201, 162, 94, 0.32);
+      border-radius: 3px;
+      color: var(--text-secondary);
+      font-family: var(--font-display);
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .back-btn:hover {
+      border-color: var(--gold-bright);
+      color: var(--gold-bright);
+    }
+
+    /* Controls Grid */
+    .controls-columns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .control-group {
+      background: rgba(11, 9, 14, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 3px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .control-group-title {
+      font-family: var(--font-display);
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--gold);
+      padding-bottom: 6px;
+      border-bottom: 1px solid rgba(201, 162, 94, 0.16);
+    }
+
+    .binding-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-secondary);
+      padding: 3px 0;
+    }
+
+    .binding-keys {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* Quit Confirm */
+    .confirm-body {
+      text-align: center;
+      padding: 8px 4px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .confirm-body p {
+      font-family: var(--font-lore);
+      font-size: 17px;
+      line-height: 1.45;
+      color: var(--text-secondary);
+    }
+
+    .confirm-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 6px;
+    }
+
+    /* Title Screen Overlay */
+    .title-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      background: radial-gradient(circle at 50% 42%, rgba(26, 15, 18, 0.45), rgba(6, 5, 8, 0.88) 72%);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.4s ease;
+    }
+
+    .title-screen.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .title-crest {
+      width: 68px;
+      height: 68px;
+      color: var(--gold-bright);
+      margin-bottom: 14px;
+      filter: drop-shadow(0 0 18px rgba(232, 98, 44, 0.48));
+    }
+
+    .title-logo {
+      font-family: var(--font-display);
+      font-size: clamp(34px, 5.2vw, 56px);
+      font-weight: 600;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: var(--text-primary);
+      text-shadow: 0 4px 30px rgba(232, 98, 44, 0.4), 0 8px 40px rgba(0, 0, 0, 0.95);
+      margin-bottom: 10px;
+    }
+
+    .title-tagline {
+      font-family: var(--font-lore);
+      font-size: clamp(16px, 2vw, 20px);
+      font-style: italic;
+      color: var(--text-secondary);
+      margin-bottom: 34px;
+      max-width: 480px;
+    }
+
+    .title-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      width: 260px;
+    }
+
+    /* Responsive adjustments for shorter or narrower iframes */
+    @media (max-height: 700px) {
+      .altar-subtitle { display: none; }
+      .card-lore { display: none; }
+      .card-emblem-wrap { width: 54px; height: 54px; margin-bottom: 8px; }
+      .boon-card { padding: 12px 14px; }
+      .bottom-dock { padding: 8px 14px; }
+    }
+
+    @media (max-width: 860px) {
+      .vital-cluster { display: none; }
+      .bottom-dock { grid-template-columns: 1fr; gap: 10px; }
+      .dock-actions { justify-content: flex-end; }
+      .controls-columns { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 680px) {
+      .cards-grid { gap: 10px; }
+      .card-tags { display: none; }
+      .card-effect { font-size: 11.5px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="viewport-root">
+    <!-- Moody Animated Sanctuary / Ember Backdrop -->
+    <canvas id="sanctuary-canvas" aria-hidden="true"></canvas>
+    <div id="vignette-layer" class="vignette-layer" aria-hidden="true"></div>
+
+    <!-- Floating Feedback Toast -->
+    <div id="sanctum-toast" class="sanctum-toast" role="status" aria-live="polite"></div>
+
+    <!-- Primary Boon Selection Screen -->
+    <main id="game-shell" class="game-shell">
+      <!-- Top HUD -->
+      <header class="top-hud">
+        <div class="run-status">
+          <div class="chamber-pill">
+            <span class="chamber-sigil" aria-hidden="true"></span>
+            <div class="chamber-text">
+              <span id="chamber-depth" class="chamber-depth">Depth IV • Altar I</span>
+              <span class="chamber-name">Sanctuary of Cinders</span>
+            </div>
+          </div>
+
+          <div class="vital-cluster" aria-label="Vessel status">
+            <div class="hp-bar-wrap">
+              <span class="hp-label">VITALITY</span>
+              <div class="hp-track"><div class="hp-fill"></div></div>
+              <span class="hp-value">142 / 180</span>
+            </div>
+            <div class="relic-tray">
+              <span class="relic-tray-label">Bound</span>
+              <div id="relic-badges" class="relic-badges">
+                <span class="relic-empty">None</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="top-right-controls">
+          <div id="run-clock" class="run-clock" title="Run duration">14:22</div>
+          <button id="pause-btn" class="pause-btn" type="button" aria-label="Open Pause Menu">
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+              <rect x="3" y="2" width="3.5" height="12" rx="0.8" />
+              <rect x="9.5" y="2" width="3.5" height="12" rx="0.8" />
+            </svg>
+            <span>Pause</span>
+            <span class="key-cap hint-key">ESC</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Center Boon Offering Stage -->
+      <section class="sanctuary-stage" aria-labelledby="altar-title">
+        <div class="altar-header">
+          <div class="altar-eyebrow">
+            <span class="eyebrow-line"></span>
+            <span id="altar-eyebrow-text">Ashen Reliquary</span>
+            <span class="eyebrow-line right"></span>
+          </div>
+          <h1 id="altar-title" class="altar-title">Choose Your Boon</h1>
+          <p id="altar-subtitle" class="altar-subtitle">Inspect the three relics offered by the dying flame and bind one to your vessel.</p>
+        </div>
+
+        <div id="cards-grid" class="cards-grid" role="radiogroup" aria-label="Available Boons">
+          <!-- Populated dynamically by JS -->
+        </div>
+      </section>
+
+      <!-- Bottom Inspection & Action Bar -->
+      <footer class="bottom-dock">
+        <div class="inspect-panel">
+          <div id="inspect-icon" class="inspect-icon" aria-hidden="true"></div>
+          <div class="inspect-copy">
+            <div id="inspect-title" class="inspect-title">Select a Relic to Inspect</div>
+            <div id="inspect-detail" class="inspect-detail">Click a card or press 1, 2, or 3 to examine its synergy before claiming.</div>
+          </div>
+        </div>
+
+        <div class="dock-actions">
+          <button id="reroll-btn" class="btn-fantasy btn-secondary" type="button">
+            <span>Reroll</span>
+            <span id="reroll-charges" class="charges-pill">3 / 3</span>
+            <span class="key-cap hint-key">R</span>
+          </button>
+          <button id="reset-btn" class="btn-fantasy btn-secondary" type="button" title="Reset altar and restore charges">
+            <span>Reset Altar</span>
+          </button>
+          <button id="claim-btn" class="btn-fantasy btn-primary" type="button" disabled>
+            <span id="claim-btn-label">Claim Boon</span>
+            <span class="key-cap hint-key">ENTER</span>
+          </button>
+        </div>
+      </footer>
+    </main>
+
+    <!-- Pause Menu Modal Overlay -->
+    <div id="pause-overlay" class="overlay-backdrop" role="dialog" aria-modal="true" aria-labelledby="pause-heading" aria-hidden="true">
+      <div id="modal-frame" class="modal-frame">
+        <!-- View 1: Root Pause Menu -->
+        <div id="view-pause-root" class="pause-view active">
+          <div class="modal-header">
+            <h2 id="pause-heading" class="modal-title">Sanctuary Paused</h2>
+            <div id="pause-sub-meta" class="modal-sub">Depth IV • Sanctuary of Cinders • 14:22</div>
+          </div>
+
+          <nav class="pause-nav" aria-label="Pause Menu">
+            <button id="menu-resume" class="pause-menu-btn" type="button">
+              <span>Resume</span>
+              <span class="key-cap">ESC</span>
+            </button>
+            <button id="menu-settings" class="pause-menu-btn" type="button">
+              <span>Settings</span>
+              <span class="btn-meta">Audio &amp; Video</span>
+            </button>
+            <button id="menu-controls" class="pause-menu-btn" type="button">
+              <span>Controls</span>
+              <span class="btn-meta">Bindings</span>
+            </button>
+            <button id="menu-quit" class="pause-menu-btn quit-btn" type="button">
+              <span>Quit to Title</span>
+              <span class="btn-meta">Leave Altar</span>
+            </button>
+          </nav>
+
+          <div class="pause-footer-strip">
+            <span id="pause-boon-count">Bound Relics: 0</span>
+            <span>Ashen Sanctum v1.4</span>
+          </div>
+        </div>
+
+        <!-- View 2: Settings (Audio / Video) -->
+        <div id="view-settings" class="pause-view">
+          <div class="modal-header with-back">
+            <button class="back-btn" data-back="root" type="button">
+              <span>&#8592; Back</span>
+              <span class="key-cap">ESC</span>
+            </button>
+            <div style="text-align: right;">
+              <h2 class="modal-title" style="font-size: 18px;">Settings</h2>
+              <div class="modal-sub">Audio &amp; Video Configuration</div>
+            </div>
+          </div>
+
+          <div class="tab-bar" role="tablist" aria-label="Settings Categories">
+            <button class="tab-btn active" role="tab" aria-selected="true" data-settings-tab="audio" type="button">Audio</button>
+            <button class="tab-btn" role="tab" aria-selected="false" data-settings-tab="video" type="button">Video</button>
+          </div>
+
+          <!-- Audio Tab -->
+          <div id="settings-tab-audio" class="tab-panel active" role="tabpanel">
+            <div class="setting-row">
+              <div class="setting-info">
+                <span class="setting-label">Master Volume</span>
+                <span class="setting-desc">Overall sanctuary soundscape and UI cues</span>
+              </div>
+              <div class="slider-control">
+                <input id="opt-master" class="range-input" type="range" min="0" max="100" value="75" />
+                <span id="val-master" class="slider-val">75%</span>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-info">
+                <span class="setting-label">Music Volume</span>
+                <span class="setting-desc">Sanctuary choir and liturgical strings</span>
+              </div>
+              <div class="slider-control">
+                <input id="opt-music" class="range-input" type="range" min="0" max="100" value="60" />
+                <span id="val-music" class="slider-val">60%</span>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-info">
+                <span class="setting-label">Sound Effects</span>
+                <span class="setting-desc">Relic chimes, seal ignitions, and menu clicks</span>
+              </div>
+              <div class="slider-control">
+                <input id="opt-sfx" class="range-input" type="range" min="0" max="100" value="85" />
+                <span id="val-sfx" class="slider-val">85%</span>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-info">
+                <span class="setting-label">Ember Ambience</span>
+                <span class="setting-desc">Brazier crackle and hollow cavern winds</span>
+              </div>
+              <div class="slider-control">
+                <input id="opt-ambience" class="range-input" type="range" min="0" max="100" value="70" />
+                <span id="val-ambience" class="slider-val">70%</span>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-info">
+                <span class="setting-label">Mute All Audio</span>
+                <span class="setting-desc">Silence all audio channels immediately</span>
+              </div>
+              <button id="opt-mute" class="toggle-btn" role="switch" aria-checked="false" type="button" aria-label="Mute All Audio"></button>
+            </div>
+          </div>
+
+          <!-- Video Tab -->
+          <div id="settings-tab-video" class="tab-panel" role="tabpanel">
+            <div class="setting-row">
+              <div class="setting-info">
+                <span class="setting-label">Display Mode</span>
+                <span class="setting-desc">Window presentation inside the realm</span>
+              </div>
+              <div class="segment-group" data-setting="displayMode">
+                <button class="segment-opt" data-val="windowed" type="button">Windowed</button>
+                <button class="segment-opt active" data-val="borderless" type="button">Borderless</button>
+                <button class="segment-opt" data-val="fullscreen" type="button">Fullscreen</button>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-info">
+                <span class="setting-label">Ember &amp; Particle Density</span>
+                <span class="setting-desc">Controls live sanctuary sparks and ash volume</span>
+              </div>
+              <div class="segment-group" data-setting="particles">
+                <button class="segment-opt" data-val="low" type="button">Low</button>
+                <button class="segment-opt" data-val="medium" type="button">Med</button>
+                <button class="segment-opt active" data-val="high" type="button">High</button>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-info">
+                <span class="setting-label">Brightness / Gamma</span>
+                <span class="setting-desc">Adjust ambient visibility across dark chambers</span>
+              </div>
+              <div class="slider-control">
+                <input id="opt-brightness" class="range-input" type="range" min="75" max="125" value="100" />
+                <span id="val-brightness" class="slider-val">100%</span>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-info">
+                <span class="setting-label">V-Sync</span>
+                <span class="setting-desc">Synchronize frame pacing with display refresh</span>
+              </div>
+              <button id="opt-vsync" class="toggle-btn" role="switch" aria-checked="true" type="button" aria-label="V-Sync"></button>
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-info">
+                <span class="setting-label">Reduced Motion</span>
+                <span class="setting-desc">Calm floating embers and disable camera parallax</span>
+              </div>
+              <button id="opt-motion" class="toggle-btn" role="switch" aria-checked="false" type="button" aria-label="Reduced Motion"></button>
+            </div>
+          </div>
+
+          <div class="subview-footer">
+            <button id="settings-reset" class="btn-fantasy btn-secondary" type="button" style="padding: 7px 12px; font-size: 11px;">Defaults</button>
+            <div style="display: flex; gap: 8px;">
+              <button id="settings-test-sfx" class="btn-fantasy btn-secondary" type="button" style="padding: 7px 12px; font-size: 11px;">Test Chime</button>
+              <button id="settings-apply" class="btn-fantasy btn-primary" type="button" style="padding: 7px 14px; font-size: 11px;">Apply</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- View 3: Controls -->
+        <div id="view-controls" class="pause-view">
+          <div class="modal-header with-back">
+            <button class="back-btn" data-back="root" type="button">
+              <span>&#8592; Back</span>
+              <span class="key-cap">ESC</span>
+            </button>
+            <div style="text-align: right;">
+              <h2 class="modal-title" style="font-size: 18px;">Controls</h2>
+              <div class="modal-sub">Sanctuary &amp; Combat Bindings</div>
+            </div>
+          </div>
+
+          <div class="tab-bar" role="tablist" aria-label="Input Device">
+            <button class="tab-btn active" role="tab" aria-selected="true" data-controls-tab="kbm" type="button">Keyboard &amp; Mouse</button>
+            <button class="tab-btn" role="tab" aria-selected="false" data-controls-tab="gamepad" type="button">Controller</button>
+          </div>
+
+          <div id="controls-tab-kbm" class="tab-panel active" role="tabpanel">
+            <div class="controls-columns">
+              <div class="control-group">
+                <div class="control-group-title">Altar &amp; Interface</div>
+                <div class="binding-row"><span>Select Offering</span><span class="binding-keys"><span class="key-cap">1</span><span class="key-cap">2</span><span class="key-cap">3</span></span></div>
+                <div class="binding-row"><span>Cycle Relics</span><span class="binding-keys"><span class="key-cap">&#8592;</span><span class="key-cap">&#8594;</span></span></div>
+                <div class="binding-row"><span>Claim Selected Boon</span><span class="binding-keys"><span class="key-cap">ENTER</span></span></div>
+                <div class="binding-row"><span>Reroll Offering</span><span class="binding-keys"><span class="key-cap">R</span></span></div>
+                <div class="binding-row"><span>Pause / Back</span><span class="binding-keys"><span class="key-cap">ESC</span></span></div>
+              </div>
+              <div class="control-group">
+                <div class="control-group-title">Combat &amp; Traversal</div>
+                <div class="binding-row"><span>Move Vessel</span><span class="binding-keys"><span class="key-cap">W</span><span class="key-cap">A</span><span class="key-cap">S</span><span class="key-cap">D</span></span></div>
+                <div class="binding-row"><span>Shadow Dash</span><span class="binding-keys"><span class="key-cap">SPACE</span></span></div>
+                <div class="binding-row"><span>Primary Strike</span><span class="binding-keys"><span class="key-cap">LMB</span></span></div>
+                <div class="binding-row"><span>Relic Invocation</span><span class="binding-keys"><span class="key-cap">RMB</span></span></div>
+                <div class="binding-row"><span>Drink Estus Vial</span><span class="binding-keys"><span class="key-cap">Q</span></span></div>
+              </div>
+            </div>
+          </div>
+
+          <div id="controls-tab-gamepad" class="tab-panel" role="tabpanel">
+            <div class="controls-columns">
+              <div class="control-group">
+                <div class="control-group-title">Altar &amp; Interface</div>
+                <div class="binding-row"><span>Select Offering</span><span class="binding-keys"><span class="key-cap">D-PAD</span></span></div>
+                <div class="binding-row"><span>Inspect Relic</span><span class="binding-keys"><span class="key-cap">LS</span></span></div>
+                <div class="binding-row"><span>Claim Selected Boon</span><span class="binding-keys"><span class="key-cap">A</span></span></div>
+                <div class="binding-row"><span>Reroll Offering</span><span class="binding-keys"><span class="key-cap">Y</span></span></div>
+                <div class="binding-row"><span>Pause / Back</span><span class="binding-keys"><span class="key-cap">START</span></span></div>
+              </div>
+              <div class="control-group">
+                <div class="control-group-title">Combat &amp; Traversal</div>
+                <div class="binding-row"><span>Move Vessel</span><span class="binding-keys"><span class="key-cap">L-STICK</span></span></div>
+                <div class="binding-row"><span>Shadow Dash</span><span class="binding-keys"><span class="key-cap">B</span></span></div>
+                <div class="binding-row"><span>Primary Strike</span><span class="binding-keys"><span class="key-cap">RB</span></span></div>
+                <div class="binding-row"><span>Relic Invocation</span><span class="binding-keys"><span class="key-cap">RT</span></span></div>
+                <div class="binding-row"><span>Drink Estus Vial</span><span class="binding-keys"><span class="key-cap">LB</span></span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <span class="setting-label">Show On-Screen Key Hints</span>
+              <span class="setting-desc">Display shortcut badges on altar buttons and cards</span>
+            </div>
+            <button id="opt-hints" class="toggle-btn" role="switch" aria-checked="true" type="button" aria-label="Show On-Screen Key Hints"></button>
+          </div>
+        </div>
+
+        <!-- View 4: Quit Confirmation -->
+        <div id="view-quit-confirm" class="pause-view">
+          <div class="modal-header">
+            <h2 class="modal-title" style="color: var(--crimson-bright);">Abandon Altar?</h2>
+            <div class="modal-sub">Return to the Title Gate</div>
+          </div>
+
+          <div class="confirm-body">
+            <p>Your vessel will step back from the Ashen Altar and return to the outer threshold. Your bound relics remain inscribed in memory.</p>
+          </div>
+
+          <div class="confirm-actions">
+            <button class="btn-fantasy btn-secondary" data-back="root" type="button">Cancel</button>
+            <button id="confirm-quit-btn" class="btn-fantasy btn-danger" type="button">Quit to Title</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Title Screen Overlay (when Quitting to Title) -->
+    <section id="title-screen" class="title-screen" aria-hidden="true">
+      <svg class="title-crest" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+        <path d="M32 4 L40 20 L58 24 L44 36 L48 56 L32 46 L16 56 L20 36 L6 24 L24 20 Z" opacity="0.35" />
+        <path d="M32 10 C38 22, 46 28, 42 40 C39 48, 32 54, 32 54 C32 54, 25 48, 22 40 C18 28, 26 22, 32 10 Z" fill="rgba(232, 98, 44, 0.2)" />
+        <path d="M32 22 C35 28, 38 33, 35 40 C33.5 43.5, 32 46, 32 46 C32 46, 30.5 43.5, 29 40 C26 33, 29 28, 32 22 Z" fill="currentColor" />
+        <circle cx="32" cy="34" r="24" stroke-dasharray="3 5" opacity="0.45" />
+      </svg>
+      <h1 class="title-logo">Ashen Sanctum</h1>
+      <p class="title-tagline">Where forgotten vows smolder beneath cathedral stone, and every relic demands a reckoning.</p>
+      <div class="title-actions">
+        <button id="title-continue" class="btn-fantasy btn-primary" type="button" style="padding: 13px 22px;">Return to Altar</button>
+        <button id="title-new-run" class="btn-fantasy btn-secondary" type="button" style="padding: 12px 22px;">Begin Fresh Pilgrimage</button>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* =========================================================
+         1. HANDCRAFTED DARK-FANTASY BOON / RELIC POOL
+      ========================================================= */
+      const ICONS = {
+        chalice: `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 10h20v8c0 6.5-4.5 11-10 11s-10-4.5-10-11v-8z" fill="currentColor" fill-opacity="0.14"/><path d="M24 29v10M16 40h16M14 14H9c0 5 2 8 5 9M34 14h5c0 5-2 8-5 9"/><path d="M24 14c2 3 3 5 1.5 7.5-.7 1.2-1.5 1.8-1.5 1.8s-.8-.6-1.5-1.8C21 19 22 17 24 14z" fill="currentColor"/></svg>`,
+        blade: `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M36 6L17 25l6 6L42 12l-6-6z" fill="currentColor" fill-opacity="0.15"/><path d="M14 22l12 12M19 29l-8 8-3 5 5-3 8-8"/><path d="M30 12l6 6M24 18l-2 2"/></svg>`,
+        crown: `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 34L12 16l8 9 4-13 4 13 8-9 4 18H8z" fill="currentColor" fill-opacity="0.15"/><path d="M10 38h28M24 8v2M11 13l1 2M37 13l-1 2"/><circle cx="24" cy="27" r="2.2" fill="currentColor"/></svg>`,
+        lantern: `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 9h8M24 5v4M15 15h18l-2 21H17L15 15z" fill="currentColor" fill-opacity="0.14"/><path d="M13 15h22M16 36h16M18 41h12"/><path d="M24 20c2.2 3.2 3 5.5 1.5 8-1 1.4-1.5 2-1.5 2s-.5-.6-1.5-2c-1.5-2.5-.7-4.8 1.5-8z" fill="currentColor"/></svg>`,
+        eclipse: `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="24" r="13" fill="currentColor" fill-opacity="0.12"/><path d="M28 12a12 12 0 1 0 0 24 9.5 9.5 0 1 1 0-24z" fill="currentColor" fill-opacity="0.35"/><path d="M24 5v4M24 39v4M5 24h4M39 24h4M10.5 10.5l2.8 2.8M34.7 34.7l2.8 2.8M37.5 10.5l-2.8 2.8M13.3 34.7l-2.8 2.8"/></svg>`,
+        chains: `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="11" y="10" width="10" height="16" rx="5" transform="rotate(-35 16 18)" fill="currentColor" fill-opacity="0.12"/><rect x="27" y="22" width="10" height="16" rx="5" transform="rotate(-35 32 30)" fill="currentColor" fill-opacity="0.12"/><path d="M20 20l8 8M15 33l18-18"/></svg>`,
+        skull: `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22c0-7.5 5.4-13 12-13s12 5.5 12 13c0 4.5-2.2 8-5 10v6H17v-6c-2.8-2-5-5.5-5-10z" fill="currentColor" fill-opacity="0.14"/><circle cx="19" cy="23" r="2.6" fill="currentColor"/><circle cx="29" cy="23" r="2.6" fill="currentColor"/><path d="M24 27l-1.5 3h3L24 27zM20 38v-4M24 38v-4M28 38v-4"/></svg>`,
+        eye: `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 24c4.5-8 11-12 18-12s13.5 4 18 12c-4.5 8-11 12-18 12S10.5 32 6 24z" fill="currentColor" fill-opacity="0.14"/><circle cx="24" cy="24" r="6"/><path d="M24 19v10" stroke-width="2.4"/><path d="M24 7v3M24 38v3"/></svg>`,
+        bell: `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 24c0-6.5 4.2-11 10-11s10 4.5 10 11v7l4 4H10l4-4v-7z" fill="currentColor" fill-opacity="0.15"/><path d="M24 9v4M20 35a4 4 0 0 0 8 0"/><path d="M17 11l-3-2M31 11l3-2"/></svg>`
+      };
+
+      const BOON_POOL = [
+        {
+          id: 'cinderheart-brand',
+          name: 'Cinderheart Brand',
+          slot: 'Weapon Aspect',
+          rarity: 'mythic',
+          rarityLabel: 'Mythic',
+          icon: 'blade',
+          effectHtml: 'Strikes ignite foes for <span class="stat-hi">+42% Ember Damage</span> over 4s. Slaying a burning foe detonates an ash nova.',
+          tags: ['Offense', 'Ignite', 'AoE'],
+          lore: '"Forged from the rib of a fallen seraph who refused to go cold."',
+          synergy: 'Synergy: Scales with Critical Chance and Shadow Dash ignitions. Ash nova deals 65 base fire damage in a 4m radius.'
+        },
+        {
+          id: 'chalice-of-cinders',
+          name: 'Chalice of Cinders',
+          slot: 'Soul Relic',
+          rarity: 'relic',
+          rarityLabel: 'Relic',
+          icon: 'chalice',
+          effectHtml: 'Entering a chamber restores <span class="stat-hi">18 Vitality</span> and grants <span class="stat-hi">+15% Healing</span> from Estus Vials.',
+          tags: ['Sustain', 'Sanctuary'],
+          lore: '"Even warm ash remembers the taste of sacramental wine."',
+          synergy: 'Synergy: Triggers automatically at every Altar threshold. Excess healing converts into a 12-point Cinder Ward.'
+        },
+        {
+          id: 'crown-of-thorns',
+          name: 'Hollow Thorn Crown',
+          slot: 'Blood Pact',
+          rarity: 'blood',
+          rarityLabel: 'Blood Pact',
+          icon: 'crown',
+          effectHtml: 'Gain <span class="stat-hi">+35% Critical Strike Damage</span> and bleed on hit, but suffer <span class="stat-curse">+12% Damage Taken</span>.',
+          tags: ['Bleed', 'High Risk', 'Crit'],
+          lore: '"Sovereignty in the sanctum is measured by how quietly one bleeds."',
+          synergy: 'Synergy: Bleed stacks up to 5 times, increasing finisher damage against bosses by 8% per stack.'
+        },
+        {
+          id: 'ferryman-lantern',
+          name: 'Ferryman Lantern',
+          slot: 'Passive Aura',
+          rarity: 'cursed',
+          rarityLabel: 'Cursed',
+          icon: 'lantern',
+          effectHtml: 'Shadow Dash leaves a <span class="stat-hi">Spectral Wisp</span> that slows nearby enemies by <span class="stat-hi">30%</span> and chills armor.',
+          tags: ['Mobility', 'Control', 'Chill'],
+          lore: '"The toll is never coin; it is the warmth you leave behind."',
+          synergy: 'Synergy: Wisps persist for 5 seconds (max 2 active) and amplify incoming Relic Invocation damage by 18%.'
+        },
+        {
+          id: 'eclipse-sigil',
+          name: 'Sigil of the Eclipse',
+          slot: 'Invocation',
+          rarity: 'mythic',
+          rarityLabel: 'Mythic',
+          icon: 'eclipse',
+          effectHtml: 'Every 4th attack calls down an <span class="stat-hi">Umbral Ray</span> dealing <span class="stat-hi">180% Weapon Power</span> in a piercing line.',
+          tags: ['Burst', 'Arcane', 'Combo'],
+          lore: '"When twin suns die, their shadow cuts sharper than steel."',
+          synergy: 'Synergy: Pierces shields and resets Shadow Dash cooldown when striking 2 or more adversaries.'
+        },
+        {
+          id: 'ashen-chains',
+          name: 'Shackles of Vow',
+          slot: 'Ward Relic',
+          rarity: 'relic',
+          rarityLabel: 'Relic',
+          icon: 'chains',
+          effectHtml: 'Gain <span class="stat-hi">+25% Poise</span>. Blocking or dashing through an attack reflects <span class="stat-hi">40 Ember Damage</span>.',
+          tags: ['Defense', 'Counter'],
+          lore: '"Bound by oath to endure the crucible until the last bell tolls."',
+          synergy: 'Synergy: Perfect dash counters restore 10% Invocation charge and stagger minor foes.'
+        },
+        {
+          id: 'martyr-skull',
+          name: 'Ossuary Talisman',
+          slot: 'Blood Pact',
+          rarity: 'blood',
+          rarityLabel: 'Blood Pact',
+          icon: 'skull',
+          effectHtml: 'Below <span class="stat-hi">50% Vitality</span>, gain <span class="stat-hi">+45% Attack Speed</span> and <span class="stat-hi">8% Lifesteal</span> on melee strikes.',
+          tags: ['Berserk', 'Lifesteal'],
+          lore: '"The bone remembers fury long after flesh surrenders."',
+          synergy: 'Synergy: Pairs lethally with Blood Pact relics. Lifesteal cannot trigger more than once every 0.4s.'
+        },
+        {
+          id: 'all-seeing-veil',
+          name: 'Oculus of the Choir',
+          slot: 'Astral Lens',
+          rarity: 'cursed',
+          rarityLabel: 'Cursed',
+          icon: 'eye',
+          effectHtml: 'Reveal enemy weak points for <span class="stat-hi">+28% Crit Chance</span>. Max Vitality reduced by <span class="stat-curse">15</span>.',
+          tags: ['Precision', 'Crit', 'Arcane'],
+          lore: '"To see the seam of creation is to invite its gaze in return."',
+          synergy: 'Synergy: Weak-point hits ignore 35% armor and briefly illuminate hidden sanctuary chests.'
+        },
+        {
+          id: 'vesper-bell',
+          name: 'Toll of the Vesper Bell',
+          slot: 'Chime Relic',
+          rarity: 'relic',
+          rarityLabel: 'Relic',
+          icon: 'bell',
+          effectHtml: 'Casting Relic Invocation rings a <span class="stat-hi">Resonant Chime</span>, reducing all cooldowns by <span class="stat-hi">20%</span> for 6s.',
+          tags: ['Cooldown', 'Utility'],
+          lore: '"Three tolls for the living, one for those who walk back."',
+          synergy: 'Synergy: Nearby staggered enemies take +25% bonus echo damage when the chime resonates.'
+        }
+      ];
+
+      /* =========================================================
+         2. APPLICATION STATE & SETTINGS
+      ========================================================= */
+      const DEFAULT_SETTINGS = {
+        master: 75,
+        music: 60,
+        sfx: 85,
+        ambience: 70,
+        mute: false,
+        displayMode: 'borderless',
+        particles: 'high',
+        brightness: 100,
+        vsync: true,
+        reducedMotion: false,
+        showHints: true
+      };
+
+      const state = {
+        offering: [],
+        selectedIndex: 0,
+        claimedIndex: null,
+        rerollCharges: 3,
+        maxRerolls: 3,
+        altarNumber: 1,
+        boundRelics: [],
+        paused: false,
+        pauseView: 'root', // 'root' | 'settings' | 'controls' | 'quit'
+        onTitle: false,
+        runSeconds: 14 * 60 + 22,
+        settings: { ...DEFAULT_SETTINGS },
+        toastTimer: null
+      };
+
+      /* =========================================================
+         3. SYNTHESIZED WEB AUDIO (DARK FANTASY UI CUES)
+      ========================================================= */
+      let audioCtx = null;
+      function ensureAudio() {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+      }
+
+      function getSfxGain() {
+        if (state.settings.mute) return 0;
+        return (state.settings.master / 100) * (state.settings.sfx / 100) * 0.22;
+      }
+
+      function playTone(type) {
+        const gainVal = getSfxGain();
+        if (gainVal <= 0.001) return;
+        ensureAudio();
+        if (!audioCtx) return;
+
+        const now = audioCtx.currentTime;
+        const master = audioCtx.createGain();
+        master.gain.setValueAtTime(gainVal, now);
+        master.connect(audioCtx.destination);
+
+        if (type === 'select') {
+          const osc = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(220, now);
+          osc.frequency.exponentialRampToValueAtTime(310, now + 0.08);
+          g.gain.setValueAtTime(0.001, now);
+          g.gain.linearRampToValueAtTime(0.45, now + 0.015);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+          osc.connect(g).connect(master);
+          osc.start(now);
+          osc.stop(now + 0.15);
+        } else if (type === 'claim') {
+          // Resonant dark-fantasy fifth chord + metallic shimmer
+          [196, 293.66, 392, 587.33].forEach((freq, i) => {
+            const osc = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            osc.type = i % 2 === 0 ? 'triangle' : 'sine';
+            osc.frequency.setValueAtTime(freq, now + i * 0.035);
+            g.gain.setValueAtTime(0.001, now + i * 0.035);
+            g.gain.linearRampToValueAtTime(0.32 / (i * 0.4 + 1), now + i * 0.035 + 0.04);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.95);
+            osc.connect(g).connect(master);
+            osc.start(now + i * 0.035);
+            osc.stop(now + 1.0);
+          });
+        } else if (type === 'reroll') {
+          [340, 260, 420].forEach((freq, i) => {
+            const osc = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + i * 0.05);
+            g.gain.setValueAtTime(0.001, now + i * 0.05);
+            g.gain.linearRampToValueAtTime(0.28, now + i * 0.05 + 0.02);
+            g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.05 + 0.16);
+            osc.connect(g).connect(master);
+            osc.start(now + i * 0.05);
+            osc.stop(now + i * 0.05 + 0.18);
+          });
+        } else if (type === 'pause') {
+          const osc = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(164.81, now);
+          osc.frequency.exponentialRampToValueAtTime(123.47, now + 0.22);
+          g.gain.setValueAtTime(0.001, now);
+          g.gain.linearRampToValueAtTime(0.45, now + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+          osc.connect(g).connect(master);
+          osc.start(now);
+          osc.stop(now + 0.28);
+        } else if (type === 'click') {
+          const osc = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(480, now);
+          osc.frequency.exponentialRampToValueAtTime(280, now + 0.05);
+          g.gain.setValueAtTime(0.28, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+          osc.connect(g).connect(master);
+          osc.start(now);
+          osc.stop(now + 0.07);
+        }
+      }
+
+      /* =========================================================
+         4. ANIMATED DARK-FANTASY SANCTUARY & EMBER CANVAS
+      ========================================================= */
+      const canvas = document.getElementById('sanctuary-canvas');
+      const ctx = canvas.getContext('2d');
+      let width = window.innerWidth;
+      let height = window.innerHeight;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      const mouse = { x: 0.5, y: 0.5, tx: 0.5, ty: 0.5 };
+      const embers = [];
+      const wisps = [];
+      const burstSparks = [];
+
+      function getTargetEmberCount() {
+        if (state.settings.particles === 'low') return 38;
+        if (state.settings.particles === 'medium') return 78;
+        return 135;
+      }
+
+      function createEmber(randomY = false) {
+        const fromCenter = Math.random() < 0.65;
+        const spread = fromCenter ? width * 0.55 : width;
+        const x = fromCenter
+          ? width * 0.5 + (Math.random() - 0.5) * spread
+          : Math.random() * width;
+        const depth = 0.35 + Math.random() * 0.85;
+        return {
+          x,
+          y: randomY ? Math.random() * height : height + Math.random() * 40,
+          vx: (Math.random() - 0.5) * 0.35,
+          vy: -(0.38 + Math.random() * 1.15) * depth,
+          size: (1.1 + Math.random() * 2.4) * depth,
+          alpha: 0.25 + Math.random() * 0.75,
+          life: Math.random() * 1000,
+          wobbleFreq: 0.008 + Math.random() * 0.018,
+          wobbleAmp: 0.2 + Math.random() * 0.7,
+          heat: Math.random(), // 0 = deep red ash, 1 = bright gold-orange spark
+          depth
+        };
+      }
+
+      function initAtmosphere() {
+        embers.length = 0;
+        const count = getTargetEmberCount();
+        for (let i = 0; i < count; i++) embers.push(createEmber(true));
+
+        wisps.length = 0;
+        for (let i = 0; i < 8; i++) {
+          wisps.push({
+            x: Math.random() * width,
+            y: height * (0.45 + Math.random() * 0.5),
+            r: 140 + Math.random() * 220,
+            vx: (Math.random() - 0.5) * 0.18,
+            alpha: 0.03 + Math.random() * 0.045,
+            hue: i % 2 === 0 ? '232, 94, 42' : '115, 70, 140'
+          });
+        }
+      }
+
+      function triggerEmberBurst(normX, normY, colorRGB = '242, 200, 120') {
+        const cx = normX * width;
+        const cy = normY * height;
+        const count = state.settings.particles === 'low' ? 18 : 42;
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 1.4 + Math.random() * 5.2;
+          burstSparks.push({
+            x: cx,
+            y: cy,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 1.2,
+            size: 1.5 + Math.random() * 3,
+            life: 1,
+            decay: 0.015 + Math.random() * 0.02,
+            colorRGB
+          });
+        }
+      }
+
+      function resizeCanvas() {
+        width = window.innerWidth;
+        height = window.innerHeight;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function drawSanctuaryArchitecture(t, px, py) {
+        // Deep vaulted background gradient
+        const bgGrad = ctx.createRadialGradient(
+          width * 0.5 + px * 16,
+          height * 0.88 + py * 10,
+          20,
+          width * 0.5,
+          height * 0.45,
+          Math.max(width, height) * 0.85
+        );
+        const flicker = Math.sin(t * 0.0028) * 0.025 + Math.sin(t * 0.0073) * 0.015;
+        bgGrad.addColorStop(0, `rgba(74, 29, 18, ${0.72 + flicker})`);
+        bgGrad.addColorStop(0.28, 'rgba(31, 17, 24, 0.92)');
+        bgGrad.addColorStop(0.65, 'rgba(13, 10, 17, 0.98)');
+        bgGrad.addColorStop(1, '#060508');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, width, height);
+
+        // Distant Gothic Cathedral Arches Silhouette
+        ctx.save();
+        ctx.translate(px * 14, py * 8);
+        const archCount = 5;
+        const archW = width / archCount;
+        ctx.fillStyle = 'rgba(7, 5, 10, 0.68)';
+        ctx.strokeStyle = 'rgba(201, 162, 94, 0.07)';
+        ctx.lineWidth = 1.5;
+
+        for (let i = -1; i <= archCount; i++) {
+          const x0 = i * archW;
+          const cx = x0 + archW * 0.5;
+          const pillarW = archW * 0.14;
+          // Pillar
+          ctx.fillRect(x0 - pillarW * 0.5, 0, pillarW, height);
+          // Pointed gothic arch cutout outline
+          ctx.beginPath();
+          ctx.moveTo(x0 + pillarW * 0.5, height * 0.72);
+          ctx.lineTo(x0 + pillarW * 0.5, height * 0.28);
+          ctx.quadraticCurveTo(x0 + archW * 0.22, height * 0.07, cx, height * 0.04);
+          ctx.quadraticCurveTo(x0 + archW * 0.78, height * 0.07, x0 + archW - pillarW * 0.5, height * 0.28);
+          ctx.lineTo(x0 + archW - pillarW * 0.5, height * 0.72);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // Central Sanctuary Rose/Runic Halo behind the cards
+        ctx.save();
+        const haloX = width * 0.5 + px * 22;
+        const haloY = height * 0.44 + py * 14;
+        const haloR = Math.min(width, height) * 0.34;
+        ctx.translate(haloX, haloY);
+        ctx.rotate(t * (state.settings.reducedMotion ? 0.00003 : 0.00014));
+        ctx.strokeStyle = 'rgba(201, 162, 94, 0.08)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(0, 0, haloR, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([4, 12]);
+        ctx.beginPath();
+        ctx.arc(0, 0, haloR * 0.84, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        // Subtle 8-point compass ticks
+        for (let i = 0; i < 8; i++) {
+          const a = (i * Math.PI) / 4;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a) * haloR * 0.84, Math.sin(a) * haloR * 0.84);
+          ctx.lineTo(Math.cos(a) * haloR * 1.04, Math.sin(a) * haloR * 1.04);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // Floor Altar Brazier Glow
+        const brazierGlow = ctx.createRadialGradient(
+          width * 0.5,
+          height * 1.03,
+          10,
+          width * 0.5,
+          height * 0.96,
+          Math.max(width * 0.42, 340)
+        );
+        brazierGlow.addColorStop(0, `rgba(255, 134, 62, ${0.34 + flicker * 1.6})`);
+        brazierGlow.addColorStop(0.35, `rgba(186, 54, 28, ${0.15 + flicker})`);
+        brazierGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = brazierGlow;
+        ctx.fillRect(0, height * 0.45, width, height * 0.55);
+      }
+
+      let lastTime = performance.now();
+      function animate(now) {
+        const rawDt = Math.min((now - lastTime) / 16.666, 2.5);
+        lastTime = now;
+
+        const speedScale = (state.paused ? 0.16 : 1) * (state.settings.reducedMotion ? 0.3 : 1);
+        const dt = rawDt * speedScale;
+
+        // Smooth mouse parallax
+        if (!state.settings.reducedMotion && !state.paused) {
+          mouse.x += (mouse.tx - mouse.x) * 0.04;
+          mouse.y += (mouse.ty - mouse.y) * 0.04;
+        }
+        const px = mouse.x - 0.5;
+        const py = mouse.y - 0.5;
+
+        drawSanctuaryArchitecture(now, px, py);
+
+        // Soft drifting smoke/haze wisps
+        for (const w of wisps) {
+          w.x += w.vx * dt;
+          if (w.x < -w.r) w.x = width + w.r;
+          if (w.x > width + w.r) w.x = -w.r;
+          const g = ctx.createRadialGradient(w.x, w.y, 10, w.x, w.y, w.r);
+          g.addColorStop(0, `rgba(${w.hue}, ${w.alpha})`);
+          g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(w.x, w.y, w.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Maintain target ember population dynamically when settings change
+        const targetCount = getTargetEmberCount();
+        while (embers.length < targetCount) embers.push(createEmber(false));
+        if (embers.length > targetCount) embers.length = targetCount;
+
+        // Rising Embers
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < embers.length; i++) {
+          const e = embers[i];
+          e.life += dt;
+          e.x += (e.vx + Math.sin(e.life * e.wobbleFreq) * e.wobbleAmp) * dt;
+          e.y += e.vy * dt;
+
+          const heightRatio = Math.max(0, Math.min(1, e.y / height));
+          const fade = Math.sin(heightRatio * Math.PI);
+          const alpha = e.alpha * fade * (0.75 + 0.25 * Math.sin(e.life * 0.08));
+
+          if (e.y < -20 || e.x < -40 || e.x > width + 40) {
+            embers[i] = createEmber(false);
+            continue;
+          }
+
+          const drawX = e.x + px * 24 * e.depth;
+          const drawY = e.y + py * 14 * e.depth;
+
+          const r = 255;
+          const g = Math.floor(95 + e.heat * 125);
+          const b = Math.floor(25 + e.heat * 70);
+
+          const glow = ctx.createRadialGradient(drawX, drawY, 0, drawX, drawY, e.size * 4.2);
+          glow.addColorStop(0, `rgba(255, 240, 195, ${alpha})`);
+          glow.addColorStop(0.35, `rgba(${r}, ${g}, ${b}, ${alpha * 0.75})`);
+          glow.addColorStop(1, 'rgba(232, 80, 28, 0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(drawX, drawY, e.size * 4.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Claim / Reroll burst sparks
+        for (let i = burstSparks.length - 1; i >= 0; i--) {
+          const s = burstSparks[i];
+          s.x += s.vx * rawDt;
+          s.y += s.vy * rawDt;
+          s.vx *= 0.96;
+          s.vy = s.vy * 0.96 - 0.03 * rawDt;
+          s.life -= s.decay * rawDt;
+          if (s.life <= 0) {
+            burstSparks.splice(i, 1);
+            continue;
+          }
+          const g = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, s.size * 3.5);
+          g.addColorStop(0, `rgba(255, 250, 230, ${s.life})`);
+          g.addColorStop(0.45, `rgba(${s.colorRGB}, ${s.life * 0.85})`);
+          g.addColorStop(1, `rgba(${s.colorRGB}, 0)`);
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.size * 3.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        requestAnimationFrame(animate);
+      }
+
+      /* =========================================================
+         5. DOM REFERENCES
+      ========================================================= */
+      const el = {
+        viewport: document.getElementById('viewport-root'),
+        shell: document.getElementById('game-shell'),
+        cardsGrid: document.getElementById('cards-grid'),
+        altarTitle: document.getElementById('altar-title'),
+        altarSubtitle: document.getElementById('altar-subtitle'),
+        chamberDepth: document.getElementById('chamber-depth'),
+        relicBadges: document.getElementById('relic-badges'),
+        runClock: document.getElementById('run-clock'),
+        inspectIcon: document.getElementById('inspect-icon'),
+        inspectTitle: document.getElementById('inspect-title'),
+        inspectDetail: document.getElementById('inspect-detail'),
+        rerollBtn: document.getElementById('reroll-btn'),
+        rerollCharges: document.getElementById('reroll-charges'),
+        resetBtn: document.getElementById('reset-btn'),
+        claimBtn: document.getElementById('claim-btn'),
+        claimBtnLabel: document.getElementById('claim-btn-label'),
+        pauseBtn: document.getElementById('pause-btn'),
+        pauseOverlay: document.getElementById('pause-overlay'),
+        modalFrame: document.getElementById('modal-frame'),
+        pauseSubMeta: document.getElementById('pause-sub-meta'),
+        pauseBoonCount: document.getElementById('pause-boon-count'),
+        titleScreen: document.getElementById('title-screen'),
+        toast: document.getElementById('sanctum-toast'),
+        views: {
+          root: document.getElementById('view-pause-root'),
+          settings: document.getElementById('view-settings'),
+          controls: document.getElementById('view-controls'),
+          quit: document.getElementById('view-quit-confirm')
+        }
+      };
+
+      /* =========================================================
+         6. BOON OFFERING & INTERACTION LOGIC
+      ========================================================= */
+      function showToast(msg) {
+        el.toast.textContent = msg;
+        el.toast.classList.add('visible');
+        clearTimeout(state.toastTimer);
+        state.toastTimer = setTimeout(() => {
+          el.toast.classList.remove('visible');
+        }, 2300);
+      }
+
+      function romanNumeral(num) {
+        const pairs = [
+          [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']
+        ];
+        let n = Math.max(1, num);
+        let out = '';
+        for (const [val, sym] of pairs) {
+          while (n >= val) { out += sym; n -= val; }
+        }
+        return out;
+      }
+
+      function drawThreeBoons(excludeIds = []) {
+        const pool = BOON_POOL.filter(b => !excludeIds.includes(b.id));
+        const source = pool.length >= 3 ? [...pool] : [...BOON_POOL];
+        for (let i = source.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [source[i], source[j]] = [source[j], source[i]];
+        }
+        return source.slice(0, 3);
+      }
+
+      function renderBoundRelics() {
+        el.relicBadges.innerHTML = '';
+        if (state.boundRelics.length === 0) {
+          el.relicBadges.innerHTML = '<span class="relic-empty">None</span>';
+        } else {
+          const visible = state.boundRelics.slice(-6);
+          visible.forEach(relic => {
+            const chip = document.createElement('button');
+            chip.type = 'button';
+            chip.className = 'relic-chip';
+            chip.title = `${relic.name} (${relic.slot})`;
+            chip.innerHTML = ICONS[relic.icon];
+            chip.addEventListener('click', () => {
+              playTone('click');
+              showToast(`Bound: ${relic.name} — ${relic.slot}`);
+            });
+            el.relicBadges.appendChild(chip);
+          });
+        }
+        el.pauseBoonCount.textContent = `Bound Relics: ${state.boundRelics.length}`;
+      }
+
+      function updateInspectBar() {
+        const boon = state.offering[state.selectedIndex];
+        if (!boon) return;
+
+        el.inspectIcon.innerHTML = ICONS[boon.icon];
+        if (state.claimedIndex !== null) {
+          const claimed = state.offering[state.claimedIndex];
+          el.inspectIcon.innerHTML = ICONS[claimed.icon];
+          el.inspectTitle.textContent = `${claimed.name} — Bound to Your Vessel`;
+          el.inspectDetail.textContent = claimed.synergy;
+          el.claimBtn.disabled = false;
+          el.claimBtnLabel.textContent = 'Next Shrine';
+        } else {
+          el.inspectTitle.textContent = `${boon.name}  •  ${boon.rarityLabel} ${boon.slot}`;
+          el.inspectDetail.textContent = boon.synergy;
+          el.claimBtn.disabled = false;
+          el.claimBtnLabel.textContent = 'Claim Boon';
+        }
+
+        el.rerollCharges.textContent = `${state.rerollCharges} / ${state.maxRerolls}`;
+        el.rerollBtn.disabled = state.claimedIndex !== null || state.rerollCharges <= 0;
+        el.chamberDepth.textContent = `Depth IV • Altar ${romanNumeral(state.altarNumber)}`;
+      }
+
+      function renderCards(animateDeal = false) {
+        el.cardsGrid.innerHTML = '';
+        state.offering.forEach((boon, idx) => {
+          const isSelected = state.selectedIndex === idx;
+          const isClaimed = state.claimedIndex === idx;
+          const isForsaken = state.claimedIndex !== null && state.claimedIndex !== idx;
+
+          const card = document.createElement('article');
+          card.className = 'boon-card';
+          if (animateDeal) {
+            card.classList.add('dealing');
+            card.style.animationDelay = `${idx * 70}ms`;
+          }
+          if (isSelected && state.claimedIndex === null) card.classList.add('selected');
+          if (isClaimed) card.classList.add('claimed');
+          if (isForsaken) card.classList.add('forsaken');
+
+          card.dataset.rarity = boon.rarity;
+          card.dataset.index = idx;
+          card.tabIndex = isForsaken ? -1 : 0;
+          card.setAttribute('role', 'radio');
+          card.setAttribute('aria-checked', String(isSelected || isClaimed));
+
+          const ctaLabel = isClaimed
+            ? 'Bound to Vessel'
+            : isForsaken
+              ? 'Forsaken'
+              : isSelected
+                ? 'Claim This Boon'
+                : 'Inspect Relic';
+
+          card.innerHTML = `
+            <span class="card-corner tl" aria-hidden="true"></span>
+            <span class="card-corner tr" aria-hidden="true"></span>
+            <span class="card-corner bl" aria-hidden="true"></span>
+            <span class="card-corner br" aria-hidden="true"></span>
+            <div class="card-seal">Relic Claimed</div>
+
+            <div>
+              <div class="card-top-row">
+                <span class="key-cap hint-key">${idx + 1}</span>
+                <span class="rarity-badge">${boon.rarityLabel}</span>
+              </div>
+
+              <div class="card-emblem-wrap">
+                <div class="emblem-ring"></div>
+                <div class="card-emblem-svg">${ICONS[boon.icon]}</div>
+              </div>
+
+              <div class="card-heading">
+                <h2 class="card-name">${boon.name}</h2>
+                <div class="card-slot">${boon.slot}</div>
+              </div>
+
+              <div class="card-divider"></div>
+              <p class="card-effect">${boon.effectHtml}</p>
+              <div class="card-tags">
+                ${boon.tags.map(t => `<span class="stat-tag">${t}</span>`).join('')}
+              </div>
+              <p class="card-lore">${boon.lore}</p>
+            </div>
+
+            <button class="card-cta" type="button" tabindex="-1">${ctaLabel}</button>
+          `;
+
+          card.addEventListener('click', (ev) => {
+            if (state.claimedIndex !== null) return;
+            const clickedBtn = ev.target.closest('.card-cta');
+            if (state.selectedIndex === idx && clickedBtn) {
+              claimSelectedBoon(card);
+            } else {
+              selectCard(idx);
+            }
+          });
+
+          card.addEventListener('dblclick', () => {
+            if (state.claimedIndex !== null) return;
+            selectCard(idx, true);
+            claimSelectedBoon(card);
+          });
+
+          el.cardsGrid.appendChild(card);
+        });
+
+        // Update Header Messaging
+        if (state.claimedIndex !== null) {
+          const claimed = state.offering[state.claimedIndex];
+          el.altarTitle.textContent = 'Boon Bound to Vessel';
+          el.altarSubtitle.textContent = `${claimed.name} now smolders within your reliquary. Advance to the next shrine or reset the altar.`;
+        } else {
+          el.altarTitle.textContent = 'Choose Your Boon';
+          el.altarSubtitle.textContent = 'Inspect the three relics offered by the dying flame and bind one to your vessel.';
+        }
+
+        updateInspectBar();
+      }
+
+      function selectCard(idx, silent = false) {
+        if (state.claimedIndex !== null) return;
+        if (idx < 0 || idx >= state.offering.length) return;
+        const changed = state.selectedIndex !== idx;
+        state.selectedIndex = idx;
+        if (changed && !silent) playTone('select');
+        renderCards(false);
+      }
+
+      function claimSelectedBoon(sourceCardEl) {
+        if (state.claimedIndex !== null) return;
+        const idx = state.selectedIndex;
+        const boon = state.offering[idx];
+        if (!boon) return;
+
+        state.claimedIndex = idx;
+        state.boundRelics.push(boon);
+        playTone('claim');
+
+        // Determine burst center on canvas
+        let nx = (idx + 0.5) / 3;
+        let ny = 0.48;
+        const cardNode = sourceCardEl || el.cardsGrid.children[idx];
+        if (cardNode) {
+          const rect = cardNode.getBoundingClientRect();
+          nx = (rect.left + rect.width * 0.5) / width;
+          ny = (rect.top + rect.height * 0.45) / height;
+        }
+        const colorMap = {
+          relic: '242, 215, 156',
+          blood: '230, 76, 94',
+          mythic: '255, 165, 86',
+          cursed: '190, 145, 255'
+        };
+        triggerEmberBurst(nx, ny, colorMap[boon.rarity] || '242, 215, 156');
+
+        renderBoundRelics();
+        renderCards(false);
+        showToast(`${boon.name} Claimed`);
+      }
+
+      function rerollOffering() {
+        if (state.claimedIndex !== null || state.rerollCharges <= 0) return;
+        state.rerollCharges -= 1;
+        const currentIds = state.offering.map(b => b.id);
+        state.offering = drawThreeBoons(currentIds);
+        state.selectedIndex = 0;
+        playTone('reroll');
+        triggerEmberBurst(0.5, 0.52, '232, 118, 52');
+        renderCards(true);
+        showToast(`Altar Shifted — ${state.rerollCharges} Rerolls Left`);
+      }
+
+      function advanceNextShrine() {
+        state.altarNumber += 1;
+        state.claimedIndex = null;
+        state.rerollCharges = Math.min(state.maxRerolls, state.rerollCharges + 1);
+        const currentIds = state.offering.map(b => b.id);
+        state.offering = drawThreeBoons(currentIds);
+        state.selectedIndex = 0;
+        playTone('reroll');
+        triggerEmberBurst(0.5, 0.46, '242, 215, 156');
+        renderCards(true);
+        showToast(`Entered Altar ${romanNumeral(state.altarNumber)}`);
+      }
+
+      function resetAltar(fullReset = false) {
+        state.claimedIndex = null;
+        state.rerollCharges = state.maxRerolls;
+        if (fullReset) {
+          state.altarNumber = 1;
+          state.boundRelics = [];
+          state.runSeconds = 0;
+          renderBoundRelics();
+          updateClockDisplay();
+        }
+        state.offering = drawThreeBoons();
+        state.selectedIndex = 0;
+        playTone('reroll');
+        triggerEmberBurst(0.5, 0.5, '242, 215, 156');
+        renderCards(true);
+        showToast(fullReset ? 'New Pilgrimage Begun' : 'Altar Offering Restored');
+      }
+
+      /* =========================================================
+         7. PAUSE MENU, SETTINGS, CONTROLS & TITLE NAVIGATION
+      ========================================================= */
+      function setPauseView(viewName) {
+        state.pauseView = viewName;
+        Object.entries(el.views).forEach(([key, node]) => {
+          node.classList.toggle('active', key === viewName);
+        });
+        el.modalFrame.classList.toggle('wide', viewName === 'settings' || viewName === 'controls');
+      }
+
+      function openPauseMenu() {
+        if (state.onTitle) return;
+        state.paused = true;
+        setPauseView('root');
+        el.pauseSubMeta.textContent = `Depth IV • Altar ${romanNumeral(state.altarNumber)} • ${formatClock(state.runSeconds)}`;
+        el.shell.classList.add('blurred');
+        el.pauseOverlay.classList.add('active');
+        el.pauseOverlay.setAttribute('aria-hidden', 'false');
+        playTone('pause');
+        setTimeout(() => document.getElementById('menu-resume').focus(), 40);
+      }
+
+      function closePauseMenu() {
+        state.paused = false;
+        el.shell.classList.remove('blurred');
+        el.pauseOverlay.classList.remove('active');
+        el.pauseOverlay.setAttribute('aria-hidden', 'true');
+        playTone('click');
+      }
+
+      function openTitleScreen() {
+        state.paused = false;
+        state.onTitle = true;
+        el.pauseOverlay.classList.remove('active');
+        el.pauseOverlay.setAttribute('aria-hidden', 'true');
+        el.shell.classList.add('blurred');
+        el.titleScreen.classList.add('active');
+        el.titleScreen.setAttribute('aria-hidden', 'false');
+        playTone('pause');
+      }
+
+      function leaveTitleScreen(freshRun = false) {
+        state.onTitle = false;
+        el.titleScreen.classList.remove('active');
+        el.titleScreen.setAttribute('aria-hidden', 'true');
+        el.shell.classList.remove('blurred');
+        if (freshRun) {
+          resetAltar(true);
+        } else {
+          playTone('select');
+          showToast('Returned to the Ashen Altar');
+        }
+      }
+
+      /* =========================================================
+         8. SETTINGS SYNCHRONIZATION
+      ========================================================= */
+      function applySettingsToUI() {
+        const s = state.settings;
+        // Sliders
+        const bindSlider = (id, valId, val) => {
+          document.getElementById(id).value = val;
+          document.getElementById(valId).textContent = `${val}%`;
+        };
+        bindSlider('opt-master', 'val-master', s.master);
+        bindSlider('opt-music', 'val-music', s.music);
+        bindSlider('opt-sfx', 'val-sfx', s.sfx);
+        bindSlider('opt-ambience', 'val-ambience', s.ambience);
+        bindSlider('opt-brightness', 'val-brightness', s.brightness);
+
+        // Switches
+        document.getElementById('opt-mute').setAttribute('aria-checked', String(s.mute));
+        document.getElementById('opt-vsync').setAttribute('aria-checked', String(s.vsync));
+        document.getElementById('opt-motion').setAttribute('aria-checked', String(s.reducedMotion));
+        document.getElementById('opt-hints').setAttribute('aria-checked', String(s.showHints));
+
+        // Segments
+        document.querySelectorAll('.segment-group').forEach(group => {
+          const key = group.dataset.setting;
+          group.querySelectorAll('.segment-opt').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.val === s[key]);
+          });
+        });
+
+        // Live Visual Effects
+        el.viewport.style.setProperty('--brightness', (s.brightness / 100).toFixed(2));
+        document.body.classList.toggle('hints-hidden', !s.showHints);
+      }
+
+      function wireSettingsControls() {
+        const sliders = [
+          ['opt-master', 'val-master', 'master'],
+          ['opt-music', 'val-music', 'music'],
+          ['opt-sfx', 'val-sfx', 'sfx'],
+          ['opt-ambience', 'val-ambience', 'ambience'],
+          ['opt-brightness', 'val-brightness', 'brightness']
+        ];
+        sliders.forEach(([id, valId, key]) => {
+          const input = document.getElementById(id);
+          input.addEventListener('input', () => {
+            state.settings[key] = Number(input.value);
+            document.getElementById(valId).textContent = `${input.value}%`;
+            if (key === 'brightness') {
+              el.viewport.style.setProperty('--brightness', (state.settings.brightness / 100).toFixed(2));
+            }
+          });
+        });
+
+        const switches = [
+          ['opt-mute', 'mute'],
+          ['opt-vsync', 'vsync'],
+          ['opt-motion', 'reducedMotion'],
+          ['opt-hints', 'showHints']
+        ];
+        switches.forEach(([id, key]) => {
+          const btn = document.getElementById(id);
+          btn.addEventListener('click', () => {
+            state.settings[key] = !state.settings[key];
+            btn.setAttribute('aria-checked', String(state.settings[key]));
+            if (key === 'showHints') {
+              document.body.classList.toggle('hints-hidden', !state.settings.showHints);
+            }
+            playTone('click');
+          });
+        });
+
+        document.querySelectorAll('.segment-group').forEach(group => {
+          const key = group.dataset.setting;
+          group.querySelectorAll('.segment-opt').forEach(btn => {
+            btn.addEventListener('click', () => {
+              state.settings[key] = btn.dataset.val;
+              group.querySelectorAll('.segment-opt').forEach(b => b.classList.toggle('active', b === btn));
+              playTone('click');
+            });
+          });
+        });
+
+        // Settings Audio/Video Tabs
+        document.querySelectorAll('[data-settings-tab]').forEach(tab => {
+          tab.addEventListener('click', () => {
+            const target = tab.dataset.settingsTab;
+            document.querySelectorAll('[data-settings-tab]').forEach(t => {
+              const active = t === tab;
+              t.classList.toggle('active', active);
+              t.setAttribute('aria-selected', String(active));
+            });
+            document.getElementById('settings-tab-audio').classList.toggle('active', target === 'audio');
+            document.getElementById('settings-tab-video').classList.toggle('active', target === 'video');
+            playTone('click');
+          });
+        });
+
+        // Controls KBM/Gamepad Tabs
+        document.querySelectorAll('[data-controls-tab]').forEach(tab => {
+          tab.addEventListener('click', () => {
+            const target = tab.dataset.controlsTab;
+            document.querySelectorAll('[data-controls-tab]').forEach(t => {
+              const active = t === tab;
+              t.classList.toggle('active', active);
+              t.setAttribute('aria-selected', String(active));
+            });
+            document.getElementById('controls-tab-kbm').classList.toggle('active', target === 'kbm');
+            document.getElementById('controls-tab-gamepad').classList.toggle('active', target === 'gamepad');
+            playTone('click');
+          });
+        });
+
+        document.getElementById('settings-reset').addEventListener('click', () => {
+          state.settings = { ...DEFAULT_SETTINGS };
+          applySettingsToUI();
+          playTone('reroll');
+          showToast('Default Settings Restored');
+        });
+
+        document.getElementById('settings-test-sfx').addEventListener('click', () => {
+          playTone('claim');
+        });
+
+        document.getElementById('settings-apply').addEventListener('click', () => {
+          playTone('select');
+          showToast('Settings Applied');
+          setPauseView('root');
+        });
+      }
+
+      /* =========================================================
+         9. CLOCK & EVENT LISTENERS
+      ========================================================= */
+      function formatClock(totalSeconds) {
+        const mins = Math.floor(totalSeconds / 60);
+        const secs = totalSeconds % 60;
+        return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+      }
+
+      function updateClockDisplay() {
+        el.runClock.textContent = formatClock(state.runSeconds);
+      }
+
+      setInterval(() => {
+        if (!state.paused && !state.onTitle) {
+          state.runSeconds += 1;
+          updateClockDisplay();
+        }
+      }, 1000);
+
+      // Action buttons
+      el.claimBtn.addEventListener('click', () => {
+        if (state.claimedIndex !== null) {
+          advanceNextShrine();
+        } else {
+          claimSelectedBoon();
+        }
+      });
+
+      el.rerollBtn.addEventListener('click', rerollOffering);
+      el.resetBtn.addEventListener('click', () => resetAltar(false));
+
+      // Pause navigation buttons
+      el.pauseBtn.addEventListener('click', () => {
+        if (state.paused) closePauseMenu();
+        else openPauseMenu();
+      });
+
+      document.getElementById('menu-resume').addEventListener('click', closePauseMenu);
+      document.getElementById('menu-settings').addEventListener('click', () => {
+        playTone('click');
+        setPauseView('settings');
+      });
+      document.getElementById('menu-controls').addEventListener('click', () => {
+        playTone('click');
+        setPauseView('controls');
+      });
+      document.getElementById('menu-quit').addEventListener('click', () => {
+        playTone('click');
+        setPauseView('quit');
+      });
+
+      document.querySelectorAll('[data-back]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          playTone('click');
+          setPauseView(btn.dataset.back);
+        });
+      });
+
+      document.getElementById('confirm-quit-btn').addEventListener('click', openTitleScreen);
+      document.getElementById('title-continue').addEventListener('click', () => leaveTitleScreen(false));
+      document.getElementById('title-new-run').addEventListener('click', () => leaveTitleScreen(true));
+
+      // Clicking outside modal closes pause menu when on root
+      el.pauseOverlay.addEventListener('click', (ev) => {
+        if (ev.target === el.pauseOverlay) {
+          if (state.pauseView !== 'root') {
+            playTone('click');
+            setPauseView('root');
+          } else {
+            closePauseMenu();
+          }
+        }
+      });
+
+      // Keyboard controls
+      window.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Escape') {
+          ev.preventDefault();
+          if (state.onTitle) return;
+          if (!state.paused) {
+            openPauseMenu();
+          } else if (state.pauseView !== 'root') {
+            playTone('click');
+            setPauseView('root');
+          } else {
+            closePauseMenu();
+          }
+          return;
+        }
+
+        if (state.paused || state.onTitle) return;
+
+        if (ev.key === '1' || ev.key === '2' || ev.key === '3') {
+          selectCard(Number(ev.key) - 1);
+        } else if (ev.key === 'ArrowRight') {
+          ev.preventDefault();
+          selectCard((state.selectedIndex + 1) % 3);
+        } else if (ev.key === 'ArrowLeft') {
+          ev.preventDefault();
+          selectCard((state.selectedIndex + 2) % 3);
+        } else if (ev.key === 'Enter') {
+          // Avoid double-triggering if focus is already on a button
+          if (document.activeElement && document.activeElement.tagName === 'BUTTON') return;
+          ev.preventDefault();
+          if (state.claimedIndex !== null) advanceNextShrine();
+          else claimSelectedBoon();
+        } else if (ev.key === 'r' || ev.key === 'R') {
+          rerollOffering();
+        }
+      });
+
+      // Pointer parallax tracking
+      window.addEventListener('pointermove', (ev) => {
+        mouse.tx = ev.clientX / Math.max(1, width);
+        mouse.ty = ev.clientY / Math.max(1, height);
+      });
+
+      window.addEventListener('resize', resizeCanvas);
+
+      /* =========================================================
+         10. INITIALIZE PROTOTYPE
+      ========================================================= */
+      resizeCanvas();
+      initAtmosphere();
+      wireSettingsControls();
+      applySettingsToUI();
+
+      // Deal initial 3 distinct boons with varied rarities
+      state.offering = [BOON_POOL[0], BOON_POOL[1], BOON_POOL[2]];
+      state.selectedIndex = 0;
+      renderBoundRelics();
+      renderCards(true);
+      updateClockDisplay();
+
+      requestAnimationFrame(animate);
+    })();
+  </script>
+</body>
+</html>

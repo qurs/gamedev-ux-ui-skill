@@ -1,0 +1,3477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KILNWARD — Voxel-Forge Action Sandbox</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@700;800;900&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ground: #14100d;
+      --ground-warm: #1a1410;
+      --surface: #211a14;
+      --surface-raised: #2b221a;
+      --surface-sunk: #16110d;
+      --hairline: rgba(226, 197, 160, 0.14);
+      --hairline-strong: rgba(226, 197, 160, 0.28);
+      --ink: #f3e9d8;
+      --ink-soft: #cabaa2;
+      --ink-muted: #988672;
+      --ember: #e3622b;
+      --ember-bright: #f48c3e;
+      --ember-deep: #9c3814;
+      --brass: #d8a754;
+      --brass-bright: #ecc376;
+      --brass-deep: #8b6324;
+      --verdigris: #6bb59b;
+      --tier-raw: #b8ac9b;
+      --tier-tempered: #6bb59b;
+      --tier-masterwork: #e8a245;
+      --tier-kilnborn: #f06937;
+      --font-display: 'Alegreya', 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
+      --font-body: 'Source Sans 3', 'Segoe UI', 'Trebuchet MS', system-ui, sans-serif;
+      --dur-hover: 95ms;
+      --dur-press: 60ms;
+      --dur-view: 195ms;
+      --ease-mech: cubic-bezier(0.2, 0.9, 0.3, 1);
+      --ease-stage: cubic-bezier(0.18, 0.92, 0.28, 1);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      background-color: var(--ground);
+      color: var(--ink);
+      font-family: var(--font-body);
+      font-size: 16px;
+      line-height: 1.5;
+      scroll-behavior: smooth;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      width: 100%;
+      overflow-x: clip;
+      background:
+        radial-gradient(ellipse 90% 55% at 72% 8%, rgba(164, 62, 22, 0.14), transparent 64%),
+        linear-gradient(180deg, #17120e 0%, var(--ground) 38%, #110d0b 100%);
+      color: var(--ink);
+      position: relative;
+    }
+
+    /* Subtle weathered basalt mineral grain across entire site */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 40;
+      opacity: 0.036;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+    }
+
+    button, input {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      background: none;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      user-select: none;
+      touch-action: manipulation;
+    }
+
+    img, svg {
+      display: block;
+    }
+
+    /* Accessible Focus Parity */
+    :focus-visible {
+      outline: 2px solid var(--brass-bright);
+      outline-offset: 2px;
+    }
+
+    /* ================= TOP NAVIGATION ================= */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      width: 100%;
+      height: 60px;
+      background: rgba(20, 16, 13, 0.95);
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .header-inner {
+      max-width: 1220px;
+      height: 100%;
+      margin: 0 auto;
+      padding: 0 clamp(16px, 3vw, 32px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: clamp(18px, 3vw, 40px);
+      min-width: 0;
+    }
+
+    .brand-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 8px 6px 2px;
+      transition: transform var(--dur-hover) var(--ease-mech), opacity var(--dur-hover) var(--ease-mech);
+    }
+
+    .brand-btn:hover {
+      transform: translateY(-1px);
+    }
+
+    .brand-btn:active {
+      transform: translateY(1px) scale(0.975);
+      transition-duration: var(--dur-press);
+    }
+
+    .brand-name {
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 1.25rem;
+      letter-spacing: 0.14em;
+      color: var(--ink);
+      line-height: 1;
+    }
+
+    .nav-tabs {
+      display: flex;
+      align-items: stretch;
+      height: 60px;
+      gap: 4px;
+    }
+
+    .nav-tab {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 14px;
+      font-size: 0.9375rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      color: var(--ink-soft);
+      transition: color var(--dur-hover) var(--ease-mech), transform var(--dur-hover) var(--ease-mech);
+    }
+
+    .nav-tab::after {
+      content: "";
+      position: absolute;
+      left: 10px;
+      right: 10px;
+      bottom: 0;
+      height: 3px;
+      background: var(--brass);
+      transform: scaleX(0);
+      transform-origin: center;
+      transition: transform 140ms var(--ease-mech);
+    }
+
+    .nav-tab:hover {
+      color: var(--ink);
+      transform: translateY(-1px);
+    }
+
+    .nav-tab:active {
+      transform: translateY(1px) scale(0.975);
+      transition-duration: var(--dur-press);
+    }
+
+    .nav-tab[aria-selected="true"] {
+      color: var(--ink);
+    }
+
+    .nav-tab[aria-selected="true"]::after {
+      transform: scaleX(1);
+    }
+
+    .nav-pin-count {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 19px;
+      height: 19px;
+      padding: 0 5px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: #16110d;
+      background: var(--brass);
+      clip-path: polygon(3px 0, 100% 0, 100% calc(100% - 3px), calc(100% - 3px) 100%, 0 100%, 0 3px);
+    }
+
+    .nav-pin-count[hidden] {
+      display: none;
+    }
+
+    .header-wishlist-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 15px;
+      font-size: 0.875rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--ink);
+      background: var(--surface);
+      border: 1px solid var(--hairline-strong);
+      box-shadow: inset 0 1px 0 rgba(243, 233, 216, 0.08), 0 2px 6px rgba(0, 0, 0, 0.35);
+      clip-path: polygon(5px 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%, 0 5px);
+      transition: transform var(--dur-hover) var(--ease-mech), background-color var(--dur-hover) var(--ease-mech), border-color var(--dur-hover) var(--ease-mech), color var(--dur-hover) var(--ease-mech);
+    }
+
+    .header-wishlist-btn:hover {
+      background: var(--surface-raised);
+      border-color: var(--brass);
+      transform: translateY(-2px);
+    }
+
+    .header-wishlist-btn:active {
+      transform: translateY(1.5px) scale(0.975);
+      transition-duration: var(--dur-press);
+    }
+
+    .header-wishlist-btn.is-wishlisted {
+      background: #23332c;
+      border-color: var(--verdigris);
+      color: #d6f0e6;
+    }
+
+    /* ================= VIEWS ================= */
+    .view-panel {
+      width: 100%;
+    }
+
+    .view-panel[hidden] {
+      display: none;
+    }
+
+    .view-panel.is-entering {
+      animation: stageReveal var(--dur-view) var(--ease-stage) both;
+    }
+
+    @keyframes stageReveal {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes stampPulse {
+      0% { transform: scale(0.96); }
+      45% { transform: scale(1.025); }
+      100% { transform: scale(1); }
+    }
+
+    .stamp-confirm {
+      animation: stampPulse 165ms var(--ease-mech);
+    }
+
+    /* ================= OVERVIEW HERO ================= */
+    .hero {
+      position: relative;
+      width: 100%;
+      min-height: clamp(500px, 76vh, 710px);
+      display: flex;
+      align-items: flex-end;
+      overflow: hidden;
+      background: #140f0c;
+    }
+
+    #kiln-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+    }
+
+    /* Directional contrast scrim strictly protecting typography + seamless bottom melt */
+    .hero-scrim {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      background:
+        linear-gradient(96deg, rgba(16, 12, 9, 0.88) 0%, rgba(18, 13, 10, 0.64) 40%, rgba(18, 13, 10, 0.12) 72%, rgba(18, 13, 10, 0.18) 100%),
+        linear-gradient(180deg, rgba(18, 13, 10, 0.22) 0%, rgba(18, 13, 10, 0) 35%, rgba(20, 16, 13, 0.72) 84%, var(--ground) 100%);
+    }
+
+    .hero-content {
+      position: relative;
+      z-index: 3;
+      width: 100%;
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: clamp(56px, 9vh, 96px) clamp(16px, 3vw, 32px) clamp(44px, 7vh, 76px);
+    }
+
+    .hero-lockup {
+      max-width: 560px;
+    }
+
+    .hero-genre {
+      margin: 0 0 12px;
+      font-size: 0.8125rem;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--brass);
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.75);
+    }
+
+    .hero-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: clamp(3.25rem, 7.6vw, 5.5rem);
+      line-height: 0.94;
+      letter-spacing: 0.08em;
+      color: var(--ink);
+      text-shadow: 0 4px 0 #1b120d, 0 10px 24px rgba(0, 0, 0, 0.68);
+    }
+
+    .hero-pitch {
+      margin: 20px 0 30px;
+      max-width: 490px;
+      font-size: clamp(1.0625rem, 1.5vw, 1.21875rem);
+      line-height: 1.52;
+      color: #e4d6c2;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.75);
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .cta-primary {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      padding: 15px 26px;
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: #160f0a;
+      background: linear-gradient(180deg, #f39a4a 0%, var(--ember) 100%);
+      box-shadow:
+        inset 0 2px 0 rgba(255, 236, 200, 0.45),
+        inset 0 -3px 0 var(--ember-deep);
+      filter: drop-shadow(0 8px 14px rgba(7, 4, 2, 0.62));
+      clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+      transition: transform var(--dur-hover) var(--ease-mech), filter var(--dur-hover) var(--ease-mech), background var(--dur-hover) var(--ease-mech);
+    }
+
+    .cta-primary:hover {
+      transform: translateY(-3px);
+      filter: brightness(1.07) drop-shadow(0 11px 18px rgba(7, 4, 2, 0.68));
+    }
+
+    .cta-primary:active {
+      transform: translateY(1.5px) scale(0.975);
+      filter: brightness(0.98) drop-shadow(0 4px 8px rgba(7, 4, 2, 0.6));
+      transition-duration: var(--dur-press);
+    }
+
+    .cta-primary.is-wishlisted {
+      background: linear-gradient(180deg, #83ccb2 0%, #4e967d 100%);
+      box-shadow:
+        inset 0 2px 0 rgba(235, 255, 247, 0.42),
+        inset 0 -3px 0 #2d5f4d;
+      color: #0e1914;
+    }
+
+    .cta-secondary {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 22px;
+      font-size: 0.96875rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      color: var(--ink);
+      background: rgba(29, 23, 18, 0.94);
+      border: 1px solid var(--hairline-strong);
+      border-radius: 2px;
+      box-shadow: inset 0 1px 0 rgba(243, 233, 216, 0.08), 0 6px 16px rgba(0, 0, 0, 0.48);
+      transition: transform var(--dur-hover) var(--ease-mech), border-color var(--dur-hover) var(--ease-mech), background-color var(--dur-hover) var(--ease-mech);
+    }
+
+    .cta-secondary:hover {
+      border-color: var(--brass);
+      background: var(--surface-raised);
+      transform: translateY(-3px);
+    }
+
+    .cta-secondary:active {
+      transform: translateY(1.5px) scale(0.975);
+      transition-duration: var(--dur-press);
+    }
+
+    /* ================= OVERVIEW REALMS (OPEN EDITORIAL, ZERO STYLE CLIFF) ================= */
+    .realms-section {
+      position: relative;
+      width: 100%;
+      padding: clamp(44px, 6vw, 76px) clamp(16px, 3vw, 32px) clamp(64px, 8vw, 96px);
+      background:
+        radial-gradient(ellipse 70% 45% at 15% 18%, rgba(216, 167, 84, 0.045), transparent 70%),
+        transparent;
+    }
+
+    .realms-inner {
+      max-width: 1220px;
+      margin: 0 auto;
+    }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px 28px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--hairline-strong);
+    }
+
+    .section-heading {
+      margin: 0;
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: clamp(1.75rem, 3vw, 2.35rem);
+      letter-spacing: 0.03em;
+      color: var(--ink);
+      line-height: 1.1;
+    }
+
+    .section-sub {
+      margin: 6px 0 0;
+      font-size: 0.96875rem;
+      color: var(--ink-soft);
+    }
+
+    .region-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .region-tab {
+      position: relative;
+      padding: 7px 12px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+      transition: color var(--dur-hover) var(--ease-mech), transform var(--dur-hover) var(--ease-mech);
+    }
+
+    .region-tab::after {
+      content: "";
+      position: absolute;
+      left: 10px;
+      right: 10px;
+      bottom: 2px;
+      height: 2px;
+      background: var(--brass);
+      transform: scaleX(0);
+      transition: transform 120ms var(--ease-mech);
+    }
+
+    .region-tab:hover {
+      color: var(--ink);
+      transform: translateY(-1px);
+    }
+
+    .region-tab:active {
+      transform: translateY(1px) scale(0.975);
+      transition-duration: var(--dur-press);
+    }
+
+    .region-tab[aria-pressed="true"] {
+      color: var(--brass-bright);
+    }
+
+    .region-tab[aria-pressed="true"]::after {
+      transform: scaleX(1);
+    }
+
+    /* 2-Zone Open Editorial Realm Grid (No cards inside cards) */
+    .realms-stage {
+      display: grid;
+      grid-template-columns: minmax(0, 1.38fr) minmax(290px, 0.85fr);
+      gap: clamp(28px, 4.5vw, 60px);
+      align-items: start;
+      margin-top: 8px;
+    }
+
+    .realm-list {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .realm-row {
+      position: relative;
+      width: 100%;
+      display: grid;
+      grid-template-columns: 36px minmax(140px, 1.4fr) minmax(88px, 0.75fr) minmax(92px, 0.75fr) 74px;
+      align-items: center;
+      gap: 14px;
+      padding: 18px 14px 18px 18px;
+      text-align: left;
+      border-bottom: 1px solid var(--hairline);
+      transition:
+        transform var(--dur-hover) var(--ease-mech),
+        background-color var(--dur-hover) var(--ease-mech);
+    }
+
+    .realm-row::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 10px;
+      bottom: 10px;
+      width: 3px;
+      background: var(--brass);
+      transform: scaleY(0);
+      transition: transform 110ms var(--ease-mech);
+    }
+
+    .realm-row:hover,
+    .realm-row:focus-visible {
+      background: rgba(227, 98, 43, 0.075);
+      transform: translateX(4px);
+    }
+
+    .realm-row:hover::before,
+    .realm-row:focus-visible::before {
+      transform: scaleY(0.7);
+    }
+
+    .realm-row[aria-current="true"] {
+      background: linear-gradient(90deg, rgba(216, 167, 84, 0.13) 0%, rgba(216, 167, 84, 0.02) 85%);
+      transform: translateX(4px);
+    }
+
+    .realm-row[aria-current="true"]::before {
+      transform: scaleY(1);
+      background: var(--ember-bright);
+    }
+
+    .realm-row:active {
+      transform: translateX(4px) translateY(1.5px) scale(0.985);
+      transition-duration: var(--dur-press);
+    }
+
+    .realm-crest-sm {
+      width: 34px;
+      height: 34px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .realm-ident {
+      min-width: 0;
+    }
+
+    .realm-name {
+      display: block;
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 1.1875rem;
+      color: var(--ink);
+      line-height: 1.2;
+    }
+
+    .realm-rule {
+      display: block;
+      margin-top: 2px;
+      font-size: 0.84375rem;
+      color: var(--ink-muted);
+    }
+
+    .realm-region {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--ink-soft);
+    }
+
+    .realm-pop {
+      font-variant-numeric: tabular-nums;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .realm-pop-num {
+      font-size: 0.90625rem;
+      font-weight: 600;
+      color: var(--ink);
+      line-height: 1;
+    }
+
+    .realm-pop-track {
+      width: 68px;
+      height: 3px;
+      background: rgba(243, 233, 216, 0.12);
+      overflow: hidden;
+    }
+
+    .realm-pop-fill {
+      display: block;
+      width: 100%;
+      height: 100%;
+      background: var(--brass);
+      transform-origin: left center;
+    }
+
+    .realm-ping {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      font-variant-numeric: tabular-nums;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--ink-soft);
+    }
+
+    .signal-bars {
+      display: inline-flex;
+      align-items: flex-end;
+      gap: 2px;
+      height: 12px;
+    }
+
+    .signal-bar {
+      width: 3px;
+      background: rgba(243, 233, 216, 0.2);
+    }
+
+    .signal-bar:nth-child(1) { height: 5px; }
+    .signal-bar:nth-child(2) { height: 8px; }
+    .signal-bar:nth-child(3) { height: 12px; }
+
+    .signal-bar.is-lit {
+      background: var(--verdigris);
+    }
+
+    .signal-bar.is-warm {
+      background: var(--tier-masterwork);
+    }
+
+    /* Grounded Open Editorial Launch Column */
+    .launch-stage {
+      padding: 22px 0 12px clamp(20px, 3vw, 36px);
+      border-left: 1px solid var(--hairline);
+    }
+
+    .launch-stage.is-refreshing {
+      animation: slateShift 150ms var(--ease-mech);
+    }
+
+    @keyframes slateShift {
+      from {
+        opacity: 0.35;
+        transform: translateY(5px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .launch-head {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .launch-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 1.5625rem;
+      line-height: 1.15;
+      color: var(--ink);
+    }
+
+    .launch-weather {
+      margin: 3px 0 0;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--brass);
+    }
+
+    .launch-desc {
+      margin: 16px 0 22px;
+      font-size: 0.96875rem;
+      line-height: 1.55;
+      color: var(--ink-soft);
+    }
+
+    .launch-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      padding: 14px 0;
+      border-top: 1px solid var(--hairline);
+      border-bottom: 1px solid var(--hairline);
+      margin-bottom: 22px;
+    }
+
+    .launch-metric-label {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+
+    .launch-metric-val {
+      display: block;
+      margin-top: 4px;
+      font-size: 1.0625rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+
+    .launch-btn-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .launch-trigger {
+      flex: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 14px 20px;
+      font-size: 0.96875rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #16100b;
+      background: linear-gradient(180deg, var(--brass-bright) 0%, var(--brass) 100%);
+      box-shadow:
+        inset 0 2px 0 rgba(255, 246, 224, 0.45),
+        inset 0 -3px 0 var(--brass-deep);
+      filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.48));
+      clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px);
+      transition: transform var(--dur-hover) var(--ease-mech), filter var(--dur-hover) var(--ease-mech);
+    }
+
+    .launch-trigger:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.06) drop-shadow(0 9px 15px rgba(0, 0, 0, 0.52));
+    }
+
+    .launch-trigger:active {
+      transform: translateY(1.5px) scale(0.975);
+      filter: brightness(0.98) drop-shadow(0 3px 6px rgba(0, 0, 0, 0.5));
+      transition-duration: var(--dur-press);
+    }
+
+    .launch-trigger.is-connected {
+      background: linear-gradient(180deg, #84ceb5 0%, #4e967d 100%);
+      box-shadow:
+        inset 0 2px 0 rgba(235, 255, 248, 0.42),
+        inset 0 -3px 0 #2d5f4d;
+      color: #0e1914;
+    }
+
+    .launch-cancel-btn {
+      padding: 13px 16px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--ink-soft);
+      border: 1px solid var(--hairline-strong);
+      border-radius: 2px;
+      background: var(--surface);
+      transition: transform var(--dur-hover) var(--ease-mech), color var(--dur-hover) var(--ease-mech), border-color var(--dur-hover) var(--ease-mech);
+    }
+
+    .launch-cancel-btn:hover {
+      color: var(--ink);
+      border-color: var(--ember);
+      transform: translateY(-2px);
+    }
+
+    .launch-cancel-btn:active {
+      transform: translateY(1.5px) scale(0.975);
+      transition-duration: var(--dur-press);
+    }
+
+    .launch-cancel-btn[hidden] {
+      display: none;
+    }
+
+    .launch-progress-wrap {
+      margin-top: 14px;
+      min-height: 26px;
+    }
+
+    .launch-status-text {
+      margin: 0 0 7px;
+      font-size: 0.84375rem;
+      font-weight: 600;
+      color: var(--ink-soft);
+    }
+
+    .launch-status-text.is-live {
+      color: var(--verdigris);
+    }
+
+    .launch-bar-track {
+      width: 100%;
+      height: 4px;
+      background: rgba(243, 233, 216, 0.12);
+      overflow: hidden;
+    }
+
+    .launch-bar-track[hidden] {
+      display: none;
+    }
+
+    .launch-bar-fill {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, var(--ember) 0%, var(--brass-bright) 100%);
+      transform-origin: left center;
+      transform: scaleX(0);
+      transition: transform 240ms var(--ease-mech);
+    }
+
+    /* ================= ITEM CODEX VIEW ================= */
+    .codex-shell {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: clamp(28px, 4vw, 48px) clamp(16px, 3vw, 32px) clamp(56px, 7vw, 84px);
+    }
+
+    .codex-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px 24px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--hairline-strong);
+    }
+
+    .codex-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: clamp(2rem, 4vw, 2.85rem);
+      letter-spacing: 0.04em;
+      color: var(--ink);
+      line-height: 1.05;
+    }
+
+    .codex-count {
+      margin: 6px 0 0;
+      font-size: 0.9375rem;
+      color: var(--ink-soft);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Single Clean Filter Bar */
+    .codex-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px 20px;
+      margin: 22px 0 26px;
+    }
+
+    .search-box {
+      position: relative;
+      flex: 1 1 280px;
+      max-width: 390px;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 13px;
+      top: 50%;
+      transform: translateY(-50%);
+      pointer-events: none;
+      color: var(--ink-muted);
+    }
+
+    .search-input {
+      width: 100%;
+      height: 44px;
+      padding: 0 38px 0 40px;
+      font-size: 0.96875rem;
+      color: var(--ink);
+      background: var(--surface-sunk);
+      border: 1px solid var(--hairline-strong);
+      border-radius: 2px;
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45);
+      transition: border-color var(--dur-hover) var(--ease-mech), background-color var(--dur-hover) var(--ease-mech);
+    }
+
+    .search-input::placeholder {
+      color: var(--ink-muted);
+    }
+
+    .search-input:focus {
+      outline: none;
+      border-color: var(--brass);
+      background: #1b1510;
+    }
+
+    .search-clear {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 28px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ink-soft);
+      transition: color var(--dur-hover) var(--ease-mech), transform var(--dur-hover) var(--ease-mech);
+    }
+
+    .search-clear:hover {
+      color: var(--ink);
+      transform: translateY(-50%) scale(1.08);
+    }
+
+    .search-clear:active {
+      transform: translateY(-50%) scale(0.92);
+    }
+
+    .search-clear[hidden] {
+      display: none;
+    }
+
+    .filter-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .filter-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 42px;
+      padding: 0 16px;
+      font-size: 0.90625rem;
+      font-weight: 600;
+      color: var(--ink-soft);
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      border-radius: 2px;
+      box-shadow: inset 0 1px 0 rgba(243, 233, 216, 0.06), 0 2px 6px rgba(0, 0, 0, 0.3);
+      transition:
+        transform var(--dur-hover) var(--ease-mech),
+        background-color var(--dur-hover) var(--ease-mech),
+        border-color var(--dur-hover) var(--ease-mech),
+        color var(--dur-hover) var(--ease-mech);
+    }
+
+    .filter-btn:hover {
+      color: var(--ink);
+      background: var(--surface-raised);
+      border-color: var(--hairline-strong);
+      transform: translateY(-2px);
+    }
+
+    .filter-btn:active {
+      transform: translateY(1.5px) scale(0.975);
+      transition-duration: var(--dur-press);
+    }
+
+    .filter-btn[aria-pressed="true"] {
+      color: #16100b;
+      background: linear-gradient(180deg, var(--brass-bright) 0%, var(--brass) 100%);
+      border-color: var(--brass-bright);
+      box-shadow: inset 0 1px 0 rgba(255, 248, 230, 0.45), inset 0 -2px 0 var(--brass-deep);
+    }
+
+    .filter-count {
+      font-size: 0.8125rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      opacity: 0.78;
+    }
+
+    /* 2-Zone Codex Stage: Spacious Grid + Sticky Carved Inspection Slate */
+    .codex-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 396px;
+      gap: 28px;
+      align-items: start;
+    }
+
+    .codex-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .codex-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      text-align: left;
+      padding: 16px 18px 18px;
+      background:
+        linear-gradient(180deg, rgba(243, 233, 216, 0.03) 0%, rgba(0, 0, 0, 0.14) 100%),
+        var(--surface);
+      border: 1px solid var(--hairline);
+      border-radius: 2px;
+      box-shadow:
+        inset 0 1px 0 rgba(243, 233, 216, 0.08),
+        inset 0 -2px 0 rgba(0, 0, 0, 0.42),
+        0 8px 18px rgba(5, 3, 2, 0.45);
+      transition:
+        transform var(--dur-hover) var(--ease-mech),
+        border-color var(--dur-hover) var(--ease-mech),
+        background-color var(--dur-hover) var(--ease-mech),
+        box-shadow var(--dur-hover) var(--ease-mech);
+    }
+
+    .codex-card::before {
+      content: "";
+      position: absolute;
+      left: -1px;
+      top: 12px;
+      bottom: 12px;
+      width: 3px;
+      background: var(--brass);
+      transform: scaleY(0);
+      transition: transform 110ms var(--ease-mech);
+    }
+
+    .codex-card:hover,
+    .codex-card:focus-visible {
+      transform: translateY(-3px);
+      background:
+        linear-gradient(180deg, rgba(243, 233, 216, 0.055) 0%, rgba(0, 0, 0, 0.1) 100%),
+        var(--surface-raised);
+      border-color: var(--hairline-strong);
+      box-shadow:
+        inset 0 1px 0 rgba(243, 233, 216, 0.12),
+        inset 0 -2px 0 rgba(0, 0, 0, 0.45),
+        0 12px 24px rgba(5, 3, 2, 0.56);
+    }
+
+    .codex-card:hover::before,
+    .codex-card:focus-visible::before {
+      transform: scaleY(0.65);
+    }
+
+    .codex-card[aria-pressed="true"] {
+      border-color: var(--brass);
+      background:
+        radial-gradient(ellipse 85% 65% at 50% 34%, rgba(227, 98, 43, 0.11), transparent 72%),
+        var(--surface-raised);
+    }
+
+    .codex-card[aria-pressed="true"]::before {
+      transform: scaleY(1);
+      background: var(--ember-bright);
+    }
+
+    .codex-card:active {
+      transform: translateY(1.5px) scale(0.975);
+      transition-duration: var(--dur-press);
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .rarity-pips {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .rarity-pip {
+      width: 7px;
+      height: 7px;
+      transform: rotate(45deg);
+      background: currentColor;
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
+    }
+
+    .card-meta-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-cat {
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+
+    .card-pin-mark {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 20px;
+      height: 20px;
+      color: var(--brass-bright);
+    }
+
+    .card-art-well {
+      position: relative;
+      height: 118px;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background:
+        radial-gradient(circle at 50% 62%, rgba(227, 98, 43, 0.11), transparent 64%),
+        var(--surface-sunk);
+      border: 1px solid rgba(226, 197, 160, 0.09);
+      border-radius: 2px;
+      box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.45);
+    }
+
+    .card-art-well svg {
+      width: 90px;
+      height: 90px;
+      transition: transform 140ms var(--ease-mech);
+    }
+
+    .codex-card:hover .card-art-well svg {
+      transform: translateY(-3px) scale(1.04);
+    }
+
+    .card-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 1.25rem;
+      line-height: 1.18;
+      color: var(--ink);
+    }
+
+    .card-rarity-label {
+      margin: 3px 0 14px;
+      font-size: 0.8125rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .card-stats {
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px solid var(--hairline);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .card-stat {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 7px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .card-stat-name {
+      font-size: 0.78125rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+    }
+
+    .card-stat-val {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    /* Empty search state */
+    .codex-empty {
+      grid-column: 1 / -1;
+      padding: 56px 24px;
+      text-align: center;
+      border: 1px solid var(--hairline);
+      background: var(--surface);
+      clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+    }
+
+    .codex-empty-title {
+      margin: 14px 0 6px;
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 1.375rem;
+      color: var(--ink);
+    }
+
+    .codex-empty-desc {
+      margin: 0 0 20px;
+      color: var(--ink-soft);
+      font-size: 0.9375rem;
+    }
+
+    /* ================= CARVED INSPECTION SLATE (NO STRIPE FALLBACK!) ================= */
+    .inspector-backdrop {
+      display: none;
+    }
+
+    .inspector-slate {
+      position: sticky;
+      top: 80px;
+      background:
+        linear-gradient(180deg, rgba(243, 233, 216, 0.035) 0%, rgba(0, 0, 0, 0.22) 100%),
+        var(--surface);
+      border: 1px solid var(--hairline-strong);
+      border-radius: 2px;
+      box-shadow:
+        inset 0 1px 0 rgba(243, 233, 216, 0.1),
+        inset 0 -3px 0 rgba(0, 0, 0, 0.48),
+        0 16px 34px rgba(5, 3, 2, 0.56);
+      padding: 22px 22px 24px;
+    }
+
+    .inspector-body.is-refreshing {
+      animation: slateShift 155ms var(--ease-mech);
+    }
+
+    .inspector-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .inspector-rarity-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .inspector-tier-name {
+      font-size: 0.8125rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .inspector-top-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .inspector-cat {
+      font-size: 0.8125rem;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+
+    .inspector-close-btn {
+      display: none;
+      width: 32px;
+      height: 32px;
+      align-items: center;
+      justify-content: center;
+      color: var(--ink-soft);
+      background: var(--surface-sunk);
+      border: 1px solid var(--hairline-strong);
+      clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
+      transition: transform var(--dur-hover) var(--ease-mech), color var(--dur-hover) var(--ease-mech), border-color var(--dur-hover) var(--ease-mech);
+    }
+
+    .inspector-close-btn:hover {
+      color: var(--ink);
+      border-color: var(--brass);
+    }
+
+    .inspector-close-btn:active {
+      transform: scale(0.95);
+    }
+
+    .inspector-pedestal {
+      position: relative;
+      height: 164px;
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background:
+        radial-gradient(circle at 50% 66%, var(--tier-wash, rgba(227, 98, 43, 0.16)), transparent 65%),
+        var(--surface-sunk);
+      border: 1px solid var(--hairline);
+      border-radius: 2px;
+      box-shadow: inset 0 3px 12px rgba(0, 0, 0, 0.55);
+    }
+
+    .inspector-pedestal svg {
+      width: 132px;
+      height: 132px;
+    }
+
+    .inspector-name {
+      margin: 0;
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 1.75rem;
+      line-height: 1.12;
+      letter-spacing: 0.02em;
+    }
+
+    .inspector-lore {
+      margin: 10px 0 20px;
+      font-size: 0.9375rem;
+      line-height: 1.5;
+      color: var(--ink-soft);
+    }
+
+    .inspector-compare-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 12px;
+      margin-bottom: 14px;
+      background: var(--surface-sunk);
+      border: 1px solid var(--hairline-strong);
+      font-size: 0.8125rem;
+      color: var(--ink-soft);
+    }
+
+    .inspector-compare-banner[hidden] {
+      display: none;
+    }
+
+    .inspector-compare-banner strong {
+      color: var(--brass-bright);
+    }
+
+    .stat-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .stat-row-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 5px;
+    }
+
+    .stat-label {
+      font-size: 0.8125rem;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+    }
+
+    .stat-values {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 8px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-num {
+      font-size: 0.9375rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .stat-delta {
+      font-size: 0.8125rem;
+      font-weight: 700;
+    }
+
+    .stat-delta.is-up {
+      color: var(--verdigris);
+    }
+
+    .stat-delta.is-down {
+      color: var(--ember-bright);
+    }
+
+    .stat-bar-track {
+      position: relative;
+      width: 100%;
+      height: 7px;
+      background: var(--surface-sunk);
+      border: 1px solid rgba(226, 197, 160, 0.1);
+      overflow: hidden;
+    }
+
+    .stat-bar-fill {
+      width: 100%;
+      height: 100%;
+      transform-origin: left center;
+      transition: transform 220ms var(--ease-mech);
+    }
+
+    .stat-bar-ref {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: var(--ink);
+      opacity: 0.85;
+      pointer-events: none;
+    }
+
+    .recipe-block {
+      padding-top: 16px;
+      border-top: 1px solid var(--hairline);
+      margin-bottom: 20px;
+    }
+
+    .recipe-heading {
+      margin: 0 0 10px;
+      font-size: 0.78125rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+
+    .recipe-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .recipe-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 10px;
+      background: var(--surface-sunk);
+      border: 1px solid var(--hairline);
+      font-size: 0.84375rem;
+      color: var(--ink-soft);
+      clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
+    }
+
+    .recipe-qty {
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+
+    .inspector-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .slate-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      height: 42px;
+      padding: 0 12px;
+      font-size: 0.84375rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+      transition: transform var(--dur-hover) var(--ease-mech), background-color var(--dur-hover) var(--ease-mech), border-color var(--dur-hover) var(--ease-mech), color var(--dur-hover) var(--ease-mech);
+    }
+
+    .slate-btn:active:not(:disabled) {
+      transform: translateY(1.5px) scale(0.975);
+      transition-duration: var(--dur-press);
+    }
+
+    .slate-btn-primary {
+      color: #16100b;
+      background: linear-gradient(180deg, var(--brass-bright) 0%, var(--brass) 100%);
+      box-shadow: inset 0 1px 0 rgba(255, 248, 230, 0.45), inset 0 -2px 0 var(--brass-deep);
+    }
+
+    .slate-btn-primary:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.06);
+    }
+
+    .slate-btn-primary.is-pinned {
+      color: #0e1914;
+      background: linear-gradient(180deg, #83ccb2 0%, #4e967d 100%);
+      box-shadow: inset 0 1px 0 rgba(235, 255, 248, 0.42), inset 0 -2px 0 #2d5f4d;
+    }
+
+    .slate-btn-secondary {
+      color: var(--ink);
+      background: var(--surface-sunk);
+      border: 1px solid var(--hairline-strong);
+    }
+
+    .slate-btn-secondary:hover:not(:disabled) {
+      border-color: var(--brass);
+      background: var(--surface-raised);
+      transform: translateY(-2px);
+    }
+
+    .slate-btn-secondary[aria-pressed="true"] {
+      color: var(--brass-bright);
+      border-color: var(--brass);
+      background: rgba(216, 167, 84, 0.14);
+    }
+
+    .slate-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .pinned-tray {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--hairline);
+    }
+
+    .pinned-tray[hidden] {
+      display: none;
+    }
+
+    .pinned-tray-label {
+      margin: 0 0 8px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+
+    .pinned-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .pinned-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--ink-soft);
+      background: var(--surface-sunk);
+      border: 1px solid var(--hairline);
+      clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
+      transition: transform var(--dur-hover) var(--ease-mech), border-color var(--dur-hover) var(--ease-mech), color var(--dur-hover) var(--ease-mech);
+    }
+
+    .pinned-chip:hover {
+      color: var(--ink);
+      border-color: var(--brass);
+      transform: translateY(-1px);
+    }
+
+    .pinned-chip:active {
+      transform: translateY(1px) scale(0.97);
+      transition-duration: var(--dur-press);
+    }
+
+    .pinned-chip.is-current {
+      border-color: var(--brass);
+      color: var(--brass-bright);
+    }
+
+    /* ================= FOOTER ================= */
+    .site-footer {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 24px clamp(16px, 3vw, 32px) 36px;
+      border-top: 1px solid var(--hairline);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px 24px;
+      font-size: 0.875rem;
+      color: var(--ink-muted);
+    }
+
+    .footer-brand {
+      font-family: var(--font-display);
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      color: var(--ink-soft);
+    }
+
+    .footer-links {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .footer-link {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--ink-soft);
+      transition: color var(--dur-hover) var(--ease-mech);
+    }
+
+    .footer-link:hover {
+      color: var(--brass-bright);
+    }
+
+    .footer-link:active {
+      transform: translateY(1px);
+    }
+
+    /* ================= RESPONSIVE ================= */
+    @media (max-width: 960px) {
+      .realms-stage {
+        grid-template-columns: 1fr;
+        gap: 28px;
+      }
+
+      .launch-stage {
+        padding: 22px 0 8px;
+        border-left: none;
+        border-top: 1px solid var(--hairline-strong);
+      }
+
+      .codex-layout {
+        grid-template-columns: 1fr;
+      }
+
+      .inspector-backdrop.is-open {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 44;
+        background: rgba(11, 8, 6, 0.78);
+      }
+
+      .inspector-slate {
+        position: fixed;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        width: min(410px, 92vw);
+        z-index: 45;
+        overflow-y: auto;
+        clip-path: none;
+        border-top: none;
+        border-bottom: none;
+        border-right: none;
+        transform: translateX(104%);
+        transition: transform 200ms var(--ease-stage);
+      }
+
+      .inspector-slate.is-drawer-open {
+        transform: translateX(0);
+      }
+
+      .inspector-close-btn {
+        display: inline-flex;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .realm-row {
+        grid-template-columns: 32px minmax(110px, 1.4fr) auto;
+        gap: 10px;
+      }
+
+      .realm-region,
+      .realm-pop {
+        display: none;
+      }
+
+      .codex-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .header-wishlist-label {
+        display: none;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 60ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand-group">
+        <button type="button" class="brand-btn" id="brand-home-btn" aria-label="Return to KILNWARD Overview">
+          <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true" shape-rendering="crispEdges">
+            <polygon points="4,18 20,18 22,22 2,22" fill="#8b6324"/>
+            <polygon points="6,6 18,6 20,18 4,18" fill="#d8a754"/>
+            <polygon points="8,3 16,3 17,6 7,6" fill="#ecc376"/>
+            <rect x="9" y="10" width="6" height="8" fill="#1b120d"/>
+            <rect x="10" y="12" width="4" height="6" fill="#e3622b"/>
+            <rect x="11" y="14" width="2" height="4" fill="#ffd27d"/>
+          </svg>
+          <span class="brand-name">KILNWARD</span>
+        </button>
+
+        <nav class="nav-tabs" role="tablist" aria-label="Primary sections">
+          <button
+            type="button"
+            class="nav-tab"
+            id="tab-overview"
+            role="tab"
+            aria-selected="true"
+            aria-controls="view-overview"
+          >
+            Overview
+          </button>
+          <button
+            type="button"
+            class="nav-tab"
+            id="tab-codex"
+            role="tab"
+            aria-selected="false"
+            aria-controls="view-codex"
+          >
+            <span>Item Codex</span>
+            <span class="nav-pin-count" id="nav-pin-count" hidden aria-label="Pinned items count">0</span>
+          </button>
+        </nav>
+      </div>
+
+      <button type="button" class="header-wishlist-btn" id="header-wishlist-btn" aria-pressed="false">
+        <svg class="wishlist-icon" width="15" height="15" viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M8 1.5L10 5.6L14.5 6.2L11.2 9.3L12 13.8L8 11.6L4 13.8L4.8 9.3L1.5 6.2L6 5.6L8 1.5Z" fill="currentColor"/>
+        </svg>
+        <span class="header-wishlist-label">Wishlist</span>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <!-- ================= OVERVIEW VIEW ================= -->
+    <section id="view-overview" class="view-panel" role="tabpanel" aria-labelledby="tab-overview">
+      <div class="hero">
+        <canvas id="kiln-canvas" aria-hidden="true"></canvas>
+        <div class="hero-scrim" aria-hidden="true"></div>
+        <div class="hero-content">
+          <div class="hero-lockup">
+            <p class="hero-genre">Voxel-Forge Action Sandbox</p>
+            <h1 class="hero-title">KILNWARD</h1>
+            <p class="hero-pitch">
+              Carve volcanic strongholds block by block, stoke ancient caldera kilns, and temper weapons fierce enough to outlast the ashfall.
+            </p>
+            <div class="hero-actions">
+              <button type="button" class="cta-primary" id="hero-wishlist-btn" aria-pressed="false">
+                <svg class="wishlist-icon" width="17" height="17" viewBox="0 0 16 16" aria-hidden="true">
+                  <path d="M8 1.5L10 5.6L14.5 6.2L11.2 9.3L12 13.8L8 11.6L4 13.8L4.8 9.3L1.5 6.2L6 5.6L8 1.5Z" fill="currentColor"/>
+                </svg>
+                <span id="hero-wishlist-text">Wishlist on Steam</span>
+              </button>
+
+              <button type="button" class="cta-secondary" id="hero-codex-btn">
+                <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+                  <path d="M2.5 2.5H7.2C8.3 2.5 9.2 3.1 9.5 4C9.8 3.1 10.7 2.5 11.8 2.5H13.5V12.5H11.5C10.4 12.5 9.7 13 9.5 13.6C9.3 13 8.6 12.5 7.5 12.5H2.5V2.5Z" fill="none" stroke="currentColor" stroke-width="1.5"/>
+                </svg>
+                <span>Explore Item Codex</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Open Editorial Realm Launcher Preview (Zero Style Cliff) -->
+      <section class="realms-section" aria-labelledby="realms-heading">
+        <div class="realms-inner">
+          <div class="section-head">
+            <div>
+              <h2 class="section-heading" id="realms-heading">Foundry Realms</h2>
+              <p class="section-sub">Select an active caldera world to stage your voxel forge client.</p>
+            </div>
+
+            <div class="region-tabs" role="group" aria-label="Filter realms by region">
+              <button type="button" class="region-tab" data-region="All" aria-pressed="true">All Realms</button>
+              <button type="button" class="region-tab" data-region="Americas" aria-pressed="false">Americas</button>
+              <button type="button" class="region-tab" data-region="Europe" aria-pressed="false">Europe</button>
+              <button type="button" class="region-tab" data-region="Asia" aria-pressed="false">Asia</button>
+            </div>
+          </div>
+
+          <div class="realms-stage">
+            <div class="realm-list" id="realm-list" role="listbox" aria-label="Available game realms"></div>
+
+            <aside class="launch-stage" id="launch-stage" aria-live="polite">
+              <div class="launch-head">
+                <div id="launch-crest" aria-hidden="true"></div>
+                <div>
+                  <h3 class="launch-title" id="launch-realm-name">Ashen Crucible</h3>
+                  <p class="launch-weather" id="launch-realm-weather">Molten Tide</p>
+                </div>
+              </div>
+
+              <p class="launch-desc" id="launch-realm-desc"></p>
+
+              <div class="launch-metrics">
+                <div>
+                  <span class="launch-metric-label">Explorers</span>
+                  <span class="launch-metric-val" id="launch-realm-pop">148 / 200</span>
+                </div>
+                <div>
+                  <span class="launch-metric-label">Latency</span>
+                  <span class="launch-metric-val" id="launch-realm-ping">24 ms</span>
+                </div>
+                <div>
+                  <span class="launch-metric-label">Ruleset</span>
+                  <span class="launch-metric-val" id="launch-realm-rule">Co-op</span>
+                </div>
+              </div>
+
+              <div class="launch-btn-row">
+                <button type="button" class="launch-trigger" id="launch-realm-btn">
+                  <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+                    <polygon points="3,2 14,8 3,14" fill="currentColor"/>
+                  </svg>
+                  <span id="launch-btn-text">Launch Realm</span>
+                </button>
+                <button type="button" class="launch-cancel-btn" id="launch-cancel-btn" hidden>Cancel</button>
+              </div>
+
+              <div class="launch-progress-wrap">
+                <p class="launch-status-text" id="launch-status-text">Kiln client idle and ready to stage.</p>
+                <div class="launch-bar-track" id="launch-bar-track" hidden>
+                  <div class="launch-bar-fill" id="launch-bar-fill"></div>
+                </div>
+              </div>
+            </aside>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <!-- ================= ITEM CODEX VIEW ================= -->
+    <section id="view-codex" class="view-panel" role="tabpanel" aria-labelledby="tab-codex" hidden>
+      <div class="codex-shell">
+        <div class="codex-header">
+          <div>
+            <h1 class="codex-title">Item Codex</h1>
+            <p class="codex-count" id="codex-count">6 forged armaments and relics</p>
+          </div>
+        </div>
+
+        <div class="codex-controls">
+          <div class="search-box">
+            <svg class="search-icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+              <circle cx="7" cy="7" r="4.8" fill="none" stroke="currentColor" stroke-width="1.6"/>
+              <line x1="10.6" y1="10.6" x2="14.2" y2="14.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"/>
+            </svg>
+            <input
+              type="search"
+              id="codex-search"
+              class="search-input"
+              placeholder="Search items, rarity, or material"
+              aria-label="Search Item Codex"
+              autocomplete="off"
+              spellcheck="false"
+            >
+            <button type="button" class="search-clear" id="codex-search-clear" aria-label="Clear search" hidden>
+              <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+                <path d="M3 3L11 11M11 3L3 11" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="filter-group" id="codex-filters" role="group" aria-label="Filter items by category"></div>
+        </div>
+
+        <div class="codex-layout">
+          <div class="codex-grid" id="codex-grid" role="list" aria-label="Forged items"></div>
+
+          <div class="inspector-backdrop" id="inspector-backdrop" aria-hidden="true"></div>
+          <aside class="inspector-slate" id="inspector-slate" aria-label="Item details">
+            <div class="inspector-body" id="inspector-body">
+              <div class="inspector-top">
+                <div class="inspector-rarity-group">
+                  <span class="rarity-pips" id="inspect-pips" aria-hidden="true"></span>
+                  <span class="inspector-tier-name" id="inspect-tier"></span>
+                </div>
+                <div class="inspector-top-right">
+                  <span class="inspector-cat" id="inspect-cat"></span>
+                  <button type="button" class="inspector-close-btn" id="inspector-close-btn" aria-label="Close detail panel">
+                    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+                      <path d="M3 3L11 11M11 3L3 11" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"/>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
+              <div class="inspector-pedestal" id="inspect-pedestal" aria-hidden="true"></div>
+
+              <h2 class="inspector-name" id="inspect-name"></h2>
+              <p class="inspector-lore" id="inspect-lore"></p>
+
+              <div class="inspector-compare-banner" id="compare-banner" hidden>
+                <span>Comparing against <strong id="compare-target-name"></strong></span>
+              </div>
+
+              <div class="stat-list" id="inspect-stats"></div>
+
+              <div class="recipe-block">
+                <h3 class="recipe-heading">Kiln Recipe</h3>
+                <div class="recipe-list" id="inspect-recipe"></div>
+              </div>
+
+              <div class="inspector-actions">
+                <button type="button" class="slate-btn slate-btn-primary" id="inspect-pin-btn">Pin to Loadout</button>
+                <button type="button" class="slate-btn slate-btn-secondary" id="inspect-compare-btn" aria-pressed="false" disabled>Compare</button>
+              </div>
+
+              <div class="pinned-tray" id="pinned-tray" hidden>
+                <p class="pinned-tray-label">Pinned Kit</p>
+                <div class="pinned-chips" id="pinned-chips"></div>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <span class="footer-brand">KILNWARD</span>
+    <div class="footer-links">
+      <button type="button" class="footer-link" id="footer-overview-btn">Overview</button>
+      <button type="button" class="footer-link" id="footer-codex-btn">Item Codex</button>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ================= DATA ================= */
+      const REALMS = [
+        {
+          id: 'ashen-crucible',
+          name: 'Ashen Crucible',
+          region: 'Americas',
+          rule: 'Co-op',
+          weather: 'Molten Tide',
+          players: 148,
+          capacity: 200,
+          ping: 24,
+          bars: 3,
+          accent: '#e3622b',
+          desc: 'Shared caldera basin with generous ore seams and cooperative stronghold sieges at dusk.'
+        },
+        {
+          id: 'cinderstep-basin',
+          name: 'Cinderstep Basin',
+          region: 'Europe',
+          rule: 'Hardcore',
+          weather: 'High Heat',
+          players: 184,
+          capacity: 200,
+          ping: 31,
+          bars: 3,
+          accent: '#e8a245',
+          desc: 'Unforgiving magma terraces where cracked kilns vent volatile ash and felled gear drops on defeat.'
+        },
+        {
+          id: 'obsidian-weald',
+          name: 'Obsidian Weald',
+          region: 'Americas',
+          rule: 'Freebuild',
+          weather: 'Calm Hearth',
+          players: 92,
+          capacity: 200,
+          ping: 28,
+          bars: 3,
+          accent: '#6bb59b',
+          desc: 'Cooled basalt canyons built for tall kiln spires, aqueducts, and uninterrupted voxel masonry.'
+        },
+        {
+          id: 'sootgate-reach',
+          name: 'Sootgate Reach',
+          region: 'Asia',
+          rule: 'Frontier',
+          weather: 'Ash Squall',
+          players: 163,
+          capacity: 200,
+          ping: 46,
+          bars: 2,
+          accent: '#d8a754',
+          desc: 'Contested border trenches where rival foundry guilds race to light dormant beacon towers.'
+        }
+      ];
+
+      const RARITIES = {
+        raw: { label: 'Raw', pips: 1, color: '#b8ac9b', wash: 'rgba(184, 172, 155, 0.14)' },
+        tempered: { label: 'Tempered', pips: 2, color: '#6bb59b', wash: 'rgba(107, 181, 155, 0.16)' },
+        masterwork: { label: 'Masterwork', pips: 3, color: '#e8a245', wash: 'rgba(232, 162, 69, 0.18)' },
+        kilnborn: { label: 'Kilnborn', pips: 4, color: '#f06937', wash: 'rgba(240, 105, 55, 0.21)' }
+      };
+
+      const ITEMS = [
+        {
+          id: 'slagbreaker-maul',
+          name: 'Slagbreaker Maul',
+          category: 'Weapons',
+          rarity: 'kilnborn',
+          lore: 'Fractures volcanic walls in a single downswing, venting trapped furnace slag across nearby foes.',
+          primaryStats: [
+            { key: 'power', label: 'Power', value: 94 },
+            { key: 'heat', label: 'Heat', value: 88 }
+          ],
+          stats: { power: 94, heat: 88, tempo: 34, ward: 62 },
+          recipe: [
+            { mat: 'basalt', name: 'Basalt Block', qty: 6 },
+            { mat: 'ember', name: 'Ember Core', qty: 2 },
+            { mat: 'brass', name: 'Brass Ingot', qty: 4 }
+          ]
+        },
+        {
+          id: 'bellows-hookblade',
+          name: 'Bellows Hookblade',
+          category: 'Weapons',
+          rarity: 'masterwork',
+          lore: 'Draws air through vented iron teeth mid-arc, flaring hotter with every consecutive strike.',
+          primaryStats: [
+            { key: 'power', label: 'Power', value: 76 },
+            { key: 'tempo', label: 'Tempo', value: 86 }
+          ],
+          stats: { power: 76, heat: 64, tempo: 86, ward: 38 },
+          recipe: [
+            { mat: 'iron', name: 'Slag Iron', qty: 4 },
+            { mat: 'brass', name: 'Brass Ingot', qty: 3 },
+            { mat: 'oak', name: 'Charred Oak', qty: 2 }
+          ]
+        },
+        {
+          id: 'cinderbore-pick',
+          name: 'Cinderbore Pick',
+          category: 'Gear',
+          rarity: 'masterwork',
+          lore: 'Bites straight through quenched obsidian veins and pre-smelts raw ore off the cavern wall.',
+          primaryStats: [
+            { key: 'power', label: 'Power', value: 72 },
+            { key: 'heat', label: 'Heat', value: 79 }
+          ],
+          stats: { power: 72, heat: 79, tempo: 74, ward: 44 },
+          recipe: [
+            { mat: 'iron', name: 'Slag Iron', qty: 3 },
+            { mat: 'ember', name: 'Ember Core', qty: 1 },
+            { mat: 'oak', name: 'Charred Oak', qty: 3 }
+          ]
+        },
+        {
+          id: 'crucible-buckler',
+          name: 'Crucible Buckler',
+          category: 'Gear',
+          rarity: 'tempered',
+          lore: 'Absorbs magma bursts into its bronze rim, storing enough warmth to stagger chargers on parry.',
+          primaryStats: [
+            { key: 'ward', label: 'Ward', value: 92 },
+            { key: 'tempo', label: 'Tempo', value: 60 }
+          ],
+          stats: { power: 42, heat: 48, tempo: 60, ward: 92 },
+          recipe: [
+            { mat: 'basalt', name: 'Basalt Block', qty: 4 },
+            { mat: 'verdigris', name: 'Verdigris Ore', qty: 3 },
+            { mat: 'brass', name: 'Brass Ingot', qty: 2 }
+          ]
+        },
+        {
+          id: 'ashveil-lantern',
+          name: 'Ashveil Lantern',
+          category: 'Relics',
+          rarity: 'kilnborn',
+          lore: 'Cradles a captive kiln-spark that drives back caldera gloom and keeps nearby forges stoked.',
+          primaryStats: [
+            { key: 'heat', label: 'Heat', value: 96 },
+            { key: 'ward', label: 'Ward', value: 78 }
+          ],
+          stats: { power: 58, heat: 96, tempo: 70, ward: 78 },
+          recipe: [
+            { mat: 'ember', name: 'Ember Core', qty: 2 },
+            { mat: 'brass', name: 'Brass Ingot', qty: 5 },
+            { mat: 'verdigris', name: 'Verdigris Ore', qty: 2 }
+          ]
+        },
+        {
+          id: 'kilnstone-talisman',
+          name: 'Kilnstone Talisman',
+          category: 'Relics',
+          rarity: 'raw',
+          lore: 'Rough-hewn pumice etched with a cooling mark, steadying your footing across shifting ash shelves.',
+          primaryStats: [
+            { key: 'tempo', label: 'Tempo', value: 82 },
+            { key: 'ward', label: 'Ward', value: 54 }
+          ],
+          stats: { power: 32, heat: 45, tempo: 82, ward: 54 },
+          recipe: [
+            { mat: 'basalt', name: 'Basalt Block', qty: 2 },
+            { mat: 'oak', name: 'Charred Oak', qty: 1 }
+          ]
+        }
+      ];
+
+      const STAT_META = [
+        { key: 'power', label: 'Power', color: '#e8a245' },
+        { key: 'heat', label: 'Heat', color: '#f06937' },
+        { key: 'tempo', label: 'Tempo', color: '#d8c39e' },
+        { key: 'ward', label: 'Ward', color: '#6bb59b' }
+      ];
+
+      const CATEGORIES = ['All', 'Weapons', 'Gear', 'Relics'];
+
+      /* ================= BESPOKE VOXEL-FORGE SVG ARTWORK ================= */
+      function getRealmCrestSvg(realm, size) {
+        const c = realm.accent;
+        const shapes = {
+          'ashen-crucible': `
+            <polygon points="16,3 28,10 28,22 16,29 4,22 4,10" fill="#231b15" stroke="${c}" stroke-width="1.6"/>
+            <rect x="11" y="9" width="10" height="4" fill="#d8a754"/>
+            <rect x="9" y="13" width="14" height="9" fill="#5e4b3c"/>
+            <rect x="13" y="15" width="6" height="7" fill="${c}"/>
+            <rect x="15" y="17" width="2" height="5" fill="#ffd98a"/>
+          `,
+          'cinderstep-basin': `
+            <polygon points="16,3 28,10 28,22 16,29 4,22 4,10" fill="#231b15" stroke="${c}" stroke-width="1.6"/>
+            <rect x="8" y="19" width="16" height="4" fill="#705946"/>
+            <rect x="10" y="15" width="12" height="4" fill="#9c7542"/>
+            <rect x="12" y="11" width="8" height="4" fill="${c}"/>
+            <rect x="14" y="8" width="4" height="3" fill="#ffe19c"/>
+          `,
+          'obsidian-weald': `
+            <polygon points="16,3 28,10 28,22 16,29 4,22 4,10" fill="#231b15" stroke="${c}" stroke-width="1.6"/>
+            <rect x="9" y="11" width="5" height="12" fill="#46564f"/>
+            <rect x="15" y="8" width="5" height="15" fill="${c}"/>
+            <rect x="21" y="14" width="3" height="9" fill="#3a4a43"/>
+            <rect x="15" y="8" width="5" height="3" fill="#b7e8d6"/>
+          `,
+          'sootgate-reach': `
+            <polygon points="16,3 28,10 28,22 16,29 4,22 4,10" fill="#231b15" stroke="${c}" stroke-width="1.6"/>
+            <rect x="8" y="9" width="4" height="14" fill="#8b6b43"/>
+            <rect x="20" y="9" width="4" height="14" fill="#8b6b43"/>
+            <rect x="8" y="9" width="16" height="4" fill="${c}"/>
+            <rect x="14" y="15" width="4" height="8" fill="#e3622b"/>
+          `
+        };
+        return `<svg width="${size}" height="${size}" viewBox="0 0 32 32" shape-rendering="crispEdges" aria-hidden="true">${shapes[realm.id] || shapes['ashen-crucible']}</svg>`;
+      }
+
+      function getMaterialIconSvg(mat) {
+        const icons = {
+          basalt: `<rect x="3" y="5" width="10" height="8" fill="#5e544c"/><rect x="3" y="5" width="10" height="3" fill="#8a7e73"/><rect x="9" y="8" width="4" height="5" fill="#3b342f"/>`,
+          ember: `<rect x="4" y="4" width="8" height="8" fill="#c94318"/><rect x="5" y="5" width="6" height="6" fill="#f06937"/><rect x="6" y="6" width="4" height="4" fill="#ffd882"/>`,
+          brass: `<polygon points="2,10 5,5 11,5 14,10 11,12 5,12" fill="#b88435"/><polygon points="5,5 11,5 13,8 3,8" fill="#ecc376"/>`,
+          iron: `<rect x="3" y="4" width="10" height="8" fill="#6b6e70"/><rect x="3" y="4" width="10" height="3" fill="#9ea2a4"/><rect x="5" y="8" width="6" height="2" fill="#e3622b"/>`,
+          oak: `<rect x="3" y="4" width="10" height="8" fill="#593c28"/><rect x="3" y="4" width="10" height="3" fill="#7d563b"/><rect x="5" y="7" width="2" height="5" fill="#3a2518"/>`,
+          verdigris: `<polygon points="8,2 13,6 11,13 5,13 3,6" fill="#46856f"/><polygon points="8,2 13,6 8,8 3,6" fill="#8cd4ba"/>`
+        };
+        return `<svg width="15" height="15" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">${icons[mat] || icons.basalt}</svg>`;
+      }
+
+      function getItemArtworkSvg(id) {
+        const arts = {
+          'slagbreaker-maul': `
+            <svg viewBox="0 0 96 96" shape-rendering="crispEdges" aria-hidden="true">
+              <!-- Shadow base -->
+              <rect x="24" y="82" width="44" height="5" fill="#0d0907" opacity="0.7"/>
+              <!-- Charred Oak Voxel Haft -->
+              <rect x="44" y="34" width="8" height="46" fill="#5c3d28"/>
+              <rect x="44" y="34" width="3" height="46" fill="#81583a"/>
+              <rect x="49" y="34" width="3" height="46" fill="#3a2517"/>
+              <!-- Brass Grip Bands -->
+              <rect x="42" y="64" width="12" height="4" fill="#d8a754"/>
+              <rect x="42" y="76" width="12" height="6" fill="#a87930"/>
+              <rect x="44" y="76" width="8" height="2" fill="#ecc376"/>
+              <!-- Massive Stepped Basalt Maul Head -->
+              <rect x="16" y="16" width="64" height="28" fill="#473f3a"/>
+              <rect x="20" y="12" width="56" height="6" fill="#7c7066"/>
+              <rect x="16" y="16" width="64" height="5" fill="#685d55"/>
+              <rect x="16" y="38" width="64" height="6" fill="#2c2623"/>
+              <!-- Iron Collar -->
+              <rect x="40" y="14" width="16" height="32" fill="#9c7130"/>
+              <rect x="42" y="14" width="12" height="6" fill="#ecc376"/>
+              <rect x="42" y="40" width="12" height="6" fill="#6b4b1b"/>
+              <!-- Molten Slag Fracture Veins -->
+              <rect x="22" y="22" width="14" height="4" fill="#c94318"/>
+              <rect x="26" y="26" width="10" height="4" fill="#f06937"/>
+              <rect x="28" y="24" width="6" height="4" fill="#ffd98a"/>
+              <rect x="60" y="24" width="14" height="4" fill="#c94318"/>
+              <rect x="58" y="28" width="10" height="4" fill="#f06937"/>
+              <rect x="62" y="26" width="5" height="4" fill="#ffd98a"/>
+              <!-- Face Rivets -->
+              <rect x="19" y="19" width="3" height="3" fill="#b8a898"/>
+              <rect x="74" y="19" width="3" height="3" fill="#b8a898"/>
+              <rect x="19" y="34" width="3" height="3" fill="#8b7d71"/>
+              <rect x="74" y="34" width="3" height="3" fill="#8b7d71"/>
+              <!-- Floating Sparks -->
+              <rect x="24" y="8" width="3" height="3" fill="#f48c3e"/>
+              <rect x="70" y="10" width="2" height="2" fill="#ffd98a"/>
+            </svg>
+          `,
+          'bellows-hookblade': `
+            <svg viewBox="0 0 96 96" shape-rendering="crispEdges" aria-hidden="true">
+              <rect x="22" y="82" width="48" height="5" fill="#0d0907" opacity="0.7"/>
+              <!-- Pommel & Handle -->
+              <rect x="20" y="68" width="10" height="10" fill="#9c7130"/>
+              <rect x="20" y="68" width="6" height="4" fill="#ecc376"/>
+              <rect x="26" y="60" width="10" height="10" fill="#5e3e27"/>
+              <rect x="32" y="54" width="10" height="10" fill="#7a5234"/>
+              <!-- Forged Crossguard -->
+              <rect x="34" y="46" width="18" height="6" fill="#d8a754"/>
+              <rect x="44" y="52" width="8" height="10" fill="#8b6324"/>
+              <!-- Heavy Voxel Cleaver Spine & Hook -->
+              <rect x="44" y="38" width="14" height="14" fill="#5b5f63"/>
+              <rect x="52" y="28" width="16" height="16" fill="#707478"/>
+              <rect x="60" y="18" width="18" height="18" fill="#898e92"/>
+              <!-- Hooked Tip -->
+              <rect x="52" y="12" width="24" height="8" fill="#aeb3b8"/>
+              <rect x="48" y="16" width="10" height="8" fill="#d8dde0"/>
+              <!-- Sharp Edge Highlight -->
+              <rect x="68" y="36" width="6" height="10" fill="#aeb3b8"/>
+              <rect x="60" y="44" width="8" height="8" fill="#9ea3a8"/>
+              <rect x="52" y="50" width="8" height="6" fill="#7f858a"/>
+              <!-- Bellows Ember Intake Vents -->
+              <rect x="46" y="42" width="6" height="4" fill="#201610"/>
+              <rect x="47" y="43" width="4" height="2" fill="#f06937"/>
+              <rect x="54" y="32" width="7" height="4" fill="#201610"/>
+              <rect x="55" y="33" width="5" height="2" fill="#e8a245"/>
+              <rect x="62" y="22" width="7" height="4" fill="#201610"/>
+              <rect x="63" y="23" width="5" height="2" fill="#ffd98a"/>
+              <!-- Vent Brass Pins -->
+              <rect x="40" y="48" width="3" height="3" fill="#ffe19c"/>
+              <rect x="74" y="14" width="3" height="3" fill="#f48c3e"/>
+            </svg>
+          `,
+          'cinderbore-pick': `
+            <svg viewBox="0 0 96 96" shape-rendering="crispEdges" aria-hidden="true">
+              <rect x="26" y="82" width="42" height="5" fill="#0d0907" opacity="0.7"/>
+              <!-- Diagonal Stepped Ashwood Haft -->
+              <rect x="22" y="72" width="8" height="8" fill="#5e3e27"/>
+              <rect x="28" y="66" width="8" height="8" fill="#7a5234"/>
+              <rect x="34" y="60" width="8" height="8" fill="#5e3e27"/>
+              <rect x="40" y="54" width="8" height="8" fill="#7a5234"/>
+              <rect x="46" y="48" width="8" height="8" fill="#5e3e27"/>
+              <rect x="52" y="42" width="8" height="8" fill="#7a5234"/>
+              <rect x="58" y="36" width="8" height="8" fill="#5e3e27"/>
+              <!-- Central Riveted Forge Collar -->
+              <rect x="54" y="24" width="16" height="16" fill="#9c7130"/>
+              <rect x="56" y="26" width="12" height="12" fill="#d8a754"/>
+              <rect x="60" y="30" width="4" height="4" fill="#3b2814"/>
+              <!-- Left Upper Pick Prong -->
+              <rect x="38" y="16" width="18" height="10" fill="#63676b"/>
+              <rect x="28" y="12" width="16" height="8" fill="#898e92"/>
+              <rect x="20" y="14" width="12" height="6" fill="#e8a245"/>
+              <rect x="16" y="16" width="6" height="4" fill="#ffd98a"/>
+              <!-- Right Lower Pick Prong -->
+              <rect x="68" y="36" width="10" height="16" fill="#63676b"/>
+              <rect x="72" y="48" width="8" height="14" fill="#898e92"/>
+              <rect x="74" y="58" width="6" height="10" fill="#e8a245"/>
+              <rect x="76" y="66" width="4" height="6" fill="#ffd98a"/>
+              <!-- Superheated Seam -->
+              <rect x="36" y="19" width="14" height="3" fill="#f06937"/>
+              <rect x="71" y="42" width="3" height="14" fill="#f06937"/>
+            </svg>
+          `,
+          'crucible-buckler': `
+            <svg viewBox="0 0 96 96" shape-rendering="crispEdges" aria-hidden="true">
+              <rect x="24" y="83" width="48" height="5" fill="#0d0907" opacity="0.7"/>
+              <!-- Outer Stepped Octagonal Brass Rim -->
+              <rect x="28" y="12" width="40" height="70" fill="#8b6324"/>
+              <rect x="16" y="24" width="64" height="46" fill="#8b6324"/>
+              <rect x="22" y="18" width="52" height="58" fill="#c79543"/>
+              <!-- Dark Slag-Iron Shield Plate -->
+              <rect x="26" y="22" width="44" height="50" fill="#3a332f"/>
+              <rect x="22" y="28" width="52" height="38" fill="#49403b"/>
+              <rect x="26" y="22" width="44" height="5" fill="#675c54"/>
+              <!-- Verdigris Tempered Corner Plates -->
+              <rect x="26" y="22" width="10" height="10" fill="#51947c"/>
+              <rect x="26" y="22" width="10" height="3" fill="#8ad4b9"/>
+              <rect x="60" y="22" width="10" height="10" fill="#51947c"/>
+              <rect x="60" y="22" width="10" height="3" fill="#8ad4b9"/>
+              <rect x="26" y="62" width="10" height="10" fill="#3f7864"/>
+              <rect x="60" y="62" width="10" height="10" fill="#3f7864"/>
+              <!-- Central Crucible Boss & Heat Grate -->
+              <rect x="38" y="36" width="20" height="22" fill="#d8a754"/>
+              <rect x="40" y="38" width="16" height="18" fill="#241b16"/>
+              <rect x="42" y="40" width="4" height="14" fill="#6bb59b"/>
+              <rect x="48" y="40" width="4" height="14" fill="#6bb59b"/>
+              <rect x="44" y="44" width="8" height="6" fill="#b4f0da"/>
+              <!-- Rim Studs -->
+              <rect x="46" y="15" width="4" height="4" fill="#f3ddac"/>
+              <rect x="46" y="75" width="4" height="4" fill="#ecc376"/>
+              <rect x="18" y="45" width="4" height="4" fill="#f3ddac"/>
+              <rect x="74" y="45" width="4" height="4" fill="#ecc376"/>
+            </svg>
+          `,
+          'ashveil-lantern': `
+            <svg viewBox="0 0 96 96" shape-rendering="crispEdges" aria-hidden="true">
+              <rect x="26" y="83" width="44" height="5" fill="#0d0907" opacity="0.7"/>
+              <!-- Hanging Ring -->
+              <rect x="42" y="8" width="12" height="4" fill="#d8a754"/>
+              <rect x="40" y="10" width="4" height="10" fill="#9c7130"/>
+              <rect x="52" y="10" width="4" height="10" fill="#9c7130"/>
+              <!-- Stepped Iron Chimney Hood -->
+              <rect x="34" y="18" width="28" height="6" fill="#5e5550"/>
+              <rect x="26" y="24" width="44" height="7" fill="#3d3531"/>
+              <rect x="26" y="24" width="44" height="3" fill="#8a7e76"/>
+              <!-- Glowing Captive Kiln Core -->
+              <rect x="30" y="31" width="36" height="38" fill="#29170f"/>
+              <rect x="34" y="35" width="28" height="30" fill="#c94318"/>
+              <rect x="38" y="39" width="20" height="22" fill="#f06937"/>
+              <rect x="42" y="43" width="12" height="14" fill="#ffb84d"/>
+              <rect x="45" y="46" width="6" height="8" fill="#fff0b8"/>
+              <!-- Wrought Iron Cage Bars -->
+              <rect x="28" y="31" width="5" height="38" fill="#463d38"/>
+              <rect x="63" y="31" width="5" height="38" fill="#463d38"/>
+              <rect x="46" y="31" width="4" height="38" fill="#38302c" opacity="0.85"/>
+              <rect x="28" y="48" width="40" height="4" fill="#38302c"/>
+              <!-- Brass Base Pedestal -->
+              <rect x="24" y="69" width="48" height="7" fill="#a87930"/>
+              <rect x="24" y="69" width="48" height="3" fill="#ecc376"/>
+              <rect x="30" y="76" width="36" height="6" fill="#463d38"/>
+              <!-- Drifting Motes -->
+              <rect x="20" y="38" width="3" height="3" fill="#f48c3e"/>
+              <rect x="74" y="44" width="3" height="3" fill="#ffd98a"/>
+              <rect x="72" y="20" width="2" height="2" fill="#f06937"/>
+            </svg>
+          `,
+          'kilnstone-talisman': `
+            <svg viewBox="0 0 96 96" shape-rendering="crispEdges" aria-hidden="true">
+              <rect x="26" y="83" width="44" height="5" fill="#0d0907" opacity="0.7"/>
+              <!-- Braided Wire Loop -->
+              <rect x="40" y="10" width="16" height="4" fill="#8b7d70"/>
+              <rect x="38" y="14" width="4" height="10" fill="#6d6258"/>
+              <rect x="54" y="14" width="4" height="10" fill="#6d6258"/>
+              <!-- Hewn Pumice Monolith Slab -->
+              <rect x="28" y="22" width="40" height="56" fill="#6d6359"/>
+              <rect x="24" y="28" width="48" height="44" fill="#7d7267"/>
+              <rect x="28" y="22" width="40" height="6" fill="#a69a8d"/>
+              <rect x="64" y="28" width="8" height="44" fill="#4d453e"/>
+              <rect x="28" y="72" width="40" height="6" fill="#443d37"/>
+              <!-- Weathered Stone Chips -->
+              <rect x="24" y="34" width="5" height="6" fill="#595048"/>
+              <rect x="62" y="54" width="6" height="5" fill="#595048"/>
+              <!-- Incised Cooling Hearth Rune -->
+              <rect x="45" y="32" width="6" height="32" fill="#2b241f"/>
+              <rect x="35" y="40" width="26" height="6" fill="#2b241f"/>
+              <rect x="37" y="54" width="22" height="5" fill="#2b241f"/>
+              <!-- Subtle Warm Rune Inlay -->
+              <rect x="47" y="34" width="2" height="28" fill="#e6cfa8"/>
+              <rect x="37" y="42" width="22" height="2" fill="#e6cfa8"/>
+              <rect x="39" y="56" width="18" height="2" fill="#d8a754"/>
+              <rect x="46" y="41" width="4" height="4" fill="#f48c3e"/>
+            </svg>
+          `
+        };
+        return arts[id] || arts['slagbreaker-maul'];
+      }
+
+      /* ================= STATE ================= */
+      const state = {
+        view: 'overview',
+        wishlisted: false,
+        regionFilter: 'All',
+        selectedRealmId: REALMS[0].id,
+        launchPhase: 'idle', // idle | staging | connected
+        launchTimer: null,
+        codexSearch: '',
+        codexCategory: 'All',
+        selectedItemId: ITEMS[0].id,
+        pinnedIds: [],
+        compareActive: false,
+        drawerOpen: false,
+        lastDrawerTrigger: null,
+        emberBoost: 0
+      };
+
+      /* ================= DOM REFS ================= */
+      const tabOverview = document.getElementById('tab-overview');
+      const tabCodex = document.getElementById('tab-codex');
+      const viewOverview = document.getElementById('view-overview');
+      const viewCodex = document.getElementById('view-codex');
+      const navPinCount = document.getElementById('nav-pin-count');
+      const brandHomeBtn = document.getElementById('brand-home-btn');
+      const headerWishlistBtn = document.getElementById('header-wishlist-btn');
+      const heroWishlistBtn = document.getElementById('hero-wishlist-btn');
+      const heroWishlistText = document.getElementById('hero-wishlist-text');
+      const heroCodexBtn = document.getElementById('hero-codex-btn');
+      const footerOverviewBtn = document.getElementById('footer-overview-btn');
+      const footerCodexBtn = document.getElementById('footer-codex-btn');
+
+      const realmListEl = document.getElementById('realm-list');
+      const regionTabs = Array.from(document.querySelectorAll('.region-tab'));
+      const launchStageEl = document.getElementById('launch-stage');
+      const launchCrestEl = document.getElementById('launch-crest');
+      const launchRealmNameEl = document.getElementById('launch-realm-name');
+      const launchRealmWeatherEl = document.getElementById('launch-realm-weather');
+      const launchRealmDescEl = document.getElementById('launch-realm-desc');
+      const launchRealmPopEl = document.getElementById('launch-realm-pop');
+      const launchRealmPingEl = document.getElementById('launch-realm-ping');
+      const launchRealmRuleEl = document.getElementById('launch-realm-rule');
+      const launchBtn = document.getElementById('launch-realm-btn');
+      const launchBtnText = document.getElementById('launch-btn-text');
+      const launchCancelBtn = document.getElementById('launch-cancel-btn');
+      const launchStatusText = document.getElementById('launch-status-text');
+      const launchBarTrack = document.getElementById('launch-bar-track');
+      const launchBarFill = document.getElementById('launch-bar-fill');
+
+      const codexCountEl = document.getElementById('codex-count');
+      const codexSearchEl = document.getElementById('codex-search');
+      const codexSearchClearEl = document.getElementById('codex-search-clear');
+      const codexFiltersEl = document.getElementById('codex-filters');
+      const codexGridEl = document.getElementById('codex-grid');
+
+      const inspectorBackdrop = document.getElementById('inspector-backdrop');
+      const inspectorSlate = document.getElementById('inspector-slate');
+      const inspectorBody = document.getElementById('inspector-body');
+      const inspectorCloseBtn = document.getElementById('inspector-close-btn');
+      const inspectPipsEl = document.getElementById('inspect-pips');
+      const inspectTierEl = document.getElementById('inspect-tier');
+      const inspectCatEl = document.getElementById('inspect-cat');
+      const inspectPedestalEl = document.getElementById('inspect-pedestal');
+      const inspectNameEl = document.getElementById('inspect-name');
+      const inspectLoreEl = document.getElementById('inspect-lore');
+      const compareBannerEl = document.getElementById('compare-banner');
+      const compareTargetNameEl = document.getElementById('compare-target-name');
+      const inspectStatsEl = document.getElementById('inspect-stats');
+      const inspectRecipeEl = document.getElementById('inspect-recipe');
+      const inspectPinBtn = document.getElementById('inspect-pin-btn');
+      const inspectCompareBtn = document.getElementById('inspect-compare-btn');
+      const pinnedTrayEl = document.getElementById('pinned-tray');
+      const pinnedChipsEl = document.getElementById('pinned-chips');
+
+      /* ================= HELPERS ================= */
+      function triggerStamp(el) {
+        if (!el) return;
+        el.classList.remove('stamp-confirm');
+        void el.offsetWidth;
+        el.classList.add('stamp-confirm');
+      }
+
+      function renderPipsHtml(count, color) {
+        let html = '';
+        for (let i = 0; i < count; i++) {
+          html += `<span class="rarity-pip" style="color:${color}"></span>`;
+        }
+        return html;
+      }
+
+      function isNarrowViewport() {
+        return window.innerWidth <= 960;
+      }
+
+      /* ================= VIEW SWITCHING ================= */
+      function switchView(nextView) {
+        if (state.view === nextView) {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          return;
+        }
+        state.view = nextView;
+        closeDrawer(false);
+
+        const isOverview = nextView === 'overview';
+        tabOverview.setAttribute('aria-selected', String(isOverview));
+        tabCodex.setAttribute('aria-selected', String(!isOverview));
+
+        viewOverview.hidden = !isOverview;
+        viewCodex.hidden = isOverview;
+
+        const enteringEl = isOverview ? viewOverview : viewCodex;
+        enteringEl.classList.remove('is-entering');
+        void enteringEl.offsetWidth;
+        enteringEl.classList.add('is-entering');
+
+        window.scrollTo({ top: 0, behavior: 'auto' });
+        if (isOverview) {
+          resizeHeroCanvas();
+        }
+      }
+
+      tabOverview.addEventListener('click', () => switchView('overview'));
+      tabCodex.addEventListener('click', () => switchView('codex'));
+      brandHomeBtn.addEventListener('click', () => switchView('overview'));
+      heroCodexBtn.addEventListener('click', () => switchView('codex'));
+      footerOverviewBtn.addEventListener('click', () => switchView('overview'));
+      footerCodexBtn.addEventListener('click', () => switchView('codex'));
+
+      /* ================= WISHLIST SYNC ================= */
+      function syncWishlistUI(animate) {
+        const active = state.wishlisted;
+        const starPath = '<path d="M8 1.5L10 5.6L14.5 6.2L11.2 9.3L12 13.8L8 11.6L4 13.8L4.8 9.3L1.5 6.2L6 5.6L8 1.5Z" fill="currentColor"/>';
+        const checkPath = '<path d="M2.5 8.2L6.2 11.9L13.6 4.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square"/>';
+
+        heroWishlistBtn.classList.toggle('is-wishlisted', active);
+        heroWishlistBtn.setAttribute('aria-pressed', String(active));
+        heroWishlistText.textContent = active ? 'Wishlisted on Steam' : 'Wishlist on Steam';
+        heroWishlistBtn.querySelector('.wishlist-icon').innerHTML = active ? checkPath : starPath;
+
+        headerWishlistBtn.classList.toggle('is-wishlisted', active);
+        headerWishlistBtn.setAttribute('aria-pressed', String(active));
+        headerWishlistBtn.querySelector('.header-wishlist-label').textContent = active ? 'Wishlisted' : 'Wishlist';
+        headerWishlistBtn.querySelector('.wishlist-icon').innerHTML = active ? checkPath : starPath;
+
+        if (animate) {
+          triggerStamp(heroWishlistBtn);
+          triggerStamp(headerWishlistBtn);
+          if (active) state.emberBoost = 1;
+        }
+      }
+
+      function toggleWishlist() {
+        state.wishlisted = !state.wishlisted;
+        syncWishlistUI(true);
+      }
+
+      heroWishlistBtn.addEventListener('click', toggleWishlist);
+      headerWishlistBtn.addEventListener('click', toggleWishlist);
+      heroWishlistBtn.addEventListener('mouseenter', () => {
+        state.emberBoost = Math.max(state.emberBoost, 0.55);
+      });
+
+      /* ================= REALMS & LAUNCHER PREVIEW ================= */
+      function getFilteredRealms() {
+        if (state.regionFilter === 'All') return REALMS;
+        return REALMS.filter((r) => r.region === state.regionFilter);
+      }
+
+      function resetLaunchState(silentText) {
+        if (state.launchTimer) {
+          clearTimeout(state.launchTimer);
+          state.launchTimer = null;
+        }
+        state.launchPhase = 'idle';
+        launchBtn.classList.remove('is-connected');
+        launchBtnText.textContent = 'Launch Realm';
+        launchCancelBtn.hidden = true;
+        launchBarTrack.hidden = true;
+        launchBarFill.style.transform = 'scaleX(0)';
+        launchStatusText.classList.remove('is-live');
+        launchStatusText.textContent = silentText || 'Kiln client idle and ready to stage.';
+      }
+
+      function renderLaunchStage(animate) {
+        const realm = REALMS.find((r) => r.id === state.selectedRealmId) || REALMS[0];
+        launchCrestEl.innerHTML = getRealmCrestSvg(realm, 48);
+        launchRealmNameEl.textContent = realm.name;
+        launchRealmWeatherEl.textContent = realm.weather;
+        launchRealmDescEl.textContent = realm.desc;
+        launchRealmPopEl.textContent = `${realm.players} / ${realm.capacity}`;
+        launchRealmPingEl.textContent = `${realm.ping} ms`;
+        launchRealmRuleEl.textContent = realm.rule;
+
+        if (animate) {
+          launchStageEl.classList.remove('is-refreshing');
+          void launchStageEl.offsetWidth;
+          launchStageEl.classList.add('is-refreshing');
+        }
+      }
+
+      function renderRealms() {
+        const list = getFilteredRealms();
+        if (!list.some((r) => r.id === state.selectedRealmId) && list.length > 0) {
+          state.selectedRealmId = list[0].id;
+          resetLaunchState();
+        }
+
+        realmListEl.innerHTML = list.map((realm) => {
+          const selected = realm.id === state.selectedRealmId;
+          const pct = Math.min(1, realm.players / realm.capacity);
+          const barClass = realm.bars >= 3 ? 'is-lit' : 'is-warm';
+          return `
+            <button
+              type="button"
+              class="realm-row"
+              role="option"
+              data-realm-id="${realm.id}"
+              aria-selected="${selected}"
+              aria-current="${selected}"
+            >
+              <span class="realm-crest-sm">${getRealmCrestSvg(realm, 32)}</span>
+              <span class="realm-ident">
+                <span class="realm-name">${realm.name}</span>
+                <span class="realm-rule">${realm.rule}</span>
+              </span>
+              <span class="realm-region">${realm.region}</span>
+              <span class="realm-pop">
+                <span class="realm-pop-num">${realm.players} / ${realm.capacity}</span>
+                <span class="realm-pop-track" aria-hidden="true">
+                  <span class="realm-pop-fill" style="transform: scaleX(${pct.toFixed(2)})"></span>
+                </span>
+              </span>
+              <span class="realm-ping">
+                <span>${realm.ping} ms</span>
+                <span class="signal-bars" aria-hidden="true">
+                  <span class="signal-bar ${realm.bars >= 1 ? barClass : ''}"></span>
+                  <span class="signal-bar ${realm.bars >= 2 ? barClass : ''}"></span>
+                  <span class="signal-bar ${realm.bars >= 3 ? barClass : ''}"></span>
+                </span>
+              </span>
+            </button>
+          `;
+        }).join('');
+
+        renderLaunchStage(false);
+      }
+
+      function selectRealm(realmId) {
+        if (state.selectedRealmId === realmId) return;
+        state.selectedRealmId = realmId;
+        state.emberBoost = Math.max(state.emberBoost, 0.45);
+        resetLaunchState();
+        renderRealms();
+        renderLaunchStage(true);
+      }
+
+      realmListEl.addEventListener('click', (e) => {
+        const row = e.target.closest('.realm-row');
+        if (!row) return;
+        selectRealm(row.dataset.realmId);
+      });
+
+      realmListEl.addEventListener('keydown', (e) => {
+        const rows = Array.from(realmListEl.querySelectorAll('.realm-row'));
+        if (!rows.length) return;
+        const idx = rows.findIndex((r) => r.dataset.realmId === state.selectedRealmId);
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          const dir = e.key === 'ArrowDown' ? 1 : -1;
+          const nextIdx = (idx + dir + rows.length) % rows.length;
+          selectRealm(rows[nextIdx].dataset.realmId);
+          const refreshedRows = realmListEl.querySelectorAll('.realm-row');
+          if (refreshedRows[nextIdx]) refreshedRows[nextIdx].focus();
+        }
+      });
+
+      regionTabs.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.regionFilter = btn.dataset.region;
+          regionTabs.forEach((t) => t.setAttribute('aria-pressed', String(t === btn)));
+          renderRealms();
+        });
+      });
+
+      launchBtn.addEventListener('click', () => {
+        const realm = REALMS.find((r) => r.id === state.selectedRealmId) || REALMS[0];
+        triggerStamp(launchBtn);
+
+        if (state.launchPhase === 'connected') {
+          resetLaunchState(`Disconnected from ${realm.name}.`);
+          return;
+        }
+        if (state.launchPhase === 'staging') {
+          return;
+        }
+
+        state.launchPhase = 'staging';
+        state.emberBoost = 0.9;
+        launchBtnText.textContent = 'Igniting Kiln';
+        launchCancelBtn.hidden = false;
+        launchBarTrack.hidden = false;
+        launchStatusText.classList.remove('is-live');
+        launchStatusText.textContent = `Staging voxel forge assets for ${realm.name}...`;
+        requestAnimationFrame(() => {
+          launchBarFill.style.transform = 'scaleX(0.55)';
+        });
+
+        state.launchTimer = setTimeout(() => {
+          launchStatusText.textContent = `Linking caldera hearth gateway (${realm.ping} ms)...`;
+          launchBarFill.style.transform = 'scaleX(0.88)';
+          state.launchTimer = setTimeout(() => {
+            state.launchPhase = 'connected';
+            launchBarFill.style.transform = 'scaleX(1)';
+            launchBtn.classList.add('is-connected');
+            launchBtnText.textContent = 'Disconnect';
+            launchCancelBtn.hidden = true;
+            launchStatusText.classList.add('is-live');
+            launchStatusText.textContent = `Connected to ${realm.name}. Ready to enter caldera.`;
+            triggerStamp(launchBtn);
+          }, 520);
+        }, 480);
+      });
+
+      launchCancelBtn.addEventListener('click', () => {
+        resetLaunchState('Launch cancelled. Kiln client idle.');
+      });
+
+      /* ================= ITEM CODEX ================= */
+      function getFilteredItems() {
+        const q = state.codexSearch.trim().toLowerCase();
+        return ITEMS.filter((item) => {
+          const catOk = state.codexCategory === 'All' || item.category === state.codexCategory;
+          if (!catOk) return false;
+          if (!q) return true;
+          const tierLabel = RARITIES[item.rarity].label.toLowerCase();
+          const matText = item.recipe.map((r) => r.name.toLowerCase()).join(' ');
+          return (
+            item.name.toLowerCase().includes(q) ||
+            item.category.toLowerCase().includes(q) ||
+            tierLabel.includes(q) ||
+            item.lore.toLowerCase().includes(q) ||
+            matText.includes(q)
+          );
+        });
+      }
+
+      function getCompareTarget(currentItemId) {
+        return state.pinnedIds.find((id) => id !== currentItemId) || null;
+      }
+
+      function renderFilterButtons() {
+        codexFiltersEl.innerHTML = CATEGORIES.map((cat) => {
+          const count = cat === 'All' ? ITEMS.length : ITEMS.filter((i) => i.category === cat).length;
+          const active = state.codexCategory === cat;
+          return `
+            <button type="button" class="filter-btn" data-category="${cat}" aria-pressed="${active}">
+              <span>${cat}</span>
+              <span class="filter-count">${count}</span>
+            </button>
+          `;
+        }).join('');
+      }
+
+      function renderCodexGrid() {
+        const filtered = getFilteredItems();
+
+        if (filtered.length === ITEMS.length) {
+          codexCountEl.textContent = `${ITEMS.length} forged armaments and relics`;
+        } else {
+          codexCountEl.textContent = `Showing ${filtered.length} of ${ITEMS.length} items`;
+        }
+
+        if (filtered.length === 0) {
+          codexGridEl.innerHTML = `
+            <div class="codex-empty">
+              <svg width="42" height="42" viewBox="0 0 32 32" style="margin:0 auto" shape-rendering="crispEdges" aria-hidden="true">
+                <rect x="6" y="18" width="20" height="6" fill="#5e544c"/>
+                <rect x="4" y="12" width="24" height="6" fill="#7d7267"/>
+                <rect x="10" y="24" width="12" height="4" fill="#3d3531"/>
+              </svg>
+              <h2 class="codex-empty-title">No forged items match</h2>
+              <p class="codex-empty-desc">Try another keyword or switch back to all categories.</p>
+              <button type="button" class="cta-secondary" id="reset-codex-btn">Reset Filters</button>
+            </div>
+          `;
+          const resetBtn = document.getElementById('reset-codex-btn');
+          if (resetBtn) {
+            resetBtn.addEventListener('click', () => {
+              state.codexSearch = '';
+              state.codexCategory = 'All';
+              codexSearchEl.value = '';
+              codexSearchClearEl.hidden = true;
+              renderFilterButtons();
+              renderCodexGrid();
+              renderInspector(true);
+            });
+          }
+          return;
+        }
+
+        codexGridEl.innerHTML = filtered.map((item) => {
+          const tier = RARITIES[item.rarity];
+          const isSelected = item.id === state.selectedItemId;
+          const isPinned = state.pinnedIds.includes(item.id);
+          return `
+            <button
+              type="button"
+              class="codex-card"
+              role="listitem"
+              data-item-id="${item.id}"
+              aria-pressed="${isSelected}"
+            >
+              <div class="card-top">
+                <span class="rarity-pips" aria-label="${tier.label} rarity">${renderPipsHtml(tier.pips, tier.color)}</span>
+                <span class="card-meta-right">
+                  ${isPinned ? `
+                    <span class="card-pin-mark" title="Pinned to Loadout" aria-label="Pinned to Loadout">
+                      <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
+                        <path d="M4 2H12V14L8 11.2L4 14V2Z" fill="currentColor"/>
+                      </svg>
+                    </span>
+                  ` : ''}
+                  <span class="card-cat">${item.category}</span>
+                </span>
+              </div>
+
+              <div class="card-art-well">${getItemArtworkSvg(item.id)}</div>
+
+              <h2 class="card-title">${item.name}</h2>
+              <p class="card-rarity-label" style="color:${tier.color}">${tier.label}</p>
+
+              <div class="card-stats">
+                ${item.primaryStats.map((st) => `
+                  <span class="card-stat">
+                    <span class="card-stat-name">${st.label}</span>
+                    <span class="card-stat-val">${st.value}</span>
+                  </span>
+                `).join('')}
+              </div>
+            </button>
+          `;
+        }).join('');
+      }
+
+      function renderInspector(animate) {
+        const item = ITEMS.find((i) => i.id === state.selectedItemId) || ITEMS[0];
+        const tier = RARITIES[item.rarity];
+        const isPinned = state.pinnedIds.includes(item.id);
+        const compareTargetId = getCompareTarget(item.id);
+        const compareItem = compareTargetId ? ITEMS.find((i) => i.id === compareTargetId) : null;
+        if (!compareItem) state.compareActive = false;
+
+        inspectPipsEl.innerHTML = renderPipsHtml(tier.pips, tier.color);
+        inspectTierEl.textContent = tier.label;
+        inspectTierEl.style.color = tier.color;
+        inspectCatEl.textContent = item.category;
+
+        inspectPedestalEl.style.setProperty('--tier-wash', tier.wash);
+        inspectPedestalEl.innerHTML = getItemArtworkSvg(item.id);
+
+        inspectNameEl.textContent = item.name;
+        inspectNameEl.style.color = tier.color;
+        inspectLoreEl.textContent = item.lore;
+
+        if (state.compareActive && compareItem) {
+          compareBannerEl.hidden = false;
+          compareTargetNameEl.textContent = compareItem.name;
+        } else {
+          compareBannerEl.hidden = true;
+        }
+
+        inspectStatsEl.innerHTML = STAT_META.map((st) => {
+          const val = item.stats[st.key];
+          let deltaHtml = '';
+          let refMarkerHtml = '';
+          if (state.compareActive && compareItem) {
+            const refVal = compareItem.stats[st.key];
+            const diff = val - refVal;
+            if (diff !== 0) {
+              const cls = diff > 0 ? 'is-up' : 'is-down';
+              deltaHtml = `<span class="stat-delta ${cls}">${diff > 0 ? '+' : ''}${diff}</span>`;
+            }
+            refMarkerHtml = `<span class="stat-bar-ref" style="left:${Math.min(100, refVal)}%" aria-hidden="true"></span>`;
+          }
+          return `
+            <div class="stat-row">
+              <div class="stat-row-head">
+                <span class="stat-label">${st.label}</span>
+                <span class="stat-values">
+                  ${deltaHtml}
+                  <span class="stat-num">${val}</span>
+                </span>
+              </div>
+              <div class="stat-bar-track">
+                <div class="stat-bar-fill" style="background:${st.color}; transform:scaleX(${(val / 100).toFixed(2)})"></div>
+                ${refMarkerHtml}
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        inspectRecipeEl.innerHTML = item.recipe.map((r) => `
+          <span class="recipe-chip">
+            ${getMaterialIconSvg(r.mat)}
+            <span>${r.name}</span>
+            <span class="recipe-qty">${r.qty}</span>
+          </span>
+        `).join('');
+
+        inspectPinBtn.classList.toggle('is-pinned', isPinned);
+        inspectPinBtn.textContent = isPinned ? 'Pinned in Kit' : 'Pin to Loadout';
+
+        inspectCompareBtn.disabled = !compareItem;
+        inspectCompareBtn.setAttribute('aria-pressed', String(state.compareActive && Boolean(compareItem)));
+        inspectCompareBtn.textContent = state.compareActive && compareItem ? 'Comparing' : 'Compare';
+
+        if (state.pinnedIds.length > 0) {
+          navPinCount.hidden = false;
+          navPinCount.textContent = String(state.pinnedIds.length);
+          pinnedTrayEl.hidden = false;
+          pinnedChipsEl.innerHTML = state.pinnedIds.map((pid) => {
+            const pItem = ITEMS.find((i) => i.id === pid);
+            if (!pItem) return '';
+            const isCurr = pid === item.id;
+            return `
+              <button type="button" class="pinned-chip ${isCurr ? 'is-current' : ''}" data-jump-id="${pid}">
+                <span>${pItem.name}</span>
+              </button>
+            `;
+          }).join('');
+        } else {
+          navPinCount.hidden = true;
+          pinnedTrayEl.hidden = true;
+          pinnedChipsEl.innerHTML = '';
+        }
+
+        if (animate) {
+          inspectorBody.classList.remove('is-refreshing');
+          void inspectorBody.offsetWidth;
+          inspectorBody.classList.add('is-refreshing');
+        }
+      }
+
+      function openDrawerIfNarrow(triggerEl) {
+        if (!isNarrowViewport()) return;
+        state.drawerOpen = true;
+        state.lastDrawerTrigger = triggerEl || document.activeElement;
+        inspectorBackdrop.classList.add('is-open');
+        inspectorSlate.classList.add('is-drawer-open');
+        inspectorCloseBtn.focus();
+      }
+
+      function closeDrawer(restoreFocus) {
+        if (!state.drawerOpen) return;
+        state.drawerOpen = false;
+        inspectorBackdrop.classList.remove('is-open');
+        inspectorSlate.classList.remove('is-drawer-open');
+        if (restoreFocus && state.lastDrawerTrigger && typeof state.lastDrawerTrigger.focus === 'function') {
+          state.lastDrawerTrigger.focus();
+        }
+        state.lastDrawerTrigger = null;
+      }
+
+      function selectCodexItem(itemId, triggerEl) {
+        const changed = state.selectedItemId !== itemId;
+        state.selectedItemId = itemId;
+        renderCodexGrid();
+        renderInspector(changed);
+        openDrawerIfNarrow(triggerEl);
+      }
+
+      codexGridEl.addEventListener('click', (e) => {
+        const card = e.target.closest('.codex-card');
+        if (!card) return;
+        selectCodexItem(card.dataset.itemId, card);
+      });
+
+      codexGridEl.addEventListener('keydown', (e) => {
+        const cards = Array.from(codexGridEl.querySelectorAll('.codex-card'));
+        if (!cards.length) return;
+        const activeCard = e.target.closest('.codex-card');
+        if (!activeCard) return;
+        const idx = cards.indexOf(activeCard);
+        const cols = window.innerWidth <= 640 ? 1 : 2;
+        let nextIdx = -1;
+
+        if (e.key === 'ArrowRight') nextIdx = (idx + 1) % cards.length;
+        else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + cards.length) % cards.length;
+        else if (e.key === 'ArrowDown') nextIdx = Math.min(cards.length - 1, idx + cols);
+        else if (e.key === 'ArrowUp') nextIdx = Math.max(0, idx - cols);
+
+        if (nextIdx >= 0 && nextIdx !== idx) {
+          e.preventDefault();
+          const targetId = cards[nextIdx].dataset.itemId;
+          state.selectedItemId = targetId;
+          renderCodexGrid();
+          renderInspector(true);
+          const refreshed = codexGridEl.querySelector(`.codex-card[data-item-id="${targetId}"]`);
+          if (refreshed) refreshed.focus();
+        }
+      });
+
+      codexFiltersEl.addEventListener('click', (e) => {
+        const btn = e.target.closest('.filter-btn');
+        if (!btn) return;
+        state.codexCategory = btn.dataset.category;
+        renderFilterButtons();
+        const visible = getFilteredItems();
+        if (visible.length > 0 && !visible.some((i) => i.id === state.selectedItemId)) {
+          state.selectedItemId = visible[0].id;
+        }
+        renderCodexGrid();
+        renderInspector(true);
+      });
+
+      codexSearchEl.addEventListener('input', () => {
+        state.codexSearch = codexSearchEl.value;
+        codexSearchClearEl.hidden = state.codexSearch.length === 0;
+        const visible = getFilteredItems();
+        if (visible.length > 0 && !visible.some((i) => i.id === state.selectedItemId)) {
+          state.selectedItemId = visible[0].id;
+          renderInspector(true);
+        }
+        renderCodexGrid();
+      });
+
+      codexSearchEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          if (codexSearchEl.value) {
+            codexSearchEl.value = '';
+            state.codexSearch = '';
+            codexSearchClearEl.hidden = true;
+            renderCodexGrid();
+          } else {
+            codexSearchEl.blur();
+          }
+        }
+      });
+
+      codexSearchClearEl.addEventListener('click', () => {
+        codexSearchEl.value = '';
+        state.codexSearch = '';
+        codexSearchClearEl.hidden = true;
+        renderCodexGrid();
+        codexSearchEl.focus();
+      });
+
+      inspectPinBtn.addEventListener('click', () => {
+        const id = state.selectedItemId;
+        const idx = state.pinnedIds.indexOf(id);
+        if (idx >= 0) {
+          state.pinnedIds.splice(idx, 1);
+        } else {
+          if (state.pinnedIds.length >= 3) state.pinnedIds.shift();
+          state.pinnedIds.push(id);
+        }
+        triggerStamp(inspectPinBtn);
+        renderCodexGrid();
+        renderInspector(false);
+      });
+
+      inspectCompareBtn.addEventListener('click', () => {
+        if (inspectCompareBtn.disabled) return;
+        state.compareActive = !state.compareActive;
+        triggerStamp(inspectCompareBtn);
+        renderInspector(false);
+      });
+
+      pinnedChipsEl.addEventListener('click', (e) => {
+        const chip = e.target.closest('.pinned-chip');
+        if (!chip) return;
+        const id = chip.dataset.jumpId;
+        state.selectedItemId = id;
+        renderCodexGrid();
+        renderInspector(true);
+      });
+
+      inspectorCloseBtn.addEventListener('click', () => closeDrawer(true));
+      inspectorBackdrop.addEventListener('click', () => closeDrawer(true));
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && state.drawerOpen) {
+          closeDrawer(true);
+        }
+      });
+
+      /* ================= ANIMATED VOXEL-FORGE HERO CANVAS ================= */
+      const canvas = document.getElementById('kiln-canvas');
+      const ctx = canvas.getContext('2d');
+      const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+      let cw = 1200;
+      let ch = 640;
+      let pointerX = 0;
+      let pointerY = 0;
+      let smoothPX = 0;
+      let smoothPY = 0;
+      let animId = null;
+
+      const embers = Array.from({ length: 58 }, (_, i) => ({
+        x: Math.random(),
+        y: Math.random(),
+        size: i % 5 === 0 ? 4 : i % 2 === 0 ? 3 : 2,
+        speedY: 0.00028 + Math.random() * 0.00055,
+        driftX: (Math.random() - 0.42) * 0.00018,
+        phase: Math.random() * Math.PI * 2,
+        bright: i % 3 === 0
+      }));
+
+      const ashMotes = Array.from({ length: 28 }, () => ({
+        x: Math.random(),
+        y: Math.random(),
+        size: 2 + Math.floor(Math.random() * 2),
+        speedX: 0.00009 + Math.random() * 0.00014,
+        speedY: 0.00005 + Math.random() * 0.00008,
+        alpha: 0.14 + Math.random() * 0.2
+      }));
+
+      const chimneySmoke = Array.from({ length: 14 }, (_, i) => ({
+        progress: i / 14,
+        drift: (Math.random() - 0.32) * 0.6,
+        scale: 0.8 + Math.random() * 0.7
+      }));
+
+      const farRidge = [
+        [0.0, 0.56], [0.06, 0.52], [0.11, 0.46], [0.17, 0.50], [0.24, 0.42],
+        [0.31, 0.48], [0.38, 0.40], [0.46, 0.45], [0.54, 0.36], [0.62, 0.41],
+        [0.72, 0.32], [0.80, 0.38], [0.88, 0.30], [0.95, 0.37], [1.0, 0.44]
+      ];
+
+      const midRidge = [
+        [0.0, 0.72], [0.08, 0.66], [0.16, 0.69], [0.24, 0.60], [0.33, 0.64],
+        [0.43, 0.57], [0.53, 0.61], [0.64, 0.52], [0.76, 0.58], [0.86, 0.48],
+        [0.94, 0.54], [1.0, 0.60]
+      ];
+
+      function resizeHeroCanvas() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        cw = Math.max(320, Math.round(rect.width));
+        ch = Math.max(460, Math.round(rect.height));
+        canvas.width = Math.round(cw * dpr);
+        canvas.height = Math.round(ch * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        drawHeroScene(performance.now());
+      }
+
+      function drawVoxelRidge(points, offsetX, offsetY, fill, rimColor, blockW) {
+        ctx.fillStyle = fill;
+        for (let i = 0; i < points.length - 1; i++) {
+          const x1 = Math.floor((points[i][0] * cw + offsetX) / blockW) * blockW;
+          const x2 = Math.ceil((points[i + 1][0] * cw + offsetX) / blockW) * blockW;
+          const y1 = points[i][1] * ch + offsetY;
+          const y2 = points[i + 1][1] * ch + offsetY;
+          const steps = Math.max(1, Math.round((x2 - x1) / blockW));
+          for (let s = 0; s < steps; s++) {
+            const t = s / steps;
+            const bx = x1 + s * blockW;
+            const by = Math.round((y1 + (y2 - y1) * t) / (blockW * 0.5)) * (blockW * 0.5);
+            ctx.fillStyle = fill;
+            ctx.fillRect(bx, by, blockW + 1, ch - by + 4);
+            if (rimColor) {
+              ctx.fillStyle = rimColor;
+              ctx.fillRect(bx, by, blockW, 2);
+            }
+          }
+        }
+      }
+
+      function drawGreatKilnSpire(time, px, py) {
+        const u = Math.max(8, Math.round(Math.min(cw, ch) * 0.019));
+        const cx = Math.round(cw * (cw < 720 ? 0.78 : 0.72) + px * 16);
+        const baseY = Math.round(ch * 0.86 + py * 8);
+        const pulse = 0.85 + Math.sin(time * 0.0032) * 0.12 + state.emberBoost * 0.28;
+
+        // Warm caldera aura radiating behind the kiln spire
+        const aura = ctx.createRadialGradient(cx, baseY - u * 11, u * 1.5, cx, baseY - u * 10, u * 18);
+        aura.addColorStop(0, `rgba(244, 134, 52, ${(0.34 * pulse).toFixed(3)})`);
+        aura.addColorStop(0.42, `rgba(196, 68, 22, ${(0.18 * pulse).toFixed(3)})`);
+        aura.addColorStop(1, 'rgba(20, 14, 10, 0)');
+        ctx.fillStyle = aura;
+        ctx.fillRect(cx - u * 19, baseY - u * 28, u * 38, u * 30);
+
+        // Helper for stepped voxel masonry blocks with lit top & shaded right face
+        function vBlock(gx, gy, gw, gh, main, top, side) {
+          const x = cx + gx * u;
+          const y = baseY - gy * u;
+          const w = gw * u;
+          const h = gh * u;
+          ctx.fillStyle = main;
+          ctx.fillRect(x, y, w, h);
+          ctx.fillStyle = top;
+          ctx.fillRect(x, y, w, Math.max(2, Math.round(u * 0.22)));
+          ctx.fillStyle = side;
+          ctx.fillRect(x + w - Math.max(3, Math.round(u * 0.28)), y, Math.max(3, Math.round(u * 0.28)), h);
+        }
+
+        // Stepped Caldera Foundation & Bridge Buttresses
+        vBlock(-12, 5, 24, 7, '#221a15', '#3e3026', '#15100d');
+        vBlock(-9, 10, 18, 6, '#2a2019', '#4a392c', '#18120e');
+        vBlock(-16, 4, 5, 5, '#1d1612', '#352920', '#120d0a');
+        vBlock(11, 4, 6, 5, '#1d1612', '#352920', '#120d0a');
+
+        // Distant Secondary Watch-Kiln Spire on Far Right Horizon
+        vBlock(14, 15, 5, 11, '#201813', '#3e2e23', '#140f0c');
+        vBlock(15, 19, 3, 5, '#271d17', '#4a372a', '#16110e');
+        ctx.fillStyle = `rgba(244, 140, 62, ${(0.72 * pulse).toFixed(2)})`;
+        ctx.fillRect(cx + 16 * u, baseY - 17.4 * u, u, u * 1.6);
+
+        // Rising Stepped Voxel Chimney Smoke Plume catching hearth underglow
+        for (let i = 0; i < chimneySmoke.length; i++) {
+          const puff = chimneySmoke[i];
+          if (!prefersReducedMotion.matches) {
+            puff.progress = (puff.progress + 0.0022) % 1;
+          }
+          const p = puff.progress;
+          const sx = cx + (-1.4 + p * (4.2 + puff.drift * 2.5)) * u;
+          const sy = baseY - (27.4 + p * 12) * u;
+          const sw = Math.round((2.2 + p * 3.4) * puff.scale * u);
+          const sh = Math.round((1.4 + p * 1.9) * puff.scale * u);
+          const fade = Math.sin(p * Math.PI);
+          ctx.fillStyle = `rgba(42, 30, 24, ${(0.34 * fade).toFixed(3)})`;
+          ctx.fillRect(Math.round(sx), Math.round(sy), sw, sh);
+          if (p < 0.38) {
+            ctx.fillStyle = `rgba(235, 104, 42, ${((0.38 - p) * 0.65 * pulse).toFixed(3)})`;
+            ctx.fillRect(Math.round(sx + 2), Math.round(sy + sh - Math.max(2, u * 0.3)), sw - 4, Math.max(2, u * 0.3));
+          }
+        }
+
+        // Main Great Kiln Keep & Twin Flue Buttresses
+        vBlock(-6, 18, 12, 9, '#31251d', '#584333', '#1c1510');
+        vBlock(-8, 14, 3, 6, '#291f19', '#4f3c2d', '#17110d');
+        vBlock(5, 14, 3, 6, '#291f19', '#4f3c2d', '#17110d');
+
+        // Molten bounce-light edge highlights on stone terraces flanking the waterfall
+        ctx.fillStyle = `rgba(240, 118, 48, ${(0.35 * pulse).toFixed(2)})`;
+        ctx.fillRect(cx - 5.2 * u, baseY - 10 * u, 3.2 * u, Math.max(2, u * 0.25));
+        ctx.fillRect(cx + 2 * u, baseY - 10 * u, 3.2 * u, Math.max(2, u * 0.25));
+        ctx.fillRect(cx - 7.4 * u, baseY - 5 * u, 4.4 * u, Math.max(2, u * 0.25));
+        ctx.fillRect(cx + 3 * u, baseY - 5 * u, 4.4 * u, Math.max(2, u * 0.25));
+
+        // Upper Chimney Crown
+        vBlock(-4, 24, 8, 7, '#382a21', '#694f3b', '#1f1712');
+        vBlock(-5, 25, 10, 1.4, '#4c392c', '#8b6848', '#251c16');
+        vBlock(-2.5, 27, 5, 3, '#2d221a', '#594333', '#18120e');
+
+        // Glowing Crown Rim from internal furnace
+        ctx.fillStyle = `rgba(255, 178, 86, ${(0.72 * pulse).toFixed(2)})`;
+        ctx.fillRect(cx - 2 * u, baseY - 27.2 * u, 4 * u, Math.max(3, u * 0.35));
+
+        // Cantilevered Forge Crane Arm + Suspended Molten Crucible
+        vBlock(-11, 21, 7, 1.2, '#47362a', '#7c5d43', '#231a14');
+        vBlock(-10.5, 21, 1, 2.5, '#594333', '#8b6848', '#231a14');
+        const sway = Math.sin(time * 0.0018) * (u * 0.35);
+        const chainX = Math.round(cx - 9.8 * u + sway * 0.35);
+        const potY = Math.round(baseY - 15.2 * u + Math.cos(time * 0.0024) * 2);
+        // Iron chain links
+        ctx.fillStyle = '#6f5c4d';
+        for (let k = 0; k < 5; k++) {
+          ctx.fillRect(chainX, Math.round(baseY - 19.6 * u + k * (u * 0.85)), Math.max(2, u * 0.24), Math.round(u * 0.55));
+        }
+        // Suspended glowing voxel crucible bucket
+        const potX = Math.round(chainX - u * 1.35 + sway * 0.65);
+        ctx.fillStyle = '#332720';
+        ctx.fillRect(potX, potY, Math.round(u * 2.9), Math.round(u * 2.4));
+        ctx.fillStyle = '#e3622b';
+        ctx.fillRect(potX + 2, potY - Math.round(u * 0.35), Math.round(u * 2.9) - 4, Math.round(u * 0.7));
+        ctx.fillStyle = '#ffdc8a';
+        ctx.fillRect(potX + 5, potY - Math.round(u * 0.25), Math.round(u * 2.9) - 10, Math.round(u * 0.38));
+
+        // Slatted Furnace Archway & Molten Core
+        const archX = cx - 2.6 * u;
+        const archY = baseY - 14.2 * u;
+        const archW = 5.2 * u;
+        const archH = 5.6 * u;
+        ctx.fillStyle = '#180d09';
+        ctx.fillRect(archX, archY, archW, archH);
+        ctx.fillStyle = `rgba(227, 98, 43, ${Math.min(1, 0.92 * pulse).toFixed(2)})`;
+        ctx.fillRect(archX + u * 0.5, archY + u * 0.6, archW - u, archH - u * 0.6);
+        ctx.fillStyle = `rgba(255, 206, 114, ${Math.min(1, 0.9 * pulse).toFixed(2)})`;
+        ctx.fillRect(archX + u * 1.2, archY + u * 1.5, archW - u * 2.4, archH - u * 1.5);
+        // Iron furnace grate bars
+        ctx.fillStyle = '#231914';
+        ctx.fillRect(cx - u * 0.9, archY, Math.max(2, u * 0.38), archH);
+        ctx.fillRect(cx + u * 0.55, archY, Math.max(2, u * 0.38), archH);
+        ctx.fillRect(archX, archY + archH * 0.48, archW, Math.max(2, u * 0.35));
+
+        // Upper Slit Kiln Windows
+        ctx.fillStyle = `rgba(244, 140, 62, ${(0.85 * pulse).toFixed(2)})`;
+        ctx.fillRect(cx - 1.4 * u, baseY - 21.5 * u, u * 0.9, u * 2.2);
+        ctx.fillRect(cx + 0.5 * u, baseY - 21.5 * u, u * 0.9, u * 2.2);
+
+        // Stepped Molten Slag Waterfall Cascading into the Basin
+        const fallOffset = Math.floor((time * 0.045) % u);
+        ctx.fillStyle = '#d94d1e';
+        ctx.fillRect(cx - u * 0.9, baseY - 8.6 * u, u * 1.8, u * 4.2);
+        ctx.fillRect(cx - u * 1.4, baseY - 4.5 * u, u * 2.8, u * 4.8);
+        ctx.fillStyle = '#ffbe5c';
+        ctx.fillRect(cx - u * 0.45, baseY - 8.6 * u, u * 0.9, u * 8.6);
+        // Moving voxel slag chunks down the stream
+        ctx.fillStyle = '#fff0bc';
+        for (let s = 0; s < 4; s++) {
+          const sy = baseY - 8.4 * u + ((s * u * 2.1 + fallOffset) % (u * 8.2));
+          ctx.fillRect(cx - u * 0.35, sy, u * 0.7, Math.max(3, u * 0.55));
+        }
+
+        // Glowing Molten Basin Pool
+        ctx.fillStyle = `rgba(227, 98, 43, ${(0.42 * pulse).toFixed(2)})`;
+        ctx.fillRect(cx - u * 7, baseY - u * 0.6, u * 14, u * 1.2);
+        ctx.fillStyle = `rgba(255, 198, 102, ${(0.65 * pulse).toFixed(2)})`;
+        ctx.fillRect(cx - u * 3.2, baseY - u * 0.45, u * 6.4, u * 0.55);
+      }
+
+      function drawHeroScene(time) {
+        if (!ctx) return;
+
+        // Smooth camera parallax + ember surge decay
+        smoothPX += (pointerX - smoothPX) * 0.06;
+        smoothPY += (pointerY - smoothPY) * 0.06;
+        state.emberBoost *= 0.965;
+        if (state.emberBoost < 0.01) state.emberBoost = 0;
+
+        // Volcanic Dusk Sky Gradient
+        const sky = ctx.createLinearGradient(0, 0, 0, ch);
+        sky.addColorStop(0, '#120d0a');
+        sky.addColorStop(0.42, '#211510');
+        sky.addColorStop(0.78, '#3b1f13');
+        sky.addColorStop(1, '#1a110c');
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, cw, ch);
+
+        // Warm Horizon Caldera Hearth Light
+        const horizonGlow = ctx.createRadialGradient(cw * 0.72, ch * 0.74, 24, cw * 0.72, ch * 0.74, cw * 0.62);
+        horizonGlow.addColorStop(0, 'rgba(229, 98, 40, 0.34)');
+        horizonGlow.addColorStop(0.5, 'rgba(138, 48, 18, 0.14)');
+        horizonGlow.addColorStop(1, 'rgba(20, 14, 10, 0)');
+        ctx.fillStyle = horizonGlow;
+        ctx.fillRect(0, 0, cw, ch);
+
+        // Far Voxel Mountain Silhouette
+        drawVoxelRidge(farRidge, smoothPX * 5, smoothPY * 3, '#1f1612', 'rgba(232, 134, 62, 0.18)', 22);
+
+        // Mid Voxel Basalt Escarpment
+        drawVoxelRidge(midRidge, smoothPX * 10, smoothPY * 5, '#19120e', 'rgba(229, 114, 46, 0.25)', 18);
+
+        // Hero Focal Piece: Great Kiln Spire
+        drawGreatKilnSpire(time, smoothPX, smoothPY);
+
+        // Foreground Stepped Basalt Shelf anchoring the bottom edge
+        const fgW = 28;
+        ctx.fillStyle = '#130e0b';
+        for (let x = 0; x < cw + fgW; x += fgW) {
+          const stepH = ((Math.sin(x * 0.018) * 0.5 + 0.5) * 24) + 28;
+          const y = Math.round((ch - stepH) / 8) * 8;
+          ctx.fillRect(x, y, fgW + 1, ch - y + 4);
+          ctx.fillStyle = 'rgba(216, 167, 84, 0.08)';
+          ctx.fillRect(x, y, fgW, 2);
+          ctx.fillStyle = '#130e0b';
+        }
+
+        // Drifting Ash Motes
+        for (let i = 0; i < ashMotes.length; i++) {
+          const m = ashMotes[i];
+          if (!prefersReducedMotion.matches) {
+            m.x = (m.x + m.speedX) % 1;
+            m.y = (m.y + m.speedY) % 1;
+          }
+          ctx.fillStyle = `rgba(220, 198, 174, ${m.alpha.toFixed(2)})`;
+          ctx.fillRect(Math.round(m.x * cw), Math.round(m.y * ch), m.size, m.size);
+        }
+
+        // Rising Square Voxel Embers
+        const boostSpeed = 1 + state.emberBoost * 1.4;
+        for (let i = 0; i < embers.length; i++) {
+          const e = embers[i];
+          if (!prefersReducedMotion.matches) {
+            e.y -= e.speedY * boostSpeed;
+            e.x += e.driftX + Math.sin(time * 0.0014 + e.phase) * 0.00022;
+            if (e.y < -0.04) {
+              e.y = 0.96 + Math.random() * 0.08;
+              e.x = 0.34 + Math.random() * 0.62;
+            }
+            if (e.x < 0) e.x += 1;
+            if (e.x > 1) e.x -= 1;
+          }
+          const flicker = 0.55 + Math.sin(time * 0.009 + e.phase) * 0.35;
+          const ex = Math.round(e.x * cw + smoothPX * 20);
+          const ey = Math.round(e.y * ch);
+          ctx.fillStyle = e.bright
+            ? `rgba(255, 214, 125, ${Math.min(1, flicker + 0.15).toFixed(2)})`
+            : `rgba(235, 102, 42, ${flicker.toFixed(2)})`;
+          ctx.fillRect(ex, ey, e.size, e.size);
+        }
+      }
+
+      function animateHero(time) {
+        if (state.view === 'overview') {
+          drawHeroScene(time);
+        }
+        if (!prefersReducedMotion.matches) {
+          animId = requestAnimationFrame(animateHero);
+        }
+      }
+
+      window.addEventListener('mousemove', (e) => {
+        if (state.view !== 'overview') return;
+        pointerX = (e.clientX / window.innerWidth - 0.5) * 2;
+        pointerY = (e.clientY / window.innerHeight - 0.5) * 2;
+      }, { passive: true });
+
+      window.addEventListener('resize', () => {
+        resizeHeroCanvas();
+        if (!isNarrowViewport() && state.drawerOpen) {
+          closeDrawer(false);
+        }
+      });
+
+      realmListEl.addEventListener('pointerenter', (e) => {
+        const row = e.target.closest('.realm-row');
+        if (row && document.activeElement && realmListEl.contains(document.activeElement) && document.activeElement !== row) {
+          document.activeElement.blur();
+        }
+      }, true);
+
+      codexGridEl.addEventListener('pointerenter', (e) => {
+        const card = e.target.closest('.codex-card');
+        if (card && document.activeElement && codexGridEl.contains(document.activeElement) && document.activeElement !== card) {
+          document.activeElement.blur();
+        }
+      }, true);
+
+      /* ================= INIT ================= */
+      renderRealms();
+      renderFilterButtons();
+      renderCodexGrid();
+      renderInspector(false);
+      resizeHeroCanvas();
+      if (!prefersReducedMotion.matches) {
+        animId = requestAnimationFrame(animateHero);
+      }
+    })();
+  </script>
+</body>
+</html>

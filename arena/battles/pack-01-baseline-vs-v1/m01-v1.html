@@ -1,0 +1,2605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Extraction Tactical HUD</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ground: #111519;
+      --surface: rgba(17, 21, 25, 0.9);
+      --surface-raised: rgba(29, 35, 42, 0.95);
+      --surface-active: rgba(38, 46, 55, 0.98);
+      --ink: #f1f3f5;
+      --ink-dim: #9aa4ae;
+      --ink-muted: #66707a;
+      --edge: rgba(241, 243, 245, 0.16);
+      --edge-strong: rgba(241, 243, 245, 0.44);
+      --accent: #d6a34a;
+      --accent-soft: rgba(214, 163, 74, 0.2);
+      --danger: #d94436;
+      --danger-soft: rgba(217, 68, 54, 0.22);
+      --font-display: 'Barlow Condensed', 'Bahnschrift', 'DIN Alternate', 'Arial Narrow', sans-serif;
+      --font-ui: 'IBM Plex Sans', 'Bahnschrift', 'Segoe UI', sans-serif;
+      --dur-hover: 85ms;
+      --dur-press: 55ms;
+      --dur-delta: 110ms;
+      --dur-trail: 260ms;
+      --ease-mech: cubic-bezier(0.2, 0.9, 0.3, 1);
+      --safe-x: clamp(16px, 2.5vw, 34px);
+      --safe-y: clamp(14px, 2.2vh, 28px);
+      --noise-uri: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.045'/%3E%3C/svg%3E");
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: var(--ground);
+      color: var(--ink);
+      font-family: var(--font-ui);
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .viewport {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: #181d22;
+    }
+
+    #world-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    /* Localized directional damage vignette (strictly outer edge, zero full-screen red slab) */
+    .damage-vignette {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      background:
+        radial-gradient(ellipse 76% 72% at 50% 50%,
+          rgba(217, 68, 54, 0) 58%,
+          rgba(217, 68, 54, 0.28) 92%,
+          rgba(166, 36, 26, 0.42) 100%);
+      transition: opacity 90ms ease-out;
+      will-change: opacity;
+    }
+
+    .damage-vignette.is-critical {
+      opacity: 0.52;
+    }
+
+    /* Root HUD overlay never steals canvas aim/fire events */
+    .hud-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    /* =========================================================================
+       TOP-CENTER COMPASS (Optical visor strip calibrated for bright overcast sky)
+       ========================================================================= */
+    .compass-cluster {
+      position: absolute;
+      top: var(--safe-y);
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(460px, calc(100vw - 48px));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .compass-waypoint-rail {
+      position: relative;
+      width: 100%;
+      height: 22px;
+      pointer-events: none;
+    }
+
+    .compass-visor {
+      position: relative;
+      width: 100%;
+      height: 32px;
+      overflow: hidden;
+      background:
+        linear-gradient(90deg,
+          rgba(16, 20, 24, 0) 0%,
+          rgba(16, 20, 24, 0.86) 15%,
+          rgba(16, 20, 24, 0.92) 50%,
+          rgba(16, 20, 24, 0.86) 85%,
+          rgba(16, 20, 24, 0) 100%);
+      -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 14%, #000 86%, transparent 100%);
+      mask-image: linear-gradient(90deg, transparent 0%, #000 14%, #000 86%, transparent 100%);
+    }
+
+    .compass-visor::after {
+      content: '';
+      position: absolute;
+      left: 12%;
+      right: 12%;
+      bottom: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(241, 243, 245, 0.28) 25%, rgba(241, 243, 245, 0.28) 75%, transparent);
+    }
+
+    .compass-track {
+      position: absolute;
+      top: 0;
+      left: 0;
+      height: 100%;
+      will-change: transform;
+    }
+
+    .compass-tick {
+      position: absolute;
+      bottom: 0;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      height: 100%;
+      padding-bottom: 1px;
+    }
+
+    .compass-tick-line {
+      width: 1px;
+      height: 5px;
+      background: rgba(241, 243, 245, 0.34);
+    }
+
+    .compass-tick.is-major .compass-tick-line {
+      height: 8px;
+      background: rgba(241, 243, 245, 0.65);
+    }
+
+    .compass-tick.is-cardinal .compass-tick-line {
+      height: 10px;
+      width: 1.5px;
+      background: var(--ink);
+    }
+
+    .compass-label {
+      font-family: var(--font-display);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      line-height: 1;
+      margin-bottom: 4px;
+      color: var(--ink-dim);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .compass-tick.is-cardinal .compass-label {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .compass-marker-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .compass-exfil {
+      position: absolute;
+      left: 0;
+      bottom: 3px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 7px;
+      background: var(--ground);
+      border: 1px solid var(--accent);
+      font-family: var(--font-display);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      line-height: 1;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+      will-change: transform, opacity;
+    }
+
+    .compass-exfil::after {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: 100%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 3.5px solid transparent;
+      border-right: 3.5px solid transparent;
+      border-top: 4px solid var(--accent);
+    }
+
+    .compass-exfil-diamond {
+      width: 5px;
+      height: 5px;
+      background: var(--accent);
+      transform: rotate(45deg);
+      flex-shrink: 0;
+    }
+
+    .compass-threat-pip {
+      position: absolute;
+      left: 0;
+      bottom: 2px;
+      width: 6px;
+      height: 6px;
+      background: var(--danger);
+      opacity: 0;
+      will-change: transform, opacity;
+    }
+
+    .compass-readout {
+      position: relative;
+      margin-top: -1px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 58px;
+      height: 22px;
+      padding: 0 10px;
+      background: var(--ground);
+      background-image: var(--noise-uri);
+      clip-path: polygon(0 0, 100% 0, calc(100% - 6px) 100%, 6px 100%);
+      border-top: 2px solid var(--accent);
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .compass-caret {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      width: 0;
+      height: 0;
+      transform: translateX(-50%);
+      border-left: 4px solid transparent;
+      border-right: 4px solid transparent;
+      border-top: 5px solid var(--accent);
+      z-index: 2;
+    }
+
+    /* =========================================================================
+       CENTER DIEGETIC RETICLE & DIRECTIONAL THREAT ARC
+       ========================================================================= */
+    .reticle-anchor {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 0;
+      height: 0;
+      pointer-events: none;
+    }
+
+    .reticle-core {
+      position: absolute;
+      top: -1.5px;
+      left: -1.5px;
+      width: 3px;
+      height: 3px;
+      background: var(--ink);
+      box-shadow: 0 0 0 1px rgba(14, 18, 22, 0.72);
+    }
+
+    .reticle-arm {
+      position: absolute;
+      background: var(--ink);
+      box-shadow: 0 0 0 1px rgba(14, 18, 22, 0.65);
+      will-change: transform;
+    }
+
+    .reticle-arm.top {
+      width: 1.5px;
+      height: 11px;
+      left: -0.75px;
+      bottom: 9px;
+      transform: translateY(calc(var(--spread, 0px) * -1));
+    }
+
+    .reticle-arm.bottom {
+      width: 1.5px;
+      height: 11px;
+      left: -0.75px;
+      top: 9px;
+      transform: translateY(var(--spread, 0px));
+    }
+
+    .reticle-arm.left {
+      height: 1.5px;
+      width: 11px;
+      top: -0.75px;
+      right: 9px;
+      transform: translateX(calc(var(--spread, 0px) * -1));
+    }
+
+    .reticle-arm.right {
+      height: 1.5px;
+      width: 11px;
+      top: -0.75px;
+      left: 9px;
+      transform: translateX(var(--spread, 0px));
+    }
+
+    .hitmarker-svg {
+      position: absolute;
+      top: -18px;
+      left: -18px;
+      width: 36px;
+      height: 36px;
+      opacity: 0;
+      transform: scale(0.84);
+      will-change: transform, opacity;
+    }
+
+    .hitmarker-svg.is-hit {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .hitmarker-svg.is-kill line {
+      stroke: var(--danger);
+    }
+
+    .reload-ring-svg {
+      position: absolute;
+      top: -28px;
+      left: -28px;
+      width: 56px;
+      height: 56px;
+      transform: rotate(-90deg);
+      opacity: 0;
+      transition: opacity 85ms ease-out;
+      will-change: opacity;
+    }
+
+    .reload-ring-svg.is-active {
+      opacity: 1;
+    }
+
+    .threat-arc-wrap {
+      position: absolute;
+      top: -78px;
+      left: -78px;
+      width: 156px;
+      height: 156px;
+      opacity: 0;
+      will-change: transform, opacity;
+    }
+
+    /* =========================================================================
+       BOTTOM-LEFT SURVIVAL VITALS (Borderless typography + localized ground scrim)
+       ========================================================================= */
+    .vitals-cluster {
+      position: absolute;
+      left: var(--safe-x);
+      bottom: var(--safe-y);
+      width: clamp(162px, 21vw, 238px);
+      padding: 12px 14px 10px 12px;
+      background:
+        linear-gradient(110deg,
+          rgba(14, 18, 22, 0.86) 0%,
+          rgba(14, 18, 22, 0.68) 68%,
+          rgba(14, 18, 22, 0) 100%);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .armor-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .vitals-meta-line {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .vitals-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-family: var(--font-display);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ink-dim);
+    }
+
+    .vitals-tag svg {
+      width: 12px;
+      height: 12px;
+      flex-shrink: 0;
+    }
+
+    .armor-value {
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+      transition: color var(--dur-delta) ease-out;
+    }
+
+    .armor-value.is-broken {
+      color: var(--ink-muted);
+    }
+
+    .armor-plates {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+      height: 7px;
+    }
+
+    .armor-plate-slot {
+      position: relative;
+      height: 100%;
+      background: rgba(241, 243, 245, 0.12);
+      clip-path: polygon(0 0, 100% 0, calc(100% - 3px) 100%, 0 100%);
+      overflow: hidden;
+    }
+
+    .armor-plate-trail,
+    .armor-plate-fill {
+      position: absolute;
+      inset: 0;
+      transform-origin: left center;
+      will-change: transform;
+    }
+
+    .armor-plate-trail {
+      background: rgba(241, 243, 245, 0.58);
+      transition: transform var(--dur-trail) ease-out 75ms;
+    }
+
+    .armor-plate-fill {
+      background: var(--accent);
+      transition: transform var(--dur-delta) ease-out;
+    }
+
+    .health-row {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .health-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .health-number-group {
+      display: flex;
+      align-items: baseline;
+      gap: 7px;
+    }
+
+    .health-num {
+      font-family: var(--font-display);
+      font-size: clamp(38px, 4.4vw, 52px);
+      font-weight: 700;
+      line-height: 0.86;
+      letter-spacing: -0.01em;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+      transition: color var(--dur-delta) ease-out;
+    }
+
+    .health-num.is-low {
+      color: var(--danger);
+    }
+
+    .health-state-flag {
+      font-family: var(--font-display);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--danger);
+      opacity: 0;
+      transform: translateY(2px);
+      transition: opacity 90ms ease-out, transform 90ms var(--ease-mech);
+    }
+
+    .health-state-flag.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .health-state-flag.is-stim {
+      color: var(--accent);
+    }
+
+    .health-bar-track {
+      position: relative;
+      height: 10px;
+      background: rgba(241, 243, 245, 0.14);
+      clip-path: polygon(0 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+      overflow: hidden;
+    }
+
+    .health-bar-trail {
+      position: absolute;
+      inset: 0;
+      background: var(--accent);
+      transform-origin: left center;
+      transition: transform var(--dur-trail) ease-out 85ms;
+      will-change: transform;
+    }
+
+    .health-bar-fill {
+      position: absolute;
+      inset: 0;
+      background: var(--ink);
+      transform-origin: left center;
+      transition: transform var(--dur-delta) ease-out, background-color var(--dur-delta) ease-out;
+      will-change: transform;
+    }
+
+    .health-bar-fill.is-low {
+      background: var(--danger);
+    }
+
+    .health-ticks {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      pointer-events: none;
+    }
+
+    .health-ticks span {
+      border-right: 1px solid rgba(17, 21, 25, 0.72);
+    }
+
+    .health-ticks span:last-child {
+      border-right: none;
+    }
+
+    /* =========================================================================
+       BOTTOM-CENTER TACTICAL ABILITIES & LIVE COMBAT CONTROLS
+       ========================================================================= */
+    .tactical-dock {
+      position: absolute;
+      left: 50%;
+      bottom: var(--safe-y);
+      transform: translateX(-50%);
+      display: flex;
+      align-items: flex-end;
+      gap: clamp(10px, 1.4vw, 18px);
+      pointer-events: auto;
+    }
+
+    .dock-group {
+      display: flex;
+      align-items: flex-end;
+      gap: clamp(5px, 0.7vw, 8px);
+    }
+
+    .dock-divider {
+      width: 1px;
+      height: 44px;
+      margin-bottom: 6px;
+      background: rgba(241, 243, 245, 0.2);
+      flex-shrink: 0;
+    }
+
+    .tac-btn {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      width: clamp(52px, 6.2vw, 74px);
+      height: clamp(60px, 7.2vh, 72px);
+      padding: 8px 4px 6px;
+      border: 1px solid var(--edge);
+      background-color: var(--surface);
+      background-image: var(--noise-uri);
+      color: var(--ink);
+      font-family: var(--font-display);
+      cursor: pointer;
+      outline: none;
+      clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 7px 100%, 0 calc(100% - 7px));
+      transition:
+        transform var(--dur-hover) var(--ease-mech),
+        background-color var(--dur-hover) var(--ease-mech),
+        border-color var(--dur-hover) var(--ease-mech);
+      will-change: transform;
+      overflow: hidden;
+    }
+
+    /* Left focus rail (shows distinctly on keyboard focus) */
+    .tac-btn::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      bottom: 7px;
+      width: 3px;
+      background: var(--accent);
+      transform: scaleY(0);
+      transform-origin: center;
+      transition: transform var(--dur-hover) var(--ease-mech);
+    }
+
+    /* Top machined edge highlight */
+    .tac-btn::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 7px;
+      height: 1px;
+      background: rgba(241, 243, 245, 0.24);
+      pointer-events: none;
+    }
+
+    .tac-btn:hover:not(:disabled):not(.is-cooling) {
+      transform: translateY(-2px);
+      background-color: var(--surface-raised);
+      border-color: var(--edge-strong);
+    }
+
+    .tac-btn:focus-visible {
+      transform: translateY(-2px);
+      background-color: var(--surface-raised);
+      border-color: var(--accent);
+    }
+
+    .tac-btn:focus-visible::before {
+      transform: scaleY(1);
+    }
+
+    .tac-btn:active:not(:disabled):not(.is-cooling),
+    .tac-btn.is-pressed {
+      transform: translateY(1px) scale(0.97);
+      background-color: var(--surface-active);
+      transition-duration: var(--dur-press);
+    }
+
+    .tac-btn.is-active-ability {
+      border-color: var(--accent);
+      background-color: rgba(34, 31, 24, 0.94);
+    }
+
+    .tac-btn.is-active-ability::before {
+      transform: scaleY(1);
+    }
+
+    .tac-btn.is-danger-btn:hover:not(:disabled),
+    .tac-btn.is-danger-btn:focus-visible {
+      border-color: var(--danger);
+    }
+
+    .tac-btn.is-danger-btn::before {
+      background: var(--danger);
+    }
+
+    .tac-btn.is-cooling,
+    .tac-btn:disabled {
+      cursor: default;
+      border-color: rgba(241, 243, 245, 0.1);
+      background-color: rgba(15, 19, 23, 0.84);
+    }
+
+    .tac-btn.is-cooling .tac-icon,
+    .tac-btn:disabled .tac-icon {
+      opacity: 0.32;
+    }
+
+    /* GPU-composited cooldown veil */
+    .tac-cooldown-fill {
+      position: absolute;
+      inset: 0;
+      background: rgba(214, 163, 74, 0.16);
+      transform-origin: bottom center;
+      transform: scaleY(0);
+      pointer-events: none;
+      will-change: transform;
+    }
+
+    .tac-btn.is-active-ability .tac-cooldown-fill {
+      background: rgba(214, 163, 74, 0.28);
+    }
+
+    .tac-keycap {
+      position: absolute;
+      top: 4px;
+      left: 5px;
+      font-family: var(--font-display);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      line-height: 1;
+      padding: 2px 4px;
+      background: rgba(241, 243, 245, 0.12);
+      color: var(--ink);
+      z-index: 2;
+    }
+
+    .tac-btn.is-active-ability .tac-keycap {
+      background: var(--accent);
+      color: var(--ground);
+    }
+
+    .tac-btn.is-danger-btn:hover .tac-keycap,
+    .tac-btn.is-danger-btn.is-pressed .tac-keycap {
+      background: var(--danger);
+      color: var(--ink);
+    }
+
+    .tac-icon {
+      position: relative;
+      z-index: 2;
+      width: clamp(20px, 2.2vw, 24px);
+      height: clamp(20px, 2.2vw, 24px);
+      margin-top: 8px;
+      color: var(--ink);
+      transition: opacity var(--dur-delta) ease-out, color var(--dur-delta) ease-out;
+    }
+
+    .tac-btn.is-active-ability .tac-icon {
+      color: var(--accent);
+    }
+
+    .tac-btn.is-danger-btn .tac-icon {
+      color: #e68c83;
+    }
+
+    .tac-label {
+      position: relative;
+      z-index: 2;
+      font-family: var(--font-display);
+      font-size: clamp(10px, 1.05vw, 12px);
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-dim);
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tac-btn:hover:not(.is-cooling) .tac-label,
+    .tac-btn:focus-visible .tac-label {
+      color: var(--ink);
+    }
+
+    .tac-btn.is-active-ability .tac-label,
+    .tac-btn.is-cooling .tac-label {
+      color: var(--accent);
+    }
+
+    .tac-timer-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding-top: 4px;
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+      opacity: 0;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .tac-btn.is-cooling .tac-timer-overlay,
+    .tac-btn.is-active-ability .tac-timer-overlay {
+      opacity: 1;
+    }
+
+    /* =========================================================================
+       BOTTOM-RIGHT WEAPON & BALLISTICS CLUSTER
+       ========================================================================= */
+    .weapon-cluster {
+      position: absolute;
+      right: var(--safe-x);
+      bottom: var(--safe-y);
+      width: clamp(160px, 20vw, 232px);
+      padding: 10px 12px 10px 16px;
+      background:
+        linear-gradient(250deg,
+          rgba(14, 18, 22, 0.88) 0%,
+          rgba(14, 18, 22, 0.68) 68%,
+          rgba(14, 18, 22, 0) 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+    }
+
+    .weapon-header {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .weapon-alert {
+      font-family: var(--font-display);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 1px 6px;
+      background: var(--danger);
+      color: var(--ink);
+      opacity: 0;
+      transform: translateX(4px);
+      transition: opacity 85ms ease-out, transform 85ms var(--ease-mech);
+    }
+
+    .weapon-alert.is-visible {
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    .weapon-alert.is-reloading {
+      background: var(--accent);
+      color: var(--ground);
+    }
+
+    .weapon-name {
+      font-family: var(--font-display);
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ink-dim);
+    }
+
+    .weapon-silhouette {
+      width: clamp(114px, 13vw, 152px);
+      height: auto;
+      display: block;
+      transform-origin: 70% 55%;
+      will-change: transform;
+    }
+
+    .weapon-silhouette.is-recoil {
+      transform: translate3d(5px, -1.5px, 0) rotate(1.5deg);
+    }
+
+    .weapon-mag-part {
+      transition: transform 140ms var(--ease-mech), opacity 140ms ease-out;
+    }
+
+    .weapon-silhouette.is-reloading .weapon-mag-part {
+      transform: translateY(6px);
+      opacity: 0.35;
+    }
+
+    .ammo-readout {
+      display: flex;
+      align-items: baseline;
+      justify-content: flex-end;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .ammo-mag {
+      font-family: var(--font-display);
+      font-size: clamp(42px, 4.8vw, 56px);
+      font-weight: 700;
+      line-height: 0.84;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+      transition: color var(--dur-delta) ease-out;
+    }
+
+    .ammo-mag.is-low {
+      color: var(--danger);
+    }
+
+    .ammo-divider {
+      width: 1px;
+      height: 24px;
+      background: rgba(241, 243, 245, 0.28);
+      transform: rotate(16deg);
+      align-self: center;
+    }
+
+    .ammo-reserve {
+      font-family: var(--font-display);
+      font-size: clamp(20px, 2.2vw, 26px);
+      font-weight: 600;
+      line-height: 1;
+      color: var(--ink-dim);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .ammo-strip-track {
+      position: relative;
+      width: 100%;
+      height: 5px;
+      background: rgba(241, 243, 245, 0.14);
+      clip-path: polygon(4px 0, 100% 0, 100% 100%, 0 100%);
+      overflow: hidden;
+    }
+
+    .ammo-strip-fill {
+      position: absolute;
+      inset: 0;
+      background: var(--ink);
+      transform-origin: right center;
+      transition: transform 80ms ease-out, background-color 90ms ease-out;
+      will-change: transform;
+    }
+
+    .ammo-strip-fill.is-low {
+      background: var(--danger);
+    }
+
+    .ammo-strip-fill.is-reloading {
+      background: var(--accent);
+      transform-origin: left center;
+      transition: none;
+    }
+
+    /* Compact viewport guard for narrow comparison iframes */
+    @media (max-width: 680px) {
+      .vitals-cluster {
+        width: 144px;
+        padding: 8px 10px 8px 8px;
+      }
+      .weapon-cluster {
+        width: 142px;
+        padding: 8px 8px 8px 10px;
+      }
+      .weapon-silhouette {
+        width: 96px;
+      }
+      .tactical-dock {
+        gap: 8px;
+      }
+      .tac-btn {
+        width: 46px;
+        height: 56px;
+      }
+      .tac-keycap {
+        font-size: 9px;
+        padding: 1px 3px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 60ms !important;
+        animation-duration: 60ms !important;
+      }
+      .tac-btn:hover,
+      .tac-btn:focus-visible,
+      .tac-btn:active,
+      .weapon-silhouette.is-recoil {
+        transform: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="viewport" id="viewport">
+    <canvas id="world-canvas" aria-label="Extraction yard live tactical view"></canvas>
+    <div class="damage-vignette" id="damage-vignette" aria-hidden="true"></div>
+
+    <div class="hud-layer">
+      <!-- Top-Center Compass -->
+      <section class="compass-cluster" aria-label="Compass heading">
+        <div class="compass-waypoint-rail" aria-hidden="true">
+          <div class="compass-exfil" id="compass-exfil">
+            <span class="compass-exfil-diamond"></span>
+            <span>EXFIL 140m</span>
+          </div>
+        </div>
+        <div class="compass-visor" id="compass-visor">
+          <div class="compass-caret" aria-hidden="true"></div>
+          <div class="compass-track" id="compass-track"></div>
+          <div class="compass-marker-layer" id="compass-markers"></div>
+        </div>
+        <div class="compass-readout" id="compass-deg" aria-live="off">042°</div>
+      </section>
+
+      <!-- Center Reticle & Diegetic Combat Indicators -->
+      <div class="reticle-anchor" id="reticle" aria-hidden="true">
+        <span class="reticle-core"></span>
+        <span class="reticle-arm top"></span>
+        <span class="reticle-arm bottom"></span>
+        <span class="reticle-arm left"></span>
+        <span class="reticle-arm right"></span>
+
+        <svg class="hitmarker-svg" id="hitmarker-svg" viewBox="0 0 36 36" fill="none">
+          <line x1="7" y1="7" x2="13.5" y2="13.5" stroke="#f1f3f5" stroke-width="2" stroke-linecap="square" />
+          <line x1="29" y1="7" x2="22.5" y2="13.5" stroke="#f1f3f5" stroke-width="2" stroke-linecap="square" />
+          <line x1="7" y1="29" x2="13.5" y2="22.5" stroke="#f1f3f5" stroke-width="2" stroke-linecap="square" />
+          <line x1="29" y1="29" x2="22.5" y2="22.5" stroke="#f1f3f5" stroke-width="2" stroke-linecap="square" />
+        </svg>
+
+        <svg class="reload-ring-svg" id="reload-ring-svg" viewBox="0 0 56 56" fill="none">
+          <circle cx="28" cy="28" r="24" stroke="rgba(17, 21, 25, 0.72)" stroke-width="3" />
+          <circle id="reload-ring-arc" cx="28" cy="28" r="24" stroke="#d6a34a" stroke-width="2.5" stroke-dasharray="150.8" stroke-dashoffset="150.8" />
+        </svg>
+
+        <div class="threat-arc-wrap" id="threat-arc-wrap">
+          <svg viewBox="0 0 156 156" width="156" height="156" fill="none">
+            <path d="M 46 22 A 64 64 0 0 1 110 22" stroke="#d94436" stroke-width="4.5" stroke-linecap="butt" />
+            <path d="M 55 28 A 56 56 0 0 1 101 28" stroke="#f1f3f5" stroke-width="1.2" opacity="0.65" />
+          </svg>
+        </div>
+      </div>
+
+      <!-- Bottom-Left Survival Vitals -->
+      <section class="vitals-cluster" aria-label="Health and armor status">
+        <div class="armor-row">
+          <div class="vitals-meta-line">
+            <span class="vitals-tag">
+              <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M8 1.5L13.5 3.8V8.1C13.5 11.4 11.1 13.8 8 14.8C4.9 13.8 2.5 11.4 2.5 8.1V3.8L8 1.5Z" stroke="currentColor" stroke-width="1.6" />
+              </svg>
+              Armor
+            </span>
+            <span class="armor-value" id="armor-num">100</span>
+          </div>
+          <div class="armor-plates" aria-hidden="true">
+            <div class="armor-plate-slot">
+              <div class="armor-plate-trail" id="armor-trail-0"></div>
+              <div class="armor-plate-fill" id="armor-fill-0"></div>
+            </div>
+            <div class="armor-plate-slot">
+              <div class="armor-plate-trail" id="armor-trail-1"></div>
+              <div class="armor-plate-fill" id="armor-fill-1"></div>
+            </div>
+            <div class="armor-plate-slot">
+              <div class="armor-plate-trail" id="armor-trail-2"></div>
+              <div class="armor-plate-fill" id="armor-fill-2"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="health-row">
+          <div class="health-header">
+            <div class="health-number-group">
+              <span class="health-num" id="health-num">100</span>
+              <span class="vitals-tag">
+                <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path d="M6.5 2H9.5V6.5H14V9.5H9.5V14H6.5V9.5H2V6.5H6.5V2Z" fill="currentColor" />
+                </svg>
+                HP
+              </span>
+            </div>
+            <span class="health-state-flag" id="health-flag">CRITICAL</span>
+          </div>
+          <div class="health-bar-track" aria-hidden="true">
+            <div class="health-bar-trail" id="health-trail"></div>
+            <div class="health-bar-fill" id="health-fill"></div>
+            <div class="health-ticks">
+              <span></span><span></span><span></span><span></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Bottom-Center Tactical Abilities & Interactive Triggers -->
+      <nav class="tactical-dock" id="tactical-dock" aria-label="Tactical abilities and combat controls">
+        <div class="dock-group">
+          <button type="button" class="tac-btn" id="btn-smoke" data-action="smoke" aria-label="Deploy Smoke, hotkey Q">
+            <span class="tac-cooldown-fill" id="cd-smoke"></span>
+            <span class="tac-keycap" aria-hidden="true">Q</span>
+            <svg class="tac-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <rect x="8.5" y="10" width="7" height="10.5" rx="1" stroke="currentColor" stroke-width="1.75" />
+              <path d="M9.5 10V7.5H14.5V10" stroke="currentColor" stroke-width="1.75" />
+              <path d="M10.5 5C10.5 3.6 11.8 2.8 13.4 3.2C14.8 3.5 15.8 4.8 17.5 4.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="square" />
+              <path d="M6.5 6.8C7.4 5.5 8.8 5.2 10 5.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" />
+              <line x1="8.5" y1="14" x2="15.5" y2="14" stroke="currentColor" stroke-width="1.5" />
+            </svg>
+            <span class="tac-timer-overlay" id="timer-smoke"></span>
+            <span class="tac-label" id="label-smoke">Smoke</span>
+          </button>
+
+          <button type="button" class="tac-btn" id="btn-recon" data-action="recon" aria-label="Trigger Recon Pulse, hotkey E">
+            <span class="tac-cooldown-fill" id="cd-recon"></span>
+            <span class="tac-keycap" aria-hidden="true">E</span>
+            <svg class="tac-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <polygon points="12,9.5 14.5,12 12,14.5 9.5,12" fill="currentColor" />
+              <path d="M6.5 7.5A7.5 7.5 0 0 0 6.5 16.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" />
+              <path d="M17.5 7.5A7.5 7.5 0 0 1 17.5 16.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" />
+              <path d="M3.8 5A11 11 0 0 0 3.8 19" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" opacity="0.7" />
+              <path d="M20.2 5A11 11 0 0 1 20.2 19" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" opacity="0.7" />
+            </svg>
+            <span class="tac-timer-overlay" id="timer-recon"></span>
+            <span class="tac-label" id="label-recon">Recon</span>
+          </button>
+
+          <button type="button" class="tac-btn" id="btn-reload" data-action="reload" aria-label="Reload Weapon, hotkey R">
+            <span class="tac-cooldown-fill" id="cd-reload"></span>
+            <span class="tac-keycap" aria-hidden="true">R</span>
+            <svg class="tac-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M18.5 10.5A6.8 6.8 0 0 0 6.8 7.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" />
+              <path d="M5.5 13.5A6.8 6.8 0 0 0 17.2 16.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" />
+              <polyline points="15.5,10.5 19,10.5 19,7" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" />
+              <polyline points="8.5,13.5 5,13.5 5,17" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" />
+            </svg>
+            <span class="tac-timer-overlay" id="timer-reload"></span>
+            <span class="tac-label" id="label-reload">Reload</span>
+          </button>
+        </div>
+
+        <span class="dock-divider" aria-hidden="true"></span>
+
+        <div class="dock-group">
+          <button type="button" class="tac-btn" id="btn-fire" data-action="fire" aria-label="Fire Weapon, hotkey Space">
+            <span class="tac-keycap" aria-hidden="true">SPACE</span>
+            <svg class="tac-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="12" cy="12" r="5.5" stroke="currentColor" stroke-width="1.7" />
+              <line x1="12" y1="3" x2="12" y2="7.5" stroke="currentColor" stroke-width="1.8" />
+              <line x1="12" y1="16.5" x2="12" y2="21" stroke="currentColor" stroke-width="1.8" />
+              <line x1="3" y1="12" x2="7.5" y2="12" stroke="currentColor" stroke-width="1.8" />
+              <line x1="16.5" y1="12" x2="21" y2="12" stroke="currentColor" stroke-width="1.8" />
+              <rect x="11" y="11" width="2" height="2" fill="currentColor" />
+            </svg>
+            <span class="tac-label">Fire</span>
+          </button>
+
+          <button type="button" class="tac-btn is-danger-btn" id="btn-damage" data-action="damage" aria-label="Simulate Incoming Hit, hotkey H">
+            <span class="tac-keycap" aria-hidden="true">H</span>
+            <svg class="tac-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12 3.5L19 6.5V12.2C19 16.3 16 19.3 12 20.6C8 19.3 5 16.3 5 12.2V6.5L12 3.5Z" stroke="currentColor" stroke-width="1.75" />
+              <polyline points="12.8,7.2 10.4,11.6 13.6,12.4 11.1,16.8" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" />
+            </svg>
+            <span class="tac-label">Damage</span>
+          </button>
+        </div>
+      </nav>
+
+      <!-- Bottom-Right Weapon & Ballistics -->
+      <section class="weapon-cluster" aria-label="Weapon and ammunition">
+        <div class="weapon-header">
+          <span class="weapon-alert" id="weapon-alert">LOW AMMO</span>
+          <span class="weapon-name">KESTREL 5.56</span>
+        </div>
+
+        <svg class="weapon-silhouette" id="weapon-svg" viewBox="0 0 180 54" fill="none" aria-hidden="true">
+          <!-- Stock -->
+          <path d="M8 18H28L34 22V32H22L18 39H6V20L8 18Z" fill="#f1f3f5" />
+          <rect x="11" y="22" width="10" height="4" fill="#14181d" />
+          <!-- Upper & Lower Receiver -->
+          <path d="M34 17H92V29H82L78 33H56L52 44H42L45 31H34V17Z" fill="#f1f3f5" />
+          <!-- Holo Optic -->
+          <path d="M52 17V9H74V17H52Z" fill="#f1f3f5" />
+          <rect x="57" y="11" width="12" height="4" fill="#14181d" />
+          <!-- Ejection Port & Bolt Cutout -->
+          <rect x="64" y="20" width="14" height="3.5" fill="#14181d" />
+          <!-- Curved STANAG Magazine -->
+          <g class="weapon-mag-part">
+            <path d="M67 31H80L84 48L72 50L67 31Z" fill="#d6a34a" />
+            <line x1="71" y1="35" x2="78" y2="34" stroke="#14181d" stroke-width="1.4" />
+            <line x1="72.5" y1="41" x2="80" y2="40" stroke="#14181d" stroke-width="1.4" />
+          </g>
+          <!-- Vented Handguard & Foregrip -->
+          <path d="M92 18H144V27H92V18Z" fill="#f1f3f5" />
+          <rect x="98" y="21" width="9" height="2.4" fill="#14181d" />
+          <rect x="111" y="21" width="9" height="2.4" fill="#14181d" />
+          <rect x="124" y="21" width="9" height="2.4" fill="#14181d" />
+          <path d="M116 27H125L122 36H117L116 27Z" fill="#f1f3f5" />
+          <!-- Barrel & Suppressor -->
+          <rect x="144" y="20.5" width="10" height="3.5" fill="#9aa4ae" />
+          <path d="M154 19.2H175V25.2H154V19.2Z" fill="#f1f3f5" />
+        </svg>
+
+        <div class="ammo-readout">
+          <span class="ammo-mag" id="ammo-mag">26</span>
+          <span class="ammo-divider" aria-hidden="true"></span>
+          <span class="ammo-reserve" id="ammo-reserve">150</span>
+        </div>
+
+        <div class="ammo-strip-track" aria-hidden="true">
+          <div class="ammo-strip-fill" id="ammo-strip-fill"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const canvas = document.getElementById('world-canvas');
+      const ctx = canvas.getContext('2d', { alpha: false });
+      const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      // DOM Handles
+      const els = {
+        compassTrack: document.getElementById('compass-track'),
+        compassVisor: document.getElementById('compass-visor'),
+        compassDeg: document.getElementById('compass-deg'),
+        compassExfil: document.getElementById('compass-exfil'),
+        compassMarkers: document.getElementById('compass-markers'),
+        reticle: document.getElementById('reticle'),
+        hitmarkerSvg: document.getElementById('hitmarker-svg'),
+        reloadRingSvg: document.getElementById('reload-ring-svg'),
+        reloadRingArc: document.getElementById('reload-ring-arc'),
+        threatArcWrap: document.getElementById('threat-arc-wrap'),
+        damageVignette: document.getElementById('damage-vignette'),
+        healthNum: document.getElementById('health-num'),
+        healthFill: document.getElementById('health-fill'),
+        healthTrail: document.getElementById('health-trail'),
+        healthFlag: document.getElementById('health-flag'),
+        armorNum: document.getElementById('armor-num'),
+        armorFills: [
+          document.getElementById('armor-fill-0'),
+          document.getElementById('armor-fill-1'),
+          document.getElementById('armor-fill-2')
+        ],
+        armorTrails: [
+          document.getElementById('armor-trail-0'),
+          document.getElementById('armor-trail-1'),
+          document.getElementById('armor-trail-2')
+        ],
+        ammoMag: document.getElementById('ammo-mag'),
+        ammoReserve: document.getElementById('ammo-reserve'),
+        ammoStrip: document.getElementById('ammo-strip-fill'),
+        weaponAlert: document.getElementById('weapon-alert'),
+        weaponSvg: document.getElementById('weapon-svg'),
+        btnSmoke: document.getElementById('btn-smoke'),
+        btnRecon: document.getElementById('btn-recon'),
+        btnReload: document.getElementById('btn-reload'),
+        btnFire: document.getElementById('btn-fire'),
+        btnDamage: document.getElementById('btn-damage'),
+        cdSmoke: document.getElementById('cd-smoke'),
+        cdRecon: document.getElementById('cd-recon'),
+        cdReload: document.getElementById('cd-reload'),
+        timerSmoke: document.getElementById('timer-smoke'),
+        timerRecon: document.getElementById('timer-recon'),
+        timerReload: document.getElementById('timer-reload'),
+        labelSmoke: document.getElementById('label-smoke'),
+        labelRecon: document.getElementById('label-recon'),
+        labelReload: document.getElementById('label-reload')
+      };
+
+      const dockButtons = [
+        els.btnSmoke,
+        els.btnRecon,
+        els.btnReload,
+        els.btnFire,
+        els.btnDamage
+      ];
+
+      // Core Gameplay & HUD State
+      const MAG_SIZE = 30;
+      const EXFIL_HEADING = 42;
+      const PX_PER_DEG = 4.2;
+      const RING_CIRCUMFERENCE = 150.8;
+
+      const state = {
+        width: window.innerWidth,
+        height: window.innerHeight,
+        dpr: Math.min(window.devicePixelRatio || 1, 2),
+        time: 0,
+        // Camera yaw in degrees (0..360), pitch in pixels
+        yaw: EXFIL_HEADING,
+        targetYawOffset: 0,
+        pitch: 0,
+        targetPitch: 0,
+        mouseActive: false,
+        recoilPitch: 0,
+        recoilYaw: 0,
+        flinchX: 0,
+        flinchY: 0,
+        reticleSpread: 0,
+        muzzleFlash: 0,
+        // Vitals
+        health: 100,
+        armor: 100,
+        stimRecovering: false,
+        stimTimer: 0,
+        vignetteFlash: 0,
+        threatAngleDeg: 0,
+        threatTimer: 0,
+        // Weapon
+        mag: 26,
+        reserve: 150,
+        isFiring: false,
+        fireCooldown: 0,
+        reloadActive: false,
+        reloadElapsed: 0,
+        reloadDuration: 1.65,
+        reloadIsCheck: false,
+        recoilVisualTimer: 0,
+        hitmarkerTimer: 0,
+        hitmarkerKill: false,
+        // Abilities
+        smokeActive: 0,
+        smokeActiveDur: 7.5,
+        smokeCooldown: 0,
+        smokeCooldownDur: 11.0,
+        reconActive: 0,
+        reconActiveDur: 6.0,
+        reconCooldown: 0,
+        reconCooldownDur: 10.0,
+        reconWaveProgress: -1
+      };
+
+      // Dynamic World Entities
+      const tracers = [];
+      const sparks = [];
+      const smokePuffs = [];
+      const dustMotes = Array.from({ length: 44 }, () => ({
+        x: Math.random(),
+        y: Math.random(),
+        vx: 0.012 + Math.random() * 0.02,
+        vy: 0.002 + Math.random() * 0.006,
+        size: 1 + Math.random() * 1.6,
+        alpha: 0.14 + Math.random() * 0.24
+      }));
+
+      // Moving Hostile Silhouettes patrolling between industrial cover
+      const hostiles = [
+        { id: 0, angle: 16, minA: 8, maxA: 34, speed: 6.2, dir: 1, depth: 0.76, stride: 0, hp: 2, downed: 0, hitFlash: 0, reconLock: 0, pipEl: null },
+        { id: 1, angle: 41, minA: 29, maxA: 55, speed: 5.4, dir: -1, depth: 0.86, stride: 1.4, hp: 2, downed: 0, hitFlash: 0, reconLock: 0, pipEl: null },
+        { id: 2, angle: 59, minA: 46, maxA: 72, speed: 7.1, dir: 1, depth: 0.72, stride: 2.9, hp: 2, downed: 0, hitFlash: 0, reconLock: 0, pipEl: null },
+        { id: 3, angle: 78, minA: 64, maxA: 88, speed: 5.0, dir: -1, depth: 0.81, stride: 4.1, hp: 2, downed: 0, hitFlash: 0, reconLock: 0, pipEl: null },
+        { id: 4, angle: 3, minA: -10, maxA: 15, speed: 5.8, dir: 1, depth: 0.84, stride: 5.2, hp: 2, downed: 0, hitFlash: 0, reconLock: 0, pipEl: null }
+      ];
+
+      // Build Compass Tape (-180 to 540 degrees for seamless wrapping)
+      function buildCompass() {
+        const cardinals = {
+          0: 'N', 45: 'NE', 90: 'E', 135: 'SE',
+          180: 'S', 225: 'SW', 270: 'W', 315: 'NW'
+        };
+        const frag = document.createDocumentFragment();
+        for (let deg = -180; deg <= 540; deg += 5) {
+          const norm = ((deg % 360) + 360) % 360;
+          const isCardinal = cardinals[norm] !== undefined;
+          const isMajor = norm % 15 === 0;
+          const tick = document.createElement('div');
+          tick.className = 'compass-tick' + (isCardinal ? ' is-cardinal' : isMajor ? ' is-major' : '');
+          tick.style.left = `${(deg + 180) * PX_PER_DEG}px`;
+
+          if (isCardinal || norm % 30 === 0) {
+            const lbl = document.createElement('span');
+            lbl.className = 'compass-label';
+            lbl.textContent = isCardinal ? cardinals[norm] : String(norm).padStart(3, '0');
+            tick.appendChild(lbl);
+          }
+
+          const line = document.createElement('span');
+          line.className = 'compass-tick-line';
+          tick.appendChild(line);
+          frag.appendChild(tick);
+        }
+        els.compassTrack.appendChild(frag);
+
+        // Create compass threat pips for recon scan
+        hostiles.forEach((h) => {
+          const pip = document.createElement('span');
+          pip.className = 'compass-threat-pip';
+          els.compassMarkers.appendChild(pip);
+          h.pipEl = pip;
+        });
+      }
+
+      function normalizeDeg(d) {
+        return ((d % 360) + 360) % 360;
+      }
+
+      function shortestAngleDiff(target, source) {
+        return ((target - source + 540) % 360) - 180;
+      }
+
+      // Sync Vitals DOM (GPU-only scaleX transforms)
+      function syncVitalsDOM() {
+        const hpInt = Math.max(0, Math.round(state.health));
+        const arInt = Math.max(0, Math.round(state.armor));
+        const hpRatio = Math.max(0, Math.min(1, state.health / 100));
+
+        els.healthNum.textContent = String(hpInt);
+        els.healthFill.style.transform = `scaleX(${hpRatio.toFixed(4)})`;
+        els.healthTrail.style.transform = `scaleX(${hpRatio.toFixed(4)})`;
+
+        const isLow = hpInt <= 30 && !state.stimRecovering;
+        els.healthNum.classList.toggle('is-low', isLow);
+        els.healthFill.classList.toggle('is-low', isLow);
+        els.damageVignette.classList.toggle('is-critical', isLow);
+
+        if (state.stimRecovering) {
+          els.healthFlag.textContent = 'MED-STIM';
+          els.healthFlag.classList.add('is-visible', 'is-stim');
+        } else if (isLow) {
+          els.healthFlag.textContent = 'CRITICAL';
+          els.healthFlag.classList.add('is-visible');
+          els.healthFlag.classList.remove('is-stim');
+        } else {
+          els.healthFlag.classList.remove('is-visible', 'is-stim');
+        }
+
+        els.armorNum.textContent = String(arInt);
+        els.armorNum.classList.toggle('is-broken', arInt <= 0);
+
+        for (let i = 0; i < 3; i++) {
+          const segMin = (i * 100) / 3;
+          const segSpan = 100 / 3;
+          const segRatio = Math.max(0, Math.min(1, (state.armor - segMin) / segSpan));
+          els.armorFills[i].style.transform = `scaleX(${segRatio.toFixed(4)})`;
+          els.armorTrails[i].style.transform = `scaleX(${segRatio.toFixed(4)})`;
+        }
+      }
+
+      // Sync Weapon & Ammo DOM
+      function syncWeaponDOM() {
+        els.ammoMag.textContent = String(state.mag).padStart(2, '0');
+        els.ammoReserve.textContent = String(state.reserve);
+
+        const isLow = state.mag <= 7 && !state.reloadActive;
+        els.ammoMag.classList.toggle('is-low', isLow);
+        els.ammoStrip.classList.toggle('is-low', isLow);
+        els.ammoStrip.classList.toggle('is-reloading', state.reloadActive);
+        els.weaponSvg.classList.toggle('is-reloading', state.reloadActive);
+
+        if (state.reloadActive) {
+          const prog = Math.min(1, state.reloadElapsed / state.reloadDuration);
+          els.ammoStrip.style.transform = `scaleX(${prog.toFixed(4)})`;
+          els.weaponAlert.textContent = state.reloadIsCheck ? 'MAG CHECK' : 'RELOADING';
+          els.weaponAlert.classList.add('is-visible', 'is-reloading');
+          els.reloadRingSvg.classList.add('is-active');
+          els.reloadRingArc.style.strokeDashoffset = (RING_CIRCUMFERENCE * (1 - prog)).toFixed(2);
+        } else {
+          els.ammoStrip.style.transform = `scaleX(${(state.mag / MAG_SIZE).toFixed(4)})`;
+          els.reloadRingSvg.classList.remove('is-active');
+          if (state.mag === 0) {
+            els.weaponAlert.textContent = 'EMPTY';
+            els.weaponAlert.classList.add('is-visible');
+            els.weaponAlert.classList.remove('is-reloading');
+          } else if (isLow) {
+            els.weaponAlert.textContent = 'LOW AMMO';
+            els.weaponAlert.classList.add('is-visible');
+            els.weaponAlert.classList.remove('is-reloading');
+          } else {
+            els.weaponAlert.classList.remove('is-visible', 'is-reloading');
+          }
+        }
+      }
+
+      // Sync Ability Buttons (Cooldowns / Active States)
+      function syncAbilitiesDOM() {
+        // Smoke (Q)
+        if (state.smokeActive > 0) {
+          const pct = state.smokeActive / state.smokeActiveDur;
+          els.btnSmoke.classList.add('is-active-ability');
+          els.btnSmoke.classList.remove('is-cooling');
+          els.cdSmoke.style.transform = `scaleY(${pct.toFixed(4)})`;
+          els.timerSmoke.textContent = `${state.smokeActive.toFixed(1)}s`;
+          els.labelSmoke.textContent = 'Active';
+        } else if (state.smokeCooldown > 0) {
+          const pct = state.smokeCooldown / state.smokeCooldownDur;
+          els.btnSmoke.classList.remove('is-active-ability');
+          els.btnSmoke.classList.add('is-cooling');
+          els.cdSmoke.style.transform = `scaleY(${pct.toFixed(4)})`;
+          els.timerSmoke.textContent = `${state.smokeCooldown.toFixed(1)}s`;
+          els.labelSmoke.textContent = 'Smoke';
+        } else {
+          els.btnSmoke.classList.remove('is-active-ability', 'is-cooling');
+          els.cdSmoke.style.transform = 'scaleY(0)';
+          els.timerSmoke.textContent = '';
+          els.labelSmoke.textContent = 'Smoke';
+        }
+
+        // Recon (E)
+        if (state.reconActive > 0) {
+          const pct = state.reconActive / state.reconActiveDur;
+          els.btnRecon.classList.add('is-active-ability');
+          els.btnRecon.classList.remove('is-cooling');
+          els.cdRecon.style.transform = `scaleY(${pct.toFixed(4)})`;
+          els.timerRecon.textContent = `${state.reconActive.toFixed(1)}s`;
+          els.labelRecon.textContent = 'Active';
+        } else if (state.reconCooldown > 0) {
+          const pct = state.reconCooldown / state.reconCooldownDur;
+          els.btnRecon.classList.remove('is-active-ability');
+          els.btnRecon.classList.add('is-cooling');
+          els.cdRecon.style.transform = `scaleY(${pct.toFixed(4)})`;
+          els.timerRecon.textContent = `${state.reconCooldown.toFixed(1)}s`;
+          els.labelRecon.textContent = 'Recon';
+        } else {
+          els.btnRecon.classList.remove('is-active-ability', 'is-cooling');
+          els.cdRecon.style.transform = 'scaleY(0)';
+          els.timerRecon.textContent = '';
+          els.labelRecon.textContent = 'Recon';
+        }
+
+        // Reload (R)
+        if (state.reloadActive) {
+          const rem = Math.max(0, state.reloadDuration - state.reloadElapsed);
+          const prog = 1 - state.reloadElapsed / state.reloadDuration;
+          els.btnReload.classList.add('is-active-ability');
+          els.cdReload.style.transform = `scaleY(${prog.toFixed(4)})`;
+          els.timerReload.textContent = `${rem.toFixed(1)}s`;
+          els.labelReload.textContent = state.reloadIsCheck ? 'Check' : 'Cycling';
+        } else {
+          els.btnReload.classList.remove('is-active-ability', 'is-cooling');
+          els.cdReload.style.transform = 'scaleY(0)';
+          els.timerReload.textContent = '';
+          els.labelReload.textContent = 'Reload';
+        }
+      }
+
+      // World projection helper (angle in degrees -> screen X)
+      function worldAngleToX(angleDeg, parallax = 0.78) {
+        const diff = shortestAngleDiff(angleDeg, state.yaw);
+        const pxPerWorldDeg = (state.width / 82) * parallax;
+        return state.width * 0.5 + diff * pxPerWorldDeg + state.flinchX;
+      }
+
+      // =========================================================================
+      // CORE ACTIONS (Wired identically to Keyboard + On-Screen Buttons)
+      // =========================================================================
+      function flashButtonPress(btn, ms = 110) {
+        btn.classList.add('is-pressed');
+        window.setTimeout(() => btn.classList.remove('is-pressed'), ms);
+      }
+
+      function triggerFire() {
+        if (state.reloadActive) return;
+        if (state.mag <= 0) {
+          triggerReload();
+          return;
+        }
+        if (state.fireCooldown > 0) return;
+
+        state.mag -= 1;
+        state.fireCooldown = 0.115;
+        state.muzzleFlash = 0.065;
+        state.reticleSpread = Math.min(22, state.reticleSpread + 7.5);
+        if (!prefersReducedMotion) {
+          state.recoilPitch = Math.min(18, state.recoilPitch + 5.2);
+          state.recoilYaw += (Math.random() - 0.5) * 2.4;
+        }
+        state.recoilVisualTimer = 0.075;
+        els.weaponSvg.classList.add('is-recoil');
+
+        // Spawn outgoing tracer toward center reticle
+        const cx = state.width * 0.5 + (Math.random() - 0.5) * 14;
+        const cy = state.height * 0.5 + (Math.random() - 0.5) * 12;
+        tracers.push({
+          x0: state.width * 0.72,
+          y0: state.height * 0.94,
+          x1: cx,
+          y1: cy,
+          life: 0.11,
+          maxLife: 0.11,
+          hostile: false
+        });
+
+        // Hit detection against moving target silhouettes near center reticle
+        let landedHit = false;
+        let killed = false;
+        const horizonY = state.height * 0.45 + state.pitch + state.flinchY - state.recoilPitch;
+
+        for (const h of hostiles) {
+          if (h.downed > 0) continue;
+          const hx = worldAngleToX(h.angle, h.depth);
+          const scale = (0.58 + (h.depth - 0.68) * 1.45) * Math.min(1.15, Math.max(0.72, state.height / 760));
+          const footY = horizonY + (h.depth - 0.62) * state.height * 0.48;
+          const bodyHeight = 96 * scale;
+          const headY = footY - bodyHeight;
+          const hitHalfW = Math.max(22, 24 * scale);
+
+          if (Math.abs(cx - hx) <= hitHalfW && cy >= headY - 12 && cy <= footY + 14) {
+            landedHit = true;
+            h.hp -= 1;
+            h.hitFlash = 0.18;
+            if (h.hp <= 0) {
+              h.downed = 3.4;
+              killed = true;
+            }
+            spawnSparks(hx, Math.max(headY + 18, Math.min(footY - 16, cy)), killed ? '#d94436' : '#f1f3f5', 7);
+            break;
+          }
+        }
+
+        if (!landedHit) {
+          spawnSparks(cx, cy, '#d6a34a', 4);
+        } else {
+          state.hitmarkerTimer = 0.19;
+          state.hitmarkerKill = killed;
+          els.hitmarkerSvg.classList.add('is-hit');
+          els.hitmarkerSvg.classList.toggle('is-kill', killed);
+        }
+
+        syncWeaponDOM();
+        if (state.mag === 0) {
+          window.setTimeout(() => {
+            if (state.mag === 0 && !state.reloadActive) triggerReload();
+          }, 220);
+        }
+      }
+
+      function triggerReload() {
+        if (state.reloadActive) return;
+
+        // Keep prototype permanently playable if reserve ever depletes
+        if (state.reserve <= 0 && state.mag < MAG_SIZE) {
+          state.reserve = 120;
+        }
+
+        state.reloadIsCheck = state.mag === MAG_SIZE;
+        state.reloadDuration = state.reloadIsCheck ? 0.85 : 1.65;
+        state.reloadActive = true;
+        state.reloadElapsed = 0;
+        flashButtonPress(els.btnReload);
+        syncWeaponDOM();
+        syncAbilitiesDOM();
+      }
+
+      function triggerSmoke() {
+        if (state.smokeActive > 0 || state.smokeCooldown > 0) return;
+        state.smokeActive = state.smokeActiveDur;
+        state.smokeCooldown = state.smokeCooldownDur;
+        flashButtonPress(els.btnSmoke);
+
+        // Spawn layered volumetric smoke screen anchored around current aim bearing
+        const centerAngle = state.yaw;
+        for (let i = 0; i < 34; i++) {
+          smokePuffs.push({
+            angleOffset: (Math.random() - 0.5) * 28,
+            baseAngle: centerAngle,
+            depth: 0.78 + Math.random() * 0.16,
+            yLift: 12 + Math.random() * 88,
+            radius: 34 + Math.random() * 54,
+            driftSpeed: (Math.random() - 0.35) * 2.1,
+            age: 0,
+            delay: Math.random() * 0.55,
+            maxAge: state.smokeActiveDur + 0.8 + Math.random() * 1.1,
+            shade: 0.4 + Math.random() * 0.55
+          });
+        }
+        syncAbilitiesDOM();
+      }
+
+      function triggerRecon() {
+        if (state.reconActive > 0 || state.reconCooldown > 0) return;
+        state.reconActive = state.reconActiveDur;
+        state.reconCooldown = state.reconCooldownDur;
+        state.reconWaveProgress = 0;
+        flashButtonPress(els.btnRecon);
+        syncAbilitiesDOM();
+      }
+
+      function triggerDamage() {
+        if (state.stimRecovering) return;
+        flashButtonPress(els.btnDamage);
+
+        const incomingDmg = 24;
+        if (state.armor > 0) {
+          const armorAbsorb = Math.min(state.armor, incomingDmg * 0.72);
+          state.armor = Math.max(0, state.armor - armorAbsorb);
+          state.health = Math.max(0, state.health - (incomingDmg - armorAbsorb));
+        } else {
+          state.health = Math.max(0, state.health - incomingDmg);
+        }
+
+        // Pick a live hostile bearing for realistic directional threat arc
+        const live = hostiles.filter((h) => h.downed <= 0);
+        const shooter = live.length ? live[Math.floor(Math.random() * live.length)] : null;
+        if (shooter) {
+          const diff = shortestAngleDiff(shooter.angle, state.yaw);
+          state.threatAngleDeg = Math.max(-135, Math.min(135, diff * 1.7));
+          const sx = worldAngleToX(shooter.angle, shooter.depth);
+          const sy = state.height * 0.45 + (shooter.depth - 0.62) * state.height * 0.38;
+          tracers.push({
+            x0: sx,
+            y0: sy,
+            x1: state.width * (0.42 + Math.random() * 0.16),
+            y1: state.height * 0.85,
+            life: 0.15,
+            maxLife: 0.15,
+            hostile: true
+          });
+        } else {
+          state.threatAngleDeg = (Math.random() - 0.5) * 160;
+        }
+
+        state.threatTimer = 0.75;
+        state.vignetteFlash = 0.45;
+        if (!prefersReducedMotion) {
+          state.flinchX = (state.threatAngleDeg >= 0 ? -1 : 1) * 11;
+          state.flinchY = 8;
+        }
+
+        if (state.health <= 0) {
+          state.stimRecovering = true;
+          state.stimTimer = 1.15;
+        }
+
+        syncVitalsDOM();
+      }
+
+      function spawnSparks(x, y, color, count) {
+        for (let i = 0; i < count; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const spd = 60 + Math.random() * 170;
+          sparks.push({
+            x,
+            y,
+            vx: Math.cos(a) * spd,
+            vy: Math.sin(a) * spd - 45,
+            color,
+            life: 0.16 + Math.random() * 0.14,
+            maxLife: 0.3
+          });
+        }
+      }
+
+      // =========================================================================
+      // INPUT WIRING (Mouse, Touch, Keyboard, Explicit Focus Graph)
+      // =========================================================================
+      els.btnSmoke.addEventListener('click', triggerSmoke);
+      els.btnRecon.addEventListener('click', triggerRecon);
+      els.btnReload.addEventListener('click', triggerReload);
+      els.btnDamage.addEventListener('click', triggerDamage);
+
+      let fireHandledByPointer = false;
+
+      els.btnFire.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0) return;
+        fireHandledByPointer = true;
+        state.isFiring = true;
+        els.btnFire.classList.add('is-pressed');
+        triggerFire();
+      });
+
+      els.btnFire.addEventListener('click', () => {
+        if (fireHandledByPointer) {
+          fireHandledByPointer = false;
+          return;
+        }
+        flashButtonPress(els.btnFire);
+        triggerFire();
+      });
+
+      const stopFire = () => {
+        state.isFiring = false;
+        els.btnFire.classList.remove('is-pressed');
+        window.setTimeout(() => {
+          fireHandledByPointer = false;
+        }, 0);
+      };
+      window.addEventListener('pointerup', stopFire);
+      window.addEventListener('pointercancel', stopFire);
+      window.addEventListener('blur', stopFire);
+
+      canvas.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0) return;
+        if (document.activeElement && dockButtons.includes(document.activeElement)) {
+          document.activeElement.blur();
+        }
+        state.isFiring = true;
+        els.btnFire.classList.add('is-pressed');
+        triggerFire();
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        const nx = (e.clientX / Math.max(1, state.width)) * 2 - 1;
+        const ny = (e.clientY / Math.max(1, state.height)) * 2 - 1;
+        state.mouseActive = true;
+        state.targetYawOffset = nx * 46;
+        state.targetPitch = ny * 16;
+      });
+
+      window.addEventListener('keydown', (e) => {
+        const tag = e.target && e.target.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target && e.target.isContentEditable)) {
+          return;
+        }
+
+        if (e.code === 'Space') {
+          e.preventDefault();
+          if (!state.isFiring) {
+            state.isFiring = true;
+            els.btnFire.classList.add('is-pressed');
+          }
+          triggerFire();
+          return;
+        }
+
+        if (e.repeat) return;
+
+        switch (e.code) {
+          case 'KeyQ':
+            triggerSmoke();
+            break;
+          case 'KeyE':
+            triggerRecon();
+            break;
+          case 'KeyR':
+            triggerReload();
+            break;
+          case 'KeyH':
+            triggerDamage();
+            break;
+          case 'ArrowRight': {
+            const idx = dockButtons.indexOf(document.activeElement);
+            const next = idx === -1 ? 0 : (idx + 1) % dockButtons.length;
+            dockButtons[next].focus();
+            e.preventDefault();
+            break;
+          }
+          case 'ArrowLeft': {
+            const idx = dockButtons.indexOf(document.activeElement);
+            const prev = idx === -1 ? dockButtons.length - 1 : (idx - 1 + dockButtons.length) % dockButtons.length;
+            dockButtons[prev].focus();
+            e.preventDefault();
+            break;
+          }
+          case 'Escape':
+            if (document.activeElement && dockButtons.includes(document.activeElement)) {
+              document.activeElement.blur();
+            }
+            break;
+          default:
+            break;
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        if (e.code === 'Space') {
+          stopFire();
+        }
+      });
+
+      // =========================================================================
+      // CANVAS RENDERING — BRIGHT OVERCAST SKY + DARK INDUSTRIAL YARD + SILHOUETTES
+      // =========================================================================
+      function resizeCanvas() {
+        state.width = window.innerWidth;
+        state.height = window.innerHeight;
+        state.dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(state.width * state.dpr);
+        canvas.height = Math.floor(state.height * state.dpr);
+        ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+      }
+
+      window.addEventListener('resize', resizeCanvas);
+
+      function drawOvercastSky(W, H, horizonY) {
+        // Bright realistic overcast sky (high daylight luminance behind top compass!)
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY + 18);
+        skyGrad.addColorStop(0, '#b5c1ca');
+        skyGrad.addColorStop(0.42, '#d5dfe6');
+        skyGrad.addColorStop(0.84, '#e6edf1');
+        skyGrad.addColorStop(1, '#eef2f4');
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, W, horizonY + 20);
+
+        // Diffused sunlit overcast glow break
+        const sunX = worldAngleToX(22, 0.22);
+        const sunGlow = ctx.createRadialGradient(sunX, horizonY * 0.42, 16, sunX, horizonY * 0.42, W * 0.44);
+        sunGlow.addColorStop(0, 'rgba(255, 255, 255, 0.56)');
+        sunGlow.addColorStop(0.5, 'rgba(242, 246, 249, 0.22)');
+        sunGlow.addColorStop(1, 'rgba(242, 246, 249, 0)');
+        ctx.fillStyle = sunGlow;
+        ctx.fillRect(0, 0, W, horizonY + 12);
+
+        // Slow-drifting layered overcast stratus clouds
+        const cloudDrift = state.time * 4.5;
+        const cloudOffset = -state.yaw * 1.4;
+        ctx.fillStyle = 'rgba(154, 167, 178, 0.26)';
+        for (let i = -2; i < 8; i++) {
+          const cx = ((i * 290 + cloudOffset + cloudDrift) % (W + 520)) - 220;
+          const cy = horizonY * (0.24 + (i % 3) * 0.16);
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, 185, 28 + (i % 2) * 14, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Distant extraction smoke plume rising at EXFIL bearing (042 deg)
+        const exfilX = worldAngleToX(EXFIL_HEADING, 0.42);
+        for (let i = 0; i < 9; i++) {
+          const t = (state.time * 0.22 + i * 0.12) % 1;
+          const px = exfilX + Math.sin(state.time * 0.7 + i) * 10 + t * 44;
+          const py = horizonY - t * horizonY * 0.74;
+          const pr = 10 + t * 32;
+          ctx.fillStyle = `rgba(116, 125, 134, ${(1 - t) * 0.26})`;
+          ctx.beginPath();
+          ctx.arc(px, py, pr, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        // Subtle distant ochre extraction flare point on horizon
+        const flareGrad = ctx.createRadialGradient(exfilX, horizonY - 4, 1, exfilX, horizonY - 4, 18);
+        flareGrad.addColorStop(0, 'rgba(214, 163, 74, 0.85)');
+        flareGrad.addColorStop(1, 'rgba(214, 163, 74, 0)');
+        ctx.fillStyle = flareGrad;
+        ctx.fillRect(exfilX - 20, horizonY - 24, 40, 26);
+      }
+
+      function drawFarSkyline(W, horizonY) {
+        const baseShift = worldAngleToX(42, 0.36) - W * 0.5;
+        ctx.fillStyle = '#9aa7b1';
+
+        // Distant sawtooth warehouses, cooling silos & cranes
+        const blocks = [
+          { x: -620, w: 180, h: 48 },
+          { x: -410, w: 96, h: 72 },
+          { x: -290, w: 220, h: 42 },
+          { x: -50, w: 145, h: 58 },
+          { x: 115, w: 195, h: 38 },
+          { x: 340, w: 120, h: 68 },
+          { x: 480, w: 210, h: 46 }
+        ];
+        for (const b of blocks) {
+          ctx.fillRect(W * 0.5 + baseShift + b.x, horizonY - b.h, b.w, b.h + 4);
+        }
+
+        // Gantry cranes & lattice mast silhouettes
+        ctx.strokeStyle = '#85939e';
+        ctx.lineWidth = 2;
+        const cranes = [-340, 185, 420];
+        for (const cxOff of cranes) {
+          const cx = W * 0.5 + baseShift + cxOff;
+          ctx.beginPath();
+          ctx.moveTo(cx, horizonY);
+          ctx.lineTo(cx, horizonY - 118);
+          ctx.lineTo(cx + 84, horizonY - 126);
+          ctx.moveTo(cx - 24, horizonY - 112);
+          ctx.lineTo(cx + 84, horizonY - 126);
+          ctx.moveTo(cx + 62, horizonY - 124);
+          ctx.lineTo(cx + 62, horizonY - 82);
+          ctx.stroke();
+        }
+
+        // Horizon atmospheric mist band unifying sky & yard
+        const mistGrad = ctx.createLinearGradient(0, horizonY - 24, 0, horizonY + 26);
+        mistGrad.addColorStop(0, 'rgba(232, 238, 242, 0)');
+        mistGrad.addColorStop(0.55, 'rgba(214, 222, 228, 0.52)');
+        mistGrad.addColorStop(1, 'rgba(66, 75, 83, 0)');
+        ctx.fillStyle = mistGrad;
+        ctx.fillRect(0, horizonY - 24, W, 50);
+      }
+
+      function drawIndustrialGround(W, H, horizonY) {
+        // Dark wet concrete industrial tarmac
+        const groundGrad = ctx.createLinearGradient(0, horizonY, 0, H);
+        groundGrad.addColorStop(0, '#505a62');
+        groundGrad.addColorStop(0.18, '#30373d');
+        groundGrad.addColorStop(0.52, '#1d2227');
+        groundGrad.addColorStop(1, '#101418');
+        ctx.fillStyle = groundGrad;
+        ctx.fillRect(0, horizonY, W, H - horizonY);
+
+        // Perspective concrete tarmac seams
+        const vanishX = worldAngleToX(42, 0.55);
+        ctx.strokeStyle = 'rgba(241, 243, 245, 0.05)';
+        ctx.lineWidth = 1;
+        for (let i = -8; i <= 8; i++) {
+          ctx.beginPath();
+          ctx.moveTo(vanishX + i * 32, horizonY + 8);
+          ctx.lineTo(vanishX + i * 240, H);
+          ctx.stroke();
+        }
+
+        // Subtle wet tarmac overcast sky reflection puddles
+        ctx.fillStyle = 'rgba(212, 222, 230, 0.09)';
+        const puddles = [
+          { angle: 24, depth: 0.78, rx: 86, ry: 11 },
+          { angle: 51, depth: 0.85, rx: 112, ry: 15 },
+          { angle: 70, depth: 0.74, rx: 72, ry: 9 }
+        ];
+        for (const p of puddles) {
+          const px = worldAngleToX(p.angle, p.depth);
+          const py = horizonY + (p.depth - 0.58) * H * 0.62;
+          ctx.beginPath();
+          ctx.ellipse(px, py, p.rx, p.ry, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      function drawShippingContainer(x, bottomY, w, h, bodyColor, ribColor) {
+        // Main weathered steel body
+        ctx.fillStyle = bodyColor;
+        ctx.fillRect(x, bottomY - h, w, h);
+
+        // Vertical corrugated steel ribs
+        ctx.fillStyle = ribColor;
+        for (let rx = x + 6; rx < x + w - 6; rx += 10) {
+          ctx.fillRect(rx, bottomY - h + 4, 3, h - 8);
+        }
+
+        // Overcast sky rim light along top edge
+        ctx.fillStyle = 'rgba(222, 231, 238, 0.24)';
+        ctx.fillRect(x, bottomY - h, w, 2);
+
+        // Ground contact shadow
+        ctx.fillStyle = 'rgba(8, 10, 12, 0.55)';
+        ctx.fillRect(x - 6, bottomY - 2, w + 12, 7);
+      }
+
+      function drawMidgroundCover(W, H, horizonY) {
+        // Back industrial warehouse wall
+        const hangarX = worldAngleToX(5, 0.62);
+        const hangarY = horizonY + H * 0.06;
+        ctx.fillStyle = '#2a3239';
+        ctx.fillRect(hangarX - 240, hangarY - 126, 360, 126);
+        ctx.fillStyle = '#191e23';
+        ctx.fillRect(hangarX - 180, hangarY - 76, 110, 76);
+        ctx.fillStyle = 'rgba(220, 230, 238, 0.16)';
+        ctx.fillRect(hangarX - 240, hangarY - 126, 360, 2);
+
+        // Right-side concrete control tower & loading dock
+        const dockX = worldAngleToX(74, 0.64);
+        const dockY = horizonY + H * 0.07;
+        ctx.fillStyle = '#252c32';
+        ctx.fillRect(dockX - 95, dockY - 138, 230, 138);
+        ctx.fillStyle = '#15191d';
+        ctx.fillRect(dockX - 72, dockY - 118, 96, 22);
+        ctx.fillStyle = 'rgba(220, 230, 238, 0.14)';
+        ctx.fillRect(dockX - 95, dockY - 138, 230, 2);
+
+        // Midground containers (provide authentic cover lanes for patrolling silhouettes)
+        const c1x = worldAngleToX(21, 0.72);
+        drawShippingContainer(c1x - 110, horizonY + H * 0.11, 178, 72, '#272f36', '#1e252b');
+        drawShippingContainer(c1x - 90, horizonY + H * 0.11 - 72, 148, 60, '#373e44', '#2a3137');
+
+        const c2x = worldAngleToX(61, 0.75);
+        drawShippingContainer(c2x - 84, horizonY + H * 0.14, 196, 78, '#3a342c', '#2b2620');
+
+        // Low concrete barrier mid-center with subtle weathered hazard striping
+        const bMidX = worldAngleToX(42, 0.8);
+        const bMidY = horizonY + H * 0.17;
+        ctx.fillStyle = '#23282e';
+        ctx.beginPath();
+        ctx.moveTo(bMidX - 68, bMidY);
+        ctx.lineTo(bMidX - 56, bMidY - 28);
+        ctx.lineTo(bMidX + 56, bMidY - 28);
+        ctx.lineTo(bMidX + 68, bMidY);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = 'rgba(214, 163, 74, 0.24)';
+        for (let sx = -46; sx <= 38; sx += 18) {
+          ctx.beginPath();
+          ctx.moveTo(bMidX + sx, bMidY - 12);
+          ctx.lineTo(bMidX + sx + 8, bMidY - 12);
+          ctx.lineTo(bMidX + sx + 4, bMidY - 20);
+          ctx.lineTo(bMidX + sx - 4, bMidY - 20);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.fillStyle = 'rgba(218, 228, 236, 0.2)';
+        ctx.fillRect(bMidX - 56, bMidY - 28, 112, 2);
+
+        // Industrial chain-link fence stanchions along yard perimeter
+        ctx.strokeStyle = 'rgba(130, 142, 152, 0.22)';
+        ctx.lineWidth = 1.2;
+        for (let ang = -8; ang <= 94; ang += 12) {
+          const fx = worldAngleToX(ang, 0.66);
+          const fy = horizonY + H * 0.08;
+          ctx.beginPath();
+          ctx.moveTo(fx, fy);
+          ctx.lineTo(fx, fy - 42);
+          ctx.lineTo(fx + 6, fy - 48);
+          ctx.stroke();
+        }
+      }
+
+      function drawHostileSilhouettes(H, horizonY, overlayReconOnly) {
+        for (const h of hostiles) {
+          if (h.downed > 0) continue;
+          const x = worldAngleToX(h.angle, h.depth);
+          if (x < -80 || x > state.width + 80) continue;
+
+          const scale = (0.58 + (h.depth - 0.68) * 1.45) * Math.min(1.15, Math.max(0.72, H / 760));
+          const footY = horizonY + (h.depth - 0.62) * H * 0.48;
+          const bob = Math.abs(Math.sin(h.stride)) * 3.5 * scale;
+          const legSwing = Math.sin(h.stride) * 9 * scale;
+          const facing = h.dir >= 0 ? 1 : -1;
+
+          if (!overlayReconOnly) {
+            ctx.save();
+            ctx.translate(x, footY - bob);
+
+            // Ground shadow
+            ctx.fillStyle = 'rgba(7, 9, 11, 0.55)';
+            ctx.beginPath();
+            ctx.ellipse(0, bob + 2, 16 * scale, 4.5 * scale, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            const fillCol = h.hitFlash > 0 ? '#d94436' : '#13171b';
+            ctx.fillStyle = fillCol;
+            ctx.strokeStyle = fillCol;
+            ctx.lineCap = 'round';
+
+            // Legs (tactical stride)
+            ctx.lineWidth = 6.2 * scale;
+            ctx.beginPath();
+            ctx.moveTo(-4 * scale, -38 * scale);
+            ctx.lineTo(-4 * scale + legSwing, -18 * scale);
+            ctx.lineTo(-5 * scale + legSwing * 1.15, 0);
+            ctx.moveTo(4 * scale, -38 * scale);
+            ctx.lineTo(4 * scale - legSwing, -18 * scale);
+            ctx.lineTo(5 * scale - legSwing * 1.15, 0);
+            ctx.stroke();
+
+            // Plate carrier torso
+            ctx.beginPath();
+            ctx.moveTo(-12 * scale, -72 * scale);
+            ctx.lineTo(12 * scale, -72 * scale);
+            ctx.lineTo(9.5 * scale, -37 * scale);
+            ctx.lineTo(-9.5 * scale, -37 * scale);
+            ctx.closePath();
+            ctx.fill();
+
+            // Tactical helmeted head
+            ctx.beginPath();
+            ctx.arc(0, -83 * scale, 8.2 * scale, 0, Math.PI * 2);
+            ctx.fill();
+            // Helmet visor brim
+            ctx.fillRect(-9 * scale, -86 * scale, 18 * scale, 4 * scale);
+
+            // Rifle held across chest
+            ctx.lineWidth = 3.2 * scale;
+            ctx.beginPath();
+            ctx.moveTo(-6 * facing * scale, -60 * scale);
+            ctx.lineTo(24 * facing * scale, -64 * scale);
+            ctx.stroke();
+
+            // Subtle overcast top rim highlight for separation against dark warehouses
+            ctx.strokeStyle = 'rgba(186, 200, 212, 0.36)';
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.arc(0, -83 * scale, 8.2 * scale, Math.PI * 1.1, Math.PI * 1.9);
+            ctx.stroke();
+
+            ctx.restore();
+          }
+
+          // Recon pulse world-space threat lock (renders cleanly over smoke & cover!)
+          if (overlayReconOnly && h.reconLock > 0.02) {
+            const topY = footY - 98 * scale;
+            const alpha = Math.min(1, h.reconLock);
+            const distM = Math.round(78 - (h.depth - 0.7) * 140);
+
+            ctx.save();
+            ctx.strokeStyle = `rgba(214, 163, 74, ${alpha.toFixed(3)})`;
+            ctx.fillStyle = `rgba(214, 163, 74, ${(alpha * 0.16).toFixed(3)})`;
+            ctx.lineWidth = 1.5;
+
+            // Precision corner brackets around silhouette
+            const bw = 20 * scale;
+            const bh = 90 * scale;
+            const bx = x - bw;
+            const by = footY - bh;
+            const c = 7;
+
+            ctx.beginPath();
+            ctx.moveTo(bx, by + c); ctx.lineTo(bx, by); ctx.lineTo(bx + c, by);
+            ctx.moveTo(bx + bw * 2 - c, by); ctx.lineTo(bx + bw * 2, by); ctx.lineTo(bx + bw * 2, by + c);
+            ctx.moveTo(bx, by + bh - c); ctx.lineTo(bx, by + bh); ctx.lineTo(bx + c, by + bh);
+            ctx.moveTo(bx + bw * 2 - c, by + bh); ctx.lineTo(bx + bw * 2, by + bh); ctx.lineTo(bx + bw * 2, by + bh - c);
+            ctx.stroke();
+
+            // Tactical threat diamond above helmet
+            ctx.beginPath();
+            ctx.moveTo(x, topY - 12);
+            ctx.lineTo(x + 6, topY - 6);
+            ctx.lineTo(x, topY);
+            ctx.lineTo(x - 6, topY - 6);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Distance tag
+            ctx.font = '600 11px "Barlow Condensed", "Bahnschrift", sans-serif';
+            ctx.fillStyle = `rgba(214, 163, 74, ${alpha.toFixed(3)})`;
+            ctx.textAlign = 'center';
+            ctx.fillText(`${distM}M`, x, topY - 16);
+            ctx.restore();
+          }
+        }
+      }
+
+      function drawReconWave(W, H, horizonY) {
+        if (state.reconWaveProgress < 0 || state.reconWaveProgress > 1) return;
+        const p = state.reconWaveProgress;
+        const alpha = (1 - p) * 0.65;
+        const rx = W * (0.12 + p * 0.96);
+        const ry = (H - horizonY) * (0.14 + p * 0.85);
+        const cy = H - (H - horizonY) * (p * 0.84);
+
+        ctx.save();
+        ctx.strokeStyle = `rgba(214, 163, 74, ${alpha.toFixed(3)})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(W * 0.5, cy, rx, ry * 0.32, 0, Math.PI, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = `rgba(241, 243, 245, ${(alpha * 0.45).toFixed(3)})`;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.ellipse(W * 0.5, cy, rx * 0.94, ry * 0.28, 0, Math.PI, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawSmokePlumes(H, horizonY) {
+        if (!smokePuffs.length) return;
+        for (const p of smokePuffs) {
+          if (p.age < p.delay) continue;
+          const localAge = p.age - p.delay;
+          const norm = localAge / p.maxAge;
+          if (norm >= 1) continue;
+
+          const grow = Math.min(1, localAge / 0.85);
+          const fadeOut = norm > 0.74 ? 1 - (norm - 0.74) / 0.26 : 1;
+          const alpha = grow * fadeOut * 0.58;
+          const r = p.radius * (0.38 + grow * 0.92 + norm * 0.35);
+
+          const x = worldAngleToX(p.baseAngle + p.angleOffset + localAge * p.driftSpeed, p.depth);
+          const groundY = horizonY + (p.depth - 0.62) * H * 0.52;
+          const y = groundY - p.yLift * grow - localAge * 5.2;
+
+          const grad = ctx.createRadialGradient(x - r * 0.18, y - r * 0.24, r * 0.1, x, y, r);
+          const hi = Math.round(166 + p.shade * 34);
+          const lo = Math.round(78 + p.shade * 26);
+          grad.addColorStop(0, `rgba(${hi}, ${hi + 5}, ${hi + 9}, ${alpha.toFixed(3)})`);
+          grad.addColorStop(0.58, `rgba(${lo + 32}, ${lo + 36}, ${lo + 40}, ${(alpha * 0.78).toFixed(3)})`);
+          grad.addColorStop(1, `rgba(${lo}, ${lo + 4}, ${lo + 8}, 0)`);
+
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(x, y, r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      function drawForegroundCover(W, H) {
+        const shift = -state.yaw * 0.7 + state.flinchX * 1.4;
+        const flashBoost = state.muzzleFlash > 0 ? state.muzzleFlash / 0.065 : 0;
+
+        // Heavy dark industrial concrete Jersey barrier framing bottom-left
+        ctx.fillStyle = '#111519';
+        ctx.beginPath();
+        ctx.moveTo(-40, H);
+        ctx.lineTo(-40, H * 0.79);
+        ctx.lineTo(W * 0.24 + shift * 0.18, H * 0.82);
+        ctx.lineTo(W * 0.3 + shift * 0.18, H);
+        ctx.closePath();
+        ctx.fill();
+
+        // Top chamfered concrete highlight
+        ctx.strokeStyle = `rgba(190, 204, 216, ${(0.18 + flashBoost * 0.16).toFixed(3)})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-40, H * 0.79);
+        ctx.lineTo(W * 0.24 + shift * 0.18, H * 0.82);
+        ctx.stroke();
+
+        // Right-side dark steel crate & industrial pipe framing bottom-right
+        ctx.fillStyle = '#101418';
+        ctx.beginPath();
+        ctx.moveTo(W + 40, H);
+        ctx.lineTo(W + 40, H * 0.78);
+        ctx.lineTo(W * 0.79 + shift * 0.15, H * 0.83);
+        ctx.lineTo(W * 0.72 + shift * 0.15, H);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = `rgba(214, 163, 74, ${(0.08 + flashBoost * 0.55).toFixed(3)})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(W + 40, H * 0.78);
+        ctx.lineTo(W * 0.79 + shift * 0.15, H * 0.83);
+        ctx.stroke();
+
+        // Subtle warm muzzle flash bounce in lower-right foreground
+        if (flashBoost > 0.01) {
+          const mg = ctx.createRadialGradient(W * 0.75, H * 0.86, 8, W * 0.75, H * 0.86, W * 0.26);
+          mg.addColorStop(0, `rgba(246, 214, 148, ${(flashBoost * 0.55).toFixed(3)})`);
+          mg.addColorStop(0.45, `rgba(214, 163, 74, ${(flashBoost * 0.22).toFixed(3)})`);
+          mg.addColorStop(1, 'rgba(214, 163, 74, 0)');
+          ctx.fillStyle = mg;
+          ctx.fillRect(W * 0.45, H * 0.55, W * 0.55, H * 0.45);
+        }
+      }
+
+      function drawBallisticsAndDust(W, H) {
+        // Tracers
+        for (const t of tracers) {
+          const a = Math.max(0, t.life / t.maxLife);
+          ctx.strokeStyle = t.hostile
+            ? `rgba(217, 68, 54, ${(a * 0.92).toFixed(3)})`
+            : `rgba(246, 232, 198, ${(a * 0.88).toFixed(3)})`;
+          ctx.lineWidth = t.hostile ? 2.2 : 1.7;
+          ctx.beginPath();
+          ctx.moveTo(t.x0, t.y0);
+          ctx.lineTo(t.x1, t.y1);
+          ctx.stroke();
+        }
+
+        // Impact sparks
+        for (const s of sparks) {
+          const a = Math.max(0, s.life / s.maxLife);
+          ctx.fillStyle = s.color;
+          ctx.globalAlpha = a;
+          ctx.fillRect(s.x - 1.5, s.y - 1.5, 3, 3);
+        }
+        ctx.globalAlpha = 1;
+
+        // Drifting atmospheric mist/dust motes
+        ctx.fillStyle = '#dfe6ec';
+        for (const d of dustMotes) {
+          ctx.globalAlpha = d.alpha;
+          ctx.fillRect(d.x * W, d.y * H, d.size, d.size * 0.65);
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      // =========================================================================
+      // MAIN SIMULATION & RENDER LOOP (60/120fps)
+      // =========================================================================
+      let lastTs = performance.now();
+
+      function tick(now) {
+        const dt = Math.min(0.05, (now - lastTs) / 1000);
+        lastTs = now;
+        state.time += dt;
+
+        // Smooth camera yaw/pitch & gentle ambient recon breathing when mouse idle
+        const ambientYaw = state.mouseActive ? Math.sin(state.time * 0.45) * 0.6 : Math.sin(state.time * 0.42) * 9.5;
+        const desiredYaw = normalizeDeg(EXFIL_HEADING + state.targetYawOffset + ambientYaw);
+        const yawDelta = shortestAngleDiff(desiredYaw, state.yaw);
+        state.yaw = normalizeDeg(state.yaw + yawDelta * Math.min(1, dt * 6.5) + state.recoilYaw * dt * 8);
+        state.pitch += (state.targetPitch - state.pitch) * Math.min(1, dt * 7);
+
+        // Spring decay recoil, flinch, reticle bloom
+        state.recoilPitch *= Math.exp(-dt * 14);
+        state.recoilYaw *= Math.exp(-dt * 16);
+        state.flinchX *= Math.exp(-dt * 13);
+        state.flinchY *= Math.exp(-dt * 13);
+        state.reticleSpread = Math.max(0, state.reticleSpread - dt * 44);
+        if (state.muzzleFlash > 0) state.muzzleFlash = Math.max(0, state.muzzleFlash - dt);
+
+        if (state.recoilVisualTimer > 0) {
+          state.recoilVisualTimer -= dt;
+          if (state.recoilVisualTimer <= 0) els.weaponSvg.classList.remove('is-recoil');
+        }
+
+        // Hold-to-fire cadence
+        if (state.fireCooldown > 0) state.fireCooldown = Math.max(0, state.fireCooldown - dt);
+        if (state.isFiring && state.fireCooldown <= 0 && !state.reloadActive && state.mag > 0) {
+          triggerFire();
+        }
+
+        // Reload timer
+        if (state.reloadActive) {
+          state.reloadElapsed += dt;
+          if (state.reloadElapsed >= state.reloadDuration) {
+            state.reloadActive = false;
+            if (!state.reloadIsCheck) {
+              const needed = MAG_SIZE - state.mag;
+              const taken = Math.min(needed, state.reserve);
+              state.mag += taken;
+              state.reserve -= taken;
+              if (state.reserve === 0 && state.mag < MAG_SIZE) {
+                state.reserve = 120;
+              }
+            }
+            state.reloadIsCheck = false;
+          }
+          syncWeaponDOM();
+          syncAbilitiesDOM();
+        }
+
+        // Ability cooldowns & recon wave expansion
+        let abilitiesDirty = false;
+        if (state.smokeActive > 0) {
+          state.smokeActive = Math.max(0, state.smokeActive - dt);
+          abilitiesDirty = true;
+        }
+        if (state.smokeCooldown > 0) {
+          state.smokeCooldown = Math.max(0, state.smokeCooldown - dt);
+          abilitiesDirty = true;
+        }
+        if (state.reconActive > 0) {
+          state.reconActive = Math.max(0, state.reconActive - dt);
+          abilitiesDirty = true;
+        }
+        if (state.reconCooldown > 0) {
+          state.reconCooldown = Math.max(0, state.reconCooldown - dt);
+          abilitiesDirty = true;
+        }
+        if (abilitiesDirty) syncAbilitiesDOM();
+
+        if (state.reconWaveProgress >= 0) {
+          state.reconWaveProgress += dt * 1.15;
+          if (state.reconWaveProgress > 1.05) state.reconWaveProgress = -1;
+        }
+
+        // Emergency Med-Stim auto-stabilization if HP hits 0
+        if (state.stimRecovering) {
+          state.stimTimer -= dt;
+          if (state.stimTimer <= 0) {
+            state.stimRecovering = false;
+            state.health = 100;
+            state.armor = 100;
+            syncVitalsDOM();
+          }
+        }
+
+        // Hitmarker decay
+        if (state.hitmarkerTimer > 0) {
+          state.hitmarkerTimer -= dt;
+          if (state.hitmarkerTimer <= 0) {
+            els.hitmarkerSvg.classList.remove('is-hit', 'is-kill');
+          }
+        }
+
+        // Threat arc & damage vignette decay
+        if (state.threatTimer > 0) {
+          state.threatTimer = Math.max(0, state.threatTimer - dt);
+          els.threatArcWrap.style.opacity = Math.min(1, state.threatTimer / 0.55).toFixed(3);
+          els.threatArcWrap.style.transform = `rotate(${state.threatAngleDeg.toFixed(1)}deg)`;
+        } else {
+          els.threatArcWrap.style.opacity = '0';
+        }
+
+        if (state.vignetteFlash > 0) {
+          state.vignetteFlash = Math.max(0, state.vignetteFlash - dt);
+          if (!els.damageVignette.classList.contains('is-critical')) {
+            els.damageVignette.style.opacity = (state.vignetteFlash / 0.45 * 0.85).toFixed(3);
+          }
+        } else if (!els.damageVignette.classList.contains('is-critical')) {
+          els.damageVignette.style.opacity = '0';
+        }
+
+        // Update patrolling silhouettes
+        for (const h of hostiles) {
+          if (h.downed > 0) {
+            h.downed -= dt;
+            if (h.downed <= 0) {
+              h.hp = 2;
+              h.angle = h.dir > 0 ? h.minA : h.maxA;
+            }
+          } else {
+            h.angle += h.dir * h.speed * dt;
+            h.stride += dt * (4.8 + h.speed * 0.35);
+            if (h.angle >= h.maxA) { h.angle = h.maxA; h.dir = -1; }
+            if (h.angle <= h.minA) { h.angle = h.minA; h.dir = 1; }
+          }
+          if (h.hitFlash > 0) h.hitFlash = Math.max(0, h.hitFlash - dt);
+
+          // Recon tag activation
+          if (state.reconActive > 0 && h.downed <= 0) {
+            const targetLock = state.reconActive < 1.0 ? state.reconActive : 1;
+            h.reconLock += (targetLock - h.reconLock) * Math.min(1, dt * 10);
+          } else {
+            h.reconLock = Math.max(0, h.reconLock - dt * 3.5);
+          }
+        }
+
+        // Update tracers, sparks, smoke puffs, atmospheric dust
+        for (let i = tracers.length - 1; i >= 0; i--) {
+          tracers[i].life -= dt;
+          if (tracers[i].life <= 0) tracers.splice(i, 1);
+        }
+        for (let i = sparks.length - 1; i >= 0; i--) {
+          const s = sparks[i];
+          s.x += s.vx * dt;
+          s.y += s.vy * dt;
+          s.vy += 280 * dt;
+          s.life -= dt;
+          if (s.life <= 0) sparks.splice(i, 1);
+        }
+        for (let i = smokePuffs.length - 1; i >= 0; i--) {
+          smokePuffs[i].age += dt;
+          if (smokePuffs[i].age >= smokePuffs[i].maxAge + smokePuffs[i].delay) {
+            smokePuffs.splice(i, 1);
+          }
+        }
+        for (const d of dustMotes) {
+          d.x = (d.x + d.vx * dt) % 1;
+          d.y = (d.y + d.vy * dt) % 1;
+        }
+
+        // Update high-frequency HUD transforms directly (zero layout thrash)
+        const visorW = els.compassVisor.clientWidth || 460;
+        const trackOffset = visorW * 0.5 - (state.yaw + 180) * PX_PER_DEG;
+        els.compassTrack.style.transform = `translate3d(${trackOffset.toFixed(2)}px, 0, 0)`;
+        els.compassDeg.textContent = `${String(Math.round(state.yaw) % 360).padStart(3, '0')}°`;
+
+        // Exfil waypoint marker on compass
+        const exfilDiff = shortestAngleDiff(EXFIL_HEADING, state.yaw);
+        const exfilPx = visorW * 0.5 + exfilDiff * PX_PER_DEG;
+        const clampedExfilPx = Math.max(36, Math.min(visorW - 36, exfilPx));
+        els.compassExfil.style.transform = `translate3d(${clampedExfilPx.toFixed(1)}px, 0, 0) translateX(-50%)`;
+        els.compassExfil.style.opacity = Math.abs(exfilDiff) < 62 ? '1' : '0.45';
+
+        // Recon threat pips on compass
+        for (const h of hostiles) {
+          if (!h.pipEl) continue;
+          if (h.reconLock > 0.05 && h.downed <= 0) {
+            const diff = shortestAngleDiff(h.angle, state.yaw);
+            if (Math.abs(diff) <= 52) {
+              const px = visorW * 0.5 + diff * PX_PER_DEG;
+              h.pipEl.style.transform = `translate3d(${px.toFixed(1)}px, 0, 0) translateX(-50%) rotate(45deg)`;
+              h.pipEl.style.opacity = h.reconLock.toFixed(3);
+            } else {
+              h.pipEl.style.opacity = '0';
+            }
+          } else {
+            h.pipEl.style.opacity = '0';
+          }
+        }
+
+        // Dynamic reticle spread CSS custom property
+        els.reticle.style.setProperty('--spread', `${state.reticleSpread.toFixed(2)}px`);
+
+        // Render Live World Frame
+        const W = state.width;
+        const H = state.height;
+        const horizonY = H * 0.45 + state.pitch + state.flinchY - state.recoilPitch;
+
+        drawOvercastSky(W, H, horizonY);
+        drawFarSkyline(W, horizonY);
+        drawIndustrialGround(W, H, horizonY);
+        drawMidgroundCover(W, H, horizonY);
+        drawHostileSilhouettes(H, horizonY, false);
+        drawReconWave(W, H, horizonY);
+        drawSmokePlumes(H, horizonY);
+        drawHostileSilhouettes(H, horizonY, true);
+        drawForegroundCover(W, H);
+        drawBallisticsAndDust(W, H);
+
+        window.requestAnimationFrame(tick);
+      }
+
+      // Initialize
+      buildCompass();
+      resizeCanvas();
+      syncVitalsDOM();
+      syncWeaponDOM();
+      syncAbilitiesDOM();
+      window.requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>

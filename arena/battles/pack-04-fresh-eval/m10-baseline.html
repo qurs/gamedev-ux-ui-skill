@@ -1,0 +1,3292 @@
+<!DOCTYPE html>
+<html lang="en" data-game="hollow-tide">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CINDERWORKS — Independent Game Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-deep: #090e13;
+      --bg-surface: #101820;
+      --bg-elevated: #16212c;
+      --bg-card: rgba(18, 28, 37, 0.78);
+      --border-subtle: rgba(214, 224, 232, 0.09);
+      --border-strong: rgba(214, 224, 232, 0.18);
+      --ink-primary: #ece7df;
+      --ink-secondary: #a2b0bc;
+      --ink-muted: #6f7f8c;
+      --accent: #e88b48;
+      --accent-soft: rgba(232, 139, 72, 0.15);
+      --accent-glow: rgba(232, 139, 72, 0.35);
+      --secondary: #6eb8b3;
+      --secondary-soft: rgba(110, 184, 179, 0.14);
+
+      --font-display: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+      --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+      --radius-sm: 4px;
+      --radius-md: 8px;
+      --radius-lg: 14px;
+      --container-max: 1180px;
+      --nav-height: 68px;
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    html[data-game="salt-and-brass"] {
+      --bg-deep: #110d0a;
+      --bg-surface: #1a1410;
+      --bg-elevated: #241b15;
+      --bg-card: rgba(34, 25, 19, 0.8);
+      --border-subtle: rgba(235, 214, 185, 0.1);
+      --border-strong: rgba(235, 214, 185, 0.2);
+      --ink-primary: #f3ece0;
+      --ink-secondary: #baa895;
+      --ink-muted: #847261;
+      --accent: #dfa144;
+      --accent-soft: rgba(223, 161, 68, 0.16);
+      --accent-glow: rgba(223, 161, 68, 0.36);
+      --secondary: #5ca394;
+      --secondary-soft: rgba(92, 163, 148, 0.15);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--bg-deep);
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+      font-size: 16px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.7s var(--ease-out), color 0.7s var(--ease-out);
+    }
+
+    body {
+      width: 100%;
+      min-height: 100vh;
+      overflow-x: hidden;
+      background-color: var(--bg-deep);
+      color: var(--ink-primary);
+      transition: background-color 0.7s var(--ease-out);
+      position: relative;
+    }
+
+    /* Subtle tactile grain overlay */
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 90;
+      opacity: 0.03;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button {
+      font: inherit;
+      color: inherit;
+      background: none;
+      border: none;
+      cursor: pointer;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: var(--container-max);
+      margin: 0 auto;
+      padding: 0 clamp(20px, 4vw, 48px);
+    }
+
+    /* ==================== TOP NAVIGATION ==================== */
+    .site-header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: var(--nav-height);
+      z-index: 60;
+      display: flex;
+      align-items: center;
+      transition: background-color 0.4s ease, border-color 0.4s ease, backdrop-filter 0.4s ease;
+      background: linear-gradient(180deg, rgba(9, 14, 19, 0.78) 0%, rgba(9, 14, 19, 0) 100%);
+      border-bottom: 1px solid transparent;
+    }
+
+    html[data-game="salt-and-brass"] .site-header {
+      background: linear-gradient(180deg, rgba(17, 13, 10, 0.8) 0%, rgba(17, 13, 10, 0) 100%);
+    }
+
+    .site-header.scrolled {
+      background: rgba(11, 17, 23, 0.86);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom-color: var(--border-subtle);
+    }
+
+    html[data-game="salt-and-brass"] .site-header.scrolled {
+      background: rgba(19, 14, 11, 0.88);
+    }
+
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      width: 100%;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      font-size: 0.88rem;
+      text-transform: uppercase;
+    }
+
+    .brand-mark {
+      width: 26px;
+      height: 26px;
+      display: grid;
+      place-items: center;
+      border-radius: 5px;
+      border: 1px solid var(--border-strong);
+      background: var(--accent-soft);
+      color: var(--accent);
+      transition: border-color 0.5s ease, background-color 0.5s ease, color 0.5s ease;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .nav-link {
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      padding: 7px 14px;
+      border-radius: 999px;
+      transition: color 0.25s ease, background-color 0.25s ease;
+    }
+
+    .nav-link:hover,
+    .nav-link.active {
+      color: var(--ink-primary);
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .nav-link.active {
+      box-shadow: inset 0 0 0 1px var(--border-subtle);
+    }
+
+    .nav-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--ink-secondary);
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border-subtle);
+      background: rgba(0, 0, 0, 0.28);
+      transition: border-color 0.5s ease;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 10px var(--accent-glow);
+      transition: background-color 0.5s ease, box-shadow 0.5s ease;
+    }
+
+    /* ==================== ART-FIRST HERO ==================== */
+    .hero {
+      position: relative;
+      width: 100%;
+      min-height: clamp(640px, 94vh, 880px);
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      overflow: hidden;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .hero-canvas-wrap {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+    }
+
+    #heroCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Readability vignette that keeps the right-hand lighthouse/harbor crisp */
+    .hero-scrim {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background:
+        linear-gradient(90deg, rgba(8, 12, 16, 0.86) 0%, rgba(8, 12, 16, 0.56) 44%, rgba(8, 12, 16, 0.14) 76%, rgba(8, 12, 16, 0.34) 100%),
+        linear-gradient(180deg, rgba(8, 12, 16, 0.38) 0%, rgba(8, 12, 16, 0) 28%, rgba(8, 12, 16, 0.24) 70%, var(--bg-deep) 100%);
+      transition: background 0.7s ease;
+    }
+
+    html[data-game="salt-and-brass"] .hero-scrim {
+      background:
+        linear-gradient(90deg, rgba(16, 11, 8, 0.88) 0%, rgba(16, 11, 8, 0.58) 44%, rgba(16, 11, 8, 0.14) 76%, rgba(16, 11, 8, 0.34) 100%),
+        linear-gradient(180deg, rgba(16, 11, 8, 0.4) 0%, rgba(16, 11, 8, 0) 28%, rgba(16, 11, 8, 0.25) 70%, var(--bg-deep) 100%);
+    }
+
+    .hero-content {
+      position: relative;
+      z-index: 2;
+      padding-top: calc(var(--nav-height) + 42px);
+      padding-bottom: clamp(32px, 5vh, 52px);
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      gap: 32px;
+      align-items: end;
+    }
+
+    .hero-copy {
+      max-width: 610px;
+    }
+
+    .hero-copy.switching .hero-swap {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+
+    .hero-swap {
+      transition: opacity 0.28s var(--ease-out), transform 0.36s var(--ease-out);
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 14px;
+      transition: color 0.5s ease;
+    }
+
+    .eyebrow-bar {
+      width: 24px;
+      height: 1px;
+      background: var(--accent);
+      transition: background-color 0.5s ease;
+    }
+
+    .hero-title {
+      font-family: var(--font-display);
+      font-weight: 600;
+      font-size: clamp(3.3rem, 7.6vw, 6.2rem);
+      line-height: 0.92;
+      letter-spacing: 0.03em;
+      color: var(--ink-primary);
+      text-shadow: 0 12px 40px rgba(0, 0, 0, 0.55);
+      margin-bottom: 18px;
+    }
+
+    .hero-logline {
+      font-family: var(--font-display);
+      font-style: italic;
+      font-size: clamp(1.22rem, 2.2vw, 1.56rem);
+      line-height: 1.35;
+      color: #f4efe7;
+      margin-bottom: 18px;
+      max-width: 520px;
+    }
+
+    .hero-ethos {
+      font-size: 0.95rem;
+      line-height: 1.68;
+      color: var(--ink-secondary);
+      max-width: 520px;
+      margin-bottom: 26px;
+    }
+
+    .hero-meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 22px;
+      margin-bottom: 28px;
+      padding: 12px 0;
+      border-top: 1px solid var(--border-subtle);
+      border-bottom: 1px solid var(--border-subtle);
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--ink-secondary);
+    }
+
+    .hero-meta-item strong {
+      color: var(--ink-primary);
+      font-weight: 500;
+      margin-left: 6px;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      padding: 12px 22px;
+      border-radius: var(--radius-sm);
+      font-size: 0.88rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      transition: transform 0.2s ease, background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease, color 0.3s ease;
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #110d0a;
+      box-shadow: 0 8px 26px var(--accent-glow);
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-strong);
+      color: var(--ink-primary);
+      backdrop-filter: blur(8px);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: var(--accent);
+    }
+
+    /* Game Switcher Panel */
+    .game-switcher-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 10px;
+    }
+
+    .switcher-caption {
+      font-family: var(--font-mono);
+      font-size: 0.69rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--ink-secondary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .game-switcher {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      width: 100%;
+      max-width: 440px;
+      padding: 8px;
+      border-radius: var(--radius-md);
+      background: rgba(9, 13, 17, 0.62);
+      border: 1px solid var(--border-subtle);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+
+    html[data-game="salt-and-brass"] .game-switcher {
+      background: rgba(18, 13, 10, 0.68);
+    }
+
+    .game-tab {
+      text-align: left;
+      padding: 13px 14px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      background: rgba(255, 255, 255, 0.02);
+      transition: background-color 0.3s ease, border-color 0.3s ease, transform 0.2s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .game-tab:hover {
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .game-tab[aria-pressed="true"] {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+
+    .game-tab-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+
+    .game-tab-num {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--ink-muted);
+    }
+
+    .game-tab[aria-pressed="true"] .game-tab-num {
+      color: var(--accent);
+    }
+
+    .game-swatch-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    .game-tab-title {
+      display: block;
+      font-family: var(--font-display);
+      font-size: 1.2rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      line-height: 1.1;
+      color: var(--ink-primary);
+      margin-bottom: 4px;
+    }
+
+    .game-tab-sub {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--ink-secondary);
+      line-height: 1.3;
+    }
+
+    /* ==================== STUDIO ETHOS BAND ==================== */
+    .ethos-band {
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 36px 0;
+      transition: background-color 0.7s var(--ease-out);
+    }
+
+    .ethos-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 28px;
+    }
+
+    .ethos-item {
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+    }
+
+    .ethos-num {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--accent);
+      padding-top: 3px;
+      flex-shrink: 0;
+      transition: color 0.5s ease;
+    }
+
+    .ethos-item h3 {
+      font-size: 0.94rem;
+      font-weight: 600;
+      color: var(--ink-primary);
+      margin-bottom: 4px;
+    }
+
+    .ethos-item p {
+      font-size: 0.85rem;
+      color: var(--ink-secondary);
+      line-height: 1.55;
+    }
+
+    /* ==================== SHARED SECTION HEADERS ==================== */
+    .section {
+      padding: clamp(64px, 8vw, 104px) 0;
+      scroll-margin-top: var(--nav-height);
+    }
+
+    .section-alt {
+      background: var(--bg-surface);
+      border-top: 1px solid var(--border-subtle);
+      border-bottom: 1px solid var(--border-subtle);
+      transition: background-color 0.7s var(--ease-out);
+    }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 20px;
+      margin-bottom: 36px;
+    }
+
+    .section-kicker {
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 8px;
+      display: block;
+      transition: color 0.5s ease;
+    }
+
+    .section-title {
+      font-family: var(--font-display);
+      font-weight: 600;
+      font-size: clamp(2.1rem, 4.2vw, 3.1rem);
+      line-height: 1.04;
+      letter-spacing: 0.01em;
+    }
+
+    .section-subtitle {
+      color: var(--ink-secondary);
+      font-size: 0.95rem;
+      max-width: 520px;
+      margin-top: 8px;
+    }
+
+    /* ==================== DEVLOG SECTION ==================== */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .filter-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 15px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      border: 1px solid var(--border-subtle);
+      background: rgba(255, 255, 255, 0.02);
+      transition: all 0.25s ease;
+    }
+
+    .filter-btn:hover {
+      color: var(--ink-primary);
+      border-color: var(--border-strong);
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .filter-btn[aria-pressed="true"] {
+      color: #110d0a;
+      background: var(--accent);
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+
+    .filter-count {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      opacity: 0.78;
+    }
+
+    /* Devlog Grid View */
+    .devlog-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 22px;
+      transition: opacity 0.25s ease, transform 0.3s var(--ease-out);
+    }
+
+    .devlog-grid.hidden {
+      display: none;
+    }
+
+    .post-card {
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.3s var(--ease-out), border-color 0.3s ease, box-shadow 0.3s ease, background-color 0.6s ease;
+      text-align: left;
+    }
+
+    .post-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--accent);
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.32);
+    }
+
+    .post-art {
+      position: relative;
+      aspect-ratio: 16 / 8.2;
+      background: #0c131a;
+      border-bottom: 1px solid var(--border-subtle);
+      overflow: hidden;
+    }
+
+    .post-art svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      transition: transform 0.6s var(--ease-out);
+    }
+
+    .post-card:hover .post-art svg {
+      transform: scale(1.035);
+    }
+
+    .post-badges {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+    }
+
+    .tag-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-size: 0.69rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      background: rgba(9, 14, 19, 0.8);
+      border: 1px solid var(--border-strong);
+      color: var(--accent);
+      backdrop-filter: blur(6px);
+    }
+
+    .project-pill {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      padding: 4px 9px;
+      border-radius: 4px;
+      background: rgba(9, 14, 19, 0.72);
+      color: var(--ink-secondary);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .post-body {
+      padding: 22px 24px 24px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+
+    .post-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--ink-muted);
+      margin-bottom: 10px;
+    }
+
+    .post-title {
+      font-family: var(--font-display);
+      font-size: 1.62rem;
+      font-weight: 600;
+      line-height: 1.16;
+      color: var(--ink-primary);
+      margin-bottom: 10px;
+      transition: color 0.25s ease;
+    }
+
+    .post-card:hover .post-title {
+      color: var(--accent);
+    }
+
+    .post-excerpt {
+      font-size: 0.9rem;
+      color: var(--ink-secondary);
+      line-height: 1.6;
+      margin-bottom: 18px;
+      flex: 1;
+    }
+
+    .post-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-subtle);
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--ink-primary);
+    }
+
+    .post-author {
+      font-weight: 400;
+      color: var(--ink-muted);
+      font-size: 0.79rem;
+    }
+
+    .post-read-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--accent);
+      transition: gap 0.25s ease;
+    }
+
+    .post-card:hover .post-read-cta {
+      gap: 10px;
+    }
+
+    /* Full Article Reader View */
+    .article-reader {
+      display: none;
+      opacity: 0;
+      transform: translateY(14px);
+      transition: opacity 0.35s var(--ease-out), transform 0.4s var(--ease-out);
+    }
+
+    .article-reader.visible {
+      display: block;
+    }
+
+    .article-reader.active {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .article-shell {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+    }
+
+    .article-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px clamp(20px, 4vw, 40px);
+      border-bottom: 1px solid var(--border-subtle);
+      background: rgba(0, 0, 0, 0.2);
+    }
+
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--ink-primary);
+      padding: 7px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: rgba(255, 255, 255, 0.04);
+      transition: all 0.25s ease;
+    }
+
+    .back-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .article-topbar-meta {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--ink-muted);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .article-hero-banner {
+      aspect-ratio: 21 / 7.5;
+      max-height: 310px;
+      width: 100%;
+      background: #0b1117;
+      border-bottom: 1px solid var(--border-subtle);
+      overflow: hidden;
+    }
+
+    .article-hero-banner svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .article-inner {
+      max-width: 740px;
+      margin: 0 auto;
+      padding: clamp(28px, 4.5vw, 52px) clamp(20px, 4vw, 36px);
+    }
+
+    .article-kicker-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .article-title {
+      font-family: var(--font-display);
+      font-size: clamp(2rem, 4vw, 2.95rem);
+      font-weight: 600;
+      line-height: 1.08;
+      margin-bottom: 16px;
+      color: var(--ink-primary);
+    }
+
+    .article-byline {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+      font-size: 0.84rem;
+      color: var(--ink-secondary);
+      padding-bottom: 24px;
+      margin-bottom: 28px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .article-prose p {
+      font-size: 1.01rem;
+      line-height: 1.78;
+      color: #d6d0c6;
+      margin-bottom: 20px;
+    }
+
+    .article-prose h3 {
+      font-family: var(--font-display);
+      font-size: 1.55rem;
+      font-weight: 600;
+      color: var(--ink-primary);
+      margin: 32px 0 12px;
+      line-height: 1.2;
+    }
+
+    .article-callout {
+      margin: 26px 0;
+      padding: 18px 22px;
+      border-left: 3px solid var(--accent);
+      background: var(--accent-soft);
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    }
+
+    .article-callout-label {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .article-callout p {
+      margin: 0;
+      font-size: 0.93rem;
+      color: var(--ink-primary);
+      line-height: 1.62;
+    }
+
+    .article-code {
+      margin: 24px 0;
+      padding: 18px 20px;
+      border-radius: var(--radius-md);
+      background: rgba(6, 9, 13, 0.78);
+      border: 1px solid var(--border-subtle);
+      font-family: var(--font-mono);
+      font-size: 0.79rem;
+      line-height: 1.65;
+      color: #c8d7e3;
+      overflow-x: auto;
+    }
+
+    .article-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin: 26px 0;
+    }
+
+    .metric-box {
+      padding: 14px 16px;
+      border-radius: var(--radius-sm);
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .metric-val {
+      font-family: var(--font-mono);
+      font-size: 1.15rem;
+      font-weight: 500;
+      color: var(--accent);
+      display: block;
+      margin-bottom: 3px;
+    }
+
+    .metric-lbl {
+      font-size: 0.76rem;
+      color: var(--ink-secondary);
+    }
+
+    .article-bottom-nav {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-top: 38px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .article-siblings {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .sibling-btn {
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-subtle);
+      font-size: 0.82rem;
+      color: var(--ink-secondary);
+      transition: all 0.2s ease;
+    }
+
+    .sibling-btn:hover {
+      color: var(--ink-primary);
+      border-color: var(--accent);
+    }
+
+    /* ==================== PRESS KIT SECTION ==================== */
+    .press-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+      gap: 28px;
+      align-items: start;
+    }
+
+    .press-panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 26px;
+      transition: background-color 0.6s ease, border-color 0.5s ease;
+    }
+
+    .panel-title {
+      font-family: var(--font-display);
+      font-size: 1.5rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--ink-primary);
+    }
+
+    .panel-sub {
+      font-size: 0.85rem;
+      color: var(--ink-secondary);
+      margin-bottom: 20px;
+    }
+
+    /* Quick Facts */
+    .facts-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px 18px;
+      margin-bottom: 22px;
+    }
+
+    .fact-cell {
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .fact-label {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      margin-bottom: 3px;
+    }
+
+    .fact-value {
+      font-size: 0.88rem;
+      color: var(--ink-primary);
+      font-weight: 500;
+    }
+
+    .inline-copy-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--accent);
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      padding: 2px 0;
+      border-bottom: 1px dashed var(--accent);
+      transition: opacity 0.2s ease;
+    }
+
+    .inline-copy-btn:hover {
+      opacity: 0.82;
+    }
+
+    .boilerplate-box {
+      padding: 16px;
+      border-radius: var(--radius-sm);
+      background: rgba(0, 0, 0, 0.24);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .boilerplate-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .boilerplate-head span {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+
+    .mini-copy-btn {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      padding: 4px 10px;
+      border-radius: 4px;
+      border: 1px solid var(--border-strong);
+      color: var(--ink-primary);
+      transition: all 0.2s ease;
+    }
+
+    .mini-copy-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .boilerplate-text {
+      font-size: 0.84rem;
+      line-height: 1.62;
+      color: var(--ink-secondary);
+    }
+
+    /* Palette Swatches */
+    .palette-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 26px;
+    }
+
+    .swatch-btn {
+      display: flex;
+      flex-direction: column;
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      border: 1px solid var(--border-subtle);
+      background: rgba(0, 0, 0, 0.24);
+      text-align: left;
+      transition: transform 0.22s var(--ease-out), border-color 0.25s ease;
+    }
+
+    .swatch-btn:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent);
+    }
+
+    .swatch-color {
+      height: 54px;
+      width: 100%;
+      position: relative;
+      display: flex;
+      align-items: flex-end;
+      justify-content: flex-end;
+      padding: 6px 8px;
+    }
+
+    .swatch-copy-tag {
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      padding: 2px 6px;
+      border-radius: 3px;
+      background: rgba(0, 0, 0, 0.56);
+      color: #fff;
+      opacity: 0;
+      transform: translateY(3px);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .swatch-btn:hover .swatch-copy-tag,
+    .swatch-btn.copied .swatch-copy-tag {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .swatch-btn.copied .swatch-copy-tag {
+      background: var(--accent);
+      color: #110d0a;
+      font-weight: 600;
+    }
+
+    .swatch-info {
+      padding: 9px 10px;
+    }
+
+    .swatch-name {
+      display: block;
+      font-size: 0.77rem;
+      font-weight: 600;
+      color: var(--ink-primary);
+      line-height: 1.25;
+      margin-bottom: 2px;
+    }
+
+    .swatch-hex {
+      font-family: var(--font-mono);
+      font-size: 0.71rem;
+      color: var(--ink-muted);
+    }
+
+    /* Asset Bundles */
+    .asset-list {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .asset-card {
+      padding: 15px 16px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-subtle);
+      background: rgba(0, 0, 0, 0.22);
+      transition: border-color 0.25s ease, background-color 0.25s ease;
+    }
+
+    .asset-card:hover {
+      border-color: var(--border-strong);
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .asset-card.done {
+      border-color: rgba(110, 184, 179, 0.45);
+    }
+
+    .asset-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .asset-meta h4 {
+      font-size: 0.91rem;
+      font-weight: 600;
+      color: var(--ink-primary);
+      margin-bottom: 3px;
+    }
+
+    .asset-meta p {
+      font-size: 0.79rem;
+      color: var(--ink-secondary);
+      line-height: 1.4;
+    }
+
+    .asset-file-spec {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 5px;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--ink-muted);
+    }
+
+    .dl-btn {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 9px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: rgba(255, 255, 255, 0.04);
+      font-size: 0.79rem;
+      font-weight: 600;
+      color: var(--ink-primary);
+      min-width: 126px;
+      justify-content: center;
+      transition: all 0.25s ease;
+    }
+
+    .dl-btn:hover:not(:disabled) {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .dl-btn:disabled {
+      cursor: wait;
+      opacity: 0.9;
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .dl-btn.completed {
+      border-color: var(--secondary);
+      background: var(--secondary-soft);
+      color: var(--secondary);
+    }
+
+    .dl-progress-track {
+      height: 3px;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.07);
+      border-radius: 999px;
+      margin-top: 11px;
+      overflow: hidden;
+      display: none;
+    }
+
+    .dl-progress-track.active {
+      display: block;
+    }
+
+    .dl-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--secondary));
+      transition: width 0.12s linear;
+    }
+
+    .dl-feedback-line {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--secondary);
+      margin-top: 7px;
+      display: none;
+    }
+
+    .dl-feedback-line.visible {
+      display: block;
+    }
+
+    /* ==================== FOOTER ==================== */
+    .site-footer {
+      padding: 36px 0 44px;
+      border-top: 1px solid var(--border-subtle);
+      color: var(--ink-muted);
+      font-size: 0.82rem;
+    }
+
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .footer-links {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .footer-links a:hover {
+      color: var(--ink-primary);
+    }
+
+    /* ==================== TOAST NOTIFICATION ==================== */
+    .toast-region {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .toast {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 16px;
+      border-radius: var(--radius-sm);
+      background: rgba(14, 21, 28, 0.95);
+      border: 1px solid var(--accent);
+      color: var(--ink-primary);
+      font-size: 0.82rem;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.48);
+      backdrop-filter: blur(10px);
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.25s ease, transform 0.28s var(--ease-out);
+    }
+
+    html[data-game="salt-and-brass"] .toast {
+      background: rgba(24, 18, 13, 0.96);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .toast-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex-shrink: 0;
+    }
+
+    /* ==================== RESPONSIVE ==================== */
+    @media (max-width: 960px) {
+      .hero-content {
+        grid-template-columns: 1fr;
+        align-items: start;
+      }
+
+      .game-switcher-wrap {
+        align-items: flex-start;
+      }
+
+      .ethos-grid {
+        grid-template-columns: 1fr;
+        gap: 20px;
+      }
+
+      .press-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .nav-status {
+        display: none;
+      }
+
+      .devlog-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .facts-list {
+        grid-template-columns: 1fr;
+      }
+
+      .palette-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .article-metrics {
+        grid-template-columns: 1fr;
+      }
+
+      .asset-row {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      .dl-btn {
+        width: 100%;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .nav-link {
+        padding: 6px 9px;
+        font-size: 0.8rem;
+      }
+
+      .game-switcher {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Sticky Navigation -->
+  <header class="site-header" id="siteHeader">
+    <div class="container nav-inner">
+      <a href="#hero" class="brand" aria-label="Cinderworks Home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+            <path d="M8 1.5L13.5 5.2V10.8L8 14.5L2.5 10.8V5.2L8 1.5Z" stroke="currentColor" stroke-width="1.4"/>
+            <circle cx="8" cy="8" r="2.2" fill="currentColor"/>
+          </svg>
+        </span>
+        <span>CINDERWORKS</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary Navigation">
+        <a href="#hero" class="nav-link active" data-nav="hero">Games</a>
+        <a href="#devlog" class="nav-link" data-nav="devlog">Devlog</a>
+        <a href="#press-kit" class="nav-link" data-nav="press-kit">Press Kit</a>
+      </nav>
+
+      <div class="nav-status" id="navStatus" aria-live="polite">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span id="navGameLabel">HOLLOW TIDE · IN PRODUCTION</span>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ==================== HERO ==================== -->
+    <section class="hero" id="hero" aria-label="Featured Games">
+      <div class="hero-canvas-wrap" aria-hidden="true">
+        <canvas id="heroCanvas"></canvas>
+      </div>
+      <div class="hero-scrim" aria-hidden="true"></div>
+
+      <div class="container hero-content">
+        <div class="hero-copy" id="heroCopy">
+          <div class="eyebrow hero-swap">
+            <span class="eyebrow-bar"></span>
+            <span id="heroEyebrow">FLAGSHIP TITLE · WINTER 2027</span>
+          </div>
+
+          <h1 class="hero-title hero-swap" id="heroTitle">HOLLOW TIDE</h1>
+
+          <p class="hero-logline hero-swap" id="heroLogline">
+            “Tend the last storm-beacon before the rising sea swallows the coast.”
+          </p>
+
+          <p class="hero-ethos">
+            Cinderworks is a four-person independent studio in Halifax crafting tactile, atmospheric worlds driven by custom weather simulation, weathered architecture, and quiet environmental storytelling.
+          </p>
+
+          <div class="hero-meta-row hero-swap" id="heroMeta">
+            <span class="hero-meta-item">GENRE <strong id="metaGenre">Coastal Survival-Exploration</strong></span>
+            <span class="hero-meta-item">ENGINE <strong id="metaEngine">CinderCore (C++ / Vulkan)</strong></span>
+            <span class="hero-meta-item">PLATFORMS <strong id="metaPlatforms">PC, PS5, Xbox Series X|S</strong></span>
+          </div>
+
+          <div class="hero-actions">
+            <a href="#devlog" class="btn btn-primary" id="heroPrimaryCta">
+              <span>Explore Devlog</span>
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M3.5 8H12.5M12.5 8L8.5 4M12.5 8L8.5 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </a>
+            <a href="#press-kit" class="btn btn-secondary">
+              <span>Press Kit &amp; Assets</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Live Backdrop & Palette Switcher -->
+        <div class="game-switcher-wrap">
+          <div class="switcher-caption">
+            <span>STUDIO SLATE · LIVE SCENE PREVIEW</span>
+          </div>
+          <div class="game-switcher" role="group" aria-label="Switch featured game preview">
+            <button
+              type="button"
+              class="game-tab"
+              data-switch-game="hollow-tide"
+              aria-pressed="true"
+            >
+              <div class="game-tab-top">
+                <span class="game-tab-num">01 / FLAGSHIP</span>
+                <span class="game-swatch-dot" style="background:#e88b48; box-shadow:0 0 8px rgba(232,139,72,0.65);"></span>
+              </div>
+              <span class="game-tab-title">Hollow Tide</span>
+              <span class="game-tab-sub">Storm Lighthouse &amp; Sunken Ruins</span>
+            </button>
+
+            <button
+              type="button"
+              class="game-tab"
+              data-switch-game="salt-and-brass"
+              aria-pressed="false"
+            >
+              <div class="game-tab-top">
+                <span class="game-tab-num">02 / PROTOTYPE</span>
+                <span class="game-swatch-dot" style="background:#dfa144; box-shadow:0 0 8px rgba(223,161,68,0.65);"></span>
+              </div>
+              <span class="game-tab-title">Salt &amp; Brass</span>
+              <span class="game-tab-sub">Clockwork Diving-Bell Tactics</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Concise Studio Ethos Pillars -->
+    <section class="ethos-band" aria-label="Studio Ethos">
+      <div class="container ethos-grid">
+        <div class="ethos-item">
+          <span class="ethos-num">01</span>
+          <div>
+            <h3>Hand-Weathered Craft</h3>
+            <p>Salt-eaten masonry, storm glare, and restrained silhouettes authored for atmosphere over visual noise.</p>
+          </div>
+        </div>
+        <div class="ethos-item">
+          <span class="ethos-num">02</span>
+          <div>
+            <h3>Bespoke World Systems</h3>
+            <p>In-house tide heightmaps, volumetric sea fog, and physical acoustics that double as gameplay mechanics.</p>
+          </div>
+        </div>
+        <div class="ethos-item">
+          <span class="ethos-num">03</span>
+          <div>
+            <h3>Open Studio Dispatches</h3>
+            <p>Self-funded and independent. We publish monthly engineering, art, and design notes straight from our builds.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== DEVLOG SECTION ==================== -->
+    <section class="section" id="devlog" aria-labelledby="devlogHeading">
+      <div class="container">
+        <div class="section-head" id="devlogHeader">
+          <div>
+            <span class="section-kicker">Studio Dispatches</span>
+            <h2 class="section-title" id="devlogHeading">Devlog</h2>
+            <p class="section-subtitle">
+              Notes from the Cinderworks workshop covering rendering tech, coastal art direction, and systems design.
+            </p>
+          </div>
+
+          <div class="filter-bar" id="devlogFilters" role="group" aria-label="Filter devlog posts by category">
+            <button type="button" class="filter-btn" data-filter="All" aria-pressed="true">
+              All <span class="filter-count">4</span>
+            </button>
+            <button type="button" class="filter-btn" data-filter="Engine" aria-pressed="false">
+              Engine <span class="filter-count">2</span>
+            </button>
+            <button type="button" class="filter-btn" data-filter="Art" aria-pressed="false">
+              Art <span class="filter-count">1</span>
+            </button>
+            <button type="button" class="filter-btn" data-filter="Design" aria-pressed="false">
+              Design <span class="filter-count">1</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Post Cards Grid -->
+        <div class="devlog-grid" id="devlogGrid" aria-live="polite"></div>
+
+        <!-- Full Readable Article Reader View -->
+        <div class="article-reader" id="articleReader" aria-live="polite">
+          <article class="article-shell">
+            <div class="article-topbar">
+              <button type="button" class="back-btn" id="closeArticleTop">
+                <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path d="M12.5 8H3.5M3.5 8L7.5 4M3.5 8L7.5 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span>Back to Devlog</span>
+              </button>
+              <div class="article-topbar-meta">
+                <span id="readerBuild">BUILD #042</span>
+                <span>·</span>
+                <span id="readerReadTime">5 MIN READ</span>
+              </div>
+            </div>
+
+            <div class="article-hero-banner" id="readerBanner" aria-hidden="true"></div>
+
+            <div class="article-inner">
+              <div class="article-kicker-row">
+                <span class="tag-pill" id="readerCategory">Engine</span>
+                <span class="project-pill" id="readerProject">Hollow Tide</span>
+              </div>
+
+              <h2 class="article-title" id="readerTitle"></h2>
+
+              <div class="article-byline">
+                <strong id="readerAuthor"></strong>
+                <span>·</span>
+                <span id="readerRole"></span>
+                <span>·</span>
+                <time id="readerDate"></time>
+              </div>
+
+              <div class="article-prose" id="readerBody"></div>
+
+              <div class="article-bottom-nav">
+                <button type="button" class="back-btn" id="closeArticleBottom">
+                  <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <path d="M12.5 8H3.5M3.5 8L7.5 4M3.5 8L7.5 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                  <span>All Devlog Entries</span>
+                </button>
+                <div class="article-siblings" id="readerSiblings"></div>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PRESS KIT SECTION ==================== -->
+    <section class="section section-alt" id="press-kit" aria-labelledby="pressHeading">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <span class="section-kicker">Media &amp; Brand Resources</span>
+            <h2 class="section-title" id="pressHeading">Press Kit</h2>
+            <p class="section-subtitle">
+              Quick studio facts, official color swatches, and high-resolution asset bundles cleared for editorial coverage.
+            </p>
+          </div>
+        </div>
+
+        <div class="press-layout">
+          <!-- Left Column: Quick Facts & Boilerplate -->
+          <div class="press-panel">
+            <h3 class="panel-title">Studio Fact Sheet</h3>
+            <p class="panel-sub">Verified reference specs for press, storefronts, and festival submissions.</p>
+
+            <div class="facts-list">
+              <div class="fact-cell">
+                <span class="fact-label">Developer</span>
+                <span class="fact-value">Cinderworks Interactive</span>
+              </div>
+              <div class="fact-cell">
+                <span class="fact-label">Founded</span>
+                <span class="fact-value">2024 · Halifax, NS</span>
+              </div>
+              <div class="fact-cell">
+                <span class="fact-label">Team Size</span>
+                <span class="fact-value">4 Full-Time Developers</span>
+              </div>
+              <div class="fact-cell">
+                <span class="fact-label">Flagship Release</span>
+                <span class="fact-value">Hollow Tide (Winter 2027)</span>
+              </div>
+              <div class="fact-cell">
+                <span class="fact-label">Second Project</span>
+                <span class="fact-value">Salt &amp; Brass (Prototype)</span>
+              </div>
+              <div class="fact-cell">
+                <span class="fact-label">Press Inquiries</span>
+                <button type="button" class="inline-copy-btn" data-copy="press@cinderworks.studio" data-copy-label="Press email">
+                  <span>press@cinderworks.studio</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="boilerplate-box">
+              <div class="boilerplate-head">
+                <span>Short Studio Boilerplate</span>
+                <button
+                  type="button"
+                  class="mini-copy-btn"
+                  id="copyBoilerplateBtn"
+                  data-copy="Cinderworks is an independent four-person game studio based in Halifax, Nova Scotia. Built around custom rendering and environmental simulation, the studio crafts atmospheric worlds defined by weathered architecture, storm acoustics, and diegetic exploration. Their flagship title, Hollow Tide, launches on PC and consoles in Winter 2027."
+                  data-copy-label="Studio boilerplate"
+                >
+                  Copy Text
+                </button>
+              </div>
+              <p class="boilerplate-text">
+                Cinderworks is an independent four-person game studio based in Halifax, Nova Scotia. Built around custom rendering and environmental simulation, the studio crafts atmospheric worlds defined by weathered architecture, storm acoustics, and diegetic exploration. Their flagship title, <em>Hollow Tide</em>, launches on PC and consoles in Winter 2027.
+              </p>
+            </div>
+          </div>
+
+          <!-- Right Column: Clickable Palette + Asset Bundles -->
+          <div class="press-panel">
+            <h3 class="panel-title">Brand Palette</h3>
+            <p class="panel-sub">Click any swatch to copy its exact HEX code to your clipboard.</p>
+
+            <div class="palette-grid" id="paletteGrid">
+              <button type="button" class="swatch-btn" data-hex="#0B1116" data-name="Abyssal Slate">
+                <div class="swatch-color" style="background:#0B1116;">
+                  <span class="swatch-copy-tag">Copy</span>
+                </div>
+                <div class="swatch-info">
+                  <span class="swatch-name">Abyssal Slate</span>
+                  <span class="swatch-hex">#0B1116</span>
+                </div>
+              </button>
+
+              <button type="button" class="swatch-btn" data-hex="#182530" data-name="Storm Basalt">
+                <div class="swatch-color" style="background:#182530;">
+                  <span class="swatch-copy-tag">Copy</span>
+                </div>
+                <div class="swatch-info">
+                  <span class="swatch-name">Storm Basalt</span>
+                  <span class="swatch-hex">#182530</span>
+                </div>
+              </button>
+
+              <button type="button" class="swatch-btn" data-hex="#E88B48" data-name="Beacon Cinder">
+                <div class="swatch-color" style="background:#E88B48;">
+                  <span class="swatch-copy-tag">Copy</span>
+                </div>
+                <div class="swatch-info">
+                  <span class="swatch-name">Beacon Cinder</span>
+                  <span class="swatch-hex">#E88B48</span>
+                </div>
+              </button>
+
+              <button type="button" class="swatch-btn" data-hex="#6EB8B3" data-name="Tide Phosphor">
+                <div class="swatch-color" style="background:#6EB8B3;">
+                  <span class="swatch-copy-tag">Copy</span>
+                </div>
+                <div class="swatch-info">
+                  <span class="swatch-name">Tide Phosphor</span>
+                  <span class="swatch-hex">#6EB8B3</span>
+                </div>
+              </button>
+
+              <button type="button" class="swatch-btn" data-hex="#DFA144" data-name="Burnished Brass">
+                <div class="swatch-color" style="background:#DFA144;">
+                  <span class="swatch-copy-tag">Copy</span>
+                </div>
+                <div class="swatch-info">
+                  <span class="swatch-name">Burnished Brass</span>
+                  <span class="swatch-hex">#DFA144</span>
+                </div>
+              </button>
+
+              <button type="button" class="swatch-btn" data-hex="#EAE5DC" data-name="Salt Vellum">
+                <div class="swatch-color" style="background:#EAE5DC;">
+                  <span class="swatch-copy-tag">Copy</span>
+                </div>
+                <div class="swatch-info">
+                  <span class="swatch-name">Salt Vellum</span>
+                  <span class="swatch-hex">#EAE5DC</span>
+                </div>
+              </button>
+            </div>
+
+            <h3 class="panel-title">Asset Bundles</h3>
+            <p class="panel-sub">Uncompressed key art, logos, and screenshots packaged for immediate editorial use.</p>
+
+            <div class="asset-list" id="assetList">
+              <div class="asset-card" data-asset-id="all-in-one">
+                <div class="asset-row">
+                  <div class="asset-meta">
+                    <h4>Complete Press Kit (All-in-One)</h4>
+                    <p>Studio logos, Hollow Tide 4K key art, 14 screenshots, and printable fact sheet.</p>
+                    <span class="asset-file-spec">Cinderworks_PressKit_2026.zip · 84.2 MB</span>
+                  </div>
+                  <button
+                    type="button"
+                    class="dl-btn"
+                    data-filename="Cinderworks_PressKit_2026.zip"
+                    data-size="84.2 MB"
+                  >
+                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                      <path d="M8 2.5V10.5M8 10.5L4.8 7.3M8 10.5L11.2 7.3M2.5 13H13.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    <span>Download</span>
+                  </button>
+                </div>
+                <div class="dl-progress-track"><div class="dl-progress-fill"></div></div>
+                <div class="dl-feedback-line"></div>
+              </div>
+
+              <div class="asset-card" data-asset-id="hollow-tide-art">
+                <div class="asset-row">
+                  <div class="asset-meta">
+                    <h4>Hollow Tide Key Art &amp; Screenshots</h4>
+                    <p>12 lossless 4K PNG environment stills, portrait cover art, and clean title treatments.</p>
+                    <span class="asset-file-spec">HollowTide_MediaPack_4K.zip · 52.6 MB</span>
+                  </div>
+                  <button
+                    type="button"
+                    class="dl-btn"
+                    data-filename="HollowTide_MediaPack_4K.zip"
+                    data-size="52.6 MB"
+                  >
+                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                      <path d="M8 2.5V10.5M8 10.5L4.8 7.3M8 10.5L11.2 7.3M2.5 13H13.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    <span>Download</span>
+                  </button>
+                </div>
+                <div class="dl-progress-track"><div class="dl-progress-fill"></div></div>
+                <div class="dl-feedback-line"></div>
+              </div>
+
+              <div class="asset-card" data-asset-id="logos">
+                <div class="asset-row">
+                  <div class="asset-meta">
+                    <h4>Studio Logos &amp; Vector Marks</h4>
+                    <p>Monochrome and ember-tinted SVG/PNG wordmarks, beacon emblem, and spacing rules.</p>
+                    <span class="asset-file-spec">Cinderworks_BrandMarks_SVG.zip · 6.4 MB</span>
+                  </div>
+                  <button
+                    type="button"
+                    class="dl-btn"
+                    data-filename="Cinderworks_BrandMarks_SVG.zip"
+                    data-size="6.4 MB"
+                  >
+                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                      <path d="M8 2.5V10.5M8 10.5L4.8 7.3M8 10.5L11.2 7.3M2.5 13H13.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    <span>Download</span>
+                  </button>
+                </div>
+                <div class="dl-progress-track"><div class="dl-progress-fill"></div></div>
+                <div class="dl-feedback-line"></div>
+              </div>
+
+              <div class="asset-card" data-asset-id="salt-and-brass">
+                <div class="asset-row">
+                  <div class="asset-meta">
+                    <h4>Salt &amp; Brass Concept &amp; Teaser Stills</h4>
+                    <p>6 high-res diving-bell renders, brass crest vector, and prototype environment frames.</p>
+                    <span class="asset-file-spec">SaltAndBrass_ConceptPack.zip · 24.8 MB</span>
+                  </div>
+                  <button
+                    type="button"
+                    class="dl-btn"
+                    data-filename="SaltAndBrass_ConceptPack.zip"
+                    data-size="24.8 MB"
+                  >
+                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                      <path d="M8 2.5V10.5M8 10.5L4.8 7.3M8 10.5L11.2 7.3M2.5 13H13.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    <span>Download</span>
+                  </button>
+                </div>
+                <div class="dl-progress-track"><div class="dl-progress-fill"></div></div>
+                <div class="dl-feedback-line"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>© 2026 Cinderworks Interactive · Crafted in Halifax, Nova Scotia</div>
+      <div class="footer-links">
+        <a href="#hero">Games</a>
+        <a href="#devlog">Devlog</a>
+        <a href="#press-kit">Press Kit</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Toast Live Region -->
+  <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="true"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* =====================================================================
+         1. GAME SLATE DATA & HERO SWITCHER
+      ===================================================================== */
+      const GAMES = {
+        'hollow-tide': {
+          eyebrow: 'FLAGSHIP TITLE · WINTER 2027',
+          title: 'HOLLOW TIDE',
+          logline: '“Tend the last storm-beacon before the rising sea swallows the coast.”',
+          genre: 'Coastal Survival-Exploration',
+          engine: 'CinderCore (C++ / Vulkan)',
+          platforms: 'PC, PS5, Xbox Series X|S',
+          navLabel: 'HOLLOW TIDE · IN PRODUCTION',
+          targetMix: 0
+        },
+        'salt-and-brass': {
+          eyebrow: 'SECOND PROJECT · IN PROTOTYPING',
+          title: 'SALT & BRASS',
+          logline: '“Chart drowned trade routes aboard an ironclad clockwork diving bell.”',
+          genre: 'Maritime Clockwork Tactics',
+          engine: 'CinderCore (C++ / Vulkan)',
+          platforms: 'PC (Steam)',
+          navLabel: 'SALT & BRASS · PROTOTYPE',
+          targetMix: 1
+        }
+      };
+
+      let activeGameId = 'hollow-tide';
+      let targetSceneMix = 0;
+      let currentSceneMix = 0;
+
+      const heroCopy = document.getElementById('heroCopy');
+      const heroEyebrow = document.getElementById('heroEyebrow');
+      const heroTitle = document.getElementById('heroTitle');
+      const heroLogline = document.getElementById('heroLogline');
+      const metaGenre = document.getElementById('metaGenre');
+      const metaEngine = document.getElementById('metaEngine');
+      const metaPlatforms = document.getElementById('metaPlatforms');
+      const navGameLabel = document.getElementById('navGameLabel');
+      const switchButtons = document.querySelectorAll('[data-switch-game]');
+
+      let switchTimer = null;
+
+      function switchGame(gameId) {
+        if (!GAMES[gameId] || gameId === activeGameId) return;
+        activeGameId = gameId;
+        const game = GAMES[gameId];
+        targetSceneMix = game.targetMix;
+
+        document.documentElement.setAttribute('data-game', gameId);
+        switchButtons.forEach((btn) => {
+          btn.setAttribute('aria-pressed', String(btn.dataset.switchGame === gameId));
+        });
+
+        heroCopy.classList.add('switching');
+        clearTimeout(switchTimer);
+        switchTimer = setTimeout(() => {
+          heroEyebrow.textContent = game.eyebrow;
+          heroTitle.textContent = game.title;
+          heroLogline.textContent = game.logline;
+          metaGenre.textContent = game.genre;
+          metaEngine.textContent = game.engine;
+          metaPlatforms.textContent = game.platforms;
+          navGameLabel.textContent = game.navLabel;
+          heroCopy.classList.remove('switching');
+        }, 180);
+      }
+
+      switchButtons.forEach((btn) => {
+        btn.addEventListener('click', () => switchGame(btn.dataset.switchGame));
+      });
+
+      /* =====================================================================
+         2. PROCEDURAL ANIMATED HERO CANVAS
+            Cross-morphs smoothly between Hollow Tide (Coastal Ruins & Storm
+            Lighthouse) and Salt & Brass (Clockwork Harbor & Diving Bell)
+      ===================================================================== */
+      const canvas = document.getElementById('heroCanvas');
+      const ctx = canvas.getContext('2d');
+      const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      let width = 1280;
+      let height = 760;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      // Subtle mouse parallax
+      let pointerX = 0;
+      let pointerY = 0;
+      let smoothPointerX = 0;
+      let smoothPointerY = 0;
+
+      window.addEventListener('pointermove', (e) => {
+        pointerX = (e.clientX / Math.max(window.innerWidth, 1) - 0.5) * 2;
+        pointerY = (e.clientY / Math.max(window.innerHeight, 1) - 0.5) * 2;
+      }, { passive: true });
+
+      function resizeCanvas() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        width = Math.max(320, Math.floor(rect.width));
+        height = Math.max(480, Math.floor(rect.height));
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      const ro = new ResizeObserver(resizeCanvas);
+      ro.observe(canvas.parentElement);
+      resizeCanvas();
+
+      // Color interpolation helpers
+      function lerp(a, b, t) {
+        return a + (b - a) * t;
+      }
+
+      function lerpRGB(c1, c2, t, alpha = 1) {
+        const r = Math.round(lerp(c1[0], c2[0], t));
+        const g = Math.round(lerp(c1[1], c2[1], t));
+        const b = Math.round(lerp(c1[2], c2[2], t));
+        return alpha < 1 ? `rgba(${r},${g},${b},${alpha.toFixed(3)})` : `rgb(${r},${g},${b})`;
+      }
+
+      // Deterministic particles for rain, sea spray, embers, and drifting clouds
+      const rainDrops = Array.from({ length: 120 }, (_, i) => ({
+        x: (i * 97.3) % 1,
+        y: (i * 53.7) % 1,
+        speed: 0.65 + (i % 7) * 0.11,
+        len: 14 + (i % 5) * 6,
+        alpha: 0.08 + (i % 6) * 0.035
+      }));
+
+      const embers = Array.from({ length: 58 }, (_, i) => ({
+        x: (i * 71.1) % 1,
+        y: (i * 41.9) % 1,
+        speedY: 0.03 + (i % 5) * 0.012,
+        drift: (i % 9) - 4,
+        size: 1.2 + (i % 4) * 0.7,
+        phase: i * 1.13
+      }));
+
+      const clouds = Array.from({ length: 11 }, (_, i) => ({
+        x: (i * 0.145) % 1.3 - 0.15,
+        y: 0.08 + (i % 4) * 0.095,
+        rx: 130 + (i % 4) * 65,
+        ry: 28 + (i % 3) * 18,
+        speed: 0.004 + (i % 5) * 0.0018,
+        depth: 0.4 + (i % 3) * 0.25
+      }));
+
+      const steamPuffs = Array.from({ length: 18 }, (_, i) => ({
+        progress: (i / 18),
+        offset: (i % 3) * 0.04,
+        stack: i % 2
+      }));
+
+      let lightningIntensity = 0;
+      let nextLightningAt = 3.6;
+
+      function drawGear(cx, cy, outerR, innerR, teeth, rotation, fillStyle, strokeStyle) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(rotation);
+        ctx.beginPath();
+        const step = (Math.PI * 2) / teeth;
+        for (let i = 0; i < teeth; i++) {
+          const a0 = i * step;
+          const a1 = a0 + step * 0.22;
+          const a2 = a0 + step * 0.48;
+          const a3 = a0 + step * 0.7;
+          const rIn = outerR * 0.86;
+          if (i === 0) ctx.moveTo(Math.cos(a0) * rIn, Math.sin(a0) * rIn);
+          else ctx.lineTo(Math.cos(a0) * rIn, Math.sin(a0) * rIn);
+          ctx.lineTo(Math.cos(a1) * outerR, Math.sin(a1) * outerR);
+          ctx.lineTo(Math.cos(a2) * outerR, Math.sin(a2) * outerR);
+          ctx.lineTo(Math.cos(a3) * rIn, Math.sin(a3) * rIn);
+        }
+        ctx.closePath();
+        ctx.fillStyle = fillStyle;
+        ctx.fill();
+        ctx.strokeStyle = strokeStyle;
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+
+        // Inner cutout ring and spokes
+        ctx.beginPath();
+        ctx.arc(0, 0, innerR, 0, Math.PI * 2);
+        ctx.strokeStyle = strokeStyle;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        for (let s = 0; s < 5; s++) {
+          const sa = (s * Math.PI * 2) / 5;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(sa) * (innerR * 0.32), Math.sin(sa) * (innerR * 0.32));
+          ctx.lineTo(Math.cos(sa) * innerR, Math.sin(sa) * innerR);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function renderScene(timeSec, dt) {
+        // Smoothly interpolate scene mix & parallax
+        const easeRate = prefersReducedMotion ? 1 : Math.min(1, dt * 3.1);
+        currentSceneMix = lerp(currentSceneMix, targetSceneMix, easeRate);
+        smoothPointerX = lerp(smoothPointerX, pointerX, Math.min(1, dt * 3.5));
+        smoothPointerY = lerp(smoothPointerY, pointerY, Math.min(1, dt * 3.5));
+
+        const m = currentSceneMix; // 0 = Hollow Tide, 1 = Salt & Brass
+        const htAlpha = Math.max(0, 1 - m * 1.15);
+        const sbAlpha = Math.max(0, Math.min(1, (m - 0.1) * 1.15));
+
+        const horizonY = height * 0.65;
+        const px = smoothPointerX * 14;
+        const py = smoothPointerY * 7;
+
+        // Occasional distant storm sheet-lightning in Hollow Tide
+        if (!prefersReducedMotion && htAlpha > 0.2) {
+          if (timeSec > nextLightningAt) {
+            lightningIntensity = 0.65 + Math.random() * 0.35;
+            nextLightningAt = timeSec + 5.5 + Math.random() * 6.5;
+          }
+          lightningIntensity = Math.max(0, lightningIntensity - dt * 2.4);
+        } else {
+          lightningIntensity = 0;
+        }
+
+        // 1. SKY GRADIENT
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY + 40);
+        skyGrad.addColorStop(0, lerpRGB([9, 15, 22], [18, 12, 9], m));
+        skyGrad.addColorStop(0.52, lerpRGB([19, 32, 44], [43, 27, 17], m));
+        skyGrad.addColorStop(1, lerpRGB([39, 60, 72], [96, 58, 28], m));
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, width, horizonY + 50);
+
+        // Distant lightning glow on upper-left stormbank
+        if (lightningIntensity > 0.01) {
+          const lGrad = ctx.createRadialGradient(
+            width * 0.28, height * 0.18, 10,
+            width * 0.28, height * 0.24, width * 0.42
+          );
+          lGrad.addColorStop(0, `rgba(170, 212, 232, ${(lightningIntensity * 0.26 * htAlpha).toFixed(3)})`);
+          lGrad.addColorStop(1, 'rgba(170, 212, 232, 0)');
+          ctx.fillStyle = lGrad;
+          ctx.fillRect(0, 0, width, horizonY);
+        }
+
+        // Horizon atmospheric bloom behind focal architecture
+        const focalX = width * 0.72 + px * 0.45;
+        const horizonBloom = ctx.createRadialGradient(
+          focalX, horizonY - 40, 20,
+          focalX, horizonY - 10, Math.max(width * 0.45, 360)
+        );
+        horizonBloom.addColorStop(0, lerpRGB([110, 184, 179], [235, 166, 74], m, 0.22));
+        horizonBloom.addColorStop(0.45, lerpRGB([48, 86, 102], [148, 84, 34], m, 0.14));
+        horizonBloom.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = horizonBloom;
+        ctx.fillRect(0, 0, width, horizonY + 60);
+
+        // 2. DRIFTING STORM CLOUDS / FOUNDRY SKY HAZE
+        clouds.forEach((c) => {
+          const cx = (((c.x + timeSec * c.speed) % 1.35) - 0.15) * width + px * c.depth * 0.5;
+          const cy = c.y * height + py * 0.3;
+          const grad = ctx.createRadialGradient(cx, cy, c.ry * 0.2, cx, cy, c.rx);
+          const lit = lightningIntensity * 0.22 * htAlpha;
+          grad.addColorStop(0, lerpRGB([46 + lit * 160, 66 + lit * 170, 80 + lit * 180], [88, 57, 34], m, 0.24));
+          grad.addColorStop(0.6, lerpRGB([20, 31, 41], [42, 26, 17], m, 0.16));
+          grad.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, c.rx, c.ry, 0, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // 3. DISTANT PARALLAX COASTAL RUINS (HOLLOW TIDE)
+        if (htAlpha > 0.01) {
+          ctx.save();
+          ctx.globalAlpha = htAlpha;
+          const farShift = px * 0.28;
+
+          // Far jagged basalt stacks
+          ctx.fillStyle = '#13202b';
+          ctx.beginPath();
+          ctx.moveTo(-40, horizonY + 4);
+          ctx.lineTo(width * 0.08 + farShift, horizonY - 58);
+          ctx.lineTo(width * 0.14 + farShift, horizonY - 30);
+          ctx.lineTo(width * 0.23 + farShift, horizonY - 82);
+          ctx.lineTo(width * 0.29 + farShift, horizonY - 40);
+          ctx.lineTo(width * 0.39 + farShift, horizonY - 64);
+          ctx.lineTo(width * 0.47 + farShift, horizonY - 12);
+          ctx.lineTo(width * 0.56 + farShift, horizonY + 4);
+          ctx.closePath();
+          ctx.fill();
+
+          // Shattered coastal viaduct / sunken cathedral arches on left-mid horizon
+          const ruinBaseX = width * 0.26 + px * 0.42;
+          const archW = Math.min(46, width * 0.038);
+          const archH = 54;
+          ctx.fillStyle = '#0f1a23';
+          for (let i = 0; i < 4; i++) {
+            const ax = ruinBaseX + i * (archW * 1.28);
+            const brokenFactor = i === 3 ? 0.58 : i === 2 ? 0.86 : 1;
+            const pillarH = archH * brokenFactor;
+            ctx.fillRect(ax, horizonY - pillarH, archW * 0.28, pillarH + 6);
+            if (i < 3) {
+              ctx.beginPath();
+              ctx.arc(ax + archW * 0.78, horizonY - pillarH + 14, archW * 0.5, Math.PI, 0);
+              ctx.lineTo(ax + archW * 1.28, horizonY - pillarH - 3);
+              ctx.lineTo(ax + archW * 0.28, horizonY - pillarH - 3);
+              ctx.closePath();
+              ctx.fill();
+            }
+          }
+          ctx.restore();
+        }
+
+        // 3B. DISTANT INDUSTRIAL SKYLINE & STEAM STACKS (SALT & BRASS)
+        if (sbAlpha > 0.01) {
+          ctx.save();
+          ctx.globalAlpha = sbAlpha;
+          const farShift = px * 0.32;
+
+          // Distant riveted bridge & foundry chimneys
+          ctx.fillStyle = '#1f150f';
+          ctx.fillRect(width * 0.14 + farShift, horizonY - 78, 16, 82);
+          ctx.fillRect(width * 0.2 + farShift, horizonY - 102, 20, 106);
+          ctx.fillRect(width * 0.09 + farShift, horizonY - 46, width * 0.28, 50);
+
+          // Steam plumes rising from chimneys
+          steamPuffs.forEach((p) => {
+            const prog = (p.progress + timeSec * 0.065) % 1;
+            const sx = (p.stack === 0 ? width * 0.14 + 8 : width * 0.2 + 10) + farShift + prog * 74;
+            const sy = (p.stack === 0 ? horizonY - 82 : horizonY - 106) - prog * 95;
+            const r = 10 + prog * 36;
+            const alpha = Math.sin(prog * Math.PI) * 0.16;
+            const sg = ctx.createRadialGradient(sx, sy, 2, sx, sy, r);
+            sg.addColorStop(0, `rgba(223, 179, 126, ${alpha.toFixed(3)})`);
+            sg.addColorStop(1, 'rgba(223, 179, 126, 0)');
+            ctx.fillStyle = sg;
+            ctx.beginPath();
+            ctx.arc(sx, sy, r, 0, Math.PI * 2);
+            ctx.fill();
+          });
+
+          // Distant iron crane silhouettes
+          ctx.strokeStyle = '#241811';
+          ctx.lineWidth = 3;
+          const craneX = width * 0.44 + farShift;
+          ctx.beginPath();
+          ctx.moveTo(craneX, horizonY);
+          ctx.lineTo(craneX + 12, horizonY - 96);
+          ctx.lineTo(craneX - 48, horizonY - 114);
+          ctx.moveTo(craneX + 12, horizonY - 96);
+          ctx.lineTo(craneX + 34, horizonY);
+          ctx.stroke();
+
+          ctx.restore();
+        }
+
+        // 4. HERO FOCAL ARCHITECTURE (RIGHT-CENTER)
+        const beaconX = width * 0.74 + px * 0.65;
+        const cliffBaseY = horizonY + 8;
+
+        // 4A. HOLLOW TIDE: STORM LIGHTHOUSE & BASALT HEADLAND
+        if (htAlpha > 0.01) {
+          ctx.save();
+          ctx.globalAlpha = htAlpha;
+
+          // Rugged basalt headland cliff
+          ctx.fillStyle = '#0a1118';
+          ctx.beginPath();
+          ctx.moveTo(beaconX - 190, cliffBaseY + 12);
+          ctx.lineTo(beaconX - 132, cliffBaseY - 36);
+          ctx.lineTo(beaconX - 68, cliffBaseY - 62);
+          ctx.lineTo(beaconX + 46, cliffBaseY - 68);
+          ctx.lineTo(beaconX + 120, cliffBaseY - 40);
+          ctx.lineTo(beaconX + 240, cliffBaseY + 14);
+          ctx.closePath();
+          ctx.fill();
+
+          // Cliff edge rim highlight from storm sky
+          ctx.strokeStyle = 'rgba(130, 176, 194, 0.16)';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(beaconX - 132, cliffBaseY - 36);
+          ctx.lineTo(beaconX - 68, cliffBaseY - 62);
+          ctx.lineTo(beaconX + 46, cliffBaseY - 68);
+          ctx.stroke();
+
+          // Keeper's stone cottage tucked beside tower
+          const cotX = beaconX - 72;
+          const cotY = cliffBaseY - 82;
+          ctx.fillStyle = '#0e1720';
+          ctx.beginPath();
+          ctx.moveTo(cotX, cotY + 24);
+          ctx.lineTo(cotX, cotY + 6);
+          ctx.lineTo(cotX + 22, cotY - 6);
+          ctx.lineTo(cotX + 44, cotY + 6);
+          ctx.lineTo(cotX + 44, cotY + 24);
+          ctx.closePath();
+          ctx.fill();
+
+          // Warm flickering cottage window
+          const winFlicker = 0.78 + Math.sin(timeSec * 5.2) * 0.12;
+          ctx.fillStyle = `rgba(232, 139, 72, ${winFlicker.toFixed(2)})`;
+          ctx.fillRect(cotX + 12, cotY + 9, 6, 8);
+          ctx.fillRect(cotX + 25, cotY + 9, 6, 8);
+
+          // Lighthouse tower dimensions
+          const towerBottomY = cliffBaseY - 64;
+          const towerH = Math.min(205, height * 0.28);
+          const towerTopY = towerBottomY - towerH;
+          const baseW = 46;
+          const topW = 28;
+
+          // Tapered masonry tower
+          const towerGrad = ctx.createLinearGradient(beaconX - baseW / 2, towerTopY, beaconX + baseW / 2, towerTopY);
+          towerGrad.addColorStop(0, '#182633');
+          towerGrad.addColorStop(0.55, '#0f1821');
+          towerGrad.addColorStop(1, '#080e14');
+          ctx.fillStyle = towerGrad;
+          ctx.beginPath();
+          ctx.moveTo(beaconX - baseW / 2, towerBottomY);
+          ctx.lineTo(beaconX - topW / 2, towerTopY);
+          ctx.lineTo(beaconX + topW / 2, towerTopY);
+          ctx.lineTo(beaconX + baseW / 2, towerBottomY);
+          ctx.closePath();
+          ctx.fill();
+
+          // Subtle horizontal stonework bands & narrow vertical slit windows
+          ctx.fillStyle = 'rgba(232, 139, 72, 0.55)';
+          ctx.fillRect(beaconX - 2, towerTopY + towerH * 0.34, 4, 9);
+          ctx.fillRect(beaconX - 2, towerTopY + towerH * 0.64, 4, 9);
+
+          // Gallery deck overhang & railing
+          ctx.fillStyle = '#0c131a';
+          ctx.fillRect(beaconX - topW * 0.74, towerTopY - 4, topW * 1.48, 6);
+          ctx.strokeStyle = 'rgba(180, 200, 214, 0.28)';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(beaconX - topW * 0.7, towerTopY - 12, topW * 1.4, 8);
+
+          // Lantern room glass + glowing ember core
+          const lanternY = towerTopY - 22;
+          const lanternH = 22;
+          const lanternW = topW * 0.84;
+
+          // SWEPT VOLUMETRIC LIGHTHOUSE BEAM (drawn before glass mullions so mullions stay crisp)
+          const sweepAngle = timeSec * 0.58;
+          const sweepCos = Math.cos(sweepAngle);
+          const sweepSin = Math.sin(sweepAngle);
+          const beamLen = Math.max(width * 0.72, 520) * (0.45 + 0.55 * Math.abs(sweepCos));
+          const beamDir = sweepCos >= 0 ? -1 : 1; // sweeps left across hero & right over sea
+          const beamPitch = 0.08 + sweepSin * 0.05;
+          const beamSpread = 0.14 + (1 - Math.abs(sweepCos)) * 0.07;
+
+          const drawBeamCone = (dir, len, intensity) => {
+            ctx.save();
+            ctx.translate(beaconX, lanternY + lanternH * 0.45);
+            const endX = dir * len;
+            const endY = len * beamPitch;
+            const halfSpread = len * beamSpread;
+
+            const bGrad = ctx.createLinearGradient(0, 0, endX, endY);
+            bGrad.addColorStop(0, `rgba(255, 216, 152, ${(0.58 * intensity).toFixed(3)})`);
+            bGrad.addColorStop(0.24, `rgba(232, 146, 76, ${(0.28 * intensity).toFixed(3)})`);
+            bGrad.addColorStop(0.65, `rgba(176, 188, 178, ${(0.08 * intensity).toFixed(3)})`);
+            bGrad.addColorStop(1, 'rgba(110, 184, 179, 0)');
+
+            ctx.fillStyle = bGrad;
+            ctx.beginPath();
+            ctx.moveTo(0, -6);
+            ctx.lineTo(endX, endY - halfSpread);
+            ctx.lineTo(endX, endY + halfSpread);
+            ctx.lineTo(0, 6);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+          };
+
+          // Primary sweeping beam + dimmer rear opposing Fresnel beam
+          drawBeamCone(beamDir, beamLen, 0.95);
+          drawBeamCone(-beamDir, beamLen * 0.52, 0.42);
+
+          // Direct lens flare bloom when Fresnel lens sweeps toward viewer
+          const flareBoost = Math.pow(Math.max(0, sweepSin), 4);
+          const haloRadius = 64 + flareBoost * 85;
+          const lanternHalo = ctx.createRadialGradient(
+            beaconX, lanternY + 10, 4,
+            beaconX, lanternY + 10, haloRadius
+          );
+          lanternHalo.addColorStop(0, `rgba(255, 236, 194, ${(0.88 + flareBoost * 0.12).toFixed(2)})`);
+          lanternHalo.addColorStop(0.25, `rgba(232, 139, 72, ${(0.42 + flareBoost * 0.25).toFixed(2)})`);
+          lanternHalo.addColorStop(1, 'rgba(232, 139, 72, 0)');
+          ctx.fillStyle = lanternHalo;
+          ctx.beginPath();
+          ctx.arc(beaconX, lanternY + 10, haloRadius, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Lantern glass box + dome cupola + lightning rod
+          ctx.fillStyle = '#ffe5b4';
+          ctx.fillRect(beaconX - lanternW / 2, lanternY, lanternW, lanternH);
+          ctx.strokeStyle = '#0c131a';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(beaconX - lanternW / 2, lanternY, lanternW, lanternH);
+          ctx.beginPath();
+          ctx.moveTo(beaconX, lanternY);
+          ctx.lineTo(beaconX, lanternY + lanternH);
+          ctx.stroke();
+
+          // Cupola dome & spire
+          ctx.fillStyle = '#0b1219';
+          ctx.beginPath();
+          ctx.arc(beaconX, lanternY, lanternW * 0.58, Math.PI, 0);
+          ctx.closePath();
+          ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(beaconX, lanternY - lanternW * 0.58);
+          ctx.lineTo(beaconX, lanternY - lanternW * 0.58 - 18);
+          ctx.strokeStyle = '#1d2d3b';
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+
+          ctx.restore();
+        }
+
+        // 4B. SALT & BRASS: CLOCKWORK FOUNDRY PIER, GEARS & DIVING BELL
+        if (sbAlpha > 0.01) {
+          ctx.save();
+          ctx.globalAlpha = sbAlpha;
+
+          // Rotating partially-submerged brass clockwork gears behind the pier
+          drawGear(
+            beaconX - 88,
+            cliffBaseY - 12,
+            72,
+            46,
+            16,
+            timeSec * 0.18,
+            'rgba(48, 33, 20, 0.92)',
+            'rgba(223, 161, 68, 0.34)'
+          );
+          drawGear(
+            beaconX + 34,
+            cliffBaseY - 38,
+            48,
+            30,
+            12,
+            -timeSec * 0.27 + 0.4,
+            'rgba(40, 28, 17, 0.94)',
+            'rgba(223, 161, 68, 0.38)'
+          );
+
+          // Heavy stone & iron drydock quay
+          ctx.fillStyle = '#140e0a';
+          ctx.beginPath();
+          ctx.moveTo(beaconX - 170, cliffBaseY + 14);
+          ctx.lineTo(beaconX - 154, cliffBaseY - 48);
+          ctx.lineTo(beaconX + 230, cliffBaseY - 48);
+          ctx.lineTo(beaconX + 250, cliffBaseY + 14);
+          ctx.closePath();
+          ctx.fill();
+
+          // Foundry wharf arched furnace windows glowing warmly
+          const furnaceGlow = 0.8 + Math.sin(timeSec * 3.8) * 0.15;
+          for (let w = 0; w < 3; w++) {
+            const wx = beaconX + 24 + w * 38;
+            const wy = cliffBaseY - 36;
+            ctx.fillStyle = `rgba(238, 155, 58, ${(furnaceGlow * 0.85).toFixed(2)})`;
+            ctx.beginPath();
+            ctx.arc(wx + 9, wy + 8, 9, Math.PI, 0);
+            ctx.lineTo(wx + 18, wy + 24);
+            ctx.lineTo(wx, wy + 24);
+            ctx.closePath();
+            ctx.fill();
+          }
+
+          // Towering riveted gantry tower & crane arm
+          const gantryX = beaconX + 10;
+          const gantryTopY = cliffBaseY - Math.min(230, height * 0.31);
+          ctx.strokeStyle = '#2c1e14';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(gantryX - 24, cliffBaseY - 48);
+          ctx.lineTo(gantryX - 10, gantryTopY);
+          ctx.lineTo(gantryX + 18, gantryTopY);
+          ctx.lineTo(gantryX + 32, cliffBaseY - 48);
+          ctx.stroke();
+
+          // Cross bracing
+          ctx.lineWidth = 1.8;
+          ctx.strokeStyle = 'rgba(223, 161, 68, 0.25)';
+          for (let b = 0; b < 4; b++) {
+            const y0 = lerp(cliffBaseY - 52, gantryTopY + 10, b / 4);
+            const y1 = lerp(cliffBaseY - 52, gantryTopY + 10, (b + 1) / 4);
+            ctx.beginPath();
+            ctx.moveTo(gantryX - 18, y0);
+            ctx.lineTo(gantryX + 22, y1);
+            ctx.moveTo(gantryX + 22, y0);
+            ctx.lineTo(gantryX - 18, y1);
+            ctx.stroke();
+          }
+
+          // Horizontal crane boom reaching left over the harbor
+          const boomEndX = beaconX - 126;
+          ctx.strokeStyle = '#1d140e';
+          ctx.lineWidth = 6;
+          ctx.beginPath();
+          ctx.moveTo(gantryX + 36, gantryTopY + 8);
+          ctx.lineTo(boomEndX, gantryTopY + 14);
+          ctx.stroke();
+
+          // Gently swaying ironclad brass Diving Bell suspended from boom
+          const sway = Math.sin(timeSec * 0.9) * 7;
+          const bellX = boomEndX + 18 + sway;
+          const bellTopY = gantryTopY + 92;
+
+          // Winch chain
+          ctx.strokeStyle = 'rgba(223, 161, 68, 0.55)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(boomEndX + 18, gantryTopY + 14);
+          ctx.lineTo(bellX, bellTopY);
+          ctx.stroke();
+
+          // Warm amber & verdigris lantern glow from diving bell portholes
+          const bellHalo = ctx.createRadialGradient(bellX, bellTopY + 34, 6, bellX, bellTopY + 34, 118);
+          bellHalo.addColorStop(0, 'rgba(248, 200, 108, 0.72)');
+          bellHalo.addColorStop(0.35, 'rgba(223, 161, 68, 0.28)');
+          bellHalo.addColorStop(0.7, 'rgba(92, 163, 148, 0.12)');
+          bellHalo.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          ctx.fillStyle = bellHalo;
+          ctx.beginPath();
+          ctx.arc(bellX, bellTopY + 34, 118, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Diving bell silhouette
+          ctx.fillStyle = '#241911';
+          ctx.strokeStyle = 'rgba(223, 161, 68, 0.55)';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.arc(bellX, bellTopY + 24, 22, Math.PI, 0);
+          ctx.lineTo(bellX + 28, bellTopY + 60);
+          ctx.lineTo(bellX - 28, bellTopY + 60);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          // Illuminated brass porthole eyes
+          ctx.fillStyle = '#ffdf9e';
+          ctx.beginPath();
+          ctx.arc(bellX - 9, bellTopY + 34, 5.2, 0, Math.PI * 2);
+          ctx.arc(bellX + 9, bellTopY + 34, 5.2, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.restore();
+        }
+
+        // 5. ANIMATED MULTI-LAYER OCEAN SURFACE
+        const waterGrad = ctx.createLinearGradient(0, horizonY, 0, height);
+        waterGrad.addColorStop(0, lerpRGB([17, 29, 39], [36, 24, 16], m));
+        waterGrad.addColorStop(0.45, lerpRGB([10, 18, 25], [22, 16, 12], m));
+        waterGrad.addColorStop(1, lerpRGB([7, 11, 16], [14, 10, 8], m));
+        ctx.fillStyle = waterGrad;
+        ctx.fillRect(0, horizonY, width, height - horizonY);
+
+        // Specular light column shimmer on the water below the lighthouse / diving bell
+        const reflectCenterX = lerp(beaconX, beaconX - 108, m);
+        const reflectColor = lerpRGB([232, 148, 78], [238, 178, 76], m);
+        for (let r = 0; r < 22; r++) {
+          const t = r / 22;
+          const ry = horizonY + 8 + t * (height - horizonY - 14);
+          const waveShift = Math.sin(timeSec * 2.2 + r * 0.85) * (10 + t * 24);
+          const barW = (24 + t * 90) * (0.65 + 0.35 * Math.sin(timeSec * 3.1 + r * 1.4));
+          const alpha = (1 - t * 0.72) * 0.24;
+          ctx.fillStyle = lerpRGB([238, 158, 86], [240, 184, 84], m, alpha);
+          ctx.fillRect(reflectCenterX + waveShift - barW / 2, ry, barW, 2 + t * 2.2);
+        }
+
+        // 4 rolling ocean wave planes with subtle seafoam crests
+        for (let layer = 0; layer < 4; layer++) {
+          const depthT = layer / 3;
+          const baseY = horizonY + 12 + depthT * (height - horizonY) * 0.72;
+          const amp = 4 + depthT * 9;
+          const freq = 0.0085 - depthT * 0.0022;
+          const speed = 0.75 + layer * 0.32;
+
+          ctx.beginPath();
+          ctx.moveTo(0, height);
+          for (let x = 0; x <= width + 24; x += 24) {
+            const wy =
+              baseY +
+              Math.sin(x * freq + timeSec * speed + layer * 1.7) * amp +
+              Math.cos(x * freq * 1.9 - timeSec * speed * 0.7) * (amp * 0.42);
+            ctx.lineTo(x, wy);
+          }
+          ctx.lineTo(width, height);
+          ctx.closePath();
+
+          ctx.fillStyle = lerpRGB(
+            [12 - layer * 2, 21 - layer * 3, 29 - layer * 4],
+            [26 - layer * 3, 18 - layer * 2, 13 - layer * 2],
+            m,
+            0.74 + depthT * 0.22
+          );
+          ctx.fill();
+
+          // Faint crest specular line
+          ctx.strokeStyle = lerpRGB([132, 184, 188], [223, 168, 92], m, 0.08 + depthT * 0.06);
+          ctx.lineWidth = 1.1;
+          ctx.stroke();
+        }
+
+        // Crashing sea-foam mist at base of cliff/pier
+        const sprayX = beaconX - 115;
+        const sprayPulse = 0.55 + 0.45 * Math.sin(timeSec * 1.65);
+        const sprayGrad = ctx.createRadialGradient(sprayX, horizonY + 12, 4, sprayX, horizonY + 12, 75 + sprayPulse * 24);
+        sprayGrad.addColorStop(0, lerpRGB([170, 206, 212], [226, 184, 130], m, 0.14 * sprayPulse));
+        sprayGrad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = sprayGrad;
+        ctx.beginPath();
+        ctx.ellipse(sprayX, horizonY + 14, 96, 26, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 6. FOREGROUND FRAMING SILHOUETTE (Broken Pier Pilings on Bottom-Right Edge)
+        const fgShift = px * 1.15;
+        ctx.fillStyle = lerpRGB([6, 9, 13], [11, 8, 6], m);
+        const pilings = [
+          { x: width * 0.87, h: 76, w: 12 },
+          { x: width * 0.91, h: 98, w: 14 },
+          { x: width * 0.955, h: 64, w: 11 }
+        ];
+        pilings.forEach((p) => {
+          ctx.fillRect(p.x + fgShift, height - p.h, p.w, p.h + 10);
+        });
+        ctx.strokeStyle = lerpRGB([14, 21, 28], [24, 17, 12], m);
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(pilings[0].x + fgShift + 6, height - pilings[0].h + 18);
+        ctx.quadraticCurveTo(
+          pilings[1].x + fgShift - 10, height - 48,
+          pilings[1].x + fgShift + 7, height - pilings[1].h + 22
+        );
+        ctx.stroke();
+
+        // 7. WEATHER PARTICLES: WIND-DRIVEN RAIN (HOLLOW TIDE) + GLOWING EMBERS (SALT & BRASS)
+        if (htAlpha > 0.04) {
+          ctx.save();
+          ctx.strokeStyle = `rgba(182, 210, 224, ${(0.22 * htAlpha).toFixed(3)})`;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          rainDrops.forEach((d) => {
+            const rx = ((d.x - timeSec * 0.16 * d.speed) % 1 + 1) % 1 * width;
+            const ry = ((d.y + timeSec * 0.95 * d.speed) % 1) * height;
+            ctx.moveTo(rx, ry);
+            ctx.lineTo(rx - d.len * 0.34, ry + d.len);
+          });
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Warm drifting embers (always faint in Hollow Tide near lantern, rich across scene in Salt & Brass)
+        const emberStrength = lerp(0.32, 0.95, m);
+        embers.forEach((e, idx) => {
+          if (m < 0.25 && idx > 22) return; // Keep Hollow Tide focused & coastal
+          const progress = ((e.y - timeSec * e.speedY) % 1 + 1) % 1;
+          const ex = ((e.x + Math.sin(timeSec * 0.8 + e.phase) * 0.025 + timeSec * 0.008 * e.drift) % 1 + 1) % 1 * width;
+          const ey = progress * height;
+          const alpha = Math.sin(progress * Math.PI) * emberStrength * 0.72;
+          ctx.fillStyle = lerpRGB([242, 152, 82], [250, 198, 92], m, alpha);
+          ctx.beginPath();
+          ctx.arc(ex, ey, e.size, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // Low waterline mist veil
+        const mistGrad = ctx.createLinearGradient(0, horizonY - 30, 0, horizonY + 55);
+        mistGrad.addColorStop(0, 'rgba(0,0,0,0)');
+        mistGrad.addColorStop(0.5, lerpRGB([95, 132, 146], [176, 120, 68], m, 0.11));
+        mistGrad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = mistGrad;
+        ctx.fillRect(0, horizonY - 30, width, 85);
+      }
+
+      let lastFrameTime = performance.now();
+      function animate(now) {
+        const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+        lastFrameTime = now;
+        const timeSec = prefersReducedMotion ? 1.8 : now / 1000;
+        renderScene(timeSec, dt);
+        if (!prefersReducedMotion) {
+          requestAnimationFrame(animate);
+        }
+      }
+
+      if (prefersReducedMotion) {
+        renderScene(1.8, 0.016);
+      } else {
+        requestAnimationFrame(animate);
+      }
+
+      // Redraw on theme toggle when reduced motion is enabled
+      switchButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (prefersReducedMotion) {
+            currentSceneMix = targetSceneMix;
+            renderScene(1.8, 0.016);
+          }
+        });
+      });
+
+      /* =====================================================================
+         3. DEVLOG DATA, BESPOKE SVG ARTWORK, FILTERING & FULL READER
+      ===================================================================== */
+      const DEVLOG_POSTS = [
+        {
+          id: 'volumetric-sea-fog',
+          category: 'Engine',
+          project: 'Hollow Tide',
+          build: 'BUILD #042',
+          date: 'Oct 14, 2026',
+          readTime: '5 min read',
+          author: 'Maren Solberg',
+          role: 'Graphics & Engine Lead',
+          title: 'Volumetric Sea Fog & Lighthouse Beams in 1.4ms',
+          excerpt: 'How we tuned a temporal froxel pipeline in CinderCore so our sweeping Fresnel storm-beacon carves readable light shafts through coastal mist without muddying dark basalt silhouettes.',
+          artSvg: `
+            <svg viewBox="0 0 640 320" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="bg1" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#0b131b"/>
+                  <stop offset="100%" stop-color="#172734"/>
+                </linearGradient>
+                <linearGradient id="beam1" x1="0.82" y1="0.34" x2="0.06" y2="0.56">
+                  <stop offset="0%" stop-color="#ffd597" stop-opacity="0.72"/>
+                  <stop offset="45%" stop-color="#e88b48" stop-opacity="0.28"/>
+                  <stop offset="100%" stop-color="#6eb8b3" stop-opacity="0"/>
+                </linearGradient>
+              </defs>
+              <rect width="640" height="320" fill="url(#bg1)"/>
+              <g stroke="#6eb8b3" stroke-opacity="0.11" stroke-width="1">
+                <path d="M40 40H600M40 90H600M40 140H600M40 190H600M40 240H600"/>
+                <path d="M100 20V290M180 20V290M260 20V290M340 20V290M420 20V290M500 20V290"/>
+              </g>
+              <polygon points="520,104 42,48 42,205" fill="url(#beam1)"/>
+              <path d="M462 320L490 236H556L586 320H462Z" fill="#091017"/>
+              <path d="M506 236L514 114H532L540 236H506Z" fill="#101b25"/>
+              <rect x="512" y="96" width="22" height="18" fill="#ffe1ad"/>
+              <circle cx="523" cy="105" r="34" fill="#e88b48" fill-opacity="0.26"/>
+              <path d="M0 264Q160 246 320 266T640 258V320H0Z" fill="#0b141c"/>
+              <text x="26" y="294" fill="#6eb8b3" fill-opacity="0.6" font-family="monospace" font-size="11">FROXEL GRID 160×90×64 · TEMPORAL BLEND 0.92 · 1.42ms GPU</text>
+            </svg>
+          `,
+          metrics: [
+            { val: '1.42 ms', lbl: '1440p GPU Frame Cost' },
+            { val: '160×90×64', lbl: 'Froxel Volume Grid' },
+            { val: '0.92', lbl: 'Temporal Reprojection α' }
+          ],
+          bodyHtml: `
+            <p>In <em>Hollow Tide</em>, the lighthouse beam isn’t background decoration—it is the player’s primary navigational instrument during night squalls. Early prototypes rendered the light cone as a hand-placed additive mesh, which broke immediately whenever a sea stack or ruined seawall cut across the beam.</p>
+            <p>We moved the entire coastal atmosphere into a unified frustum-aligned voxel ("froxel") volume inside our Vulkan renderer. Because the camera rarely turns faster than an ocean swell, we can aggressively amortize volumetric shadow lookups across frames while keeping rain-lit shafts razor sharp.</p>
+            <h3>Preventing Fog Washout on Dark Basalt</h3>
+            <p>Standard exponential height fog quickly turns dark coastal stone into flat grey soup. To protect our stark slate-and-ember palette, we split extinction from in-scattering and bias the Henyey-Greenstein phase function forward (<code>g = 0.74</code>) strictly inside the beacon’s frustum.</p>
+            <pre class="article-code">// Froxel scattering pass — CinderCore (GLSL / Vulkan)
+float phase = henyeyGreenstein(cosTheta, uBeaconAnisotropy); // 0.74
+float heightDensity = exp(-max(worldPos.y - uTideHeight, 0.0) * 0.11);
+float shadowTerm = sampleCascadedStormShadow(worldPos);
+vec3 inScatter = uBeaconColor * phase * shadowTerm * heightDensity;</pre>
+            <div class="article-callout">
+              <span class="article-callout-label">Engineering Takeaway</span>
+              <p>Clamping ambient fog lift to 14% luminance outside the lighthouse cone preserved deep shadow contrast while making the sweeping amber beam read clearly from nearly a kilometer offshore.</p>
+            </div>
+            <p>Next month we are wiring tide height directly into the lower froxel slice so breaking surf throws localized sea-spray pockets into the beam as storms intensify.</p>
+          `
+        },
+        {
+          id: 'salt-stained-basalt',
+          category: 'Art',
+          project: 'Hollow Tide',
+          build: 'BUILD #039',
+          date: 'Sep 28, 2026',
+          readTime: '4 min read',
+          author: 'Tomasz Kowalski',
+          role: 'Art Director',
+          title: 'Salt-Stained Basalt: Painting for Storm Light',
+          excerpt: 'How restricting material saturation to storm-washed slates, kelp darks, and weathered ochre lets even a single lantern window carry an entire coastal vista.',
+          artSvg: `
+            <svg viewBox="0 0 640 320" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect width="640" height="320" fill="#101820"/>
+              <path d="M0 245L110 170L184 202L284 114L380 180L486 128L640 220V320H0V245Z" fill="#182632"/>
+              <path d="M170 250V145C170 112 224 112 224 145V250H170Z" fill="#0b1117"/>
+              <path d="M148 252H248V130L197 96L148 130V252Z" stroke="#6eb8b3" stroke-opacity="0.32" stroke-width="2"/>
+              <rect x="278" y="168" width="10" height="16" rx="1" fill="#e88b48"/>
+              <circle cx="283" cy="176" r="24" fill="#e88b48" fill-opacity="0.22"/>
+              <g transform="translate(422, 44)">
+                <rect x="0" y="0" width="38" height="22" rx="2" fill="#0b1116" stroke="#ffffff22"/>
+                <rect x="44" y="0" width="38" height="22" rx="2" fill="#182530" stroke="#ffffff22"/>
+                <rect x="88" y="0" width="38" height="22" rx="2" fill="#4f6d78" stroke="#ffffff22"/>
+                <rect x="132" y="0" width="38" height="22" rx="2" fill="#e88b48" stroke="#ffffff22"/>
+              </g>
+              <line x1="0" y1="224" x2="640" y2="224" stroke="#eae5dc" stroke-opacity="0.24" stroke-dasharray="5 5"/>
+              <text x="26" y="294" fill="#eae5dc" fill-opacity="0.55" font-family="monospace" font-size="11">HIGH-TIDE MINERAL BAND · ROUGHNESS WETNESS GRADIENT</text>
+            </svg>
+          `,
+          metrics: [
+            { val: '18%', lbl: 'Max Albedo Saturation (Stone)' },
+            { val: '3-Band', lbl: 'Tide Weathering Shader' },
+            { val: '4K → 2K', lbl: 'Trim Sheet Atlas Budget' }
+          ],
+          bodyHtml: `
+            <p>Whenever an environment team builds a stormy coastal world, the temptation is to pile detail onto every rock face—moss, cracks, puddles, barnacles, drifting debris. Under moving rain and dynamic wind, all that high-frequency texture dissolves into noisy static.</p>
+            <p>For <em>Hollow Tide</em>, we built our material language around clean, monumental silhouettes first and let a world-space tidal gradient do the storytelling.</p>
+            <h3>The Three-Band Tide Rule</h3>
+            <p>Every coastal ruin asset samples our live global tide plane in the surface shader. Anything below the high-water mark drops roughness to <code>0.16</code> for wet specular sheen and darkens albedo by 35%. Just above that line sits a crusty pale salt-mineral rim, transitioning cleanly into dry storm-bleached basalt above.</p>
+            <div class="article-callout">
+              <span class="article-callout-label">Art Direction Rule</span>
+              <p>Warm hue values above 35% saturation are strictly reserved for human shelter, active beacons, and interactable salvage. If it glows amber in the fog, you can trust it matters.</p>
+            </div>
+            <p>That restraint also pays off when the player steps inside an abandoned watchhouse: the quiet shift from cold sea-slate exteriors to a single hearth ember feels genuinely protective without needing heavy post-processing filters.</p>
+          `
+        },
+        {
+          id: 'wayfinding-by-foghorn',
+          category: 'Design',
+          project: 'Hollow Tide',
+          build: 'BUILD #036',
+          date: 'Sep 09, 2026',
+          readTime: '5 min read',
+          author: 'Nadia Okafor',
+          role: 'Systems & World Designer',
+          title: 'Wayfinding by Foghorn: Cutting the Minimap Entirely',
+          excerpt: 'Playtest notes from the week we deleted our compass HUD and taught players to read distant bell buoys, lighthouse sweep intervals, and drowned causeway markers instead.',
+          artSvg: `
+            <svg viewBox="0 0 640 320" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect width="640" height="320" fill="#0d151d"/>
+              <circle cx="445" cy="148" r="44" stroke="#e88b48" stroke-opacity="0.55" stroke-width="1.5"/>
+              <circle cx="445" cy="148" r="92" stroke="#e88b48" stroke-opacity="0.32" stroke-width="1.3" stroke-dasharray="6 5"/>
+              <circle cx="445" cy="148" r="146" stroke="#6eb8b3" stroke-opacity="0.22" stroke-width="1.2" stroke-dasharray="4 6"/>
+              <circle cx="445" cy="148" r="204" stroke="#6eb8b3" stroke-opacity="0.12" stroke-width="1"/>
+              <circle cx="445" cy="148" r="8" fill="#e88b48"/>
+              <path d="M135 232Q248 190 342 178T445 148" stroke="#eae5dc" stroke-opacity="0.48" stroke-width="1.8" stroke-dasharray="5 5"/>
+              <circle cx="135" cy="232" r="5" fill="#6eb8b3"/>
+              <circle cx="242" cy="196" r="4" fill="#eae5dc" fill-opacity="0.7"/>
+              <circle cx="342" cy="178" r="4" fill="#eae5dc" fill-opacity="0.7"/>
+              <text x="26" y="294" fill="#e88b48" fill-opacity="0.7" font-family="monospace" font-size="11">DIEGETIC BEARING · 11.4s SWEEP CYCLE · ACOUSTIC OCCLUSION</text>
+            </svg>
+          `,
+          metrics: [
+            { val: '0 HUD', lbl: 'Persistent Compass Icons' },
+            { val: '11.4 s', lbl: 'Beacon Sweep Cadence' },
+            { val: '86%', lbl: 'Unassisted Arrival Rate' }
+          ],
+          bodyHtml: `
+            <p>During our August closed playtest, we noticed a familiar habit: players kept staring at the top-center compass strip instead of looking at the shoreline we had spent eight months sculpting. Even in thick fog, they were steering by a floating triangle.</p>
+            <p>On a Friday afternoon we commented out the compass widget entirely and handed the build to twelve fresh testers. The first ten minutes were rough—people missed the sunken causeway turnoff twice—but the moment we layered three diegetic cues together, navigation clicked.</p>
+            <h3>Three Overlapping Anchors</h3>
+            <p>First, every region’s sea-mark has a unique acoustic cadence: the outer shoal rings a slow double brass bell, while the headland foghorn blows a low four-second note every eighteen seconds. Second, the lighthouse sweeps at a steady <code>11.4s</code> rotation, letting players judge bearing even when the tower itself is hidden behind mist. Third, stone tide-posts emerge along safe causeways only as the water ebbs.</p>
+            <div class="article-callout">
+              <span class="article-callout-label">Playtest Result</span>
+              <p>Without a minimap, players paused 2.3× more often to listen to the storm, used binoculars organically, and reported significantly stronger recall of landmark layouts after a single 40-minute session.</p>
+            </div>
+            <p>We still keep an optional high-contrast acoustic direction indicator in the accessibility menu so deaf and hard-of-hearing players receive the exact same spatial cadence visually.</p>
+          `
+        },
+        {
+          id: 'riveted-buoyancy-physics',
+          category: 'Engine',
+          project: 'Salt & Brass',
+          build: 'PROTO #011',
+          date: 'Aug 22, 2026',
+          readTime: '4 min read',
+          author: 'Devon MacLeod',
+          role: 'Simulation Programmer',
+          title: 'Riveted Buoyancy: Real-Time Ballast Physics for Salt & Brass',
+          excerpt: 'Inside our side-project prototype: simulating floodable trim tanks, winch cable tension, and brass pendulum weight inside a tactical diving bell.',
+          artSvg: `
+            <svg viewBox="0 0 640 320" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect width="640" height="320" fill="#17110d"/>
+              <g stroke="#dfa144" stroke-opacity="0.14" stroke-width="1">
+                <circle cx="320" cy="162" r="98"/>
+                <circle cx="320" cy="162" r="68" stroke-dasharray="4 4"/>
+                <line x1="160" y1="162" x2="480" y2="162"/>
+                <line x1="320" y1="30" x2="320" y2="290"/>
+              </g>
+              <line x1="320" y1="0" x2="320" y2="92" stroke="#dfa144" stroke-width="2.5"/>
+              <path d="M276 132C276 104 364 104 364 132L376 212H264L276 132Z" fill="#291d14" stroke="#dfa144" stroke-width="2"/>
+              <circle cx="302" cy="156" r="11" fill="#ffdf9e"/>
+              <circle cx="338" cy="156" r="11" fill="#ffdf9e"/>
+              <path d="M268 188H372" stroke="#5ca394" stroke-width="2" stroke-dasharray="3 3"/>
+              <path d="M405 196V128M405 128L398 138M405 128L412 138" stroke="#5ca394" stroke-width="2" stroke-linecap="round"/>
+              <path d="M235 128V196M235 196L228 186M235 196L242 186" stroke="#dfa144" stroke-width="2" stroke-linecap="round"/>
+              <text x="26" y="294" fill="#dfa144" fill-opacity="0.7" font-family="monospace" font-size="11">BALLAST SOLVER · 4 TRIM TANKS · 120Hz SUBSTEP RIGIDBODY</text>
+            </svg>
+          `,
+          metrics: [
+            { val: '120 Hz', lbl: 'Buoyancy Solver Substep' },
+            { val: '4 Tanks', lbl: 'Independent Trim Ballast' },
+            { val: '0.18 ms', lbl: 'CPU Physics Step' }
+          ],
+          bodyHtml: `
+            <p>While three of us stay focused on <em>Hollow Tide</em>, Friday prototype sprints have quietly grown into our second title: <em>Salt &amp; Brass</em>—a tactical deep-harbor salvage game set inside a riveted ironclad diving bell.</p>
+            <p>Instead of faking underwater movement with arcade thrust vectors, we wanted every maneuver to feel heavy, mechanical, and slightly nerve-wracking. Moving the bell means flooding port or starboard trim tanks, venting compressed air, and wrestling with surface winch tension.</p>
+            <h3>Four-Tank Buoyancy &amp; Cable Drag</h3>
+            <p>Each corner of the bell holds an independent ballast volume solved at <code>120 Hz</code>. Venting air raises buoyancy with a half-second pneumatic lag, causing the hull to pitch before it climbs—meaning players must anticipate currents inside flooded shipyard shafts.</p>
+            <pre class="article-code">// Substep trim-tank force integration
+for (auto& tank : bell.trimTanks) {
+  float displacedKg = tank.airVolume * WATER_DENSITY;
+  vec3 force = vec3(0.0f, (displacedKg - tank.waterMass) * GRAVITY, 0.0f);
+  bell.applyForceAtLocalOffset(force, tank.localMount);
+}</pre>
+            <div class="article-callout">
+              <span class="article-callout-label">Prototype Milestone</span>
+              <p>Because the diving bell shares CinderCore’s wave heightmap and water acoustics with <em>Hollow Tide</em>, surface swells physically tug the tether chain whenever a storm passes overhead.</p>
+            </div>
+            <p>We’ll share playable prototype footage once we finish the geared crane grapple and pressurized air-lock doors later this winter.</p>
+          `
+        }
+      ];
+
+      let activeCategory = 'All';
+      let activePostId = null;
+
+      const devlogGrid = document.getElementById('devlogGrid');
+      const devlogHeader = document.getElementById('devlogHeader');
+      const filterButtons = document.querySelectorAll('#devlogFilters .filter-btn');
+      const articleReader = document.getElementById('articleReader');
+
+      const readerBuild = document.getElementById('readerBuild');
+      const readerReadTime = document.getElementById('readerReadTime');
+      const readerBanner = document.getElementById('readerBanner');
+      const readerCategory = document.getElementById('readerCategory');
+      const readerProject = document.getElementById('readerProject');
+      const readerTitle = document.getElementById('readerTitle');
+      const readerAuthor = document.getElementById('readerAuthor');
+      const readerRole = document.getElementById('readerRole');
+      const readerDate = document.getElementById('readerDate');
+      const readerBody = document.getElementById('readerBody');
+      const readerSiblings = document.getElementById('readerSiblings');
+
+      function renderDevlogCards() {
+        const filtered = activeCategory === 'All'
+          ? DEVLOG_POSTS
+          : DEVLOG_POSTS.filter((p) => p.category === activeCategory);
+
+        devlogGrid.innerHTML = filtered.map((post) => `
+          <article class="post-card" tabindex="0" role="button" data-open-post="${post.id}" aria-label="Read devlog entry: ${post.title}">
+            <div class="post-art">
+              ${post.artSvg}
+              <div class="post-badges">
+                <span class="tag-pill">${post.category}</span>
+                <span class="project-pill">${post.project}</span>
+              </div>
+            </div>
+            <div class="post-body">
+              <div class="post-meta">
+                <span>${post.build}</span>
+                <span>·</span>
+                <span>${post.date}</span>
+                <span>·</span>
+                <span>${post.readTime}</span>
+              </div>
+              <h3 class="post-title">${post.title}</h3>
+              <p class="post-excerpt">${post.excerpt}</p>
+              <div class="post-footer">
+                <span class="post-author">${post.author}</span>
+                <span class="post-read-cta">
+                  Read Entry
+                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <path d="M3.5 8H12.5M12.5 8L8.5 4M12.5 8L8.5 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </span>
+              </div>
+            </div>
+          </article>
+        `).join('');
+
+        devlogGrid.querySelectorAll('[data-open-post]').forEach((card) => {
+          card.addEventListener('click', () => openArticle(card.dataset.openPost));
+          card.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              openArticle(card.dataset.openPost);
+            }
+          });
+        });
+      }
+
+      function openArticle(postId) {
+        const idx = DEVLOG_POSTS.findIndex((p) => p.id === postId);
+        if (idx === -1) return;
+        const post = DEVLOG_POSTS[idx];
+        activePostId = postId;
+
+        readerBuild.textContent = post.build;
+        readerReadTime.textContent = post.readTime.toUpperCase();
+        readerBanner.innerHTML = post.artSvg;
+        readerCategory.textContent = post.category;
+        readerProject.textContent = post.project;
+        readerTitle.textContent = post.title;
+        readerAuthor.textContent = post.author;
+        readerRole.textContent = post.role;
+        readerDate.textContent = post.date;
+
+        const metricsHtml = `
+          <div class="article-metrics">
+            ${post.metrics.map((m) => `
+              <div class="metric-box">
+                <span class="metric-val">${m.val}</span>
+                <span class="metric-lbl">${m.lbl}</span>
+              </div>
+            `).join('')}
+          </div>
+        `;
+        readerBody.innerHTML = metricsHtml + post.bodyHtml;
+
+        // Previous / Next sibling navigation
+        const prevPost = DEVLOG_POSTS[(idx - 1 + DEVLOG_POSTS.length) % DEVLOG_POSTS.length];
+        const nextPost = DEVLOG_POSTS[(idx + 1) % DEVLOG_POSTS.length];
+        readerSiblings.innerHTML = `
+          <button type="button" class="sibling-btn" data-jump-post="${prevPost.id}">← Prev: ${prevPost.category}</button>
+          <button type="button" class="sibling-btn" data-jump-post="${nextPost.id}">Next: ${nextPost.category} →</button>
+        `;
+        readerSiblings.querySelectorAll('[data-jump-post]').forEach((btn) => {
+          btn.addEventListener('click', () => openArticle(btn.dataset.jumpPost));
+        });
+
+        devlogGrid.classList.add('hidden');
+        devlogHeader.style.display = 'none';
+        articleReader.classList.add('visible');
+        requestAnimationFrame(() => {
+          articleReader.classList.add('active');
+        });
+
+        document.getElementById('devlog').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+
+      function closeArticle() {
+        if (!activePostId) return;
+        activePostId = null;
+        articleReader.classList.remove('active');
+        setTimeout(() => {
+          articleReader.classList.remove('visible');
+          devlogHeader.style.display = '';
+          devlogGrid.classList.remove('hidden');
+          document.getElementById('devlog').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 200);
+      }
+
+      document.getElementById('closeArticleTop').addEventListener('click', closeArticle);
+      document.getElementById('closeArticleBottom').addEventListener('click', closeArticle);
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && activePostId) {
+          closeArticle();
+        }
+      });
+
+      filterButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const nextFilter = btn.dataset.filter;
+          if (nextFilter === activeCategory) return;
+          activeCategory = nextFilter;
+          filterButtons.forEach((b) => {
+            b.setAttribute('aria-pressed', String(b.dataset.filter === activeCategory));
+          });
+          devlogGrid.style.opacity = '0';
+          devlogGrid.style.transform = 'translateY(6px)';
+          setTimeout(() => {
+            renderDevlogCards();
+            devlogGrid.style.opacity = '1';
+            devlogGrid.style.transform = 'translateY(0)';
+          }, 150);
+        });
+      });
+
+      renderDevlogCards();
+
+      /* =====================================================================
+         4. TOAST & CLIPBOARD COPY (SWATCHES, EMAIL, BOILERPLATE)
+      ===================================================================== */
+      const toastRegion = document.getElementById('toastRegion');
+
+      function showToast(message) {
+        const el = document.createElement('div');
+        el.className = 'toast';
+        el.innerHTML = `<span class="toast-dot" aria-hidden="true"></span><span>${message}</span>`;
+        toastRegion.appendChild(el);
+        requestAnimationFrame(() => el.classList.add('show'));
+        setTimeout(() => {
+          el.classList.remove('show');
+          setTimeout(() => el.remove(), 300);
+        }, 2600);
+      }
+
+      async function copyText(text) {
+        try {
+          if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(text);
+            return true;
+          }
+        } catch (_) {
+          // Fallback below
+        }
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        ta.style.pointerEvents = 'none';
+        document.body.appendChild(ta);
+        ta.select();
+        let ok = false;
+        try {
+          ok = document.execCommand('copy');
+        } catch (_) {
+          ok = false;
+        }
+        document.body.removeChild(ta);
+        return ok;
+      }
+
+      // Clickable Palette Swatches
+      document.querySelectorAll('.swatch-btn').forEach((swatch) => {
+        let timer = null;
+        swatch.addEventListener('click', async () => {
+          const hex = swatch.dataset.hex;
+          const name = swatch.dataset.name;
+          await copyText(hex);
+
+          const tag = swatch.querySelector('.swatch-copy-tag');
+          swatch.classList.add('copied');
+          tag.textContent = 'Copied!';
+          clearTimeout(timer);
+          timer = setTimeout(() => {
+            swatch.classList.remove('copied');
+            tag.textContent = 'Copy';
+          }, 1600);
+
+          showToast(`Copied ${name} (${hex}) to clipboard`);
+        });
+      });
+
+      // Press Email & Boilerplate copy buttons
+      document.querySelectorAll('[data-copy]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const text = btn.dataset.copy;
+          const label = btn.dataset.copyLabel || 'Text';
+          await copyText(text);
+          showToast(`${label} copied to clipboard`);
+
+          if (btn.id === 'copyBoilerplateBtn') {
+            const orig = btn.textContent;
+            btn.textContent = 'Copied ✓';
+            setTimeout(() => {
+              btn.textContent = orig;
+            }, 1700);
+          }
+        });
+      });
+
+      /* =====================================================================
+         5. SIMULATED ASSET BUNDLE DOWNLOADS WITH PROGRESS FEEDBACK
+      ===================================================================== */
+      document.querySelectorAll('.asset-card').forEach((card) => {
+        const btn = card.querySelector('.dl-btn');
+        const track = card.querySelector('.dl-progress-track');
+        const fill = card.querySelector('.dl-progress-fill');
+        const feedback = card.querySelector('.dl-feedback-line');
+        let inFlight = false;
+
+        btn.addEventListener('click', () => {
+          if (inFlight) return;
+          inFlight = true;
+
+          const filename = btn.dataset.filename;
+          const size = btn.dataset.size;
+
+          btn.disabled = true;
+          btn.classList.remove('completed');
+          card.classList.remove('done');
+          track.classList.add('active');
+          fill.style.width = '6%';
+          feedback.classList.add('visible');
+          feedback.style.color = 'var(--accent)';
+          feedback.textContent = `Preparing ${filename}…`;
+
+          let progress = 6;
+          const stepInterval = setInterval(() => {
+            progress = Math.min(100, progress + 14 + Math.random() * 18);
+            fill.style.width = `${Math.round(progress)}%`;
+            btn.innerHTML = `<span>${Math.round(progress)}%</span>`;
+
+            if (progress < 96) {
+              feedback.textContent = `Bundling archive (${Math.round(progress)}% of ${size})…`;
+            }
+
+            if (progress >= 100) {
+              clearInterval(stepInterval);
+              inFlight = false;
+              btn.disabled = false;
+              btn.classList.add('completed');
+              card.classList.add('done');
+              btn.innerHTML = `
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path d="M3 8.5L6.4 11.8L13 4.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span>Downloaded</span>
+              `;
+              feedback.style.color = 'var(--secondary)';
+              feedback.textContent = `Archive ready · ${filename} (${size}) saved`;
+              showToast(`Downloaded ${filename} (${size})`);
+            }
+          }, 135);
+        });
+      });
+
+      /* =====================================================================
+         6. STICKY HEADER & ACTIVE SECTION NAV HIGHLIGHT
+      ===================================================================== */
+      const siteHeader = document.getElementById('siteHeader');
+      const navLinks = document.querySelectorAll('.nav-link');
+      const sections = ['hero', 'devlog', 'press-kit'].map((id) => document.getElementById(id));
+
+      function updateHeaderScroll() {
+        siteHeader.classList.toggle('scrolled', window.scrollY > 24);
+      }
+
+      window.addEventListener('scroll', updateHeaderScroll, { passive: true });
+      updateHeaderScroll();
+
+      const observer = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              const id = entry.target.id;
+              navLinks.forEach((link) => {
+                link.classList.toggle('active', link.dataset.nav === id);
+              });
+            }
+          });
+        },
+        { rootMargin: '-35% 0px -50% 0px', threshold: 0.05 }
+      );
+
+      sections.forEach((sec) => {
+        if (sec) observer.observe(sec);
+      });
+    })();
+  </script>
+</body>
+</html>

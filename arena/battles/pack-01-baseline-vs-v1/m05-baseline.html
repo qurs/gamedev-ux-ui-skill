@@ -1,0 +1,3232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KILNWARD — Voxel-Forge Action Sandbox</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-void: #0b0a0e;
+      --bg-basalt: #131118;
+      --bg-surface: #1a1721;
+      --bg-elevated: #231f2d;
+      --bg-card-hover: #292434;
+
+      --text-primary: #f5efe6;
+      --text-secondary: #b4aba1;
+      --text-muted: #7e756e;
+
+      --ember-core: #ff6b2b;
+      --ember-bright: #ff9c42;
+      --ember-gold: #ffd166;
+      --ember-deep: #d63c1a;
+
+      --border-subtle: rgba(255, 196, 140, 0.11);
+      --border-ember: rgba(255, 118, 52, 0.36);
+      --border-strong: rgba(255, 156, 66, 0.55);
+
+      --rarity-uncommon: #34d399;
+      --rarity-rare: #38bdf8;
+      --rarity-epic: #c084fc;
+      --rarity-legendary: #fbbf24;
+
+      --font-display: 'Chakra Petch', 'Segoe UI', system-ui, sans-serif;
+      --font-body: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+      --nav-height: 68px;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --shadow-panel: 0 24px 60px rgba(0, 0, 0, 0.6);
+      --transition-fast: 160ms cubic-bezier(0.22, 1, 0.36, 1);
+      --transition-med: 260ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--bg-void);
+      color: var(--text-primary);
+      font-family: var(--font-body);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      min-height: 100vh;
+      width: 100%;
+      overflow-x: hidden;
+      background:
+        radial-gradient(ellipse 80% 50% at 75% 0%, rgba(255, 107, 43, 0.08), transparent 65%),
+        var(--bg-void);
+      color: var(--text-primary);
+      line-height: 1.55;
+    }
+
+    button, input {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--ember-bright);
+      outline-offset: 2px;
+    }
+
+    /* ================= NAVIGATION ================= */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      height: var(--nav-height);
+      width: 100%;
+      background: rgba(11, 10, 14, 0.84);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .header-inner {
+      max-width: 1280px;
+      height: 100%;
+      margin: 0 auto;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      text-decoration: none;
+      color: var(--text-primary);
+      flex-shrink: 0;
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      border-radius: 8px;
+      background: linear-gradient(145deg, rgba(255, 107, 43, 0.2), rgba(255, 156, 66, 0.05));
+      border: 1px solid var(--border-ember);
+      box-shadow: inset 0 1px 0 rgba(255, 214, 153, 0.2);
+    }
+
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1;
+    }
+
+    .brand-title {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 1.15rem;
+      letter-spacing: 0.14em;
+      color: var(--text-primary);
+    }
+
+    .brand-tag {
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      letter-spacing: 0.09em;
+      color: var(--ember-bright);
+      margin-top: 3px;
+    }
+
+    .nav-switcher {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+    }
+
+    .nav-tab {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px;
+      border-radius: 7px;
+      font-family: var(--font-display);
+      font-size: 0.88rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      transition: color var(--transition-fast), background var(--transition-fast);
+    }
+
+    .nav-tab:hover {
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .nav-tab.is-active {
+      color: var(--text-primary);
+      background: linear-gradient(180deg, rgba(255, 107, 43, 0.22), rgba(255, 107, 43, 0.1));
+      box-shadow: inset 0 0 0 1px var(--border-ember);
+    }
+
+    .nav-badge {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      padding: 1px 6px;
+      border-radius: 99px;
+      background: rgba(255, 156, 66, 0.16);
+      color: var(--ember-gold);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .realm-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 99px;
+      background: rgba(52, 211, 153, 0.08);
+      border: 1px solid rgba(52, 211, 153, 0.22);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: #a7f3d0;
+    }
+
+    .pulse-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #34d399;
+      box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.65);
+      animation: pulse-ring 2.2s infinite;
+    }
+
+    @keyframes pulse-ring {
+      0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.65); }
+      70% { box-shadow: 0 0 0 7px rgba(52, 211, 153, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.88rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #160c05;
+      background: linear-gradient(135deg, var(--ember-gold) 0%, var(--ember-bright) 48%, var(--ember-core) 100%);
+      box-shadow:
+        0 6px 22px rgba(255, 107, 43, 0.34),
+        inset 0 1px 0 rgba(255, 255, 255, 0.45);
+      transition: transform var(--transition-fast), box-shadow var(--transition-fast), filter var(--transition-fast);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow:
+        0 10px 28px rgba(255, 107, 43, 0.48),
+        inset 0 1px 0 rgba(255, 255, 255, 0.55);
+      filter: brightness(1.05);
+    }
+
+    .btn-primary:active {
+      transform: translateY(0);
+    }
+
+    .btn-primary.is-wishlisted {
+      color: #d1fae5;
+      background: linear-gradient(135deg, #0f3d2e, #115e46);
+      box-shadow:
+        0 6px 20px rgba(16, 185, 129, 0.25),
+        inset 0 0 0 1px rgba(52, 211, 153, 0.55);
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-family: var(--font-display);
+      font-weight: 600;
+      font-size: 0.88rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 212, 168, 0.18);
+      transition: background var(--transition-fast), border-color var(--transition-fast), transform var(--transition-fast);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 156, 66, 0.11);
+      border-color: var(--border-ember);
+      transform: translateY(-1px);
+    }
+
+    /* ================= VIEWS ================= */
+    .view-section {
+      display: none;
+      animation: view-enter 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .view-section.is-active {
+      display: block;
+    }
+
+    @keyframes view-enter {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* ================= HERO SECTION ================= */
+    .hero {
+      position: relative;
+      width: 100%;
+      min-height: 580px;
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+      border-bottom: 1px solid var(--border-subtle);
+      background: #0b0a0e;
+    }
+
+    .hero-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+    }
+
+    .hero-scrim {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      background:
+        linear-gradient(90deg, rgba(11, 10, 14, 0.94) 0%, rgba(11, 10, 14, 0.78) 42%, rgba(11, 10, 14, 0.18) 76%, rgba(11, 10, 14, 0.35) 100%),
+        linear-gradient(180deg, rgba(11, 10, 14, 0.25) 0%, transparent 25%, rgba(11, 10, 14, 0.92) 100%);
+    }
+
+    .hero-inner {
+      position: relative;
+      z-index: 3;
+      width: 100%;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 64px 24px 72px;
+      display: grid;
+      grid-template-columns: minmax(0, 600px) 1fr;
+      gap: 32px;
+      align-items: end;
+    }
+
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 12px;
+      border-radius: 6px;
+      background: rgba(255, 107, 43, 0.12);
+      border: 1px solid var(--border-ember);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ember-gold);
+      margin-bottom: 18px;
+    }
+
+    .hero-title {
+      font-family: var(--font-display);
+      font-size: clamp(3rem, 6.2vw, 5.1rem);
+      font-weight: 700;
+      line-height: 0.96;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      background: linear-gradient(180deg, #fff8ef 0%, #f7d9b2 56%, #ff8b3d 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 8px 28px rgba(255, 107, 43, 0.28));
+      margin-bottom: 18px;
+    }
+
+    .hero-pitch {
+      font-size: 1.08rem;
+      line-height: 1.65;
+      color: #d7cfc6;
+      max-width: 530px;
+      margin-bottom: 28px;
+    }
+
+    .hero-cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+
+    .btn-hero {
+      padding: 13px 24px;
+      font-size: 0.94rem;
+    }
+
+    .hero-meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 20px;
+      padding-top: 20px;
+      border-top: 1px solid rgba(255, 200, 150, 0.14);
+    }
+
+    .hero-stat {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .hero-stat-val {
+      font-family: var(--font-mono);
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .hero-stat-lbl {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .hero-scene-tag {
+      justify-self: end;
+      align-self: end;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+      pointer-events: none;
+    }
+
+    .scene-chip {
+      padding: 6px 12px;
+      border-radius: 6px;
+      background: rgba(15, 13, 20, 0.72);
+      border: 1px solid var(--border-subtle);
+      backdrop-filter: blur(8px);
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .scene-chip strong {
+      color: var(--ember-gold);
+      font-weight: 600;
+    }
+
+    /* ================= OVERVIEW CONTENT ================= */
+    .overview-band {
+      padding: 48px 0 64px;
+    }
+
+    .pillars-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 44px;
+    }
+
+    .pillar-card {
+      padding: 22px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(180deg, rgba(28, 24, 36, 0.85), rgba(19, 17, 24, 0.92));
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: border-color var(--transition-fast), transform var(--transition-fast);
+    }
+
+    .pillar-card:hover {
+      border-color: var(--border-ember);
+      transform: translateY(-2px);
+    }
+
+    .pillar-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .pillar-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 8px;
+      background: rgba(255, 107, 43, 0.1);
+      border: 1px solid rgba(255, 118, 52, 0.28);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .pillar-title {
+      font-family: var(--font-display);
+      font-size: 1.02rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .pillar-desc {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+
+    /* ================= REALM STATUS & LAUNCHER ================= */
+    .section-header-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .section-kicker {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--ember-bright);
+      margin-bottom: 4px;
+    }
+
+    .section-title {
+      font-family: var(--font-display);
+      font-size: 1.65rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .realm-launcher-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      gap: 20px;
+      align-items: stretch;
+    }
+
+    .panel-box {
+      border-radius: var(--radius-lg);
+      background: var(--bg-basalt);
+      border: 1px solid var(--border-subtle);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .panel-topbar {
+      padding: 14px 18px;
+      background: rgba(255, 255, 255, 0.025);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .panel-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-display);
+      font-size: 0.9rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .ping-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-subtle);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+      transition: all var(--transition-fast);
+    }
+
+    .ping-btn:hover {
+      color: var(--text-primary);
+      border-color: var(--border-ember);
+      background: rgba(255, 107, 43, 0.1);
+    }
+
+    .shard-list {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+    }
+
+    .shard-row {
+      width: 100%;
+      text-align: left;
+      padding: 13px 15px;
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+      border: 1px solid transparent;
+      display: grid;
+      grid-template-columns: minmax(0, 1.4fr) auto auto;
+      gap: 14px;
+      align-items: center;
+      transition: all var(--transition-fast);
+    }
+
+    .shard-row:hover {
+      background: var(--bg-elevated);
+      border-color: rgba(255, 196, 140, 0.2);
+    }
+
+    .shard-row.is-selected {
+      background: linear-gradient(90deg, rgba(255, 107, 43, 0.14), rgba(26, 23, 33, 0.95));
+      border-color: var(--border-ember);
+    }
+
+    .shard-name {
+      font-family: var(--font-display);
+      font-weight: 600;
+      font-size: 0.96rem;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .shard-cycle {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .shard-pop {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 5px;
+      min-width: 108px;
+    }
+
+    .pop-text {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+    }
+
+    .pop-bar {
+      width: 100%;
+      height: 5px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+
+    .pop-fill {
+      height: 100%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, var(--ember-core), var(--ember-gold));
+    }
+
+    .shard-ping {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 6px;
+      min-width: 58px;
+      text-align: center;
+    }
+
+    .ping-good {
+      color: #6ee7b7;
+      background: rgba(52, 211, 153, 0.12);
+    }
+
+    .ping-mid {
+      color: #fcd34d;
+      background: rgba(251, 191, 36, 0.12);
+    }
+
+    .panel-footer-bar {
+      padding: 11px 18px;
+      border-top: 1px solid var(--border-subtle);
+      background: rgba(0, 0, 0, 0.22);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    /* Launcher Preview */
+    .launcher-body {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      flex: 1;
+    }
+
+    .launcher-banner {
+      position: relative;
+      padding: 16px;
+      border-radius: var(--radius-md);
+      background:
+        radial-gradient(circle at 90% 20%, rgba(255, 107, 43, 0.28), transparent 55%),
+        linear-gradient(135deg, #211a29, #15121b);
+      border: 1px solid var(--border-ember);
+    }
+
+    .launcher-patch-tag {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--ember-gold);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .launcher-patch-name {
+      font-family: var(--font-display);
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin-top: 3px;
+    }
+
+    .launcher-selected-shard {
+      margin-top: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+    }
+
+    .launcher-chip {
+      padding: 3px 8px;
+      border-radius: 5px;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .patch-notes {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .patch-notes li {
+      font-size: 0.86rem;
+      color: var(--text-secondary);
+      display: flex;
+      gap: 9px;
+      align-items: flex-start;
+    }
+
+    .patch-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 2px;
+      background: var(--ember-bright);
+      margin-top: 7px;
+      flex-shrink: 0;
+    }
+
+    .launcher-progress-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .launcher-status-line {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
+      color: var(--text-secondary);
+    }
+
+    .launcher-bar {
+      width: 100%;
+      height: 7px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+
+    .launcher-bar-fill {
+      height: 100%;
+      width: 100%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, var(--ember-core), var(--ember-gold));
+      transition: width 300ms ease;
+    }
+
+    .launcher-actions {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    /* Codex Teaser Strip */
+    .codex-teaser {
+      margin-top: 28px;
+      padding: 20px 24px;
+      border-radius: var(--radius-lg);
+      background:
+        radial-gradient(circle at 12% 50%, rgba(255, 107, 43, 0.14), transparent 45%),
+        var(--bg-basalt);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .codex-teaser-text h3 {
+      font-family: var(--font-display);
+      font-size: 1.15rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .codex-teaser-text p {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    /* ================= ITEM CODEX VIEW ================= */
+    .codex-view {
+      padding: 36px 0 80px;
+    }
+
+    .codex-hero-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 24px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .codex-title {
+      font-family: var(--font-display);
+      font-size: clamp(1.8rem, 3.2vw, 2.4rem);
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      line-height: 1.1;
+    }
+
+    .codex-sub {
+      color: var(--text-secondary);
+      font-size: 0.95rem;
+      margin-top: 6px;
+      max-width: 580px;
+    }
+
+    .codex-loadout-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 8px 14px;
+      border-radius: 9px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+    }
+
+    .codex-loadout-pill strong {
+      color: var(--ember-gold);
+    }
+
+    /* Controls Toolbar */
+    .codex-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+
+    .filter-pills {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .filter-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      font-family: var(--font-display);
+      font-size: 0.84rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      transition: all var(--transition-fast);
+    }
+
+    .filter-btn:hover {
+      color: var(--text-primary);
+      border-color: rgba(255, 196, 140, 0.25);
+      background: var(--bg-elevated);
+    }
+
+    .filter-btn.is-active {
+      color: #160c05;
+      background: linear-gradient(135deg, var(--ember-gold), var(--ember-core));
+      border-color: transparent;
+      box-shadow: 0 4px 16px rgba(255, 107, 43, 0.28);
+    }
+
+    .filter-count {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      padding: 1px 6px;
+      border-radius: 99px;
+      background: rgba(0, 0, 0, 0.22);
+    }
+
+    .filter-btn.is-active .filter-count {
+      background: rgba(22, 12, 5, 0.2);
+      color: #160c05;
+    }
+
+    .search-box {
+      position: relative;
+      flex: 1 1 280px;
+      max-width: 380px;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 13px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .search-input {
+      width: 100%;
+      height: 40px;
+      padding: 0 38px 0 38px;
+      border-radius: 8px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      font-size: 0.88rem;
+      color: var(--text-primary);
+      transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+    }
+
+    .search-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .search-input:focus {
+      outline: none;
+      border-color: var(--ember-bright);
+      box-shadow: 0 0 0 3px rgba(255, 107, 43, 0.16);
+    }
+
+    .search-clear {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 24px;
+      height: 24px;
+      border-radius: 5px;
+      display: none;
+      place-items: center;
+      color: var(--text-secondary);
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .search-clear.is-visible {
+      display: grid;
+    }
+
+    .search-clear:hover {
+      color: var(--text-primary);
+      background: rgba(255, 107, 43, 0.22);
+    }
+
+    .codex-meta-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    /* Item Cards Grid */
+    .codex-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .item-card {
+      position: relative;
+      text-align: left;
+      border-radius: var(--radius-lg);
+      background: linear-gradient(180deg, rgba(28, 24, 36, 0.96), rgba(18, 16, 24, 0.98));
+      border: 1px solid var(--border-subtle);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform var(--transition-med), border-color var(--transition-fast), box-shadow var(--transition-med);
+    }
+
+    .item-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: var(--item-accent, var(--ember-core));
+      opacity: 0.75;
+    }
+
+    .item-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--item-accent, var(--border-ember));
+      box-shadow: 0 18px 36px rgba(0, 0, 0, 0.45), 0 0 24px var(--item-glow, rgba(255, 107, 43, 0.12));
+    }
+
+    .item-card.is-inspected {
+      border-color: var(--item-accent, var(--ember-bright));
+      box-shadow: 0 0 0 1px var(--item-accent, var(--ember-bright)), 0 18px 36px rgba(0, 0, 0, 0.5);
+    }
+
+    .item-art-stage {
+      position: relative;
+      height: 158px;
+      display: grid;
+      place-items: center;
+      background:
+        radial-gradient(circle at 50% 54%, var(--item-glow, rgba(255, 107, 43, 0.16)), transparent 66%),
+        repeating-linear-gradient(
+          0deg,
+          rgba(255, 255, 255, 0.015) 0px,
+          rgba(255, 255, 255, 0.015) 1px,
+          transparent 1px,
+          transparent 16px
+        ),
+        repeating-linear-gradient(
+          90deg,
+          rgba(255, 255, 255, 0.015) 0px,
+          rgba(255, 255, 255, 0.015) 1px,
+          transparent 1px,
+          transparent 16px
+        ),
+        #121018;
+      border-bottom: 1px solid var(--border-subtle);
+      overflow: hidden;
+    }
+
+    .item-art-svg {
+      width: 112px;
+      height: 112px;
+      filter: drop-shadow(0 12px 16px rgba(0, 0, 0, 0.55));
+      transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .item-card:hover .item-art-svg {
+      transform: translateY(-4px) scale(1.05);
+    }
+
+    .item-rarity-tag {
+      position: absolute;
+      top: 11px;
+      left: 12px;
+      padding: 3px 9px;
+      border-radius: 5px;
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--item-accent);
+      background: rgba(11, 10, 14, 0.78);
+      border: 1px solid var(--item-accent);
+    }
+
+    .item-cat-tag {
+      position: absolute;
+      top: 11px;
+      right: 12px;
+      padding: 3px 8px;
+      border-radius: 5px;
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      background: rgba(11, 10, 14, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .item-pinned-badge {
+      position: absolute;
+      bottom: 10px;
+      right: 12px;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      background: rgba(255, 191, 36, 0.18);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      color: var(--ember-gold);
+      display: none;
+    }
+
+    .item-card.is-pinned .item-pinned-badge {
+      display: inline-block;
+    }
+
+    .item-body {
+      padding: 16px 18px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      flex: 1;
+    }
+
+    .item-name {
+      font-family: var(--font-display);
+      font-size: 1.12rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: var(--text-primary);
+    }
+
+    .item-epithet {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .card-mini-stats {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px 12px;
+      margin-top: 2px;
+    }
+
+    .mini-stat {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .mini-stat-top {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+    }
+
+    .mini-stat-lbl {
+      color: var(--text-muted);
+    }
+
+    .mini-stat-val {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .stat-track {
+      width: 100%;
+      height: 4px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+
+    .stat-fill {
+      height: 100%;
+      border-radius: 99px;
+      background: var(--item-accent, var(--ember-core));
+    }
+
+    .item-card-footer {
+      margin-top: auto;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+    }
+
+    .inspect-hint {
+      color: var(--ember-bright);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-weight: 500;
+    }
+
+    /* Empty State */
+    .codex-empty {
+      display: none;
+      padding: 56px 24px;
+      text-align: center;
+      border-radius: var(--radius-lg);
+      background: var(--bg-basalt);
+      border: 1px dashed rgba(255, 196, 140, 0.22);
+    }
+
+    .codex-empty.is-visible {
+      display: block;
+    }
+
+    .codex-empty h3 {
+      font-family: var(--font-display);
+      font-size: 1.2rem;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .codex-empty p {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      margin-bottom: 18px;
+    }
+
+    /* ================= DETAIL INSPECTION DRAWER ================= */
+    .inspector-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(7, 6, 10, 0.62);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity var(--transition-med);
+    }
+
+    .inspector-backdrop.is-open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .inspector-drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 90;
+      width: min(460px, 100vw);
+      background: #14121a;
+      border-left: 1px solid var(--border-ember);
+      box-shadow: -24px 0 64px rgba(0, 0, 0, 0.72);
+      transform: translateX(100%);
+      transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .inspector-drawer.is-open {
+      transform: translateX(0);
+    }
+
+    .inspector-header {
+      padding: 14px 18px;
+      background: rgba(255, 255, 255, 0.025);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .inspector-nav-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 7px;
+      display: grid;
+      place-items: center;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      transition: all var(--transition-fast);
+    }
+
+    .icon-btn:hover {
+      color: var(--text-primary);
+      border-color: var(--border-ember);
+      background: rgba(255, 107, 43, 0.14);
+    }
+
+    .inspector-index {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      padding: 0 6px;
+    }
+
+    .inspector-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 22px 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .inspector-stage {
+      position: relative;
+      height: 196px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 50% 50%, var(--inspect-glow, rgba(255, 107, 43, 0.24)), transparent 65%),
+        linear-gradient(180deg, #181421, #100e15);
+    }
+
+    .inspector-stage.is-overclocked {
+      border-color: var(--ember-bright);
+      background:
+        radial-gradient(circle at 50% 50%, rgba(255, 115, 36, 0.36), transparent 65%),
+        linear-gradient(180deg, #241619, #100e15);
+    }
+
+    .inspector-art {
+      width: 138px;
+      height: 138px;
+      filter: drop-shadow(0 16px 24px rgba(0, 0, 0, 0.65));
+      animation: float-relic 4.2s ease-in-out infinite;
+    }
+
+    @keyframes float-relic {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+
+    .overclock-toggle {
+      position: absolute;
+      bottom: 10px;
+      right: 10px;
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      background: rgba(11, 10, 14, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--text-secondary);
+      transition: all var(--transition-fast);
+    }
+
+    .overclock-toggle:hover,
+    .overclock-toggle.is-on {
+      color: var(--ember-gold);
+      border-color: var(--ember-bright);
+      background: rgba(255, 107, 43, 0.2);
+    }
+
+    .inspector-badges {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge-pill {
+      padding: 4px 10px;
+      border-radius: 5px;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+    }
+
+    .inspector-title {
+      font-family: var(--font-display);
+      font-size: 1.6rem;
+      font-weight: 700;
+      line-height: 1.15;
+    }
+
+    .inspector-epithet {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      margin-top: 3px;
+    }
+
+    .inspector-block-title {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+
+    .inspector-stats {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      padding: 14px 16px;
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .insp-stat-row {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .insp-stat-head {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+    }
+
+    .insp-stat-bar {
+      width: 100%;
+      height: 7px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+
+    .insp-stat-fill {
+      height: 100%;
+      border-radius: 99px;
+      transition: width 360ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .perk-card {
+      padding: 14px 16px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(255, 107, 43, 0.11), rgba(26, 23, 33, 0.9));
+      border: 1px solid var(--border-ember);
+    }
+
+    .perk-name {
+      font-family: var(--font-display);
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: var(--ember-gold);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .perk-desc {
+      font-size: 0.87rem;
+      color: #e4ddd5;
+      line-height: 1.5;
+    }
+
+    .recipe-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .recipe-chip {
+      padding: 6px 10px;
+      border-radius: 6px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+    }
+
+    .recipe-chip strong {
+      color: var(--text-primary);
+    }
+
+    .lore-quote {
+      padding: 13px 15px;
+      border-left: 2px solid var(--ember-bright);
+      background: rgba(255, 255, 255, 0.025);
+      border-radius: 0 8px 8px 0;
+      font-size: 0.86rem;
+      font-style: italic;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    .inspector-footer {
+      padding: 14px 20px;
+      background: rgba(11, 10, 14, 0.92);
+      border-top: 1px solid var(--border-subtle);
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    /* ================= FOOTER ================= */
+    .site-footer {
+      border-top: 1px solid var(--border-subtle);
+      background: #09080c;
+      padding: 24px 0;
+    }
+
+    .footer-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 0 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .footer-links {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+    }
+
+    .footer-links button {
+      color: var(--text-secondary);
+      transition: color var(--transition-fast);
+    }
+
+    .footer-links button:hover {
+      color: var(--ember-gold);
+    }
+
+    /* ================= TOAST ================= */
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      z-index: 120;
+      padding: 11px 18px;
+      border-radius: 9px;
+      background: #1f1b28;
+      border: 1px solid var(--border-ember);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6);
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--text-primary);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 220ms ease, transform 220ms ease;
+    }
+
+    .toast.is-visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* ================= RESPONSIVE ================= */
+    @media (max-width: 1024px) {
+      .codex-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .realm-launcher-grid {
+        grid-template-columns: 1fr;
+      }
+      .pillars-grid {
+        grid-template-columns: 1fr;
+      }
+      .hero-inner {
+        grid-template-columns: 1fr;
+      }
+      .hero-scene-tag {
+        display: none;
+      }
+      .realm-pill {
+        display: none;
+      }
+    }
+
+    @media (max-width: 680px) {
+      .header-inner {
+        padding: 0 14px;
+      }
+      .brand-tag {
+        display: none;
+      }
+      .nav-tab {
+        padding: 7px 11px;
+        font-size: 0.78rem;
+      }
+      .header-actions .btn-primary span.cta-label {
+        display: none;
+      }
+      .hero-inner {
+        padding: 44px 16px 52px;
+      }
+      .container {
+        padding: 0 16px;
+      }
+      .codex-grid {
+        grid-template-columns: 1fr;
+      }
+      .shard-row {
+        grid-template-columns: 1fr auto;
+      }
+      .shard-pop {
+        display: none;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ================= HEADER ================= -->
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="#overview" class="brand" id="brandHomeBtn" aria-label="KILNWARD Overview">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <polygon points="12,2 21,7 12,12 3,7" fill="#ffd166" />
+            <polygon points="3,7 12,12 12,22 3,17" fill="#ff6b2b" />
+            <polygon points="21,7 12,12 12,22 21,17" fill="#a83214" />
+            <polygon points="12,8 16,10.2 12,12.5 8,10.2" fill="#fff5df" opacity="0.85" />
+          </svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-title">KILNWARD</span>
+          <span class="brand-tag">VOXEL FORGE · 0.8.4</span>
+        </span>
+      </a>
+
+      <nav class="nav-switcher" role="tablist" aria-label="Site Sections">
+        <button class="nav-tab is-active" role="tab" aria-selected="true" data-view="overview" id="tabOverview">
+          Overview
+        </button>
+        <button class="nav-tab" role="tab" aria-selected="false" data-view="codex" id="tabCodex">
+          Item Codex
+          <span class="nav-badge">6</span>
+        </button>
+      </nav>
+
+      <div class="header-actions">
+        <div class="realm-pill" title="Active public realm shards">
+          <span class="pulse-dot" aria-hidden="true"></span>
+          <span id="headerOnlineCount">4,812 Forging</span>
+        </div>
+        <button class="btn-primary" id="headerWishlistBtn" type="button">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+          </svg>
+          <span class="cta-label">Wishlist</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ================= OVERVIEW VIEW ================= -->
+    <section id="view-overview" class="view-section is-active" aria-labelledby="tabOverview">
+
+      <!-- HERO -->
+      <div class="hero">
+        <canvas class="hero-canvas" id="heroCanvas" aria-hidden="true"></canvas>
+        <div class="hero-scrim" aria-hidden="true"></div>
+
+        <div class="hero-inner">
+          <div class="hero-copy">
+            <div class="hero-eyebrow">
+              <span>Voxel-Forge Action Sandbox</span>
+              <span>·</span>
+              <span>PC &amp; Steam Deck</span>
+            </div>
+            <h1 class="hero-title">KILNWARD</h1>
+            <p class="hero-pitch">
+              Carve living basalt citadels, smelt unstable sky-ores block by block, and swing custom-forged weapons against the encroaching Ash-Tide across persistent co-op realms.
+            </p>
+            <div class="hero-cta-row">
+              <button class="btn-primary btn-hero" id="heroWishlistBtn" type="button">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+                </svg>
+                <span id="heroWishlistText">Wishlist on Steam</span>
+              </button>
+              <button class="btn-secondary btn-hero" id="heroOpenCodexBtn" type="button">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                  <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+                </svg>
+                Explore Item Codex
+              </button>
+            </div>
+
+            <div class="hero-meta-strip">
+              <div class="hero-stat">
+                <span class="hero-stat-val" id="wishlistCounter">142,891</span>
+                <span class="hero-stat-lbl">Wishlists</span>
+              </div>
+              <div class="hero-stat">
+                <span class="hero-stat-val">1–16 Players</span>
+                <span class="hero-stat-lbl">Co-op Shards</span>
+              </div>
+              <div class="hero-stat">
+                <span class="hero-stat-val">100% Voxel</span>
+                <span class="hero-stat-lbl">Destructible World</span>
+              </div>
+              <div class="hero-stat">
+                <span class="hero-stat-val">Q4 2026</span>
+                <span class="hero-stat-lbl">Early Access</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="hero-scene-tag">
+            <div class="scene-chip">
+              <span>BIOME</span>
+              <strong>CINDERFALL CALDERA</strong>
+            </div>
+            <div class="scene-chip">
+              <span>KILN TEMP</span>
+              <strong>1,420°C · STABLE</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- OVERVIEW BODY -->
+      <div class="overview-band">
+        <div class="container">
+
+          <!-- 3 CORE PILLARS -->
+          <div class="pillars-grid">
+            <article class="pillar-card">
+              <div class="pillar-head">
+                <div class="pillar-icon" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                    <polygon points="12,3 20,7.5 12,12 4,7.5" fill="#ffd166" />
+                    <polygon points="4,7.5 12,12 12,21 4,16.5" fill="#ff6b2b" />
+                    <polygon points="20,7.5 12,12 12,21 20,16.5" fill="#b83b18" />
+                  </svg>
+                </div>
+                <h2 class="pillar-title">Voxel-Scale Metallurgy</h2>
+              </div>
+              <p class="pillar-desc">
+                Every blade edge, shield plate, and lantern cage is poured from real molten ore grids—balancing weight, heat retention, and fracture strength.
+              </p>
+            </article>
+
+            <article class="pillar-card">
+              <div class="pillar-head">
+                <div class="pillar-icon" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ff9c42" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14.5 17.5L3 6V3h3l11.5 11.5"></path>
+                    <path d="M13 19l6-6"></path>
+                    <path d="M16 16l4 4"></path>
+                    <path d="M19 21l2-2"></path>
+                  </svg>
+                </div>
+                <h2 class="pillar-title">Tactile Smash Combat</h2>
+              </div>
+              <p class="pillar-desc">
+                Cleave stone pillars onto titans, quench burning armor with cryo-steel, and chain directional heavy strikes that physically reshape the arena.
+              </p>
+            </article>
+
+            <article class="pillar-card">
+              <div class="pillar-head">
+                <div class="pillar-icon" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffd166" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 2L3 7v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-9-5z"></path>
+                    <path d="M12 8v5"></path>
+                    <path d="M12 16h.01"></path>
+                  </svg>
+                </div>
+                <h2 class="pillar-title">Survive the Ash-Tide</h2>
+              </div>
+              <p class="pillar-desc">
+                Keep your citadel's central kiln stoked as volcanic storms roll across shared realms, awakening subterranean slag-lords and rare ore veins.
+              </p>
+            </article>
+          </div>
+
+          <!-- REALM SERVER STATUS & LAUNCHER PREVIEW -->
+          <div class="section-header-row" id="realmStatusSection">
+            <div>
+              <div class="section-kicker">Live Playtest Telemetry</div>
+              <h2 class="section-title">Realm Shards &amp; Launcher Preview</h2>
+            </div>
+            <div style="font-family: var(--font-mono); font-size: 0.74rem; color: var(--text-muted);">
+              Click any shard to route the desktop launcher preview
+            </div>
+          </div>
+
+          <div class="realm-launcher-grid">
+            <!-- LEFT: SERVER SHARDS -->
+            <div class="panel-box">
+              <div class="panel-topbar">
+                <div class="panel-label">
+                  <span class="pulse-dot" aria-hidden="true"></span>
+                  Public Forge Realms
+                </div>
+                <button class="ping-btn" id="refreshPingBtn" type="button">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="23 4 23 10 17 10"></polyline>
+                    <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+                  </svg>
+                  Ping Shards
+                </button>
+              </div>
+
+              <div class="shard-list" id="shardList" role="listbox" aria-label="Realm Servers"></div>
+
+              <div class="panel-footer-bar">
+                <span id="shardSyncText">Synced · All 4 regional clusters operational</span>
+                <span>TICK: 60Hz</span>
+              </div>
+            </div>
+
+            <!-- RIGHT: LAUNCHER PREVIEW -->
+            <div class="panel-box">
+              <div class="panel-topbar">
+                <div class="panel-label">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#ff9c42" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+                    <line x1="8" y1="21" x2="16" y2="21"></line>
+                    <line x1="12" y1="17" x2="12" y2="21"></line>
+                  </svg>
+                  Kilnward Client Launcher
+                </div>
+                <span style="font-family: var(--font-mono); font-size: 0.7rem; color: #6ee7b7;">BUILD 0.8.4-RC2</span>
+              </div>
+
+              <div class="launcher-body">
+                <div class="launcher-banner">
+                  <div class="launcher-patch-tag">Active Playtest Update</div>
+                  <div class="launcher-patch-name">Slag &amp; Sovereign — Forge Balance Pass</div>
+                  <div class="launcher-selected-shard">
+                    <span class="launcher-chip">SHARD: <strong id="launcherShardName" style="color:#ffd166">EU-Cinderfall #04</strong></span>
+                    <span class="launcher-chip">LATENCY: <strong id="launcherShardPing" style="color:#6ee7b7">24ms</strong></span>
+                  </div>
+                </div>
+
+                <ul class="patch-notes">
+                  <li>
+                    <span class="patch-dot" aria-hidden="true"></span>
+                    <span>Added thermal-shock voxel shattering when pairing Frost-Quenched steel with molten hammers.</span>
+                  </li>
+                  <li>
+                    <span class="patch-dot" aria-hidden="true"></span>
+                    <span>Reduced world-mesh streaming hitch by 38% during 16-player Ash-Tide citadel sieges.</span>
+                  </li>
+                  <li>
+                    <span class="patch-dot" aria-hidden="true"></span>
+                    <span>6 iconic weapons, armor plates, and arcane relics added to the live Forge Codex.</span>
+                  </li>
+                </ul>
+
+                <div class="launcher-progress-wrap">
+                  <div class="launcher-status-line">
+                    <span id="launcherStatusMsg">Voxel shaders verified · Ready to deploy</span>
+                    <span id="launcherPct">100%</span>
+                  </div>
+                  <div class="launcher-bar">
+                    <div class="launcher-bar-fill" id="launcherBarFill"></div>
+                  </div>
+                  <div class="launcher-actions">
+                    <button class="btn-primary" id="launcherDeployBtn" type="button">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <polygon points="6,4 20,12 6,20"></polygon>
+                      </svg>
+                      <span id="launcherDeployLabel">Connect to Shard</span>
+                    </button>
+                    <button class="btn-secondary" id="launcherCodexBtn" type="button">
+                      Codex
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- CODEX TEASER -->
+          <div class="codex-teaser">
+            <div class="codex-teaser-text">
+              <h3>Inspect the Forge Item Codex</h3>
+              <p>Browse 6 forged weapons, shields, tools, and relics with live search, category filtering, and full stat blueprints.</p>
+            </div>
+            <button class="btn-primary" id="teaserCodexBtn" type="button">
+              Open Item Codex
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+                <polyline points="12 5 19 12 12 19"></polyline>
+              </svg>
+            </button>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= ITEM CODEX VIEW ================= -->
+    <section id="view-codex" class="view-section codex-view" aria-labelledby="tabCodex">
+      <div class="container">
+        <div class="codex-hero-bar">
+          <div>
+            <div class="section-kicker">Kilnward Compendium</div>
+            <h1 class="codex-title">Forge Item Codex</h1>
+            <p class="codex-sub">
+              Inspect smelted weapons, ward-plates, mining instruments, and ancient kiln relics. Select any entry to examine its combat stats, passive trait, and forging materials.
+            </p>
+          </div>
+          <div class="codex-loadout-pill">
+            <span>Pinned Loadout:</span>
+            <strong id="pinnedCountText">0 / 3</strong>
+          </div>
+        </div>
+
+        <!-- CONTROLS -->
+        <div class="codex-controls">
+          <div class="filter-pills" id="categoryFilters" role="group" aria-label="Filter items by category"></div>
+
+          <div class="search-box">
+            <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input
+              type="search"
+              id="codexSearchInput"
+              class="search-input"
+              placeholder="Search name, rarity, perk, or ore..."
+              autocomplete="off"
+              aria-label="Search codex items"
+            />
+            <button class="search-clear" id="searchClearBtn" type="button" aria-label="Clear search">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="codex-meta-bar">
+          <span id="codexResultCount">Showing 6 of 6 forged entries</span>
+          <span>Click any card to inspect blueprint</span>
+        </div>
+
+        <!-- 6-ITEM GRID -->
+        <div class="codex-grid" id="codexGrid"></div>
+
+        <!-- EMPTY STATE -->
+        <div class="codex-empty" id="codexEmpty">
+          <h3>No Forge Entries Match</h3>
+          <p>No weapons, armor, tools, or relics matched your active search and category filter.</p>
+          <button class="btn-secondary" id="resetFiltersBtn" type="button">Reset Filters</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ================= DETAIL INSPECTION PANEL (SLIDE-OVER DRAWER) ================= -->
+  <div class="inspector-backdrop" id="inspectorBackdrop" aria-hidden="true"></div>
+  <aside
+    class="inspector-drawer"
+    id="inspectorDrawer"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="inspectorTitle"
+    aria-hidden="true"
+  >
+    <div class="inspector-header">
+      <div class="inspector-nav-group">
+        <button class="icon-btn" id="inspectPrevBtn" type="button" title="Previous item" aria-label="Previous item">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+        </button>
+        <button class="icon-btn" id="inspectNextBtn" type="button" title="Next item" aria-label="Next item">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </button>
+        <span class="inspector-index" id="inspectorIndex">01 / 06</span>
+      </div>
+      <button class="icon-btn" id="inspectCloseBtn" type="button" title="Close inspection panel (Esc)" aria-label="Close inspection panel">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+
+    <div class="inspector-scroll" id="inspectorScroll">
+      <div class="inspector-stage" id="inspectorStage">
+        <div class="inspector-art" id="inspectorArt"></div>
+        <button class="overclock-toggle" id="overclockToggleBtn" type="button">
+          Heat Overclock: OFF
+        </button>
+      </div>
+
+      <div>
+        <div class="inspector-badges" id="inspectorBadges"></div>
+        <h2 class="inspector-title" id="inspectorTitle" style="margin-top: 10px;"></h2>
+        <p class="inspector-epithet" id="inspectorEpithet"></p>
+      </div>
+
+      <div>
+        <div class="inspector-block-title">Combat &amp; Forge Telemetry</div>
+        <div class="inspector-stats" id="inspectorStats"></div>
+      </div>
+
+      <div>
+        <div class="inspector-block-title">Signature Forge Trait</div>
+        <div class="perk-card">
+          <div class="perk-name" id="inspectorPerkName"></div>
+          <p class="perk-desc" id="inspectorPerkDesc"></p>
+        </div>
+      </div>
+
+      <div>
+        <div class="inspector-block-title">Smelting Blueprint</div>
+        <div class="recipe-list" id="inspectorRecipe"></div>
+      </div>
+
+      <div>
+        <div class="inspector-block-title">Archivist Field Note</div>
+        <blockquote class="lore-quote" id="inspectorLore"></blockquote>
+      </div>
+    </div>
+
+    <div class="inspector-footer">
+      <button class="btn-primary" id="pinLoadoutBtn" type="button">Pin to Loadout</button>
+      <button class="btn-secondary" id="copyCodeBtn" type="button" title="Copy item forge ID">Copy ID</button>
+    </div>
+  </aside>
+
+  <!-- ================= FOOTER ================= -->
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div>© 2026 Emberhearth Interactive · KILNWARD Official Site &amp; Forge Codex</div>
+      <div class="footer-links">
+        <button type="button" data-jump="overview">Overview</button>
+        <button type="button" data-jump="codex">Item Codex</button>
+        <button type="button" id="footerWishlistLink">Wishlist</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- TOAST -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* ================= CUSTOM VOXEL SVG ARTWORK ================= */
+      const ITEM_ART = {
+        cindermaw: `
+          <svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <defs>
+              <linearGradient id="cmMagma" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#ffe082"/>
+                <stop offset="45%" stop-color="#ff7a18"/>
+                <stop offset="100%" stop-color="#c92a14"/>
+              </linearGradient>
+              <linearGradient id="cmIron" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#4e4959"/>
+                <stop offset="100%" stop-color="#1f1c26"/>
+              </linearGradient>
+            </defs>
+            <!-- Floating ember voxels -->
+            <rect x="20" y="22" width="6" height="6" rx="1" fill="#ffd166" opacity="0.9"/>
+            <rect x="92" y="18" width="5" height="5" rx="1" fill="#ff6b2b" opacity="0.85"/>
+            <rect x="98" y="42" width="4" height="4" rx="1" fill="#ffb347" opacity="0.7"/>
+            <!-- Shaft -->
+            <g transform="rotate(-38 60 60)">
+              <rect x="55" y="46" width="10" height="60" rx="2" fill="#2d2633" stroke="#5b5266" stroke-width="1.5"/>
+              <rect x="55" y="74" width="10" height="18" fill="#593524"/>
+              <line x1="55" y1="79" x2="65" y2="79" stroke="#2c1911" stroke-width="1.5"/>
+              <line x1="55" y1="85" x2="65" y2="85" stroke="#2c1911" stroke-width="1.5"/>
+              <rect x="53" y="102" width="14" height="7" rx="1.5" fill="#6b6378"/>
+              <!-- Hammer Head Voxel Block -->
+              <polygon points="24,22 96,22 102,30 102,52 96,58 24,58 18,52 18,30" fill="url(#cmIron)" stroke="#7c738a" stroke-width="1.8"/>
+              <!-- Top bevel -->
+              <polygon points="24,22 96,22 90,29 30,29" fill="#686175"/>
+              <!-- Glowing Furnace Core Grates -->
+              <rect x="33" y="34" width="54" height="16" rx="2" fill="#170d0c"/>
+              <rect x="36" y="36" width="12" height="12" rx="1" fill="url(#cmMagma)"/>
+              <rect x="54" y="36" width="12" height="12" rx="1" fill="url(#cmMagma)"/>
+              <rect x="72" y="36" width="12" height="12" rx="1" fill="url(#cmMagma)"/>
+              <!-- Crown Cap -->
+              <rect x="50" y="14" width="20" height="9" rx="1.5" fill="#ff7a18" stroke="#ffd166" stroke-width="1.2"/>
+            </g>
+          </svg>
+        `,
+        quenchblade: `
+          <svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <defs>
+              <linearGradient id="qbFrost" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#e0f2fe"/>
+                <stop offset="45%" stop-color="#38bdf8"/>
+                <stop offset="100%" stop-color="#0369a1"/>
+              </linearGradient>
+              <linearGradient id="qbEdge" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#bae6fd"/>
+                <stop offset="100%" stop-color="#0284c7"/>
+              </linearGradient>
+            </defs>
+            <rect x="26" y="20" width="5" height="5" fill="#7dd3fc" opacity="0.8"/>
+            <rect x="88" y="34" width="6" height="6" fill="#38bdf8" opacity="0.7"/>
+            <g transform="rotate(42 60 60)">
+              <!-- Blade -->
+              <polygon points="60,8 71,24 68,78 52,78 49,24" fill="url(#qbFrost)" stroke="#e0f2fe" stroke-width="1.4"/>
+              <!-- Facet split -->
+              <polygon points="60,8 71,24 68,78 60,78" fill="url(#qbEdge)" opacity="0.65"/>
+              <!-- Obsidian Fuller -->
+              <rect x="57.5" y="25" width="5" height="46" rx="1" fill="#131926"/>
+              <rect x="59" y="29" width="2" height="16" fill="#7dd3fc"/>
+              <!-- Crossguard -->
+              <polygon points="38,76 82,76 76,86 44,86" fill="#2c3347" stroke="#64748b" stroke-width="1.5"/>
+              <polygon points="56,77 64,77 60,85" fill="#38bdf8"/>
+              <!-- Grip -->
+              <rect x="56" y="86" width="8" height="20" fill="#1e2433" stroke="#475569" stroke-width="1.2"/>
+              <rect x="54" y="104" width="12" height="7" rx="2" fill="#38bdf8" stroke="#bae6fd" stroke-width="1"/>
+            </g>
+          </svg>
+        `,
+        hearthheart: `
+          <svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <defs>
+              <linearGradient id="hhPlate" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#475569"/>
+                <stop offset="55%" stop-color="#272a38"/>
+                <stop offset="100%" stop-color="#151620"/>
+              </linearGradient>
+              <radialGradient id="hhCore" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#fff4c4"/>
+                <stop offset="50%" stop-color="#ff9c42"/>
+                <stop offset="100%" stop-color="#c93b14"/>
+              </radialGradient>
+            </defs>
+            <!-- Outer Voxel Bulwark Shield -->
+            <polygon points="60,12 96,26 96,68 60,108 24,68 24,26" fill="url(#hhPlate)" stroke="#94a3b8" stroke-width="2.2"/>
+            <!-- Inner Rim -->
+            <polygon points="60,20 88,32 88,65 60,97 32,65 32,32" fill="#1c1f2b" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="1.5"/>
+            <!-- Forged Bronze Corner Blocks -->
+            <rect x="29" y="29" width="7" height="7" fill="#d97706"/>
+            <rect x="84" y="29" width="7" height="7" fill="#d97706"/>
+            <rect x="56.5" y="88" width="7" height="7" fill="#d97706"/>
+            <!-- Furnace Diamond Hearth -->
+            <polygon points="60,36 78,56 60,76 42,56" fill="#2e1812" stroke="#fbbf24" stroke-width="2"/>
+            <polygon points="60,43 71,56 60,69 49,56" fill="url(#hhCore)"/>
+            <rect x="57" y="53" width="6" height="6" fill="#fffbeb"/>
+          </svg>
+        `,
+        kilnsight: `
+          <svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <defs>
+              <radialGradient id="ksStar" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#fef9c3"/>
+                <stop offset="45%" stop-color="#f59e0b"/>
+                <stop offset="100%" stop-color="#a855f7" stop-opacity="0.1"/>
+              </radialGradient>
+            </defs>
+            <!-- Ambient halo -->
+            <circle cx="60" cy="64" r="34" fill="url(#ksStar)" opacity="0.45"/>
+            <!-- Suspension Ring -->
+            <rect x="54" y="10" width="12" height="12" rx="6" stroke="#fbbf24" stroke-width="3"/>
+            <!-- Stepped Voxel Cap -->
+            <polygon points="44,24 76,24 84,36 36,36" fill="#3b324a" stroke="#fbbf24" stroke-width="1.6"/>
+            <!-- Glass Chamber -->
+            <rect x="40" y="36" width="40" height="52" fill="#1e152a" stroke="#a855f7" stroke-width="1.5"/>
+            <!-- Captive Voxel Star -->
+            <polygon points="60,44 72,62 60,80 48,62" fill="#fde047"/>
+            <polygon points="60,50 67,62 60,74 53,62" fill="#ffffff"/>
+            <!-- Iron Cage Bars -->
+            <rect x="37" y="36" width="5" height="52" fill="#4c435c"/>
+            <rect x="78" y="36" width="5" height="52" fill="#4c435c"/>
+            <rect x="58.5" y="36" width="3" height="52" fill="#4c435c" opacity="0.65"/>
+            <!-- Base Pedestal -->
+            <polygon points="36,88 84,88 76,100 44,100" fill="#2c2438" stroke="#fbbf24" stroke-width="1.6"/>
+            <rect x="52" y="100" width="16" height="6" rx="1" fill="#fbbf24"/>
+          </svg>
+        `,
+        sootvein: `
+          <svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <defs>
+              <linearGradient id="svHead" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#34d399"/>
+                <stop offset="50%" stop-color="#1e3a34"/>
+                <stop offset="100%" stop-color="#fb923c"/>
+              </linearGradient>
+            </defs>
+            <g transform="rotate(-40 60 60)">
+              <!-- Handle -->
+              <rect x="55" y="28" width="10" height="78" rx="2" fill="#4a3728" stroke="#7c5c43" stroke-width="1.5"/>
+              <!-- Copper Coils -->
+              <rect x="53" y="48" width="14" height="5" rx="1" fill="#d97706"/>
+              <rect x="53" y="57" width="14" height="5" rx="1" fill="#d97706"/>
+              <rect x="53" y="92" width="14" height="7" rx="1.5" fill="#34d399"/>
+              <!-- Pick Head -->
+              <path d="M16 42 L34 26 L86 26 L104 42 L94 48 L78 37 L42 37 L26 48 Z" fill="url(#svHead)" stroke="#a7f3d0" stroke-width="1.5"/>
+              <!-- Center Collar -->
+              <rect x="50" y="23" width="20" height="17" rx="2" fill="#263331" stroke="#34d399" stroke-width="1.6"/>
+              <rect x="56" y="28" width="8" height="7" fill="#fb923c"/>
+            </g>
+          </svg>
+        `,
+        oathbound: `
+          <svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <defs>
+              <linearGradient id="obBand" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#4c3d63"/>
+                <stop offset="55%" stop-color="#22192e"/>
+                <stop offset="100%" stop-color="#120d18"/>
+              </linearGradient>
+              <linearGradient id="obGem" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#f0abfc"/>
+                <stop offset="50%" stop-color="#c084fc"/>
+                <stop offset="100%" stop-color="#e11d48"/>
+              </linearGradient>
+            </defs>
+            <!-- Floating shards -->
+            <rect x="20" y="34" width="5" height="5" fill="#c084fc" opacity="0.8"/>
+            <rect x="94" y="28" width="6" height="6" fill="#fb7185" opacity="0.8"/>
+            <!-- Octagonal Voxel Ring Band -->
+            <polygon points="38,34 82,34 98,54 98,78 82,98 38,98 22,78 22,54" fill="url(#obBand)" stroke="#c084fc" stroke-width="2.2"/>
+            <polygon points="44,48 76,48 84,59 84,73 76,84 44,84 36,73 36,59" fill="#0d0a12" stroke="#6b21a8" stroke-width="1.6"/>
+            <!-- Raised Sovereign Slag Gem Crown -->
+            <polygon points="60,16 78,28 72,46 48,46 42,28" fill="url(#obGem)" stroke="#fae8ff" stroke-width="1.6"/>
+            <polygon points="60,22 70,30 60,40 50,30" fill="#fff1f2" opacity="0.82"/>
+            <!-- Rune Cracks -->
+            <path d="M27 64 L35 64" stroke="#fb7185" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M85 64 L93 64" stroke="#fb7185" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M60 87 L60 95" stroke="#fb7185" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        `
+      };
+
+      function getItemArt(artKey, scope) {
+        const raw = ITEM_ART[artKey] || '';
+        return raw.replace(/id="([^"]+)"/g, `id="$1_${scope}"`).replace(/url\(#([^)]+)\)/g, `url(#$1_${scope})`);
+      }
+
+      /* ================= CODEX ITEM DATA (6 DISTINCT ITEMS) ================= */
+      const RARITY_STYLES = {
+        Uncommon: { color: '#34d399', glow: 'rgba(52, 211, 153, 0.22)' },
+        Rare: { color: '#38bdf8', glow: 'rgba(56, 189, 248, 0.22)' },
+        Epic: { color: '#c084fc', glow: 'rgba(192, 132, 252, 0.24)' },
+        Legendary: { color: '#fbbf24', glow: 'rgba(251, 191, 36, 0.26)' }
+      };
+
+      const CODEX_ITEMS = [
+        {
+          id: 'KW-WPN-001',
+          artKey: 'cindermaw',
+          name: 'Cindermaw Greathammer',
+          epithet: 'Two-Handed Furnace Maul',
+          category: 'Weapons',
+          rarity: 'Legendary',
+          tier: 'Tier V · 24 Voxels',
+          stats: [
+            { label: 'Impact Damage', value: 148, max: 160 },
+            { label: 'Stagger Force', value: 94, max: 100 },
+            { label: 'Kiln Heat', value: 88, max: 100 },
+            { label: 'Swing Speed', value: 38, max: 100 }
+          ],
+          perkName: 'Slag Shatter',
+          perkDesc: 'Overhead slams fracture terrain voxels in a 4-block radius and ignite dormant magma fissures for 6 seconds.',
+          recipe: ['4x Molten Core', '12x Obsidian Ingot', '2x Drake Sinew'],
+          lore: 'Cast inside the Caldera Crucible without a mold—its head cools only when buried in the ribs of an Ash-Titan.'
+        },
+        {
+          id: 'KW-WPN-014',
+          artKey: 'quenchblade',
+          name: 'Quenchblade of Vael',
+          epithet: 'Cryo-Tempered Greatsword',
+          category: 'Weapons',
+          rarity: 'Epic',
+          tier: 'Tier IV · 18 Voxels',
+          stats: [
+            { label: 'Slash Damage', value: 112, max: 160 },
+            { label: 'Crit Chance', value: 76, max: 100 },
+            { label: 'Swing Speed', value: 82, max: 100 },
+            { label: 'Thermal Quench', value: 91, max: 100 }
+          ],
+          perkName: 'Thermal Shock',
+          perkDesc: 'Striking ignited or overheated enemies triggers violent cryo-fracture, dealing +45% bonus shatter damage.',
+          recipe: ['3x Glacial Quartz', '8x Cobalt Steel', '1x Whisper Lens'],
+          lore: 'Plunged white-hot into glacial meltwater seven times; the blade still hisses whenever ash falls upon its fuller.'
+        },
+        {
+          id: 'KW-ARM-008',
+          artKey: 'hearthheart',
+          name: 'Hearthheart Aegis',
+          epithet: 'Furnace-Core Bulwark Shield',
+          category: 'Armor',
+          rarity: 'Rare',
+          tier: 'Tier III · 21 Voxels',
+          stats: [
+            { label: 'Ward Armor', value: 134, max: 160 },
+            { label: 'Heat Resist', value: 92, max: 100 },
+            { label: 'Block Poise', value: 89, max: 100 },
+            { label: 'Mobility', value: 64, max: 100 }
+          ],
+          perkName: 'Kiln Recoil',
+          perkDesc: 'Parrying melee attacks banks Ember Charge. At 3 stacks, your next shield bash erupts in a knockback shockwave.',
+          recipe: ['10x Tempered Basalt', '2x Hearth Amber', '6x Iron Rivets'],
+          lore: 'Carried by gate-wardens during the First Ash-Tide; its center ember never went out even under forty feet of pumice.'
+        },
+        {
+          id: 'KW-REL-003',
+          artKey: 'kilnsight',
+          name: 'Kiln-Sight Lantern',
+          epithet: 'Captive-Star Arcane Relic',
+          category: 'Relics',
+          rarity: 'Legendary',
+          tier: 'Tier V · 11 Voxels',
+          stats: [
+            { label: 'Ward Power', value: 96, max: 100 },
+            { label: 'Reveal Radius', value: 90, max: 100 },
+            { label: 'Aether Draw', value: 64, max: 100 },
+            { label: 'Stability', value: 78, max: 100 }
+          ],
+          perkName: 'Ash Piercer',
+          perkDesc: 'Exposes hollow sky-ore pockets through solid rock and strips 25% armor from Ash-Wraiths within 18 blocks.',
+          recipe: ['1x Captive Ember', '5x Aether Glass', '4x Gilded Brass'],
+          lore: 'Hold it steady over fresh obsidian and the captive star leans toward whatever treasure sleeps beneath.'
+        },
+        {
+          id: 'KW-TOL-005',
+          artKey: 'sootvein',
+          name: 'Soot-Vein Pickaxe',
+          epithet: 'Coil-Heated Smelter Pick',
+          category: 'Tools',
+          rarity: 'Uncommon',
+          tier: 'Tier II · 14 Voxels',
+          stats: [
+            { label: 'Harvest Tier', value: 85, max: 100 },
+            { label: 'Vein Speed', value: 79, max: 100 },
+            { label: 'Durability', value: 91, max: 100 },
+            { label: 'Impact Damage', value: 48, max: 160 }
+          ],
+          perkName: 'Auto-Smelt',
+          perkDesc: 'Copper coils superheat the chisel edge, refining raw iron, copper, and brimstone voxels directly into ingots on break.',
+          recipe: ['6x Verdigris Copper', '4x Hardened Ashwood', '2x Coal Core'],
+          lore: 'A favorite of deep-shaft prospectors who would rather carry refined bars than haul rubble up the lift.'
+        },
+        {
+          id: 'KW-REL-019',
+          artKey: 'oathbound',
+          name: 'Oathbound Slag Signet',
+          epithet: 'Sovereign Blood-Forge Ring',
+          category: 'Relics',
+          rarity: 'Epic',
+          tier: 'Tier IV · 6 Voxels',
+          stats: [
+            { label: 'Forge Affinity', value: 95, max: 100 },
+            { label: 'Crit Power', value: 84, max: 100 },
+            { label: 'Lifesteal', value: 62, max: 100 },
+            { label: 'Curse Weight', value: 40, max: 100 }
+          ],
+          perkName: 'Blood Temper',
+          perkDesc: 'Every third consecutive melee strike restores 6% max health and immediately overclocks weapon heat by +18%.',
+          recipe: ['1x Sovereign Slag', '3x Crimson Pyrite', '2x Rune Wire'],
+          lore: 'Stamped from the melted crown of an unnamed smelter king; it warms to the pulse of any hand bold enough to wear it.'
+        }
+      ];
+
+      /* ================= REALM SHARDS DATA ================= */
+      const REALM_SHARDS = [
+        { id: 'eu-04', name: 'EU-Cinderfall #04', cycle: 'Ember Calm · Day 18', players: 14, max: 16, ping: 24 },
+        { id: 'na-01', name: 'NA-Obsidian Peak #01', cycle: 'Ash-Tide Rising · Day 41', players: 15, max: 16, ping: 38 },
+        { id: 'ap-02', name: 'AP-Ashen Spire #02', cycle: 'Solar Melt · Day 09', players: 11, max: 16, ping: 61 },
+        { id: 'sa-03', name: 'SA-Basalt Crown #03', cycle: 'Deep Quench · Day 27', players: 8, max: 16, ping: 86 }
+      ];
+
+      /* ================= APP STATE ================= */
+      const state = {
+        view: 'overview',
+        wishlisted: false,
+        wishlistCount: 142891,
+        selectedShardId: 'eu-04',
+        launcherBusy: false,
+        category: 'All',
+        search: '',
+        inspectedId: null,
+        overclocked: false,
+        pinnedIds: new Set()
+      };
+
+      /* ================= DOM REFS ================= */
+      const tabButtons = document.querySelectorAll('.nav-tab');
+      const viewOverview = document.getElementById('view-overview');
+      const viewCodex = document.getElementById('view-codex');
+      const brandHomeBtn = document.getElementById('brandHomeBtn');
+
+      const headerWishlistBtn = document.getElementById('headerWishlistBtn');
+      const heroWishlistBtn = document.getElementById('heroWishlistBtn');
+      const heroWishlistText = document.getElementById('heroWishlistText');
+      const wishlistCounter = document.getElementById('wishlistCounter');
+      const footerWishlistLink = document.getElementById('footerWishlistLink');
+
+      const shardListEl = document.getElementById('shardList');
+      const refreshPingBtn = document.getElementById('refreshPingBtn');
+      const shardSyncText = document.getElementById('shardSyncText');
+      const launcherShardName = document.getElementById('launcherShardName');
+      const launcherShardPing = document.getElementById('launcherShardPing');
+      const launcherStatusMsg = document.getElementById('launcherStatusMsg');
+      const launcherPct = document.getElementById('launcherPct');
+      const launcherBarFill = document.getElementById('launcherBarFill');
+      const launcherDeployBtn = document.getElementById('launcherDeployBtn');
+      const launcherDeployLabel = document.getElementById('launcherDeployLabel');
+
+      const categoryFiltersEl = document.getElementById('categoryFilters');
+      const codexSearchInput = document.getElementById('codexSearchInput');
+      const searchClearBtn = document.getElementById('searchClearBtn');
+      const codexResultCount = document.getElementById('codexResultCount');
+      const codexGridEl = document.getElementById('codexGrid');
+      const codexEmptyEl = document.getElementById('codexEmpty');
+      const resetFiltersBtn = document.getElementById('resetFiltersBtn');
+      const pinnedCountText = document.getElementById('pinnedCountText');
+
+      const inspectorBackdrop = document.getElementById('inspectorBackdrop');
+      const inspectorDrawer = document.getElementById('inspectorDrawer');
+      const inspectCloseBtn = document.getElementById('inspectCloseBtn');
+      const inspectPrevBtn = document.getElementById('inspectPrevBtn');
+      const inspectNextBtn = document.getElementById('inspectNextBtn');
+      const inspectorIndex = document.getElementById('inspectorIndex');
+      const inspectorStage = document.getElementById('inspectorStage');
+      const inspectorArt = document.getElementById('inspectorArt');
+      const overclockToggleBtn = document.getElementById('overclockToggleBtn');
+      const inspectorBadges = document.getElementById('inspectorBadges');
+      const inspectorTitle = document.getElementById('inspectorTitle');
+      const inspectorEpithet = document.getElementById('inspectorEpithet');
+      const inspectorStats = document.getElementById('inspectorStats');
+      const inspectorPerkName = document.getElementById('inspectorPerkName');
+      const inspectorPerkDesc = document.getElementById('inspectorPerkDesc');
+      const inspectorRecipe = document.getElementById('inspectorRecipe');
+      const inspectorLore = document.getElementById('inspectorLore');
+      const pinLoadoutBtn = document.getElementById('pinLoadoutBtn');
+      const copyCodeBtn = document.getElementById('copyCodeBtn');
+
+      const toastEl = document.getElementById('toast');
+      let toastTimer = null;
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('is-visible');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('is-visible'), 2500);
+      }
+
+      /* ================= VIEW SWITCHING ================= */
+      function setView(nextView) {
+        if (state.view === nextView) return;
+        state.view = nextView;
+        closeInspector();
+
+        tabButtons.forEach((btn) => {
+          const active = btn.dataset.view === nextView;
+          btn.classList.toggle('is-active', active);
+          btn.setAttribute('aria-selected', String(active));
+        });
+
+        viewOverview.classList.toggle('is-active', nextView === 'overview');
+        viewCodex.classList.toggle('is-active', nextView === 'codex');
+        if (nextView === 'overview') {
+          resizeCanvas();
+          if (prefersReducedMotion) renderScene(0);
+        }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      tabButtons.forEach((btn) => {
+        btn.addEventListener('click', () => setView(btn.dataset.view));
+      });
+
+      brandHomeBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        setView('overview');
+      });
+
+      document.getElementById('heroOpenCodexBtn').addEventListener('click', () => setView('codex'));
+      document.getElementById('teaserCodexBtn').addEventListener('click', () => setView('codex'));
+      document.getElementById('launcherCodexBtn').addEventListener('click', () => setView('codex'));
+
+      document.querySelectorAll('[data-jump]').forEach((btn) => {
+        btn.addEventListener('click', () => setView(btn.dataset.jump));
+      });
+
+      /* ================= WISHLIST CTA ================= */
+      function toggleWishlist() {
+        state.wishlisted = !state.wishlisted;
+        state.wishlistCount += state.wishlisted ? 1 : -1;
+        wishlistCounter.textContent = state.wishlistCount.toLocaleString();
+
+        [headerWishlistBtn, heroWishlistBtn].forEach((btn) => {
+          btn.classList.toggle('is-wishlisted', state.wishlisted);
+        });
+
+        headerWishlistBtn.querySelector('.cta-label').textContent = state.wishlisted ? 'Wishlisted' : 'Wishlist';
+        heroWishlistText.textContent = state.wishlisted ? 'Wishlisted on Steam ✓' : 'Wishlist on Steam';
+
+        showToast(
+          state.wishlisted
+            ? 'KILNWARD added to your Steam Wishlist.'
+            : 'Removed from your Steam Wishlist.'
+        );
+      }
+
+      headerWishlistBtn.addEventListener('click', toggleWishlist);
+      heroWishlistBtn.addEventListener('click', toggleWishlist);
+      footerWishlistLink.addEventListener('click', toggleWishlist);
+
+      /* ================= REALM SHARDS & LAUNCHER ================= */
+      function renderShards() {
+        shardListEl.innerHTML = REALM_SHARDS.map((shard) => {
+          const selected = shard.id === state.selectedShardId;
+          const pct = Math.round((shard.players / shard.max) * 100);
+          const pingClass = shard.ping < 50 ? 'ping-good' : 'ping-mid';
+          return `
+            <button
+              type="button"
+              class="shard-row ${selected ? 'is-selected' : ''}"
+              data-shard="${shard.id}"
+              role="option"
+              aria-selected="${selected}"
+            >
+              <div>
+                <div class="shard-name">
+                  <span>${shard.name}</span>
+                </div>
+                <div class="shard-cycle">${shard.cycle}</div>
+              </div>
+              <div class="shard-pop">
+                <span class="pop-text">${shard.players} / ${shard.max} Forgers</span>
+                <div class="pop-bar"><div class="pop-fill" style="width:${pct}%"></div></div>
+              </div>
+              <span class="shard-ping ${pingClass}">${shard.ping}ms</span>
+            </button>
+          `;
+        }).join('');
+
+        shardListEl.querySelectorAll('.shard-row').forEach((row) => {
+          row.addEventListener('click', () => {
+            state.selectedShardId = row.dataset.shard;
+            renderShards();
+            updateLauncherShard();
+          });
+        });
+
+        updateLauncherShard();
+      }
+
+      function updateLauncherShard() {
+        const shard = REALM_SHARDS.find((s) => s.id === state.selectedShardId) || REALM_SHARDS[0];
+        launcherShardName.textContent = shard.name;
+        launcherShardPing.textContent = `${shard.ping}ms`;
+        launcherShardPing.style.color = shard.ping < 50 ? '#6ee7b7' : '#fcd34d';
+      }
+
+      refreshPingBtn.addEventListener('click', () => {
+        REALM_SHARDS.forEach((s) => {
+          const delta = Math.floor(Math.random() * 7) - 3;
+          s.ping = Math.max(14, s.ping + delta);
+        });
+        renderShards();
+        const now = new Date();
+        const ts = now.toTimeString().slice(0, 8);
+        shardSyncText.textContent = `Ping refreshed at ${ts} · All 4 clusters healthy`;
+        showToast('Realm shard latencies refreshed.');
+      });
+
+      launcherDeployBtn.addEventListener('click', () => {
+        if (state.launcherBusy) return;
+        state.launcherBusy = true;
+        const shard = REALM_SHARDS.find((s) => s.id === state.selectedShardId) || REALM_SHARDS[0];
+        launcherDeployBtn.disabled = true;
+        launcherDeployLabel.textContent = 'Handshaking...';
+
+        const steps = [
+          { pct: 28, msg: 'Verifying local voxel mesh cache...' },
+          { pct: 66, msg: `Routing tunnel to ${shard.name}...` },
+          { pct: 100, msg: `Connected to ${shard.name} · Drop-in ready!` }
+        ];
+
+        launcherBarFill.style.width = '8%';
+        launcherPct.textContent = '8%';
+
+        steps.forEach((step, idx) => {
+          setTimeout(() => {
+            launcherBarFill.style.width = `${step.pct}%`;
+            launcherPct.textContent = `${step.pct}%`;
+            launcherStatusMsg.textContent = step.msg;
+            if (idx === steps.length - 1) {
+              state.launcherBusy = false;
+              launcherDeployBtn.disabled = false;
+              launcherDeployLabel.textContent = 'Connect to Shard';
+              showToast(`Launcher linked to ${shard.name} (${shard.ping}ms).`);
+            }
+          }, (idx + 1) * 520);
+        });
+      });
+
+      /* ================= ITEM CODEX LOGIC ================= */
+      const CATEGORIES = ['All', 'Weapons', 'Armor', 'Relics', 'Tools'];
+
+      function getFilteredItems() {
+        const q = state.search.trim().toLowerCase();
+        return CODEX_ITEMS.filter((item) => {
+          const matchCat = state.category === 'All' || item.category === state.category;
+          if (!matchCat) return false;
+          if (!q) return true;
+          const haystack = [
+            item.name,
+            item.epithet,
+            item.category,
+            item.rarity,
+            item.perkName,
+            item.perkDesc,
+            item.recipe.join(' '),
+            item.id
+          ].join(' ').toLowerCase();
+          return haystack.includes(q);
+        });
+      }
+
+      function renderCategoryButtons() {
+        categoryFiltersEl.innerHTML = CATEGORIES.map((cat) => {
+          const count = cat === 'All'
+            ? CODEX_ITEMS.length
+            : CODEX_ITEMS.filter((i) => i.category === cat).length;
+          const active = state.category === cat;
+          return `
+            <button
+              type="button"
+              class="filter-btn ${active ? 'is-active' : ''}"
+              data-category="${cat}"
+              aria-pressed="${active}"
+            >
+              <span>${cat}</span>
+              <span class="filter-count">${count}</span>
+            </button>
+          `;
+        }).join('');
+
+        categoryFiltersEl.querySelectorAll('.filter-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.category = btn.dataset.category;
+            renderCategoryButtons();
+            renderCodexGrid();
+          });
+        });
+      }
+
+      function renderCodexGrid() {
+        const items = getFilteredItems();
+        codexResultCount.textContent = `Showing ${items.length} of ${CODEX_ITEMS.length} forged entries`;
+
+        if (items.length === 0) {
+          codexGridEl.innerHTML = '';
+          codexEmptyEl.classList.add('is-visible');
+          return;
+        }
+
+        codexEmptyEl.classList.remove('is-visible');
+        codexGridEl.innerHTML = items.map((item) => {
+          const style = RARITY_STYLES[item.rarity] || RARITY_STYLES.Rare;
+          const inspected = state.inspectedId === item.id;
+          const pinned = state.pinnedIds.has(item.id);
+          const previewStats = item.stats.slice(0, 2);
+
+          return `
+            <button
+              type="button"
+              class="item-card ${inspected ? 'is-inspected' : ''} ${pinned ? 'is-pinned' : ''}"
+              data-item-id="${item.id}"
+              style="--item-accent:${style.color}; --item-glow:${style.glow};"
+            >
+              <div class="item-art-stage">
+                <span class="item-rarity-tag">${item.rarity}</span>
+                <span class="item-cat-tag">${item.category}</span>
+                <span class="item-pinned-badge">PINNED</span>
+                <div class="item-art-svg">${getItemArt(item.artKey, 'card')}</div>
+              </div>
+              <div class="item-body">
+                <div>
+                  <div class="item-name">${item.name}</div>
+                  <div class="item-epithet">${item.epithet}</div>
+                </div>
+                <div class="card-mini-stats">
+                  ${previewStats.map((st) => {
+                    const pct = Math.min(100, Math.round((st.value / st.max) * 100));
+                    return `
+                      <div class="mini-stat">
+                        <div class="mini-stat-top">
+                          <span class="mini-stat-lbl">${st.label}</span>
+                          <span class="mini-stat-val">${st.value}</span>
+                        </div>
+                        <div class="stat-track">
+                          <div class="stat-fill" style="width:${pct}%"></div>
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+                <div class="item-card-footer">
+                  <span>${item.tier}</span>
+                  <span class="inspect-hint">Inspect →</span>
+                </div>
+              </div>
+            </button>
+          `;
+        }).join('');
+
+        codexGridEl.querySelectorAll('.item-card').forEach((card) => {
+          card.addEventListener('click', () => openInspector(card.dataset.itemId));
+        });
+      }
+
+      codexSearchInput.addEventListener('input', (e) => {
+        state.search = e.target.value;
+        searchClearBtn.classList.toggle('is-visible', state.search.length > 0);
+        renderCodexGrid();
+      });
+
+      searchClearBtn.addEventListener('click', () => {
+        state.search = '';
+        codexSearchInput.value = '';
+        searchClearBtn.classList.remove('is-visible');
+        codexSearchInput.focus();
+        renderCodexGrid();
+      });
+
+      resetFiltersBtn.addEventListener('click', () => {
+        state.category = 'All';
+        state.search = '';
+        codexSearchInput.value = '';
+        searchClearBtn.classList.remove('is-visible');
+        renderCategoryButtons();
+        renderCodexGrid();
+      });
+
+      /* ================= DETAIL INSPECTION DRAWER ================= */
+      function openInspector(itemId) {
+        const item = CODEX_ITEMS.find((i) => i.id === itemId);
+        if (!item) return;
+
+        state.inspectedId = item.id;
+        state.overclocked = false;
+        populateInspector(item);
+
+        inspectorBackdrop.classList.add('is-open');
+        inspectorBackdrop.setAttribute('aria-hidden', 'false');
+        inspectorDrawer.classList.add('is-open');
+        inspectorDrawer.setAttribute('aria-hidden', 'false');
+        renderCodexGrid();
+        inspectCloseBtn.focus();
+      }
+
+      function closeInspector() {
+        if (!state.inspectedId) return;
+        state.inspectedId = null;
+        inspectorBackdrop.classList.remove('is-open');
+        inspectorBackdrop.setAttribute('aria-hidden', 'true');
+        inspectorDrawer.classList.remove('is-open');
+        inspectorDrawer.setAttribute('aria-hidden', 'true');
+        renderCodexGrid();
+      }
+
+      function populateInspector(item) {
+        const style = RARITY_STYLES[item.rarity] || RARITY_STYLES.Rare;
+        const activeList = getFilteredItems();
+        const idx = activeList.findIndex((i) => i.id === item.id);
+        const displayIdx = idx >= 0 ? idx + 1 : CODEX_ITEMS.findIndex((i) => i.id === item.id) + 1;
+        const total = idx >= 0 ? activeList.length : CODEX_ITEMS.length;
+
+        inspectorIndex.textContent = `${String(displayIdx).padStart(2, '0')} / ${String(total).padStart(2, '0')}`;
+        inspectorStage.style.setProperty('--inspect-glow', style.glow);
+        inspectorStage.classList.toggle('is-overclocked', state.overclocked);
+        overclockToggleBtn.classList.toggle('is-on', state.overclocked);
+        overclockToggleBtn.textContent = state.overclocked ? 'Heat Overclock: +15%' : 'Heat Overclock: OFF';
+
+        inspectorArt.innerHTML = getItemArt(item.artKey, 'insp');
+
+        inspectorBadges.innerHTML = `
+          <span class="badge-pill" style="color:${style.color}; border:1px solid ${style.color}; background:rgba(11,10,14,0.85);">
+            ${item.rarity}
+          </span>
+          <span class="badge-pill" style="color:#d7cfc6; border:1px solid rgba(255,255,255,0.14); background:rgba(255,255,255,0.05);">
+            ${item.category}
+          </span>
+          <span class="badge-pill" style="color:#a39b93; border:1px solid rgba(255,255,255,0.08); background:rgba(255,255,255,0.03);">
+            ${item.id}
+          </span>
+        `;
+
+        inspectorTitle.textContent = item.name;
+        inspectorEpithet.textContent = `${item.epithet} · ${item.tier}`;
+
+        inspectorStats.innerHTML = item.stats.map((st) => {
+          const boosted = state.overclocked ? Math.round(st.value * 1.15) : st.value;
+          const pct = Math.min(100, Math.round((boosted / st.max) * 100));
+          const barColor = state.overclocked ? '#ff8b3d' : style.color;
+          return `
+            <div class="insp-stat-row">
+              <div class="insp-stat-head">
+                <span style="color: var(--text-secondary);">${st.label}</span>
+                <span style="font-weight:600; color:${state.overclocked ? '#ffd166' : 'var(--text-primary)'}">
+                  ${boosted}${state.overclocked ? ` (+${boosted - st.value})` : ''}
+                </span>
+              </div>
+              <div class="insp-stat-bar">
+                <div class="insp-stat-fill" style="width:${pct}%; background:${barColor};"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        inspectorPerkName.textContent = item.perkName;
+        inspectorPerkDesc.textContent = item.perkDesc;
+
+        inspectorRecipe.innerHTML = item.recipe.map((mat) => {
+          const parts = mat.split(' ');
+          const qty = parts.shift();
+          return `<span class="recipe-chip"><strong>${qty}</strong> ${parts.join(' ')}</span>`;
+        }).join('');
+
+        inspectorLore.textContent = `"${item.lore}"`;
+
+        const isPinned = state.pinnedIds.has(item.id);
+        pinLoadoutBtn.textContent = isPinned ? 'Pinned to Loadout ✓' : 'Pin to Loadout';
+        pinLoadoutBtn.classList.toggle('is-wishlisted', isPinned);
+      }
+
+      function stepInspector(direction) {
+        if (!state.inspectedId) return;
+        const list = getFilteredItems();
+        const source = list.length > 0 ? list : CODEX_ITEMS;
+        const idx = source.findIndex((i) => i.id === state.inspectedId);
+        const nextIdx = (idx + direction + source.length) % source.length;
+        state.inspectedId = source[nextIdx].id;
+        state.overclocked = false;
+        populateInspector(source[nextIdx]);
+        renderCodexGrid();
+      }
+
+      inspectCloseBtn.addEventListener('click', closeInspector);
+      inspectorBackdrop.addEventListener('click', closeInspector);
+      inspectPrevBtn.addEventListener('click', () => stepInspector(-1));
+      inspectNextBtn.addEventListener('click', () => stepInspector(1));
+
+      overclockToggleBtn.addEventListener('click', () => {
+        if (!state.inspectedId) return;
+        state.overclocked = !state.overclocked;
+        const item = CODEX_ITEMS.find((i) => i.id === state.inspectedId);
+        if (item) populateInspector(item);
+      });
+
+      pinLoadoutBtn.addEventListener('click', () => {
+        if (!state.inspectedId) return;
+        const item = CODEX_ITEMS.find((i) => i.id === state.inspectedId);
+        if (!item) return;
+
+        if (state.pinnedIds.has(item.id)) {
+          state.pinnedIds.delete(item.id);
+          showToast(`Unpinned ${item.name} from loadout.`);
+        } else {
+          if (state.pinnedIds.size >= 3) {
+            showToast('Loadout full (3/3). Unpin an item first.');
+            return;
+          }
+          state.pinnedIds.add(item.id);
+          showToast(`Pinned ${item.name} to quick loadout.`);
+        }
+
+        pinnedCountText.textContent = `${state.pinnedIds.size} / 3`;
+        populateInspector(item);
+        renderCodexGrid();
+      });
+
+      copyCodeBtn.addEventListener('click', () => {
+        if (!state.inspectedId) return;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(state.inspectedId).catch(() => {});
+        }
+        showToast(`Copied Forge ID: ${state.inspectedId}`);
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && state.inspectedId) {
+          closeInspector();
+        } else if (e.key === 'ArrowRight' && state.inspectedId) {
+          stepInspector(1);
+        } else if (e.key === 'ArrowLeft' && state.inspectedId) {
+          stepInspector(-1);
+        }
+      });
+
+      /* ================= PROCEDURAL VOXEL-FORGE HERO CANVAS ================= */
+      const canvas = document.getElementById('heroCanvas');
+      const ctx = canvas.getContext('2d');
+      const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      let cw = 1280;
+      let ch = 600;
+      let mouseX = 0;
+      let mouseY = 0;
+      let smoothMX = 0;
+      let smoothMY = 0;
+
+      const embers = Array.from({ length: 68 }, () => ({
+        x: Math.random(),
+        y: Math.random(),
+        size: 2 + Math.random() * 3.8,
+        speedY: 0.00028 + Math.random() * 0.00068,
+        drift: (Math.random() - 0.5) * 0.00025,
+        phase: Math.random() * Math.PI * 2,
+        warmth: Math.random()
+      }));
+
+      const floatingVoxels = [
+        { rx: 0.64, ry: 0.28, s: 18, phase: 0.4, speed: 1.1, glow: true },
+        { rx: 0.87, ry: 0.25, s: 14, phase: 1.9, speed: 0.9, glow: true },
+        { rx: 0.77, ry: 0.16, s: 12, phase: 3.1, speed: 1.3, glow: false },
+        { rx: 0.57, ry: 0.41, s: 11, phase: 4.5, speed: 1.0, glow: true },
+        { rx: 0.91, ry: 0.44, s: 16, phase: 2.4, speed: 0.85, glow: false }
+      ];
+
+      function resizeCanvas() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        cw = Math.max(320, rect.width);
+        ch = Math.max(460, rect.height);
+        canvas.width = Math.round(cw * dpr);
+        canvas.height = Math.round(ch * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function drawIsoVoxel(cx, cy, s, topCol, leftCol, rightCol, glowCol) {
+        const w = s * 0.92;
+        const h = s * 0.48;
+        const d = s * 0.95;
+
+        if (glowCol) {
+          ctx.save();
+          ctx.shadowColor = glowCol;
+          ctx.shadowBlur = 18;
+        }
+
+        // Top face
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - h);
+        ctx.lineTo(cx + w, cy);
+        ctx.lineTo(cx, cy + h);
+        ctx.lineTo(cx - w, cy);
+        ctx.closePath();
+        ctx.fillStyle = topCol;
+        ctx.fill();
+
+        // Left face
+        ctx.beginPath();
+        ctx.moveTo(cx - w, cy);
+        ctx.lineTo(cx, cy + h);
+        ctx.lineTo(cx, cy + h + d);
+        ctx.lineTo(cx - w, cy + d);
+        ctx.closePath();
+        ctx.fillStyle = leftCol;
+        ctx.fill();
+
+        // Right face
+        ctx.beginPath();
+        ctx.moveTo(cx + w, cy);
+        ctx.lineTo(cx, cy + h);
+        ctx.lineTo(cx, cy + h + d);
+        ctx.lineTo(cx + w, cy + d);
+        ctx.closePath();
+        ctx.fillStyle = rightCol;
+        ctx.fill();
+
+        if (glowCol) {
+          ctx.restore();
+        }
+      }
+
+      function drawVoxelSpire(baseX, baseY, unit, t) {
+        const pulse = 0.72 + Math.sin(t * 2.1) * 0.28;
+
+        // Back lava plume halo
+        const plume = ctx.createRadialGradient(baseX, baseY - unit * 4.5, unit * 0.6, baseX, baseY - unit * 4.2, unit * 8.5);
+        plume.addColorStop(0, `rgba(255, 130, 48, ${0.42 * pulse})`);
+        plume.addColorStop(0.45, `rgba(232, 65, 24, ${0.18 * pulse})`);
+        plume.addColorStop(1, 'rgba(11, 10, 14, 0)');
+        ctx.fillStyle = plume;
+        ctx.fillRect(baseX - unit * 10, baseY - unit * 13, unit * 20, unit * 16);
+
+        // Stepped basalt foundation terraces
+        const blocks = [
+          // Bottom terrace
+          [-3, 1, 0], [-2, 1, 0], [-1, 1, 0], [0, 1, 0], [1, 1, 0], [2, 1, 0], [3, 1, 0],
+          [-2, 0, 1], [-1, 0, 1], [0, 0, 1, 'magma'], [1, 0, 1], [2, 0, 1],
+          // Mid bastion
+          [-2, -1, 2], [-1, -1, 2], [0, -1, 2, 'magma'], [1, -1, 2], [2, -1, 2],
+          [-1, -2, 3], [0, -2, 3, 'magma'], [1, -2, 3],
+          // Left & Right Kiln Chimneys
+          [-2, -2, 3], [-2, -3, 4], [-2, -4, 5, 'hot'],
+          [2, -2, 3], [2, -3, 4], [2, -4, 5, 'hot'],
+          // Central Forge Arch / Spire
+          [-1, -3, 4], [1, -3, 4],
+          [-1, -4, 5], [1, -4, 5],
+          [-1, -5, 6], [0, -5, 6, 'gold'], [1, -5, 6],
+          [0, -6, 7, 'hot']
+        ];
+
+        blocks.forEach(([gx, gy, elev, kind]) => {
+          const x = baseX + gx * unit * 1.15;
+          const y = baseY + gy * unit * 0.82 - elev * unit * 0.25;
+          if (kind === 'magma') {
+            drawIsoVoxel(x, y, unit, '#ff9c42', '#ff5722', '#c23110', 'rgba(255,107,43,0.45)');
+          } else if (kind === 'gold') {
+            drawIsoVoxel(x, y, unit, '#ffe082', '#ff8b3d', '#c94316', 'rgba(255,209,102,0.55)');
+          } else if (kind === 'hot') {
+            drawIsoVoxel(x, y, unit * 0.92, '#5a3d42', '#2b2231', '#1a1420', null);
+            // Glowing kiln grate slit
+            ctx.fillStyle = `rgba(255, 168, 66, ${0.65 + pulse * 0.35})`;
+            ctx.fillRect(x - unit * 0.22, y + unit * 0.42, unit * 0.44, unit * 0.22);
+          } else {
+            drawIsoVoxel(x, y, unit, '#352e42', '#211c2b', '#14111a', null);
+          }
+        });
+
+        // Floating molten core inside central arch
+        const coreY = baseY - unit * 3.85 + Math.sin(t * 2.5) * 4;
+        drawIsoVoxel(baseX, coreY, unit * 0.72, '#fff5d1', '#ffb347', '#ff5e1a', 'rgba(255,156,66,0.9)');
+      }
+
+      function renderScene(timeMs) {
+        const t = timeMs * 0.001;
+        smoothMX += (mouseX - smoothMX) * 0.06;
+        smoothMY += (mouseY - smoothMY) * 0.06;
+
+        // Sky gradient
+        const sky = ctx.createLinearGradient(0, 0, 0, ch);
+        sky.addColorStop(0, '#0a090e');
+        sky.addColorStop(0.52, '#16111e');
+        sky.addColorStop(0.84, '#2a1518');
+        sky.addColorStop(1, '#120c10');
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, cw, ch);
+
+        // Distant horizon magma glow
+        const glowX = cw * 0.75 + smoothMX * 14;
+        const glowY = ch * 0.72 + smoothMY * 8;
+        const horizonGlow = ctx.createRadialGradient(glowX, glowY, 20, glowX, glowY, cw * 0.48);
+        horizonGlow.addColorStop(0, 'rgba(255, 107, 43, 0.28)');
+        horizonGlow.addColorStop(0.45, 'rgba(186, 46, 22, 0.12)');
+        horizonGlow.addColorStop(1, 'rgba(11, 10, 14, 0)');
+        ctx.fillStyle = horizonGlow;
+        ctx.fillRect(0, 0, cw, ch);
+
+        // Distant blocky voxel mountain ridge
+        ctx.fillStyle = '#15111c';
+        const stepW = Math.max(28, Math.floor(cw / 32));
+        for (let i = 0; i <= 34; i++) {
+          const x = i * stepW + smoothMX * 6 - 10;
+          const ridgeH = 85 + Math.sin(i * 0.55) * 42 + Math.cos(i * 1.3) * 26;
+          const y = ch - ridgeH;
+          ctx.fillRect(x, y, stepW + 1, ridgeH + 10);
+        }
+
+        // Main Voxel Kiln Citadel (right-side anchor)
+        const spireX = cw * (cw < 860 ? 0.76 : 0.74) + smoothMX * 18;
+        const spireY = ch * 0.73 + smoothMY * 10;
+        const unit = Math.max(16, Math.min(27, cw * 0.021));
+        drawVoxelSpire(spireX, spireY, unit, t);
+
+        // Floating rune-carved monolith voxels
+        floatingVoxels.forEach((fv) => {
+          const fx = cw * fv.rx + smoothMX * 24;
+          const fy = ch * fv.ry + Math.sin(t * fv.speed + fv.phase) * 9 + smoothMY * 14;
+          if (fv.glow) {
+            // Subtle vertical energy filament
+            ctx.strokeStyle = 'rgba(255, 145, 66, 0.16)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(fx, fy + fv.s * 1.4);
+            ctx.lineTo(spireX, spireY - unit * 3.8);
+            ctx.stroke();
+          }
+          drawIsoVoxel(
+            fx,
+            fy,
+            fv.s,
+            fv.glow ? '#4a3a54' : '#312a3d',
+            '#201b29',
+            '#14101c',
+            fv.glow ? 'rgba(255, 120, 46, 0.25)' : null
+          );
+          if (fv.glow) {
+            ctx.fillStyle = '#ffb347';
+            ctx.fillRect(fx - 2, fy + fv.s * 0.52, 4, 4);
+          }
+        });
+
+        // Rising voxel ember sparks
+        embers.forEach((e) => {
+          if (!prefersReducedMotion) {
+            e.y -= e.speedY;
+            e.x += e.drift + Math.sin(t * 1.8 + e.phase) * 0.00018;
+            if (e.y < -0.05) {
+              e.y = 1.04;
+              e.x = 0.25 + Math.random() * 0.78;
+            }
+          }
+          const px = e.x * cw + smoothMX * 28;
+          const py = e.y * ch + smoothMY * 16;
+          const flicker = 0.45 + Math.sin(t * 6 + e.phase) * 0.45;
+          const col = e.warmth > 0.55
+            ? `rgba(255, 209, 102, ${flicker})`
+            : `rgba(255, 107, 43, ${flicker})`;
+          ctx.fillStyle = col;
+          ctx.fillRect(Math.round(px), Math.round(py), e.size, e.size);
+        });
+
+        if (!prefersReducedMotion) {
+          requestAnimationFrame(renderScene);
+        }
+      }
+
+      window.addEventListener('resize', resizeCanvas);
+      window.addEventListener('pointermove', (e) => {
+        mouseX = (e.clientX / window.innerWidth - 0.5) * 2;
+        mouseY = (e.clientY / window.innerHeight - 0.5) * 2;
+      });
+
+      /* ================= INIT ================= */
+      resizeCanvas();
+      renderShards();
+      renderCategoryButtons();
+      renderCodexGrid();
+      requestAnimationFrame(renderScene);
+    })();
+  </script>
+</body>
+</html>

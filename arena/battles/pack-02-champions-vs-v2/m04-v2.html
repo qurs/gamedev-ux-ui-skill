@@ -1,0 +1,2994 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VOLT BREAKER</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;1,800;1,900&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ground: #0e0f14;
+      --ground-deep: #08090d;
+      --surface: #161822;
+      --surface-raised: #202332;
+      --ink: #090a0e;
+      --paper: #f6f2e8;
+      --paper-muted: #b8b3a6;
+      --paper-dim: #73706a;
+
+      --accent: #e3ff2b;
+      --accent-ink: #090a0e;
+      --accent-deep: #98b000;
+      --danger: #ff4b2b;
+
+      --font-display: 'Barlow Condensed', 'Impact', 'Arial Narrow', sans-serif;
+      --font-ui: 'Space Grotesk', 'Bahnschrift', 'Segoe UI', sans-serif;
+
+      --dur-press: 60ms;
+      --dur-snap: 95ms;
+      --dur-view: 200ms;
+      --ease-mech: cubic-bezier(0.2, 0.9, 0.3, 1);
+      --ease-stage: cubic-bezier(0.18, 0.92, 0.28, 1);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background-color: var(--ground);
+      color: var(--paper);
+      font-family: var(--font-ui);
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    button {
+      font-family: inherit;
+      color: inherit;
+      background: none;
+      border: none;
+      cursor: pointer;
+      outline: none;
+      text-align: left;
+    }
+
+    /* ============================================================
+       FULL-BLEED KINETIC STAGE SHELL
+       ============================================================ */
+    .stage-shell {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 72% 48%, rgba(255, 255, 255, 0.04) 0%, transparent 56%),
+        linear-gradient(122deg, #0b0c11 0%, #11131c 56%, #0c0d12 100%);
+      transition: transform var(--dur-snap) var(--ease-mech);
+    }
+
+    .stage-shell.impulse-hit {
+      animation: stage-impulse 150ms var(--ease-mech) forwards;
+    }
+
+    @keyframes stage-impulse {
+      0% { transform: translate3d(0, 0, 0) scale(1); }
+      22% { transform: translate3d(-3px, 2px, 0) scale(1.008); }
+      55% { transform: translate3d(2px, -1px, 0) scale(1.002); }
+      100% { transform: translate3d(0, 0, 0) scale(1); }
+    }
+
+    /* Graphic Diagonal Poster Slashes Behind Everything */
+    .bg-graphic-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 1;
+    }
+
+    .poster-band {
+      position: absolute;
+      top: -20%;
+      right: -6%;
+      width: 58vw;
+      height: 145vh;
+      background: #141722;
+      border-left: 4px solid var(--ink);
+      transform: skewX(-13deg) translate3d(0, 0, 0);
+      transform-origin: center;
+      transition:
+        transform var(--dur-view) var(--ease-stage),
+        background-color var(--dur-view) var(--ease-stage);
+    }
+
+    .poster-band-accent {
+      position: absolute;
+      top: -22%;
+      right: 12vw;
+      width: 24vw;
+      height: 150vh;
+      background: var(--accent);
+      border-left: 5px solid var(--ink);
+      border-right: 5px solid var(--ink);
+      transform: skewX(-13deg) translate3d(0, 0, 0);
+      transition:
+        transform var(--dur-view) var(--ease-stage),
+        background-color 140ms var(--ease-mech),
+        opacity var(--dur-view) var(--ease-stage);
+    }
+
+    .poster-band-stripe {
+      position: absolute;
+      top: -22%;
+      right: 38.2vw;
+      width: 14px;
+      height: 150vh;
+      background: var(--paper);
+      transform: skewX(-13deg) translate3d(0, 0, 0);
+      opacity: 0.9;
+      transition:
+        transform var(--dur-view) var(--ease-stage),
+        opacity var(--dur-view) var(--ease-stage);
+    }
+
+    /* Reactive Stage Choreography Per View */
+    .stage-shell[data-view="loadout"] .poster-band {
+      transform: skewX(-11deg) translate3d(6vw, 0, 0);
+    }
+    .stage-shell[data-view="loadout"] .poster-band-accent {
+      transform: skewX(-11deg) translate3d(4vw, 0, 0) scaleX(1.12);
+    }
+    .stage-shell[data-view="loadout"] .poster-band-stripe {
+      transform: skewX(-11deg) translate3d(6vw, 0, 0);
+    }
+
+    .stage-shell[data-view="settings"] .poster-band {
+      transform: skewX(-8deg) translate3d(14vw, 0, 0);
+    }
+    .stage-shell[data-view="settings"] .poster-band-accent {
+      transform: skewX(-8deg) translate3d(16vw, 0, 0) scaleX(0.65);
+      opacity: 0.35;
+    }
+    .stage-shell[data-view="settings"] .poster-band-stripe {
+      transform: skewX(-8deg) translate3d(15vw, 0, 0);
+      opacity: 0.25;
+    }
+
+    /* Halftone Dot Screen & Subtle Ink Grain (Toggleable via Settings) */
+    .halftone-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+      background-image:
+        radial-gradient(rgba(9, 10, 14, 0.34) 1.5px, transparent 1.6px);
+      background-size: 9px 9px;
+      mask-image: linear-gradient(108deg, transparent 36%, rgba(0, 0, 0, 0.9) 76%);
+      -webkit-mask-image: linear-gradient(108deg, transparent 36%, rgba(0, 0, 0, 0.9) 76%);
+      transition: opacity 140ms ease-out;
+    }
+
+    .grain-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 12;
+      opacity: 0.032;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      transition: opacity 140ms ease-out;
+    }
+
+    .stage-shell.no-grain .halftone-layer,
+    .stage-shell.no-grain .grain-layer {
+      opacity: 0;
+    }
+
+    /* Live Kinetic Canvas */
+    #fx-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    /* Impact Flash Slash Overlay */
+    .confirm-flash {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 20;
+      background: linear-gradient(115deg, transparent 22%, var(--paper) 49%, var(--accent) 52%, transparent 78%);
+      opacity: 0;
+      transform: translate3d(-110%, 0, 0);
+    }
+
+    .confirm-flash.fire {
+      animation: slash-flash 220ms var(--ease-mech) forwards;
+    }
+
+    @keyframes slash-flash {
+      0% { opacity: 0.85; transform: translate3d(-85%, 0, 0); }
+      45% { opacity: 0.95; transform: translate3d(5%, 0, 0); }
+      100% { opacity: 0; transform: translate3d(105%, 0, 0); }
+    }
+
+    /* ============================================================
+       2-ZONE POSTER GRID (Zone 1 Left Nav/Sub-View + Zone 2 Hero)
+       ============================================================ */
+    .stage-grid {
+      position: relative;
+      z-index: 5;
+      width: 100%;
+      height: 100%;
+      display: grid;
+      grid-template-columns: minmax(340px, 46vw) 1fr;
+      align-items: center;
+      padding: clamp(20px, 3.8vh, 44px) clamp(24px, 4.5vw, 68px);
+      gap: clamp(16px, 2.5vw, 36px);
+    }
+
+    /* ============================================================
+       ZONE 1: LEFT NAVIGATION & SUB-VIEW DECK
+       ============================================================ */
+    .zone-control {
+      position: relative;
+      width: 100%;
+      max-width: 530px;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      z-index: 8;
+    }
+
+    .view-panel {
+      position: absolute;
+      left: 0;
+      right: 0;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: translate3d(-24px, 0, 0);
+      transition:
+        opacity var(--dur-view) var(--ease-stage),
+        transform var(--dur-view) var(--ease-stage),
+        visibility 0s linear var(--dur-view);
+    }
+
+    .view-panel.is-active {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: translate3d(0, 0, 0);
+      transition:
+        opacity var(--dur-view) var(--ease-stage),
+        transform var(--dur-view) var(--ease-stage),
+        visibility 0s linear 0s;
+    }
+
+    /* --- MAIN MENU LOCKUP --- */
+    .title-lockup {
+      position: relative;
+      margin-bottom: clamp(22px, 4.4vh, 46px);
+      padding-left: 4px;
+    }
+
+    .title-word-top {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-display);
+      font-style: italic;
+      font-weight: 900;
+      font-size: clamp(54px, 8.2vh, 96px);
+      line-height: 0.84;
+      letter-spacing: 0.015em;
+      color: var(--paper);
+      text-transform: uppercase;
+      text-shadow: 6px 6px 0 var(--ink);
+    }
+
+    .title-bolt-mark {
+      width: clamp(32px, 4.8vh, 52px);
+      height: clamp(32px, 4.8vh, 52px);
+      flex-shrink: 0;
+      transform: translateY(-2px);
+    }
+
+    .title-word-bottom-wrap {
+      display: inline-block;
+      margin-top: 4px;
+      margin-left: clamp(18px, 2.4vw, 38px);
+      padding: 2px 18px 4px 14px;
+      background: var(--accent);
+      border: 3px solid var(--ink);
+      box-shadow: 6px 6px 0 var(--ink);
+      transform: skewX(-10deg);
+      transition: background-color 140ms var(--ease-mech);
+    }
+
+    .title-word-bottom {
+      display: block;
+      font-family: var(--font-display);
+      font-style: italic;
+      font-weight: 900;
+      font-size: clamp(46px, 7vh, 80px);
+      line-height: 0.9;
+      letter-spacing: 0.03em;
+      color: var(--ink);
+      text-transform: uppercase;
+      transform: skewX(2deg);
+    }
+
+    /* --- MAIN MENU LIST --- */
+    .main-menu-list {
+      display: flex;
+      flex-direction: column;
+      gap: clamp(9px, 1.45vh, 15px);
+      width: 100%;
+      max-width: 410px;
+    }
+
+    .menu-cmd {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      height: clamp(46px, 6.8vh, 62px);
+      padding: 0 20px 0 24px;
+      background: var(--surface);
+      border: 2.5px solid var(--ink);
+      box-shadow: 5px 5px 0 var(--ink);
+      transform: skewX(-10deg) translate3d(0, 0, 0);
+      transition:
+        transform var(--dur-snap) var(--ease-mech),
+        background-color var(--dur-snap) var(--ease-mech),
+        box-shadow var(--dur-snap) var(--ease-mech),
+        border-color var(--dur-snap) var(--ease-mech);
+    }
+
+    /* Left Accent Indicator Rail */
+    .menu-cmd::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 7px;
+      background: #2f3448;
+      transition:
+        background-color var(--dur-snap) var(--ease-mech),
+        width var(--dur-snap) var(--ease-mech);
+    }
+
+    .menu-cmd-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      transform: skewX(10deg);
+    }
+
+    .menu-cmd-label {
+      font-family: var(--font-display);
+      font-style: italic;
+      font-weight: 800;
+      font-size: clamp(24px, 3.4vh, 32px);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--paper);
+      line-height: 1;
+      transition: color var(--dur-snap) var(--ease-mech);
+    }
+
+    .menu-cmd-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .menu-loadout-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 8px;
+      background: var(--ink);
+      border: 1.5px solid rgba(246, 242, 232, 0.2);
+      font-family: var(--font-ui);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--paper);
+    }
+
+    .menu-loadout-swatch {
+      width: 8px;
+      height: 8px;
+      background: var(--accent);
+      transform: rotate(45deg);
+      flex-shrink: 0;
+    }
+
+    .key-glyph {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 22px;
+      padding: 0 7px;
+      background: var(--ink);
+      color: var(--accent);
+      border: 1.5px solid var(--ink);
+      font-family: var(--font-ui);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      opacity: 0;
+      transform: translate3d(-6px, 0, 0);
+      transition:
+        opacity var(--dur-snap) var(--ease-mech),
+        transform var(--dur-snap) var(--ease-mech);
+    }
+
+    /* Focused / Hovered Menu Item (Synced) */
+    .menu-cmd.is-focused,
+    .menu-cmd:hover,
+    .menu-cmd:focus-visible {
+      background: var(--paper);
+      transform: skewX(-10deg) translate3d(12px, -1px, 0);
+      box-shadow: 8px 7px 0 var(--ink);
+    }
+
+    .menu-cmd.is-focused::before,
+    .menu-cmd:hover::before,
+    .menu-cmd:focus-visible::before {
+      background: var(--accent);
+      width: 11px;
+    }
+
+    .menu-cmd.is-focused .menu-cmd-label,
+    .menu-cmd:hover .menu-cmd-label,
+    .menu-cmd:focus-visible .menu-cmd-label {
+      color: var(--ink);
+    }
+
+    .menu-cmd.is-focused .key-glyph,
+    .menu-cmd:hover .key-glyph,
+    .menu-cmd:focus-visible .key-glyph {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+
+    /* Quit Focus Accent Tint */
+    .menu-cmd[data-cmd="quit"].is-focused::before,
+    .menu-cmd[data-cmd="quit"]:hover::before,
+    .menu-cmd[data-cmd="quit"]:focus-visible::before {
+      background: var(--danger);
+    }
+    .menu-cmd[data-cmd="quit"].is-focused .key-glyph,
+    .menu-cmd[data-cmd="quit"]:hover .key-glyph,
+    .menu-cmd[data-cmd="quit"]:focus-visible .key-glyph {
+      color: var(--danger);
+    }
+
+    /* Unmistakable Tactile Press Detent */
+    .menu-cmd:active,
+    .menu-cmd.is-pressed {
+      transform: skewX(-10deg) translate3d(9px, 2px, 0) scale(0.975) !important;
+      box-shadow: 3px 3px 0 var(--ink) !important;
+      transition-duration: var(--dur-press);
+    }
+
+    /* ============================================================
+       SUB-VIEW HEADER (LOADOUT & SETTINGS)
+       ============================================================ */
+    .sub-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: clamp(14px, 2.2vh, 22px);
+    }
+
+    .btn-back {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 38px;
+      padding: 0 13px;
+      background: var(--surface);
+      border: 2.5px solid var(--ink);
+      box-shadow: 4px 4px 0 var(--ink);
+      transform: skewX(-10deg);
+      transition:
+        transform var(--dur-snap) var(--ease-mech),
+        background-color var(--dur-snap) var(--ease-mech),
+        box-shadow var(--dur-snap) var(--ease-mech);
+    }
+
+    .btn-back-inner {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transform: skewX(10deg);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--paper);
+    }
+
+    .btn-back:hover,
+    .btn-back:focus-visible {
+      background: var(--paper);
+      transform: skewX(-10deg) translate3d(-3px, -1px, 0);
+      box-shadow: 6px 5px 0 var(--ink);
+    }
+
+    .btn-back:hover .btn-back-inner,
+    .btn-back:focus-visible .btn-back-inner {
+      color: var(--ink);
+    }
+
+    .btn-back:active {
+      transform: skewX(-10deg) translate3d(-1px, 2px, 0) scale(0.975);
+      box-shadow: 2px 2px 0 var(--ink);
+      transition-duration: var(--dur-press);
+    }
+
+    .esc-tag {
+      padding: 1px 5px;
+      background: var(--ink);
+      color: var(--accent);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+    }
+
+    .sub-title {
+      font-family: var(--font-display);
+      font-style: italic;
+      font-weight: 900;
+      font-size: clamp(34px, 5vh, 48px);
+      line-height: 0.9;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      color: var(--paper);
+      text-shadow: 4px 4px 0 var(--ink);
+    }
+
+    /* ============================================================
+       LOADOUT VIEW: 4 MODULES + DEPLOY TRIGGER
+       ============================================================ */
+    .module-deck {
+      display: flex;
+      flex-direction: column;
+      gap: clamp(8px, 1.3vh, 13px);
+      margin-bottom: clamp(14px, 2.2vh, 22px);
+    }
+
+    .module-card {
+      position: relative;
+      display: grid;
+      grid-template-columns: 52px 1fr auto;
+      align-items: center;
+      gap: 14px;
+      width: 100%;
+      padding: clamp(10px, 1.5vh, 14px) 16px clamp(10px, 1.5vh, 14px) 18px;
+      background: var(--surface);
+      border: 2.5px solid var(--ink);
+      box-shadow: 5px 5px 0 var(--ink);
+      transform: skewX(-7deg) translate3d(0, 0, 0);
+      transition:
+        transform var(--dur-snap) var(--ease-mech),
+        background-color var(--dur-snap) var(--ease-mech),
+        box-shadow var(--dur-snap) var(--ease-mech),
+        border-color var(--dur-snap) var(--ease-mech);
+    }
+
+    .module-card::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 7px;
+      background: var(--card-accent);
+      opacity: 0.45;
+      transition:
+        opacity var(--dur-snap) var(--ease-mech),
+        width var(--dur-snap) var(--ease-mech);
+    }
+
+    .module-card > * {
+      transform: skewX(7deg);
+    }
+
+    .module-icon-box {
+      width: 48px;
+      height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--ink);
+      border: 2px solid var(--card-accent);
+      color: var(--card-accent);
+      flex-shrink: 0;
+      transition:
+        background-color var(--dur-snap) var(--ease-mech),
+        color var(--dur-snap) var(--ease-mech),
+        transform var(--dur-snap) var(--ease-mech);
+    }
+
+    .module-icon-box svg {
+      width: 30px;
+      height: 30px;
+    }
+
+    .module-body {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .module-head {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+
+    .module-name {
+      font-family: var(--font-display);
+      font-style: italic;
+      font-weight: 800;
+      font-size: clamp(21px, 2.8vh, 27px);
+      line-height: 1;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      color: var(--paper);
+      transition: color var(--dur-snap) var(--ease-mech);
+    }
+
+    .module-role {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--paper-muted);
+      transition: color var(--dur-snap) var(--ease-mech);
+    }
+
+    .module-metrics {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      max-width: 240px;
+    }
+
+    .metric-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .metric-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--paper-dim);
+      width: 28px;
+    }
+
+    .metric-track {
+      position: relative;
+      flex: 1;
+      height: 6px;
+      background: var(--ink);
+      overflow: hidden;
+    }
+
+    .metric-fill {
+      height: 100%;
+      background: var(--card-accent);
+      transform-origin: left center;
+    }
+
+    .metric-val {
+      font-size: 11px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--paper);
+      width: 20px;
+      text-align: right;
+    }
+
+    .module-state-col {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 5px;
+      min-width: 72px;
+    }
+
+    .armed-stamp {
+      display: none;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      background: var(--card-accent);
+      color: var(--ink);
+      border: 2px solid var(--ink);
+      font-family: var(--font-display);
+      font-style: italic;
+      font-weight: 900;
+      font-size: 14px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      line-height: 1;
+    }
+
+    .module-card.is-armed .armed-stamp {
+      display: inline-flex;
+    }
+
+    .module-card.is-armed::before {
+      opacity: 1;
+      width: 10px;
+    }
+
+    .module-card.is-armed {
+      border-color: var(--card-accent);
+      background: #1d202d;
+    }
+
+    .module-action-hint {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      padding: 2px 6px;
+      background: var(--ink);
+      color: var(--card-accent);
+      opacity: 0;
+      transform: translate3d(-4px, 0, 0);
+      transition:
+        opacity var(--dur-snap) var(--ease-mech),
+        transform var(--dur-snap) var(--ease-mech);
+    }
+
+    /* Module Focused / Hovered */
+    .module-card.is-focused,
+    .module-card:hover,
+    .module-card:focus-visible {
+      background: var(--paper);
+      border-color: var(--ink);
+      transform: skewX(-7deg) translate3d(10px, -1px, 0);
+      box-shadow: 8px 7px 0 var(--ink);
+    }
+
+    .module-card.is-focused::before,
+    .module-card:hover::before,
+    .module-card:focus-visible::before {
+      opacity: 1;
+      width: 11px;
+    }
+
+    .module-card.is-focused .module-name,
+    .module-card:hover .module-name,
+    .module-card:focus-visible .module-name,
+    .module-card.is-focused .metric-val,
+    .module-card:hover .metric-val,
+    .module-card:focus-visible .metric-val {
+      color: var(--ink);
+    }
+
+    .module-card.is-focused .module-role,
+    .module-card:hover .module-role,
+    .module-card:focus-visible .module-role,
+    .module-card.is-focused .metric-label,
+    .module-card:hover .metric-label,
+    .module-card:focus-visible .metric-label {
+      color: #4b4e5a;
+    }
+
+    .module-card.is-focused .module-icon-box,
+    .module-card:hover .module-icon-box,
+    .module-card:focus-visible .module-icon-box {
+      background: var(--card-accent);
+      border-color: var(--ink);
+      color: var(--ink);
+      transform: skewX(7deg) scale(1.04);
+    }
+
+    .module-card.is-focused:not(.is-armed) .module-action-hint,
+    .module-card:hover:not(.is-armed) .module-action-hint,
+    .module-card:focus-visible:not(.is-armed) .module-action-hint {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+
+    .module-card:active,
+    .module-card.is-pressed {
+      transform: skewX(-7deg) translate3d(8px, 2px, 0) scale(0.975) !important;
+      box-shadow: 3px 3px 0 var(--ink) !important;
+      transition-duration: var(--dur-press);
+    }
+
+    .module-card.stamp-pop {
+      animation: arm-stamp 170ms var(--ease-mech);
+    }
+
+    @keyframes arm-stamp {
+      0% { transform: skewX(-7deg) translate3d(10px, -1px, 0) scale(0.97); }
+      45% { transform: skewX(-7deg) translate3d(14px, -2px, 0) scale(1.015); }
+      100% { transform: skewX(-7deg) translate3d(10px, -1px, 0) scale(1); }
+    }
+
+    /* --- DEPLOY TRIGGER --- */
+    .btn-deploy {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      height: clamp(54px, 7.6vh, 66px);
+      padding: 0 22px 0 26px;
+      background: var(--accent);
+      color: var(--ink);
+      border: 3px solid var(--ink);
+      box-shadow: 6px 6px 0 var(--ink);
+      transform: skewX(-10deg) translate3d(0, 0, 0);
+      transition:
+        transform var(--dur-snap) var(--ease-mech),
+        background-color 140ms var(--ease-mech),
+        box-shadow var(--dur-snap) var(--ease-mech);
+    }
+
+    .btn-deploy::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 10px;
+      background: var(--ink);
+    }
+
+    .btn-deploy-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      transform: skewX(10deg);
+    }
+
+    .deploy-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .deploy-title {
+      font-family: var(--font-display);
+      font-style: italic;
+      font-weight: 900;
+      font-size: clamp(28px, 4vh, 36px);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      line-height: 1;
+    }
+
+    .deploy-kit-pill {
+      padding: 3px 9px;
+      background: var(--ink);
+      color: var(--paper);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+    }
+
+    .deploy-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .deploy-enter {
+      padding: 2px 7px;
+      background: var(--ink);
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      opacity: 0;
+      transform: translate3d(-5px, 0, 0);
+      transition:
+        opacity var(--dur-snap) var(--ease-mech),
+        transform var(--dur-snap) var(--ease-mech);
+    }
+
+    .btn-deploy.is-focused,
+    .btn-deploy:hover,
+    .btn-deploy:focus-visible {
+      transform: skewX(-10deg) translate3d(12px, -2px, 0);
+      box-shadow: 10px 8px 0 var(--ink);
+      background: var(--paper);
+    }
+
+    .btn-deploy.is-focused::before,
+    .btn-deploy:hover::before,
+    .btn-deploy:focus-visible::before {
+      background: var(--accent);
+      width: 14px;
+    }
+
+    .btn-deploy.is-focused .deploy-enter,
+    .btn-deploy:hover .deploy-enter,
+    .btn-deploy:focus-visible .deploy-enter {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+
+    .btn-deploy:active,
+    .btn-deploy.is-pressed {
+      transform: skewX(-10deg) translate3d(9px, 2px, 0) scale(0.975) !important;
+      box-shadow: 3px 3px 0 var(--ink) !important;
+      transition-duration: var(--dur-press);
+    }
+
+    /* ============================================================
+       SETTINGS VIEW (AUDIO / VIDEO / CONTROLS)
+       ============================================================ */
+    .settings-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .settings-tab {
+      position: relative;
+      flex: 1;
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--surface);
+      border: 2.5px solid var(--ink);
+      box-shadow: 4px 4px 0 var(--ink);
+      transform: skewX(-10deg);
+      transition:
+        transform var(--dur-snap) var(--ease-mech),
+        background-color var(--dur-snap) var(--ease-mech),
+        box-shadow var(--dur-snap) var(--ease-mech);
+    }
+
+    .settings-tab span {
+      transform: skewX(10deg);
+      font-family: var(--font-display);
+      font-style: italic;
+      font-weight: 800;
+      font-size: 20px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--paper-muted);
+    }
+
+    .settings-tab.is-selected {
+      background: var(--accent);
+      transform: skewX(-10deg) translate3d(0, -2px, 0);
+      box-shadow: 5px 6px 0 var(--ink);
+    }
+
+    .settings-tab.is-selected span {
+      color: var(--ink);
+    }
+
+    .settings-tab.is-focused:not(.is-selected),
+    .settings-tab:hover:not(.is-selected),
+    .settings-tab:focus-visible:not(.is-selected) {
+      background: var(--paper);
+      transform: skewX(-10deg) translate3d(0, -2px, 0);
+    }
+
+    .settings-tab.is-focused:not(.is-selected) span,
+    .settings-tab:hover:not(.is-selected) span,
+    .settings-tab:focus-visible:not(.is-selected) span {
+      color: var(--ink);
+    }
+
+    .settings-tab:active {
+      transform: skewX(-10deg) translate3d(0, 1px, 0) scale(0.975);
+      box-shadow: 2px 2px 0 var(--ink);
+      transition-duration: var(--dur-press);
+    }
+
+    .settings-body {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .setting-row {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 54px;
+      padding: 10px 18px 10px 20px;
+      background: var(--surface);
+      border: 2.5px solid var(--ink);
+      box-shadow: 4px 4px 0 var(--ink);
+      transform: skewX(-6deg);
+      transition:
+        transform var(--dur-snap) var(--ease-mech),
+        background-color var(--dur-snap) var(--ease-mech),
+        box-shadow var(--dur-snap) var(--ease-mech);
+    }
+
+    .setting-row::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 6px;
+      background: #2f3448;
+      transition:
+        background-color var(--dur-snap) var(--ease-mech),
+        width var(--dur-snap) var(--ease-mech);
+    }
+
+    .setting-row > * {
+      transform: skewX(6deg);
+    }
+
+    .setting-row.is-focused,
+    .setting-row:hover,
+    .setting-row:focus-visible {
+      background: var(--surface-raised);
+      transform: skewX(-6deg) translate3d(7px, -1px, 0);
+      box-shadow: 7px 6px 0 var(--ink);
+    }
+
+    .setting-row.is-focused::before,
+    .setting-row:hover::before,
+    .setting-row:focus-visible::before {
+      background: var(--accent);
+      width: 9px;
+    }
+
+    .setting-name {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--paper);
+    }
+
+    .setting-control {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* Segmented Kinetic Slider */
+    .slider-btn {
+      width: 26px;
+      height: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--ink);
+      color: var(--paper);
+      font-weight: 700;
+      font-size: 15px;
+      border: 1.5px solid rgba(246, 242, 232, 0.25);
+      transition:
+        background-color var(--dur-snap) var(--ease-mech),
+        color var(--dur-snap) var(--ease-mech),
+        transform var(--dur-press) ease-out;
+    }
+
+    .slider-btn:hover,
+    .slider-btn:focus-visible {
+      background: var(--accent);
+      color: var(--ink);
+      border-color: var(--ink);
+    }
+
+    .slider-btn:active {
+      transform: scale(0.92);
+    }
+
+    .slider-bars {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      cursor: pointer;
+      padding: 4px 0;
+    }
+
+    .slider-seg {
+      width: 10px;
+      height: 16px;
+      background: var(--ink);
+      border: 1px solid rgba(246, 242, 232, 0.14);
+      transition: background-color 75ms ease-out;
+    }
+
+    .slider-seg.is-on {
+      background: var(--accent);
+      border-color: var(--ink);
+    }
+
+    .slider-readout {
+      width: 38px;
+      text-align: right;
+      font-size: 13px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--paper);
+    }
+
+    /* Toggle & Cycle Buttons */
+    .toggle-switch {
+      min-width: 84px;
+      height: 30px;
+      padding: 0 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--ink);
+      color: var(--paper-muted);
+      border: 2px solid rgba(246, 242, 232, 0.25);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      transition:
+        background-color var(--dur-snap) var(--ease-mech),
+        color var(--dur-snap) var(--ease-mech),
+        transform var(--dur-press) ease-out;
+    }
+
+    .toggle-switch.is-on {
+      background: var(--accent);
+      color: var(--ink);
+      border-color: var(--ink);
+    }
+
+    .toggle-switch:hover,
+    .toggle-switch:focus-visible {
+      border-color: var(--paper);
+    }
+
+    .toggle-switch:active {
+      transform: scale(0.95);
+    }
+
+    /* Controls Keycap Readout */
+    .bind-keys {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .bind-cap {
+      padding: 4px 9px;
+      background: var(--ink);
+      border: 1.5px solid rgba(246, 242, 232, 0.3);
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .btn-reset {
+      margin-top: 4px;
+      height: 44px;
+      padding: 0 18px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--surface-raised);
+      border: 2.5px solid var(--ink);
+      box-shadow: 4px 4px 0 var(--ink);
+      transform: skewX(-6deg);
+      transition:
+        transform var(--dur-snap) var(--ease-mech),
+        background-color var(--dur-snap) var(--ease-mech),
+        color var(--dur-snap) var(--ease-mech);
+    }
+
+    .btn-reset > span {
+      transform: skewX(6deg);
+      font-family: var(--font-display);
+      font-style: italic;
+      font-weight: 800;
+      font-size: 19px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .btn-reset.is-focused,
+    .btn-reset:hover,
+    .btn-reset:focus-visible {
+      background: var(--paper);
+      color: var(--ink);
+      transform: skewX(-6deg) translate3d(7px, -1px, 0);
+      box-shadow: 7px 6px 0 var(--ink);
+    }
+
+    .btn-reset .key-glyph {
+      opacity: 0;
+      transform: skewX(6deg) translate3d(-6px, 0, 0);
+    }
+
+    .btn-reset.is-focused .key-glyph,
+    .btn-reset:hover .key-glyph,
+    .btn-reset:focus-visible .key-glyph {
+      opacity: 1;
+      transform: skewX(6deg) translate3d(0, 0, 0);
+    }
+
+    .settings-tabs.is-bar-focused .settings-tab.is-selected {
+      box-shadow: 7px 7px 0 var(--ink);
+      outline: 2px solid var(--paper);
+      outline-offset: 2px;
+    }
+
+    .btn-reset:active {
+      transform: skewX(-6deg) translate3d(5px, 2px, 0) scale(0.975);
+      box-shadow: 2px 2px 0 var(--ink);
+    }
+
+    /* ============================================================
+       ZONE 2: BOLD CEL-SHADED REACTIVE HERO STAGE
+       ============================================================ */
+    .zone-hero {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    .hero-frame {
+      position: relative;
+      width: min(560px, 49vw);
+      height: min(640px, 88vh);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform: translate3d(0, 0, 0) scale(1);
+      transition:
+        transform var(--dur-view) var(--ease-stage),
+        filter var(--dur-view) var(--ease-stage),
+        opacity var(--dur-view) var(--ease-stage);
+    }
+
+    /* Hero Stage Reactions to Main Menu Focus */
+    .stage-shell[data-view="main"][data-menu-focus="continue"] .hero-frame {
+      transform: translate3d(-4px, 0, 0) scale(1.02);
+    }
+    .stage-shell[data-view="main"][data-menu-focus="newrun"] .hero-frame {
+      transform: translate3d(4px, -8px, 0) scale(1.04) rotate(-1.2deg);
+    }
+    .stage-shell[data-view="main"][data-menu-focus="loadout"] .hero-frame {
+      transform: translate3d(14px, 2px, 0) scale(1.06);
+    }
+    .stage-shell[data-view="main"][data-menu-focus="settings"] .hero-frame {
+      transform: translate3d(18px, 4px, 0) scale(0.96);
+      opacity: 0.78;
+    }
+    .stage-shell[data-view="main"][data-menu-focus="quit"] .hero-frame {
+      transform: translate3d(10px, 10px, 0) scale(0.94);
+      filter: saturate(0.15) contrast(1.15);
+      opacity: 0.62;
+    }
+
+    /* Hero Re-framing in Sub-Views */
+    .stage-shell[data-view="loadout"] .hero-frame {
+      transform: translate3d(12px, -4px, 0) scale(1.07);
+    }
+    .stage-shell[data-view="settings"] .hero-frame {
+      transform: translate3d(32px, 6px, 0) scale(0.92);
+      opacity: 0.42;
+      filter: saturate(0.3);
+    }
+
+    .hero-svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      transition: transform 180ms var(--ease-mech);
+    }
+
+    .stage-shell[data-preview-mod="katana"] .hero-svg {
+      transform: rotate(-1deg) translate3d(0, 0, 0);
+    }
+    .stage-shell[data-preview-mod="jets"] .hero-svg {
+      transform: rotate(-3.5deg) translate3d(2px, -10px, 0);
+    }
+    .stage-shell[data-preview-mod="lance"] .hero-svg {
+      transform: rotate(1.8deg) translate3d(-8px, 2px, 0);
+    }
+    .stage-shell[data-preview-mod="aegis"] .hero-svg {
+      transform: rotate(0.5deg) translate3d(6px, 4px, 0) scale(1.02);
+    }
+
+    /* Animated Parts Inside Hero SVG */
+    .hero-float {
+      animation: hero-breathe 3.6s ease-in-out infinite;
+      transform-origin: 320px 360px;
+    }
+
+    @keyframes hero-breathe {
+      0%, 100% { transform: translate3d(0, 0, 0); }
+      50% { transform: translate3d(0, -8px, 0); }
+    }
+
+    .scarf-wave {
+      animation: scarf-flutter 2.2s ease-in-out infinite;
+      transform-origin: 278px 206px;
+    }
+
+    @keyframes scarf-flutter {
+      0%, 100% { transform: rotate(0deg) skewX(0deg); }
+      50% { transform: rotate(-4.5deg) skewX(4deg); }
+    }
+
+    .halo-spin {
+      animation: ring-rotate 18s linear infinite;
+      transform-origin: 332px 266px;
+    }
+
+    @keyframes ring-rotate {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    /* Weapon Swap Layers */
+    .weapon-layer {
+      opacity: 0;
+      transform: translate3d(18px, 10px, 0) scale(0.92);
+      transform-origin: 320px 340px;
+      transition:
+        opacity 150ms var(--ease-mech),
+        transform 180ms var(--ease-mech);
+    }
+
+    .weapon-layer.is-visible {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+
+    /* Compact Diegetic Module Emblem Stamp on Hero Stage (Loadout Only) */
+    .stage-module-callout {
+      position: absolute;
+      right: 4%;
+      bottom: 6%;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+      opacity: 0;
+      transform: translate3d(16px, 0, 0);
+      transition:
+        opacity var(--dur-view) var(--ease-stage),
+        transform var(--dur-view) var(--ease-stage);
+    }
+
+    .stage-shell[data-view="loadout"] .stage-module-callout {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+
+    .callout-name {
+      padding: 4px 16px;
+      background: var(--ink);
+      border: 3px solid var(--accent);
+      box-shadow: 5px 5px 0 var(--ink);
+      transform: skewX(-10deg);
+      font-family: var(--font-display);
+      font-style: italic;
+      font-weight: 900;
+      font-size: clamp(22px, 3vh, 30px);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+
+    .callout-name span {
+      display: block;
+      transform: skewX(10deg);
+    }
+
+    .callout-tag {
+      padding: 2px 10px;
+      background: var(--paper);
+      color: var(--ink);
+      border: 2px solid var(--ink);
+      transform: skewX(-10deg);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .callout-tag span {
+      display: block;
+      transform: skewX(10deg);
+    }
+
+    /* ============================================================
+       CONFIRM / LAUNCH MODAL OVERLAY (NO BLUR, HIGH-CONTRAST INK)
+       ============================================================ */
+    .modal-scrim {
+      position: absolute;
+      inset: 0;
+      z-index: 15;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(9, 10, 14, 0.84);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition:
+        opacity 150ms var(--ease-mech),
+        visibility 0s linear 150ms;
+    }
+
+    .modal-scrim.is-open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transition:
+        opacity 150ms var(--ease-mech),
+        visibility 0s linear 0s;
+    }
+
+    .modal-card {
+      position: relative;
+      width: min(460px, 88vw);
+      padding: 28px 30px 26px;
+      background: var(--surface);
+      border: 3px solid var(--ink);
+      box-shadow: 10px 10px 0 var(--ink);
+      transform: skewX(-5deg) translate3d(0, 14px, 0) scale(0.97);
+      transition: transform 180ms var(--ease-mech);
+    }
+
+    .modal-card::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      right: 0;
+      height: 8px;
+      background: var(--accent);
+    }
+
+    .modal-scrim.is-open .modal-card {
+      transform: skewX(-5deg) translate3d(0, 0, 0) scale(1);
+    }
+
+    .modal-inner {
+      transform: skewX(5deg);
+    }
+
+    .modal-title {
+      font-family: var(--font-display);
+      font-style: italic;
+      font-weight: 900;
+      font-size: 38px;
+      line-height: 0.95;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      color: var(--paper);
+      margin-bottom: 10px;
+    }
+
+    .modal-desc {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--paper-muted);
+      margin-bottom: 22px;
+      line-height: 1.4;
+    }
+
+    .launch-loadout-banner {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 12px 14px;
+      margin-bottom: 20px;
+      background: var(--ink);
+      border: 2px solid var(--accent);
+    }
+
+    .launch-icon {
+      width: 40px;
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--accent);
+      color: var(--ink);
+      flex-shrink: 0;
+    }
+
+    .launch-icon svg {
+      width: 26px;
+      height: 26px;
+    }
+
+    .launch-meta-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--paper-muted);
+    }
+
+    .launch-meta-name {
+      font-family: var(--font-display);
+      font-style: italic;
+      font-weight: 900;
+      font-size: 26px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--accent);
+      line-height: 1;
+    }
+
+    .launch-charge-track {
+      width: 100%;
+      height: 8px;
+      background: var(--ink);
+      border: 1.5px solid rgba(246, 242, 232, 0.2);
+      margin-bottom: 20px;
+      overflow: hidden;
+    }
+
+    .launch-charge-fill {
+      width: 100%;
+      height: 100%;
+      background: var(--accent);
+      transform-origin: left center;
+      transform: scaleX(0);
+    }
+
+    .modal-scrim.is-open .launch-charge-fill {
+      animation: charge-fill 650ms var(--ease-stage) forwards;
+    }
+
+    @keyframes charge-fill {
+      0% { transform: scaleX(0.08); }
+      100% { transform: scaleX(1); }
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 12px;
+    }
+
+    .modal-btn {
+      flex: 1;
+      height: 46px;
+      padding: 0 18px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: var(--surface-raised);
+      border: 2.5px solid var(--ink);
+      box-shadow: 4px 4px 0 var(--ink);
+      font-family: var(--font-display);
+      font-style: italic;
+      font-weight: 800;
+      font-size: 22px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--paper);
+      transition:
+        transform var(--dur-snap) var(--ease-mech),
+        background-color var(--dur-snap) var(--ease-mech),
+        color var(--dur-snap) var(--ease-mech),
+        box-shadow var(--dur-snap) var(--ease-mech);
+    }
+
+    .modal-btn.is-primary {
+      background: var(--accent);
+      color: var(--ink);
+    }
+
+    .modal-btn.is-danger {
+      background: var(--danger);
+      color: var(--ink);
+    }
+
+    .modal-btn.is-focused,
+    .modal-btn:hover,
+    .modal-btn:focus-visible {
+      background: var(--paper);
+      color: var(--ink);
+      transform: translate3d(0, -3px, 0);
+      box-shadow: 6px 7px 0 var(--ink);
+    }
+
+    .modal-btn:active {
+      transform: translate3d(0, 1.5px, 0) scale(0.975);
+      box-shadow: 2px 2px 0 var(--ink);
+      transition-duration: var(--dur-press);
+    }
+
+    /* ============================================================
+       REDUCED MOTION SUPPORT (OS + IN-GAME SETTING)
+       ============================================================ */
+    .stage-shell.reduce-motion .hero-float,
+    .stage-shell.reduce-motion .scarf-wave,
+    .stage-shell.reduce-motion .halo-spin {
+      animation: none !important;
+    }
+
+    .stage-shell.reduce-motion *,
+    .stage-shell.reduce-motion *::before,
+    .stage-shell.reduce-motion *::after {
+      transition-duration: 60ms !important;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .hero-float,
+      .scarf-wave,
+      .halo-spin {
+        animation: none !important;
+      }
+      *, *::before, *::after {
+        transition-duration: 60ms !important;
+      }
+    }
+
+    /* Compact Viewport Discipline */
+    @media (max-width: 860px) {
+      .stage-grid {
+        grid-template-columns: 1fr;
+      }
+      .zone-hero {
+        position: absolute;
+        right: -12vw;
+        top: 0;
+        bottom: 0;
+        width: 72vw;
+        opacity: 0.42;
+      }
+      .zone-control {
+        max-width: 470px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="stage-shell" id="stage" data-view="main" data-menu-focus="continue">
+    <!-- Graphic Diagonal Poster Backdrop -->
+    <div class="bg-graphic-layer" aria-hidden="true">
+      <div class="poster-band"></div>
+      <div class="poster-band-accent"></div>
+      <div class="poster-band-stripe"></div>
+    </div>
+
+    <!-- Comic Halftone Screen -->
+    <div class="halftone-layer" aria-hidden="true"></div>
+
+    <!-- Expressive Kinetic Background Canvas -->
+    <canvas id="fx-canvas" aria-hidden="true"></canvas>
+
+    <!-- Main 2-Zone Poster Layout -->
+    <main class="stage-grid">
+      <!-- ZONE 1: NAVIGATION & ACTIVE SUB-VIEW -->
+      <section class="zone-control" aria-label="Game Menu">
+
+        <!-- VIEW: MAIN MENU -->
+        <div class="view-panel is-active" id="view-main" aria-hidden="false">
+          <header class="title-lockup">
+            <div class="title-word-top">
+              <span>VOLT</span>
+              <svg class="title-bolt-mark" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+                <polygon points="37,2 10,36 28,36 21,62 54,26 35,26" fill="var(--accent)" stroke="#090a0e" stroke-width="5" stroke-linejoin="miter" />
+              </svg>
+            </div>
+            <div class="title-word-bottom-wrap">
+              <span class="title-word-bottom">BREAKER</span>
+            </div>
+          </header>
+
+          <nav class="main-menu-list" id="main-menu-list" role="menu" aria-label="Main Menu">
+            <button type="button" class="menu-cmd is-focused" data-cmd="continue" data-idx="0" role="menuitem">
+              <span class="menu-cmd-inner">
+                <span class="menu-cmd-label">Continue</span>
+                <span class="menu-cmd-right">
+                  <span class="key-glyph">Enter</span>
+                </span>
+              </span>
+            </button>
+
+            <button type="button" class="menu-cmd" data-cmd="newrun" data-idx="1" role="menuitem">
+              <span class="menu-cmd-inner">
+                <span class="menu-cmd-label">New Run</span>
+                <span class="menu-cmd-right">
+                  <span class="key-glyph">Enter</span>
+                </span>
+              </span>
+            </button>
+
+            <button type="button" class="menu-cmd" data-cmd="loadout" data-idx="2" role="menuitem">
+              <span class="menu-cmd-inner">
+                <span class="menu-cmd-label">Loadout</span>
+                <span class="menu-cmd-right">
+                  <span class="menu-loadout-chip">
+                    <span class="menu-loadout-swatch" id="menu-armed-swatch"></span>
+                    <span id="menu-armed-label">Volt Katana</span>
+                  </span>
+                  <span class="key-glyph">Enter</span>
+                </span>
+              </span>
+            </button>
+
+            <button type="button" class="menu-cmd" data-cmd="settings" data-idx="3" role="menuitem">
+              <span class="menu-cmd-inner">
+                <span class="menu-cmd-label">Settings</span>
+                <span class="menu-cmd-right">
+                  <span class="key-glyph">Enter</span>
+                </span>
+              </span>
+            </button>
+
+            <button type="button" class="menu-cmd" data-cmd="quit" data-idx="4" role="menuitem">
+              <span class="menu-cmd-inner">
+                <span class="menu-cmd-label">Quit</span>
+                <span class="menu-cmd-right">
+                  <span class="key-glyph">Enter</span>
+                </span>
+              </span>
+            </button>
+          </nav>
+        </div>
+
+        <!-- VIEW: QUICK LOADOUT SWITCHER -->
+        <div class="view-panel" id="view-loadout" aria-hidden="true">
+          <div class="sub-header">
+            <button type="button" class="btn-back" id="loadout-back-btn" aria-label="Back to Main Menu">
+              <span class="btn-back-inner">
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path d="M10.5 3L5 8L10.5 13" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" />
+                </svg>
+                <span class="esc-tag">Esc</span>
+              </span>
+            </button>
+            <h1 class="sub-title">Loadout</h1>
+          </div>
+
+          <div class="module-deck" id="module-deck" role="listbox" aria-label="Active Modules">
+            <!-- Rendered cleanly from state -->
+          </div>
+
+          <button type="button" class="btn-deploy" id="btn-deploy">
+            <span class="btn-deploy-inner">
+              <span class="deploy-left">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <polygon points="4,4 13,12 4,20 9,20 18,12 9,4" fill="currentColor" />
+                  <polygon points="13,4 22,12 13,20 17,20 24,12 17,4" fill="currentColor" />
+                </svg>
+                <span class="deploy-title">Deploy</span>
+                <span class="deploy-kit-pill" id="deploy-kit-label">Volt Katana</span>
+              </span>
+              <span class="deploy-right">
+                <span class="deploy-enter">Enter</span>
+              </span>
+            </span>
+          </button>
+        </div>
+
+        <!-- VIEW: SETTINGS -->
+        <div class="view-panel" id="view-settings" aria-hidden="true">
+          <div class="sub-header">
+            <button type="button" class="btn-back" id="settings-back-btn" aria-label="Back to Main Menu">
+              <span class="btn-back-inner">
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path d="M10.5 3L5 8L10.5 13" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" />
+                </svg>
+                <span class="esc-tag">Esc</span>
+              </span>
+            </button>
+            <h1 class="sub-title">Settings</h1>
+          </div>
+
+          <div class="settings-tabs" id="settings-tabs" role="tablist" aria-label="Settings Categories">
+            <button type="button" class="settings-tab is-selected" data-tab="audio" role="tab" aria-selected="true">
+              <span>Audio</span>
+            </button>
+            <button type="button" class="settings-tab" data-tab="video" role="tab" aria-selected="false">
+              <span>Video</span>
+            </button>
+            <button type="button" class="settings-tab" data-tab="controls" role="tab" aria-selected="false">
+              <span>Controls</span>
+            </button>
+          </div>
+
+          <div class="settings-body" id="settings-body">
+            <!-- Rendered per active tab -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ZONE 2: EXPRESSIVE CEL-SHADED REACTIVE HERO STAGE -->
+      <section class="zone-hero" aria-hidden="true">
+        <div class="hero-frame" id="hero-frame">
+          <svg class="hero-svg" viewBox="0 0 640 700" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <pattern id="hero-halftone" width="12" height="12" patternUnits="userSpaceOnUse">
+                <circle cx="4" cy="4" r="2.2" fill="#090a0e" opacity="0.28" />
+              </pattern>
+              <clipPath id="stage-cut">
+                <polygon points="30,30 620,10 600,660 20,680" />
+              </clipPath>
+            </defs>
+
+            <!-- Back Kinetic Ring & Graphic Emblem -->
+            <g class="halo-spin">
+              <circle cx="332" cy="266" r="190" stroke="#090a0e" stroke-width="10" stroke-dasharray="90 26 24 22" opacity="0.88" />
+              <circle cx="332" cy="266" r="168" stroke="#f6f2e8" stroke-width="4" stroke-dasharray="48 42 12 36" opacity="0.65" />
+            </g>
+
+            <!-- Sharp Graphic Slash Backdrop Plate -->
+            <polygon points="175,88 538,44 456,612 92,644" fill="#11131c" stroke="#090a0e" stroke-width="6" />
+            <polygon points="175,88 538,44 456,612 92,644" fill="url(#hero-halftone)" />
+            <polygon points="440,56 538,44 510,235 415,248" fill="var(--accent)" stroke="#090a0e" stroke-width="5" />
+            <polygon points="116,455 212,442 182,636 92,644" fill="#f6f2e8" stroke="#090a0e" stroke-width="5" />
+
+            <!-- Floating Striker Character Group -->
+            <g class="hero-float">
+
+              <!-- WEAPON LAYER 2 (BEHIND BODY): BLINK JETS THRUSTER WINGS -->
+              <g class="weapon-layer" id="weapon-jets">
+                <!-- Left Swept Thruster Wing -->
+                <polygon points="248,248 92,166 64,218 192,292" fill="#181b25" stroke="#090a0e" stroke-width="6" stroke-linejoin="miter" />
+                <polygon points="222,256 108,194 94,218 190,274" fill="var(--accent)" stroke="#090a0e" stroke-width="4" />
+                <!-- Exhaust Plume Left -->
+                <polygon points="118,236 22,272 78,282 14,328 148,292" fill="var(--accent)" stroke="#090a0e" stroke-width="4.5" />
+                <polygon points="118,248 54,274 96,282 62,306 138,284" fill="#f6f2e8" />
+                <!-- Right Swept Thruster Wing -->
+                <polygon points="392,230 564,132 586,184 446,274" fill="#181b25" stroke="#090a0e" stroke-width="6" stroke-linejoin="miter" />
+                <polygon points="416,236 544,162 558,188 446,258" fill="var(--accent)" stroke="#090a0e" stroke-width="4" />
+                <!-- Exhaust Plume Right -->
+                <polygon points="526,204 624,228 566,246 618,286 476,262" fill="var(--accent)" stroke="#090a0e" stroke-width="4.5" />
+                <polygon points="516,216 584,234 544,248 576,270 486,254" fill="#f6f2e8" />
+                <!-- Kinetic Speed Chevrons -->
+                <polyline points="82,118 128,142 94,158" stroke="#f6f2e8" stroke-width="6" fill="none" />
+                <polyline points="540,94 494,118 524,134" stroke="var(--accent)" stroke-width="6" fill="none" />
+              </g>
+
+              <!-- Flowing Stylized Action Scarf -->
+              <g class="scarf-wave">
+                <polygon points="274,202 152,172 108,214 148,224 122,256 268,242" fill="var(--accent)" stroke="#090a0e" stroke-width="5.5" stroke-linejoin="miter" />
+                <polygon points="266,214 166,192 146,212 260,228" fill="#090a0e" opacity="0.22" />
+                <polygon points="276,218 178,248 144,296 196,284 186,320 278,254" fill="#f6f2e8" stroke="#090a0e" stroke-width="5.5" stroke-linejoin="miter" />
+              </g>
+
+              <!-- Lower Body / Coiled Action Stride -->
+              <!-- Back Leg -->
+              <polygon points="278,430 222,554 168,618 228,624 278,556 322,450" fill="#11131c" stroke="#090a0e" stroke-width="6" stroke-linejoin="miter" />
+              <polygon points="222,554 168,618 228,624 248,576" fill="#232736" stroke="#090a0e" stroke-width="5" />
+              <polygon points="186,604 226,608 214,624 170,618" fill="var(--accent)" stroke="#090a0e" stroke-width="3.5" />
+
+              <!-- Front Leg -->
+              <polygon points="338,424 388,522 448,614 384,628 334,536 296,448" fill="#181b25" stroke="#090a0e" stroke-width="6" stroke-linejoin="miter" />
+              <!-- Cel Highlight on Shin Guard -->
+              <polygon points="354,484 398,530 434,606 402,612 364,536" fill="#f6f2e8" stroke="#090a0e" stroke-width="4.5" />
+              <polygon points="392,584 440,594 448,614 384,628" fill="var(--accent)" stroke="#090a0e" stroke-width="4.5" />
+
+              <!-- Armored Kinetic Jacket Torso -->
+              <polygon points="262,232 400,220 416,324 374,432 272,438 242,340" fill="#181b25" stroke="#090a0e" stroke-width="6" stroke-linejoin="miter" />
+              <!-- Print-Stock Chest Armor Plate -->
+              <polygon points="278,246 386,236 394,316 328,342 268,312" fill="#f6f2e8" stroke="#090a0e" stroke-width="5" />
+              <!-- Graphic Diagonal Racing Stripe on Chest -->
+              <polygon points="326,242 364,238 338,334 302,326" fill="var(--accent)" stroke="#090a0e" stroke-width="4" />
+              <!-- Waist Dynamo Belt -->
+              <polygon points="256,374 390,364 382,412 264,418" fill="#0e0f14" stroke="#090a0e" stroke-width="5" />
+              <polygon points="308,370 356,367 352,408 312,410" fill="var(--accent)" stroke="#090a0e" stroke-width="4" />
+
+              <!-- High Jacket Collar -->
+              <polygon points="264,218 394,208 380,256 280,262" fill="#232736" stroke="#090a0e" stroke-width="5.5" />
+
+              <!-- Shoulder Pauldrons -->
+              <!-- Left Pauldron -->
+              <polygon points="272,226 196,248 182,318 248,324 274,274" fill="#f6f2e8" stroke="#090a0e" stroke-width="5.5" stroke-linejoin="miter" />
+              <polygon points="204,258 258,242 252,270 198,286" fill="var(--accent)" stroke="#090a0e" stroke-width="3.5" />
+              <!-- Right Pauldron -->
+              <polygon points="384,216 462,240 472,306 408,316 384,268" fill="#181b25" stroke="#090a0e" stroke-width="5.5" stroke-linejoin="miter" />
+              <polygon points="396,232 454,250 458,274 402,258" fill="var(--accent)" stroke="#090a0e" stroke-width="3.5" />
+
+              <!-- Arms & Gauntlets -->
+              <!-- Left Arm Forward Grip -->
+              <polygon points="202,314 248,320 264,404 220,412" fill="#181b25" stroke="#090a0e" stroke-width="5.5" />
+              <polygon points="218,382 268,374 282,424 226,432" fill="#f6f2e8" stroke="#090a0e" stroke-width="5" />
+              <!-- Right Arm Dynamic Grip -->
+              <polygon points="458,302 412,310 388,386 436,396" fill="#181b25" stroke="#090a0e" stroke-width="5.5" />
+              <polygon points="434,366 384,360 374,412 428,418" fill="#f6f2e8" stroke="#090a0e" stroke-width="5" />
+
+              <!-- Angular Striker Helmet & Visor -->
+              <g id="hero-head">
+                <!-- Ear Fin Left -->
+                <polygon points="282,148 256,118 268,176 286,180" fill="var(--accent)" stroke="#090a0e" stroke-width="4.5" />
+                <!-- Ear Fin Right -->
+                <polygon points="382,138 408,104 398,168 380,174" fill="var(--accent)" stroke="#090a0e" stroke-width="4.5" />
+                <!-- Main Helmet Shell -->
+                <polygon points="286,112 368,104 394,154 378,220 318,230 278,192 274,146" fill="#f6f2e8" stroke="#090a0e" stroke-width="6" stroke-linejoin="miter" />
+                <!-- Helmet Top Crest Shadow -->
+                <polygon points="316,108 358,104 366,144 318,148" fill="#181b25" stroke="#090a0e" stroke-width="4.5" />
+                <!-- Dark Ink Visor Band -->
+                <polygon points="282,156 390,148 382,190 294,198" fill="#090a0e" />
+                <!-- Razor White Eye Slit -->
+                <polygon points="298,168 378,161 372,174 304,180" fill="var(--accent)" />
+                <polygon points="316,169 366,165 362,171 319,174" fill="#f6f2e8" />
+                <!-- Chin Guard Vent -->
+                <polygon points="310,206 364,202 356,222 318,224" fill="#181b25" stroke="#090a0e" stroke-width="3.5" />
+              </g>
+
+              <!-- WEAPON LAYER 1 (FOREGROUND): VOLT KATANA -->
+              <g class="weapon-layer is-visible" id="weapon-katana">
+                <!-- Sweeping Slash Arc Behind Blade -->
+                <path d="M98,494 Q282,360 568,122 L592,150 Q314,394 128,530 Z" fill="var(--accent)" opacity="0.28" />
+                <!-- Blade Main Edge -->
+                <polygon points="214,424 558,104 592,102 572,140 242,452" fill="#f6f2e8" stroke="#090a0e" stroke-width="6" stroke-linejoin="miter" />
+                <!-- Volt Core Spine -->
+                <polygon points="234,426 550,130 566,134 248,442" fill="var(--accent)" stroke="#090a0e" stroke-width="3.5" />
+                <!-- Industrial Handguard & Hilt -->
+                <polygon points="196,408 262,462 246,478 180,424" fill="#181b25" stroke="#090a0e" stroke-width="5" />
+                <polygon points="198,446 132,508 154,528 220,466" fill="#181b25" stroke="#090a0e" stroke-width="5.5" />
+                <polygon points="148,494 166,478 180,492 162,508" fill="var(--accent)" stroke="#090a0e" stroke-width="3" />
+                <!-- Angular Voltage Shards -->
+                <polygon points="452,180 486,124 476,158 518,136 472,188 482,162" fill="var(--accent)" stroke="#090a0e" stroke-width="3.5" />
+                <polygon points="344,352 384,344 364,368 408,364 352,390" fill="#f6f2e8" stroke="#090a0e" stroke-width="3" />
+              </g>
+
+              <!-- WEAPON LAYER 3 (FOREGROUND): SHOCK LANCE -->
+              <g class="weapon-layer" id="weapon-lance">
+                <!-- Twin Electromagnetic Rails -->
+                <polygon points="134,478 588,184 612,182 586,214 152,498" fill="#181b25" stroke="#090a0e" stroke-width="5.5" />
+                <polygon points="168,518 602,226 616,244 584,256 184,536" fill="#181b25" stroke="#090a0e" stroke-width="5.5" />
+                <!-- Central High-Voltage Core Beam -->
+                <polygon points="172,482 596,204 606,220 182,502" fill="var(--accent)" stroke="#090a0e" stroke-width="4" />
+                <polygon points="220,460 582,222 586,230 226,468" fill="#f6f2e8" />
+                <!-- Rear Capacitor Housing -->
+                <polygon points="138,448 258,392 288,452 170,536 124,492" fill="#f6f2e8" stroke="#090a0e" stroke-width="5.5" />
+                <polygon points="174,458 242,424 256,452 188,488" fill="var(--accent)" stroke="#090a0e" stroke-width="4" />
+                <!-- Floating Accelerator Rings -->
+                <polygon points="376,304 406,294 436,356 406,368" fill="none" stroke="var(--accent)" stroke-width="6" />
+                <polygon points="484,234 510,224 536,282 510,294" fill="none" stroke="#f6f2e8" stroke-width="5" />
+              </g>
+
+              <!-- WEAPON LAYER 4 (FOREGROUND): PULSE AEGIS -->
+              <g class="weapon-layer" id="weapon-aegis">
+                <!-- Outer Kinetic Parry Shock Arcs -->
+                <polyline points="116,290 80,378 124,486" stroke="var(--accent)" stroke-width="7" fill="none" />
+                <polyline points="82,312 52,380 88,464" stroke="#f6f2e8" stroke-width="4.5" fill="none" />
+                <!-- Split Hexagonal Armor Barrier -->
+                <polygon points="222,256 322,286 306,496 206,522 138,444 148,322" fill="#181b25" stroke="#090a0e" stroke-width="6.5" stroke-linejoin="miter" />
+                <!-- Inner Glowing Dynamo Facets -->
+                <polygon points="226,286 296,308 286,386 172,386 176,334" fill="var(--accent)" stroke="#090a0e" stroke-width="4.5" />
+                <polygon points="172,404 284,404 278,472 214,492 168,442" fill="#f6f2e8" stroke="#090a0e" stroke-width="4.5" />
+                <!-- Central Impact Core Diamond -->
+                <polygon points="234,348 276,392 232,438 188,392" fill="#090a0e" stroke="var(--accent)" stroke-width="5" />
+                <polygon points="234,368 256,392 232,418 210,392" fill="var(--accent)" />
+              </g>
+
+            </g>
+
+            <!-- Sharp Ground Cut Base Accent -->
+            <polygon points="104,638 518,608 504,632 88,660" fill="var(--accent)" stroke="#090a0e" stroke-width="5" />
+          </svg>
+
+          <!-- Diegetic Module Callout (Visible in Loadout View) -->
+          <div class="stage-module-callout" id="stage-callout">
+            <div class="callout-name"><span id="callout-name-text">Volt Katana</span></div>
+            <div class="callout-tag"><span id="callout-tag-text">Blade</span></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Impact Flash Overlay -->
+    <div class="confirm-flash" id="confirm-flash" aria-hidden="true"></div>
+
+    <!-- Subtle Print Ink Grain -->
+    <div class="grain-layer" aria-hidden="true"></div>
+
+    <!-- MODAL: CONFIRMATIONS & DEPLOY SEQUENCE -->
+    <div class="modal-scrim" id="modal-scrim" role="dialog" aria-modal="true" aria-hidden="true">
+      <div class="modal-card">
+        <div class="modal-inner" id="modal-content">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* ============================================================
+         DATA: 4 ACTIVE LOADOUT MODULES
+         ============================================================ */
+      const MODULES = [
+        {
+          id: 'katana',
+          name: 'Volt Katana',
+          role: 'Blade',
+          accent: '#e3ff2b',
+          accentDeep: '#98b000',
+          pwr: 86,
+          spd: 92,
+          weaponId: 'weapon-katana',
+          icon: `<svg viewBox="0 0 36 36" fill="none"><polygon points="6,30 28,4 32,6 12,32" fill="currentColor"/><rect x="8" y="21" width="10" height="4" transform="rotate(42 8 21)" fill="currentColor"/><polygon points="22,6 28,2 25,10 31,9 23,16" fill="currentColor"/></svg>`
+        },
+        {
+          id: 'jets',
+          name: 'Blink Jets',
+          role: 'Thruster',
+          accent: '#ff4b2b',
+          accentDeep: '#b3240c',
+          pwr: 68,
+          spd: 98,
+          weaponId: 'weapon-jets',
+          icon: `<svg viewBox="0 0 36 36" fill="none"><polygon points="4,12 18,6 14,16 28,10 18,22 32,18 12,30 16,20 4,24" fill="currentColor"/></svg>`
+        },
+        {
+          id: 'lance',
+          name: 'Shock Lance',
+          role: 'Piercer',
+          accent: '#2f7bff',
+          accentDeep: '#124ab8',
+          pwr: 96,
+          spd: 74,
+          weaponId: 'weapon-lance',
+          icon: `<svg viewBox="0 0 36 36" fill="none"><polygon points="4,29 31,5 33,9 8,32" fill="currentColor"/><polygon points="10,20 26,6 29,9 13,23" fill="currentColor"/><polygon points="18,12 24,18 20,22 14,16" fill="currentColor"/></svg>`
+        },
+        {
+          id: 'aegis',
+          name: 'Pulse Aegis',
+          role: 'Parry',
+          accent: '#ff9e1b',
+          accentDeep: '#b86800',
+          pwr: 78,
+          spd: 82,
+          weaponId: 'weapon-aegis',
+          icon: `<svg viewBox="0 0 36 36" fill="none"><polygon points="18,3 31,10 29,25 18,33 7,25 5,10" stroke="currentColor" stroke-width="3.2" fill="none"/><polygon points="18,10 24,18 18,26 12,18" fill="currentColor"/></svg>`
+        }
+      ];
+
+      const FPS_CAPS = ['60 FPS', '120 FPS', '144 FPS', 'UNCAPPED'];
+
+      const DEFAULT_SETTINGS = {
+        masterVol: 80,
+        musicVol: 70,
+        sfxVol: 90,
+        muteUnfocused: true,
+        screenImpulse: true,
+        reduceMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+        halftoneGrain: true,
+        fpsIndex: 1
+      };
+
+      /* ============================================================
+         APPLICATION STATE
+         ============================================================ */
+      const state = {
+        view: 'main', // 'main' | 'loadout' | 'settings'
+        mainIndex: 0,
+        armedIndex: 0,
+        loadoutFocusIndex: 0, // 0..3 = modules, 4 = deploy button
+        settingsTab: 'audio', // 'audio' | 'video' | 'controls'
+        settingsFocusIndex: 0,
+        modal: null, // null | { kind: 'newrun'|'quit'|'launch'|'standby', focusIndex: 0, title, desc, mode }
+        settings: { ...DEFAULT_SETTINGS }
+      };
+
+      /* ============================================================
+         DOM REFERENCES
+         ============================================================ */
+      const stageEl = document.getElementById('stage');
+      const viewMainEl = document.getElementById('view-main');
+      const viewLoadoutEl = document.getElementById('view-loadout');
+      const viewSettingsEl = document.getElementById('view-settings');
+      const mainMenuButtons = Array.from(document.querySelectorAll('#main-menu-list .menu-cmd'));
+      const menuArmedSwatch = document.getElementById('menu-armed-swatch');
+      const menuArmedLabel = document.getElementById('menu-armed-label');
+
+      const moduleDeckEl = document.getElementById('module-deck');
+      const btnDeployEl = document.getElementById('btn-deploy');
+      const deployKitLabelEl = document.getElementById('deploy-kit-label');
+      const calloutNameEl = document.getElementById('callout-name-text');
+      const calloutTagEl = document.getElementById('callout-tag-text');
+
+      const settingsTabsEl = document.getElementById('settings-tabs');
+      const settingsBodyEl = document.getElementById('settings-body');
+
+      const modalScrimEl = document.getElementById('modal-scrim');
+      const modalContentEl = document.getElementById('modal-content');
+      const confirmFlashEl = document.getElementById('confirm-flash');
+
+      /* ============================================================
+         EXPRESSIVE KINETIC BACKGROUND CANVAS
+         ============================================================ */
+      const canvas = document.getElementById('fx-canvas');
+      const ctx = canvas.getContext('2d');
+      let cw = 0;
+      let ch = 0;
+      let dpr = 1;
+      let currentAccentHex = MODULES[0].accent;
+
+      const shards = [];
+      const bursts = [];
+      const speedLines = [];
+
+      function resizeCanvas() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        cw = window.innerWidth;
+        ch = window.innerHeight;
+        canvas.width = Math.floor(cw * dpr);
+        canvas.height = Math.floor(ch * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function initCanvasParticles() {
+        shards.length = 0;
+        speedLines.length = 0;
+        for (let i = 0; i < 24; i++) {
+          shards.push({
+            x: Math.random() * cw,
+            y: Math.random() * ch,
+            w: 8 + Math.random() * 18,
+            h: 3 + Math.random() * 6,
+            vx: 0.4 + Math.random() * 1.1,
+            vy: -(0.7 + Math.random() * 1.5),
+            tone: i % 3 === 0 ? 'accent' : i % 3 === 1 ? 'paper' : 'ink'
+          });
+        }
+        for (let i = 0; i < 14; i++) {
+          speedLines.push({
+            x: Math.random() * cw,
+            y: Math.random() * ch,
+            len: 90 + Math.random() * 210,
+            speed: 5 + Math.random() * 9,
+            thick: i % 4 === 0 ? 2.5 : 1.2,
+            accent: i % 5 === 0
+          });
+        }
+      }
+
+      function spawnBurst(originX, originY, count, accentHex) {
+        if (state.settings.reduceMotion) return;
+        for (let i = 0; i < count; i++) {
+          const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+          const speed = 4 + Math.random() * 11;
+          bursts.push({
+            x: originX,
+            y: originY,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            size: 5 + Math.random() * 11,
+            life: 1,
+            decay: 0.032 + Math.random() * 0.025,
+            color: i % 3 === 0 ? '#f6f2e8' : accentHex
+          });
+        }
+      }
+
+      let lastTs = 0;
+      function tickCanvas(ts) {
+        const dt = Math.min((ts - lastTs) / 16.67 || 1, 2.2);
+        lastTs = ts;
+
+        ctx.clearRect(0, 0, cw, ch);
+
+        const calmFactor = state.settings.reduceMotion
+          ? 0.08
+          : state.view === 'settings'
+          ? 0.25
+          : state.view === 'loadout'
+          ? 1.25
+          : 1.0;
+
+        // Diagonal graphic speed lines
+        ctx.save();
+        for (let i = 0; i < speedLines.length; i++) {
+          const l = speedLines[i];
+          l.x -= l.speed * 0.65 * calmFactor * dt;
+          l.y += l.speed * 0.42 * calmFactor * dt;
+
+          if (l.x < -l.len || l.y > ch + l.len) {
+            l.x = cw * (0.38 + Math.random() * 0.8);
+            l.y = -40 - Math.random() * 120;
+          }
+
+          ctx.beginPath();
+          ctx.moveTo(l.x, l.y);
+          ctx.lineTo(l.x + l.len * 0.65, l.y - l.len * 0.42);
+          ctx.lineWidth = l.thick;
+          ctx.strokeStyle = l.accent ? currentAccentHex : 'rgba(246, 242, 232, 0.16)';
+          ctx.globalAlpha = l.accent ? 0.34 : 0.26;
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // Rising angular parallelogram shards
+        ctx.save();
+        for (let i = 0; i < shards.length; i++) {
+          const s = shards[i];
+          s.x += s.vx * calmFactor * dt;
+          s.y += s.vy * calmFactor * dt;
+          if (s.y < -30 || s.x > cw + 30) {
+            s.x = cw * (0.3 + Math.random() * 0.75);
+            s.y = ch + 20 + Math.random() * 40;
+          }
+
+          ctx.save();
+          ctx.translate(s.x, s.y);
+          ctx.transform(1, 0, -0.35, 1, 0, 0);
+          ctx.fillStyle =
+            s.tone === 'accent'
+              ? currentAccentHex
+              : s.tone === 'paper'
+              ? 'rgba(246, 242, 232, 0.45)'
+              : '#090a0e';
+          ctx.globalAlpha = s.tone === 'accent' ? 0.6 : 0.4;
+          ctx.fillRect(0, 0, s.w, s.h);
+          ctx.restore();
+        }
+        ctx.restore();
+
+        // Reactive kinetic confirm/arm bursts
+        for (let i = bursts.length - 1; i >= 0; i--) {
+          const b = bursts[i];
+          b.x += b.vx * dt;
+          b.y += b.vy * dt;
+          b.vx *= 0.93;
+          b.vy *= 0.93;
+          b.life -= b.decay * dt;
+          if (b.life <= 0) {
+            bursts.splice(i, 1);
+            continue;
+          }
+          ctx.save();
+          ctx.translate(b.x, b.y);
+          ctx.rotate(Math.atan2(b.vy, b.vx));
+          ctx.globalAlpha = Math.max(0, b.life);
+          ctx.fillStyle = b.color;
+          ctx.fillRect(-b.size, -2.5, b.size * 2, 5);
+          ctx.restore();
+        }
+
+        requestAnimationFrame(tickCanvas);
+      }
+
+      /* ============================================================
+         STAGE THEME & HERO WEAPON SYNC
+         ============================================================ */
+      function applyHeroModulePreview(modIndex, withBurst = false) {
+        const mod = MODULES[modIndex];
+        currentAccentHex = mod.accent;
+        stageEl.dataset.previewMod = mod.id;
+        document.documentElement.style.setProperty('--accent', mod.accent);
+        document.documentElement.style.setProperty('--accent-deep', mod.accentDeep);
+
+        // Toggle Hero SVG Weapon Layer
+        MODULES.forEach((m, idx) => {
+          const el = document.getElementById(m.weaponId);
+          if (el) el.classList.toggle('is-visible', idx === modIndex);
+        });
+
+        calloutNameEl.textContent = mod.name;
+        calloutTagEl.textContent = mod.role;
+
+        if (withBurst) {
+          spawnBurst(cw * 0.7, ch * 0.48, 16, mod.accent);
+        }
+      }
+
+      function syncArmedIndicators() {
+        const armed = MODULES[state.armedIndex];
+        menuArmedSwatch.style.background = armed.accent;
+        menuArmedLabel.textContent = armed.name;
+        deployKitLabelEl.textContent = armed.name;
+      }
+
+      function triggerConfirmImpulse(strong = true) {
+        if (state.settings.screenImpulse && !state.settings.reduceMotion) {
+          stageEl.classList.remove('impulse-hit');
+          void stageEl.offsetWidth;
+          stageEl.classList.add('impulse-hit');
+        }
+        if (strong && !state.settings.reduceMotion) {
+          confirmFlashEl.classList.remove('fire');
+          void confirmFlashEl.offsetWidth;
+          confirmFlashEl.classList.add('fire');
+        }
+        spawnBurst(cw * 0.68, ch * 0.48, strong ? 28 : 14, currentAccentHex);
+      }
+
+      /* ============================================================
+         VIEW NAVIGATION & FOCUS MANAGEMENT
+         ============================================================ */
+      function setView(nextView) {
+        if (document.activeElement && document.activeElement !== document.body) {
+          document.activeElement.blur();
+        }
+        state.view = nextView;
+        stageEl.dataset.view = nextView;
+
+        viewMainEl.classList.toggle('is-active', nextView === 'main');
+        viewMainEl.setAttribute('aria-hidden', String(nextView !== 'main'));
+
+        viewLoadoutEl.classList.toggle('is-active', nextView === 'loadout');
+        viewLoadoutEl.setAttribute('aria-hidden', String(nextView !== 'loadout'));
+
+        viewSettingsEl.classList.toggle('is-active', nextView === 'settings');
+        viewSettingsEl.setAttribute('aria-hidden', String(nextView !== 'settings'));
+
+        if (nextView === 'main') {
+          applyHeroModulePreview(state.armedIndex, false);
+          updateMainFocus(state.mainIndex, false);
+        } else if (nextView === 'loadout') {
+          state.loadoutFocusIndex = state.armedIndex;
+          renderLoadoutCards();
+          updateLoadoutFocus(state.loadoutFocusIndex, true);
+        } else if (nextView === 'settings') {
+          state.settingsFocusIndex = 0;
+          renderSettingsBody();
+          updateSettingsFocus(0);
+        }
+      }
+
+      /* --- MAIN MENU --- */
+      function updateMainFocus(index, pulseCanvas = true) {
+        const count = mainMenuButtons.length;
+        state.mainIndex = ((index % count) + count) % count;
+
+        mainMenuButtons.forEach((btn, idx) => {
+          const active = idx === state.mainIndex;
+          btn.classList.toggle('is-focused', active);
+          if (active) {
+            stageEl.dataset.menuFocus = btn.dataset.cmd;
+          }
+        });
+
+        if (pulseCanvas) {
+          spawnBurst(cw * 0.68, ch * 0.52, 6, currentAccentHex);
+        }
+      }
+
+      function activateMainCommand(cmd) {
+        if (cmd === 'continue') {
+          triggerConfirmImpulse(true);
+          openModal('launch', {
+            title: 'Continuing Run',
+            desc: 'Restoring active checkpoint with your armed kit.',
+            mode: 'continue'
+          });
+        } else if (cmd === 'newrun') {
+          openModal('newrun', {
+            title: 'Start New Run',
+            desc: 'Current run progress will reset immediately.',
+            mode: 'newrun'
+          });
+        } else if (cmd === 'loadout') {
+          setView('loadout');
+        } else if (cmd === 'settings') {
+          setView('settings');
+        } else if (cmd === 'quit') {
+          openModal('quit', {
+            title: 'Leave Volt Breaker',
+            desc: 'Return to standby and close active session.',
+            mode: 'quit'
+          });
+        }
+      }
+
+      /* --- LOADOUT --- */
+      function renderLoadoutCards() {
+        moduleDeckEl.innerHTML = MODULES.map((mod, idx) => {
+          const isArmed = idx === state.armedIndex;
+          const isFocused = idx === state.loadoutFocusIndex;
+          return `
+            <button
+              type="button"
+              class="module-card ${isArmed ? 'is-armed' : ''} ${isFocused ? 'is-focused' : ''}"
+              data-mod-idx="${idx}"
+              style="--card-accent: ${mod.accent};"
+              role="option"
+              aria-selected="${isArmed}"
+            >
+              <span class="module-icon-box">${mod.icon}</span>
+              <span class="module-body">
+                <span class="module-head">
+                  <span class="module-name">${mod.name}</span>
+                  <span class="module-role">${mod.role}</span>
+                </span>
+                <span class="module-metrics">
+                  <span class="metric-row">
+                    <span class="metric-label">PWR</span>
+                    <span class="metric-track"><span class="metric-fill" style="width:${mod.pwr}%"></span></span>
+                    <span class="metric-val">${mod.pwr}</span>
+                  </span>
+                  <span class="metric-row">
+                    <span class="metric-label">SPD</span>
+                    <span class="metric-track"><span class="metric-fill" style="width:${mod.spd}%"></span></span>
+                    <span class="metric-val">${mod.spd}</span>
+                  </span>
+                </span>
+              </span>
+              <span class="module-state-col">
+                <span class="armed-stamp">Armed</span>
+                <span class="module-action-hint">Equip</span>
+              </span>
+            </button>
+          `;
+        }).join('');
+
+        const cards = Array.from(moduleDeckEl.querySelectorAll('.module-card'));
+        cards.forEach((card, idx) => {
+          card.addEventListener('mouseenter', () => {
+            if (state.view === 'loadout' && !state.modal) {
+              updateLoadoutFocus(idx, false);
+            }
+          });
+          card.addEventListener('click', () => {
+            if (state.view !== 'loadout' || state.modal) return;
+            updateLoadoutFocus(idx, false);
+            armModule(idx);
+          });
+        });
+      }
+
+      function updateLoadoutFocus(index, withBurst = false) {
+        const total = MODULES.length + 1; // 4 modules + deploy button
+        state.loadoutFocusIndex = ((index % total) + total) % total;
+
+        const cards = Array.from(moduleDeckEl.querySelectorAll('.module-card'));
+        cards.forEach((card, idx) => {
+          card.classList.toggle('is-focused', idx === state.loadoutFocusIndex);
+        });
+
+        const deployFocused = state.loadoutFocusIndex === MODULES.length;
+        btnDeployEl.classList.toggle('is-focused', deployFocused);
+
+        const previewIdx = deployFocused ? state.armedIndex : state.loadoutFocusIndex;
+        applyHeroModulePreview(previewIdx, withBurst);
+      }
+
+      function armModule(idx) {
+        state.armedIndex = idx;
+        syncArmedIndicators();
+        applyHeroModulePreview(idx, true);
+
+        const cards = Array.from(moduleDeckEl.querySelectorAll('.module-card'));
+        cards.forEach((card, i) => {
+          const armed = i === idx;
+          card.classList.toggle('is-armed', armed);
+          card.setAttribute('aria-selected', String(armed));
+          if (armed) {
+            card.classList.remove('stamp-pop');
+            void card.offsetWidth;
+            card.classList.add('stamp-pop');
+          }
+        });
+        triggerConfirmImpulse(false);
+      }
+
+      function triggerDeploy() {
+        applyHeroModulePreview(state.armedIndex, true);
+        triggerConfirmImpulse(true);
+        const mod = MODULES[state.armedIndex];
+        openModal('launch', {
+          title: 'Deploying',
+          desc: 'Strike pod armed and locked for immediate drop.',
+          mode: 'deploy',
+          module: mod
+        });
+      }
+
+      /* --- SETTINGS --- */
+      function getSettingsRowsForTab(tab) {
+        if (tab === 'audio') {
+          return [
+            { id: 'masterVol', label: 'Master Volume', type: 'slider', value: state.settings.masterVol },
+            { id: 'musicVol', label: 'Music Level', type: 'slider', value: state.settings.musicVol },
+            { id: 'sfxVol', label: 'Effects Level', type: 'slider', value: state.settings.sfxVol },
+            { id: 'muteUnfocused', label: 'Mute Unfocused', type: 'toggle', value: state.settings.muteUnfocused }
+          ];
+        }
+        if (tab === 'video') {
+          return [
+            { id: 'screenImpulse', label: 'Screen Impulse', type: 'toggle', value: state.settings.screenImpulse },
+            { id: 'reduceMotion', label: 'Reduce Motion', type: 'toggle', value: state.settings.reduceMotion },
+            { id: 'halftoneGrain', label: 'Halftone Grain', type: 'toggle', value: state.settings.halftoneGrain },
+            { id: 'fpsIndex', label: 'Frame Cap', type: 'cycle', value: FPS_CAPS[state.settings.fpsIndex] }
+          ];
+        }
+        return [
+          { id: 'bind-nav', label: 'Navigate', type: 'bind', keys: ['W / S', 'Up / Down'] },
+          { id: 'bind-adj', label: 'Adjust & Tabs', type: 'bind', keys: ['A / D', 'Left / Right'] },
+          { id: 'bind-ok', label: 'Confirm / Arm', type: 'bind', keys: ['Enter'] },
+          { id: 'bind-esc', label: 'Return', type: 'bind', keys: ['Esc'] },
+          { id: 'reset', label: 'Reset Defaults', type: 'reset' }
+        ];
+      }
+
+      function applyRuntimeSettings() {
+        stageEl.classList.toggle('reduce-motion', state.settings.reduceMotion);
+        stageEl.classList.toggle('no-grain', !state.settings.halftoneGrain);
+      }
+
+      function renderSettingsTabs() {
+        const tabs = Array.from(settingsTabsEl.querySelectorAll('.settings-tab'));
+        tabs.forEach((btn) => {
+          const sel = btn.dataset.tab === state.settingsTab;
+          btn.classList.toggle('is-selected', sel);
+          btn.setAttribute('aria-selected', String(sel));
+        });
+      }
+
+      function renderSettingsBody() {
+        renderSettingsTabs();
+        const rows = getSettingsRowsForTab(state.settingsTab);
+
+        settingsBodyEl.innerHTML = rows.map((row, idx) => {
+          if (row.type === 'slider') {
+            const filledCount = Math.round(row.value / 10);
+            let segs = '';
+            for (let s = 1; s <= 10; s++) {
+              segs += `<span class="slider-seg ${s <= filledCount ? 'is-on' : ''}" data-seg="${s * 10}"></span>`;
+            }
+            return `
+              <div class="setting-row" data-row-idx="${idx}" data-setting-id="${row.id}" tabindex="-1">
+                <span class="setting-name">${row.label}</span>
+                <span class="setting-control">
+                  <button type="button" class="slider-btn" data-step="-10" aria-label="Decrease ${row.label}">-</button>
+                  <span class="slider-bars" data-slider-id="${row.id}">${segs}</span>
+                  <button type="button" class="slider-btn" data-step="10" aria-label="Increase ${row.label}">+</button>
+                  <span class="slider-readout">${row.value}%</span>
+                </span>
+              </div>
+            `;
+          }
+          if (row.type === 'toggle') {
+            return `
+              <div class="setting-row" data-row-idx="${idx}" data-setting-id="${row.id}" tabindex="-1">
+                <span class="setting-name">${row.label}</span>
+                <span class="setting-control">
+                  <button type="button" class="toggle-switch ${row.value ? 'is-on' : ''}" data-toggle-id="${row.id}">
+                    ${row.value ? 'On' : 'Off'}
+                  </button>
+                </span>
+              </div>
+            `;
+          }
+          if (row.type === 'cycle') {
+            return `
+              <div class="setting-row" data-row-idx="${idx}" data-setting-id="${row.id}" tabindex="-1">
+                <span class="setting-name">${row.label}</span>
+                <span class="setting-control">
+                  <button type="button" class="slider-btn" data-cycle="-1" aria-label="Previous Frame Cap">&lt;</button>
+                  <button type="button" class="toggle-switch is-on" data-cycle="1">${row.value}</button>
+                  <button type="button" class="slider-btn" data-cycle="1" aria-label="Next Frame Cap">&gt;</button>
+                </span>
+              </div>
+            `;
+          }
+          if (row.type === 'bind') {
+            const caps = row.keys.map((k) => `<span class="bind-cap">${k}</span>`).join('');
+            return `
+              <div class="setting-row" data-row-idx="${idx}" data-setting-id="${row.id}" tabindex="-1">
+                <span class="setting-name">${row.label}</span>
+                <span class="bind-keys">${caps}</span>
+              </div>
+            `;
+          }
+          return `
+            <button type="button" class="btn-reset" data-row-idx="${idx}" data-setting-id="reset">
+              <span>${row.label}</span>
+              <span class="key-glyph">Enter</span>
+            </button>
+          `;
+        }).join('');
+
+        // Wire mouse listeners on rendered rows
+        const rowEls = Array.from(settingsBodyEl.querySelectorAll('[data-row-idx]'));
+        rowEls.forEach((el, idx) => {
+          el.addEventListener('mouseenter', () => updateSettingsFocus(idx));
+
+          const id = el.dataset.settingId;
+          el.querySelectorAll('[data-step]').forEach((btn) => {
+            btn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              adjustSetting(id, Number(btn.dataset.step));
+            });
+          });
+          el.querySelectorAll('[data-seg]').forEach((seg) => {
+            seg.addEventListener('click', (e) => {
+              e.stopPropagation();
+              state.settings[id] = Number(seg.dataset.seg);
+              renderSettingsBody();
+              updateSettingsFocus(idx);
+            });
+          });
+          el.querySelectorAll('[data-toggle-id]').forEach((btn) => {
+            btn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              toggleSetting(id);
+            });
+          });
+          el.querySelectorAll('[data-cycle]').forEach((btn) => {
+            btn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              cycleSetting(id, Number(btn.dataset.cycle));
+            });
+          });
+          if (id === 'reset') {
+            el.addEventListener('click', () => resetSettings());
+          }
+        });
+
+        updateSettingsFocus(Math.min(state.settingsFocusIndex, rowEls.length - 1));
+      }
+
+      function updateSettingsFocus(index) {
+        const rowEls = Array.from(settingsBodyEl.querySelectorAll('[data-row-idx]'));
+        const total = rowEls.length;
+        if (!total) return;
+        // -1 targets the top tab bar for effortless W/S + A/D tab switching
+        if (index < -1) index = total - 1;
+        if (index >= total) index = -1;
+        state.settingsFocusIndex = index;
+
+        settingsTabsEl.classList.toggle('is-bar-focused', index === -1);
+        rowEls.forEach((el, i) => {
+          el.classList.toggle('is-focused', i === state.settingsFocusIndex);
+        });
+      }
+
+      function adjustSetting(id, delta) {
+        if (typeof state.settings[id] !== 'number') return;
+        state.settings[id] = Math.max(0, Math.min(100, state.settings[id] + delta));
+        renderSettingsBody();
+      }
+
+      function toggleSetting(id) {
+        if (typeof state.settings[id] !== 'boolean') return;
+        state.settings[id] = !state.settings[id];
+        applyRuntimeSettings();
+        renderSettingsBody();
+      }
+
+      function cycleSetting(id, dir) {
+        if (id !== 'fpsIndex') return;
+        state.settings.fpsIndex = (state.settings.fpsIndex + dir + FPS_CAPS.length) % FPS_CAPS.length;
+        renderSettingsBody();
+      }
+
+      function resetSettings() {
+        state.settings = { ...DEFAULT_SETTINGS };
+        applyRuntimeSettings();
+        triggerConfirmImpulse(false);
+        renderSettingsBody();
+      }
+
+      function switchSettingsTab(tabName) {
+        state.settingsTab = tabName;
+        state.settingsFocusIndex = 0;
+        renderSettingsBody();
+      }
+
+      /* ============================================================
+         MODAL FLOWS (NEW RUN / QUIT / DEPLOY LAUNCH / STANDBY)
+         ============================================================ */
+      function openModal(kind, config) {
+        state.modal = { kind, focusIndex: 0, ...config };
+        const armed = config.module || MODULES[state.armedIndex];
+
+        if (kind === 'launch') {
+          modalContentEl.innerHTML = `
+            <h2 class="modal-title">${config.title}</h2>
+            <p class="modal-desc">${config.desc}</p>
+            <div class="launch-loadout-banner">
+              <div class="launch-icon">${armed.icon}</div>
+              <div>
+                <div class="launch-meta-label">Armed Module</div>
+                <div class="launch-meta-name">${armed.name}</div>
+              </div>
+            </div>
+            <div class="launch-charge-track"><div class="launch-charge-fill"></div></div>
+            <div class="modal-actions">
+              <button type="button" class="modal-btn is-primary is-focused" data-modal-action="close">Return to Menu</button>
+            </div>
+          `;
+        } else if (kind === 'newrun') {
+          modalContentEl.innerHTML = `
+            <h2 class="modal-title">${config.title}</h2>
+            <p class="modal-desc">${config.desc}</p>
+            <div class="modal-actions">
+              <button type="button" class="modal-btn is-primary is-focused" data-modal-action="confirm-newrun">Begin Run</button>
+              <button type="button" class="modal-btn" data-modal-action="close">Cancel</button>
+            </div>
+          `;
+        } else if (kind === 'quit') {
+          modalContentEl.innerHTML = `
+            <h2 class="modal-title">${config.title}</h2>
+            <p class="modal-desc">${config.desc}</p>
+            <div class="modal-actions">
+              <button type="button" class="modal-btn is-danger" data-modal-action="confirm-quit">Quit Game</button>
+              <button type="button" class="modal-btn is-focused" data-modal-action="close">Stay</button>
+            </div>
+          `;
+          state.modal.focusIndex = 1;
+        } else if (kind === 'standby') {
+          modalContentEl.innerHTML = `
+            <h2 class="modal-title">Session Standby</h2>
+            <p class="modal-desc">Volt Breaker suspended safely.</p>
+            <div class="modal-actions">
+              <button type="button" class="modal-btn is-primary is-focused" data-modal-action="close">Wake Title</button>
+            </div>
+          `;
+        }
+
+        modalScrimEl.classList.add('is-open');
+        modalScrimEl.setAttribute('aria-hidden', 'false');
+
+        const btns = Array.from(modalContentEl.querySelectorAll('.modal-btn'));
+        btns.forEach((btn, idx) => {
+          btn.addEventListener('mouseenter', () => updateModalFocus(idx));
+          btn.addEventListener('click', () => handleModalAction(btn.dataset.modalAction));
+        });
+        updateModalFocus(state.modal.focusIndex);
+      }
+
+      function updateModalFocus(index) {
+        const btns = Array.from(modalContentEl.querySelectorAll('.modal-btn'));
+        if (!btns.length || !state.modal) return;
+        state.modal.focusIndex = ((index % btns.length) + btns.length) % btns.length;
+        btns.forEach((b, i) => b.classList.toggle('is-focused', i === state.modal.focusIndex));
+      }
+
+      function closeModal() {
+        state.modal = null;
+        modalScrimEl.classList.remove('is-open');
+        modalScrimEl.setAttribute('aria-hidden', 'true');
+      }
+
+      function handleModalAction(action) {
+        if (action === 'close') {
+          closeModal();
+        } else if (action === 'confirm-newrun') {
+          triggerConfirmImpulse(true);
+          openModal('launch', {
+            title: 'New Run Active',
+            desc: 'Fresh run ready at Drop Gate.',
+            mode: 'newrun'
+          });
+        } else if (action === 'confirm-quit') {
+          openModal('standby', {});
+        }
+      }
+
+      /* ============================================================
+         POINTER EVENT WIRING
+         ============================================================ */
+      mainMenuButtons.forEach((btn, idx) => {
+        btn.addEventListener('mouseenter', () => {
+          if (state.view === 'main' && !state.modal) {
+            updateMainFocus(idx, false);
+          }
+        });
+        btn.addEventListener('click', () => {
+          if (state.view !== 'main' || state.modal) return;
+          updateMainFocus(idx, false);
+          activateMainCommand(btn.dataset.cmd);
+        });
+      });
+
+      document.getElementById('loadout-back-btn').addEventListener('click', () => setView('main'));
+      document.getElementById('settings-back-btn').addEventListener('click', () => setView('main'));
+
+      btnDeployEl.addEventListener('mouseenter', () => {
+        if (state.view === 'loadout' && !state.modal) {
+          updateLoadoutFocus(MODULES.length, false);
+        }
+      });
+      btnDeployEl.addEventListener('click', () => {
+        if (state.view !== 'loadout' || state.modal) return;
+        updateLoadoutFocus(MODULES.length, false);
+        triggerDeploy();
+      });
+
+      settingsTabsEl.querySelectorAll('.settings-tab').forEach((btn) => {
+        btn.addEventListener('click', () => switchSettingsTab(btn.dataset.tab));
+      });
+
+      modalScrimEl.addEventListener('click', (e) => {
+        if (e.target === modalScrimEl) closeModal();
+      });
+
+      /* ============================================================
+         FULL KEYBOARD PARITY (W/S, ARROWS, ENTER, ESC, A/D)
+         ============================================================ */
+      const TAB_ORDER = ['audio', 'video', 'controls'];
+
+      window.addEventListener('keydown', (e) => {
+        if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+
+        const key = e.key;
+        const lower = key.toLowerCase();
+
+        const isUp = key === 'ArrowUp' || lower === 'w';
+        const isDown = key === 'ArrowDown' || lower === 's';
+        const isLeft = key === 'ArrowLeft' || lower === 'a';
+        const isRight = key === 'ArrowRight' || lower === 'd';
+        const isConfirm = key === 'Enter' || key === ' ';
+        const isEsc = key === 'Escape';
+
+        if (isUp || isDown || isLeft || isRight || isConfirm || isEsc) {
+          e.preventDefault();
+        }
+
+        // 1. Modal Active
+        if (state.modal) {
+          if (isEsc) {
+            closeModal();
+            return;
+          }
+          if (isLeft || isUp) {
+            updateModalFocus(state.modal.focusIndex - 1);
+            return;
+          }
+          if (isRight || isDown) {
+            updateModalFocus(state.modal.focusIndex + 1);
+            return;
+          }
+          if (isConfirm) {
+            const btns = Array.from(modalContentEl.querySelectorAll('.modal-btn'));
+            const activeBtn = btns[state.modal.focusIndex];
+            if (activeBtn) handleModalAction(activeBtn.dataset.modalAction);
+            return;
+          }
+          return;
+        }
+
+        // 2. Main Menu
+        if (state.view === 'main') {
+          if (isUp) {
+            updateMainFocus(state.mainIndex - 1, true);
+          } else if (isDown) {
+            updateMainFocus(state.mainIndex + 1, true);
+          } else if (isConfirm) {
+            const btn = mainMenuButtons[state.mainIndex];
+            if (btn) {
+              btn.classList.add('is-pressed');
+              setTimeout(() => btn.classList.remove('is-pressed'), 70);
+              activateMainCommand(btn.dataset.cmd);
+            }
+          }
+          return;
+        }
+
+        // 3. Loadout Switcher
+        if (state.view === 'loadout') {
+          if (isEsc) {
+            setView('main');
+            return;
+          }
+          if (isUp || isLeft) {
+            updateLoadoutFocus(state.loadoutFocusIndex - 1, true);
+          } else if (isDown || isRight) {
+            updateLoadoutFocus(state.loadoutFocusIndex + 1, true);
+          } else if (isConfirm) {
+            if (state.loadoutFocusIndex === MODULES.length) {
+              btnDeployEl.classList.add('is-pressed');
+              setTimeout(() => btnDeployEl.classList.remove('is-pressed'), 70);
+              triggerDeploy();
+            } else {
+              const card = moduleDeckEl.querySelectorAll('.module-card')[state.loadoutFocusIndex];
+              if (card) {
+                card.classList.add('is-pressed');
+                setTimeout(() => card.classList.remove('is-pressed'), 70);
+              }
+              armModule(state.loadoutFocusIndex);
+            }
+          }
+          return;
+        }
+
+        // 4. Settings View
+        if (state.view === 'settings') {
+          if (isEsc) {
+            setView('main');
+            return;
+          }
+          const rows = getSettingsRowsForTab(state.settingsTab);
+          const currentRow = state.settingsFocusIndex >= 0 ? rows[state.settingsFocusIndex] : null;
+
+          if (isUp) {
+            updateSettingsFocus(state.settingsFocusIndex - 1);
+          } else if (isDown) {
+            updateSettingsFocus(state.settingsFocusIndex + 1);
+          } else if (isLeft || isRight) {
+            const dir = isRight ? 1 : -1;
+            if (state.settingsFocusIndex === -1) {
+              const tabIdx = TAB_ORDER.indexOf(state.settingsTab);
+              const nextTab = TAB_ORDER[(tabIdx + dir + TAB_ORDER.length) % TAB_ORDER.length];
+              state.settingsTab = nextTab;
+              renderSettingsBody();
+              updateSettingsFocus(-1);
+            } else if (currentRow?.type === 'slider') {
+              adjustSetting(currentRow.id, dir * 10);
+            } else if (currentRow?.type === 'toggle') {
+              toggleSetting(currentRow.id);
+            } else if (currentRow?.type === 'cycle') {
+              cycleSetting(currentRow.id, dir);
+            } else {
+              const tabIdx = TAB_ORDER.indexOf(state.settingsTab);
+              const nextTab = TAB_ORDER[(tabIdx + dir + TAB_ORDER.length) % TAB_ORDER.length];
+              switchSettingsTab(nextTab);
+            }
+          } else if (key === 'Tab') {
+            e.preventDefault();
+            const tabIdx = TAB_ORDER.indexOf(state.settingsTab);
+            const nextTab = TAB_ORDER[(tabIdx + (e.shiftKey ? -1 : 1) + TAB_ORDER.length) % TAB_ORDER.length];
+            switchSettingsTab(nextTab);
+          } else if (isConfirm) {
+            if (currentRow?.type === 'toggle') {
+              toggleSetting(currentRow.id);
+            } else if (currentRow?.type === 'cycle') {
+              cycleSetting(currentRow.id, 1);
+            } else if (currentRow?.type === 'reset') {
+              resetSettings();
+            }
+          }
+        }
+      });
+
+      /* ============================================================
+         BOOT
+         ============================================================ */
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+      initCanvasParticles();
+      applyRuntimeSettings();
+      syncArmedIndicators();
+      applyHeroModulePreview(state.armedIndex, false);
+      updateMainFocus(0, false);
+      requestAnimationFrame(tickCanvas);
+    })();
+  </script>
+</body>
+</html>
