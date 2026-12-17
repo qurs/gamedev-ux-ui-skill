@@ -6,7 +6,7 @@ A portable, empirically calibrated Agent Skill (`SKILL.md` standard) for buildin
 
 ```text
 gamedev-ux-ui-skill/
-├── skill/gamedev-ui-ux/           # Ready-to-install cross-agent skill (v4.0)
+├── skill/gamedev-ui-ux/           # Ready-to-install cross-agent skill (v5.0)
 │   ├── SKILL.md                   # Core anti-slop laws, 2-zone clutter budget, routing & stop-gate
 │   ├── references/
 │   │   ├── taste-profile.md       # Empirically calibrated defaults from Stage 1 + Stage 2

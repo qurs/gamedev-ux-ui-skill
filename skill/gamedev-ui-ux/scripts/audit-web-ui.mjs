@@ -89,7 +89,7 @@ const RULES = [
     id: 'no-mushy-web-shadow',
     severity: 'WARN',
     regex: /box-shadow\s*:\s*[^;]*0\s+(?:1[6-9]|[2-9]\d)px\s+(?:2[8-9]|[3-9]\d)px\s+rgba?\(/gi,
-    message: 'Large diffuse web-app drop shadow detected. Prefer crisp hard offset ink shadows (e.g. 4px 4px 0) or carved game-native bevels.',
+    message: 'Large diffuse web-app drop shadow detected. Use world-native framing instead of soft modal shadows.',
   },
   {
     id: 'no-sluggish-spring-bounce',
@@ -167,7 +167,7 @@ async function main() {
         }
       }
 
-      // Check for excessive static border-left / border-top or inset side accent stripes
+      // Static accent stripe spam
       const stripeMatches = [
         ...content.matchAll(/(?:border-(?:left|top)\s*:\s*[2-6]px\s+solid\s+(?!transparent)[^;]+;|inset\s+[2-6]px\s+0\s+0\s+[^,;]+)/gi),
       ];
@@ -181,7 +181,30 @@ async function main() {
         });
       }
 
-      // Check for Google Fonts / font-family fragmentation (> 2 distinct loaded families)
+      // Monoculture 4 detector: Beige-Terracotta Neobrutalist Gumroad box spam
+      const hasBeige = /#f[2-7]e[5-f][c-e][0-9a-f]/i.test(content);
+      const hasTerracotta = /#[cd][0-9a-f][3-5][0-9a-f][1-3][0-9a-f]/i.test(content);
+      const hardBoxShadows = [...content.matchAll(/(?:box-shadow|--shadow[^:]*)\s*:[^;]*\b[3-8]px\s+[3-8]px\s+0(?:px)?\b/gi)];
+      if (hasBeige && hasTerracotta) {
+        findings.push({
+          line: 1,
+          severity: 'WARN',
+          id: 'beige-terracotta-monoculture',
+          message: 'Beige (#F4ECE0-family) + Terracotta (#D63614-family) AI monoculture palette detected. Invent a fresh world-specific palette.',
+          snippet: 'beige + terracotta monoculture',
+        });
+      }
+      if (hardBoxShadows.length > 6) {
+        findings.push({
+          line: getLineNumber(content, hardBoxShadows[0].index),
+          severity: 'WARN',
+          id: 'neobrutalist-box-spam',
+          message: `${hardBoxShadows.length} hard offset 0-blur box-shadows detected. Avoid stamping identical neobrutalist comic boxes onto every element.`,
+          snippet: hardBoxShadows[0][0].slice(0, 64),
+        });
+      }
+
+      // Font-family fragmentation (> 2 distinct loaded webfont families)
       const gfFamilies = [...content.matchAll(/family=([A-Za-z0-9+]+)/g)].map((m) => m[1]);
       const uniqueGf = new Set(gfFamilies);
       if (uniqueGf.size > 2) {
