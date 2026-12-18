@@ -2,12 +2,14 @@ import { DUELS } from './duels/index.js';
 import { sfx } from './sfx.js';
 
 const DIAGNOSTIC_TAGS = [
+  { id: 'too-timid', label: 'Скромно / шаблонно', kind: 'neg' },
   { id: 'too-saas', label: 'Слишком SaaS', kind: 'neg' },
   { id: 'neon-glow', label: 'Неон / Glow', kind: 'neg' },
   { id: 'low-readability', label: 'Слабая читаемость', kind: 'neg' },
   { id: 'dead-static', label: 'Мёртвая статика', kind: 'neg' },
   { id: 'cluttered', label: 'Перегружено', kind: 'neg' },
   { id: 'wrong-vibe', label: 'Не тот вайб', kind: 'neg' },
+  { id: 'bold-avant-garde', label: 'Смелый UX/UI авангард', kind: 'pos' },
   { id: 'great-tactility', label: 'Кайф тактильность', kind: 'pos' },
   { id: 'great-hierarchy', label: 'Чёткая иерархия', kind: 'pos' },
   { id: 'great-type', label: 'Сильная типографика', kind: 'pos' },
@@ -233,6 +235,15 @@ function shuffleIndices(n) {
 
 function isGauntletPack(pack) {
   return Boolean(pack && pack.mode === 'gauntlet');
+}
+
+function getContenderLabel(contender) {
+  if (!contender) return '';
+  const base = contender.skillVersion || contender.entry || '';
+  const extra = contender.label || contender.styleName || '';
+  if (!extra) return base;
+  if (!base || extra.includes(base)) return extra;
+  return `${base} (${extra})`;
 }
 
 function getCurrentRecord() {
@@ -594,14 +605,18 @@ function recordVote(choice) {
 
     rd.choice = choice;
     rd.winnerIdx = survivorIdx;
+    const survivorLabel = getContenderLabel(match.contenders[survivorIdx]);
+    const eliminatedLabel = getContenderLabel(match.contenders[eliminatedIdx]);
+    const aLabel = getContenderLabel(match.contenders[rd.aIdx]);
+    const bLabel = getContenderLabel(match.contenders[rd.bIdx]);
     rd.winnerSkill =
       choice === 'A' || choice === 'B'
-        ? match.contenders[survivorIdx].skillVersion
+        ? survivorLabel
         : choice;
     rd.loserSkill =
       choice === 'A' || choice === 'B'
-        ? match.contenders[eliminatedIdx].skillVersion
-        : `${match.contenders[rd.aIdx].skillVersion} vs ${match.contenders[rd.bIdx].skillVersion}`;
+        ? eliminatedLabel
+        : `${aLabel} vs ${bLabel}`;
     rd.note = els.duelNote.value.trim();
     rd.timestamp = new Date().toISOString();
 
@@ -627,7 +642,7 @@ function recordVote(choice) {
     } else {
       g.championIdx = survivorIdx;
       g.championSkill =
-        choice === 'SLOP' ? 'SLOP' : match.contenders[survivorIdx].skillVersion;
+        choice === 'SLOP' ? 'SLOP' : survivorLabel;
     }
 
     renderProgressDots();
@@ -656,8 +671,8 @@ function recordVote(choice) {
     matchId: match.id,
     archetype: match.archetype,
     choice,
-    winnerSkill: winnerContender ? winnerContender.skillVersion : choice,
-    loserSkill: loserContender ? loserContender.skillVersion : null,
+    winnerSkill: winnerContender ? getContenderLabel(winnerContender) : choice,
+    loserSkill: loserContender ? getContenderLabel(loserContender) : null,
     tags: prev.tags || [],
     note: els.duelNote.value.trim(),
     timestamp: new Date().toISOString(),
@@ -983,11 +998,13 @@ function openRevealScreen() {
     if (v?.choice === 'SLOP') verdictHtml = '<span class="badge-slop">ОБА СЛОП</span>';
     else if (v?.choice === 'TIE') verdictHtml = '<span class="badge-tie">НИЧЬЯ</span>';
     else if (v?.choice) verdictHtml = `<span class="badge-win">${escapeHtml(v.winnerSkill)}</span> vs ${escapeHtml(v.loserSkill)}`;
+    const tags = (v?.tags || []).map((id) => DIAGNOSTIC_TAGS.find((t) => t.id === id)?.label || id).join(', ');
     return `
       <tr>
         <td style="font-family:var(--mono)">${String(idx + 1).padStart(2, '0')}</td>
         <td><strong>${escapeHtml(m.archetype || m.id)}</strong><br><span style="color:var(--text-dim)">${escapeHtml(m.promptSummary || '')}</span></td>
         <td>${verdictHtml}</td>
+        <td style="color:var(--text-dim)">${escapeHtml(tags || '—')}</td>
         <td>${escapeHtml(v?.note || '—')}</td>
       </tr>
     `;
@@ -995,7 +1012,7 @@ function openRevealScreen() {
 
   els.revealTableWrap.innerHTML = `
     <table class="reveal-table">
-      <thead><tr><th>#</th><th>Матч</th><th>Победившая версия скилла</th><th>Заметка</th></tr></thead>
+      <thead><tr><th>#</th><th>Матч</th><th>Победившая версия / стиль</th><th>Теги</th><th>Заметка</th></tr></thead>
       <tbody>${rows}</tbody>
     </table>
   `;
@@ -1074,7 +1091,26 @@ function bindEvents() {
   });
 
   els.btnResetSession.addEventListener('click', async () => {
-    if (!confirm('Начать новую чистую слепую сессию? Текущая уйдёт в архив в arena/data/.')) return;
+    if (state.stage === 'battles') {
+      const pack = getActiveBattlePack();
+      if (!pack) return;
+      if (!confirm(`Сбросить слепую сессию для «${pack.title || pack.id}»? Текущие голоса уйдут в архив в arena/data/.`)) return;
+      await fetch('/api/battles/reset', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ packId: pack.id }),
+      });
+      delete state.battleResults[pack.id];
+      state.battleIndex = 0;
+      state.gauntletRound = 0;
+      ensureBattleResultRecord(pack);
+      await persistBattlePack(pack.id, true);
+      els.revealScreen.classList.add('hidden');
+      renderCurrentItem();
+      return;
+    }
+
+    if (!confirm('Начать новую чистую слепую сессию калибровки? Текущая уйдёт в архив в arena/data/.')) return;
     await fetch('/api/calibration/reset', { method: 'POST' });
     state.calibration = createFreshCalibrationSession();
     state.currentIndex = 0;

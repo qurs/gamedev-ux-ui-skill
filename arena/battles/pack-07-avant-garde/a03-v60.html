@@ -1,0 +1,4560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BONEGLASS — Crucible &amp; Satchel</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ground: #0b0d10;
+      --ground-deep: #07080a;
+      --surface: #12151a;
+      --surface-raised: #181c23;
+      --surface-hover: #1d222b;
+      --bone: #ebe4d6;
+      --bone-soft: #c5bdb0;
+      --bone-muted: #7e7971;
+      --hairline: rgba(235, 228, 214, 0.14);
+      --hairline-strong: rgba(235, 228, 214, 0.34);
+      --hairline-active: rgba(235, 228, 214, 0.82);
+
+      --ember: #e85334;
+      --ember-bright: #ff8c61;
+      --verdigris: #69d4a6;
+      --amethyst: #c5a6f0;
+      --relic-ivory: #d8cfc0;
+
+      --topbar-h: 52px;
+      --satchel-w: 520px;
+      --settings-w: 420px;
+
+      --font-display: 'Cormorant Garamond', 'Bodoni MT', Georgia, serif;
+      --font-ui: 'Space Grotesk', 'Segoe UI', system-ui, sans-serif;
+
+      --ease-snap: cubic-bezier(0.2, 0.9, 0.3, 1);
+      --ease-stage: cubic-bezier(0.22, 0.88, 0.28, 1);
+
+      --kiln-luminance: 0.80;
+      --surface-opacity: 1;
+    }
+
+    body[data-contrast="high"] {
+      --ground: #060709;
+      --ground-deep: #030405;
+      --surface: #0f1217;
+      --surface-raised: #171c24;
+      --surface-hover: #212834;
+      --bone: #faf5ea;
+      --bone-soft: #dfd7c8;
+      --bone-muted: #a6a095;
+      --hairline: rgba(250, 245, 234, 0.32);
+      --hairline-strong: rgba(250, 245, 234, 0.64);
+      --hairline-active: #faf5ea;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: var(--ground);
+      color: var(--bone);
+      font-family: var(--font-ui);
+      font-size: 13px;
+      line-height: 1.35;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    button, input {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      background: none;
+      border: none;
+      cursor: pointer;
+    }
+
+    button:focus-visible,
+    [tabindex]:focus-visible,
+    input:focus-visible {
+      outline: 1.5px solid var(--bone);
+      outline-offset: 2px;
+    }
+
+    /* Subtle etched soot grain over ground */
+    .grain-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      opacity: 0.032;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+    }
+
+    /* Root application shell */
+    .app-shell {
+      position: relative;
+      z-index: 2;
+      width: 100vw;
+      height: 100vh;
+      display: grid;
+      grid-template-rows: var(--topbar-h) minmax(0, 1fr);
+      background: var(--ground);
+      transition: transform 140ms var(--ease-snap);
+    }
+
+    .app-shell.is-recoiling {
+      animation: stage-recoil 140ms var(--ease-snap);
+    }
+
+    @keyframes stage-recoil {
+      0% { transform: scale(1); }
+      38% { transform: scale(0.992) translateY(1.5px); }
+      100% { transform: scale(1); }
+    }
+
+    body[data-motion="reduced"] .app-shell.is-recoiling {
+      animation: none;
+    }
+
+    /* Top Bar — frameless hairline, honest non-clickable wordmark */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+      border-bottom: 1px solid var(--hairline);
+      background: var(--ground-deep);
+      position: relative;
+      z-index: 20;
+    }
+
+    .brand-lockup {
+      display: flex;
+      align-items: baseline;
+      gap: 14px;
+      pointer-events: none;
+    }
+
+    .brand-wordmark {
+      font-family: var(--font-display);
+      font-weight: 600;
+      font-size: 24px;
+      letter-spacing: 0.22em;
+      color: var(--bone);
+      line-height: 1;
+    }
+
+    .brand-mark {
+      width: 14px;
+      height: 14px;
+      display: block;
+      align-self: center;
+      opacity: 0.72;
+    }
+
+    .mode-nav {
+      display: flex;
+      align-items: stretch;
+      height: 100%;
+      gap: 6px;
+    }
+
+    .mode-tab {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 0 16px;
+      height: 100%;
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--bone-muted);
+      transition: color 95ms var(--ease-snap), background-color 95ms var(--ease-snap);
+    }
+
+    .mode-tab:focus-visible {
+      outline-offset: -3px;
+    }
+
+    .mode-tab:hover {
+      color: var(--bone);
+    }
+
+    .mode-tab:active {
+      transform: translateY(1px);
+    }
+
+    .mode-tab[aria-selected="true"] {
+      color: var(--bone);
+    }
+
+    .mode-tab::after {
+      content: '';
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      bottom: 0;
+      height: 1.5px;
+      background: var(--ember);
+      transform: scaleX(0);
+      transform-origin: center;
+      transition: transform 170ms var(--ease-stage);
+    }
+
+    .mode-tab[aria-selected="true"]::after {
+      transform: scaleX(1);
+    }
+
+    .tab-counter {
+      font-variant-numeric: tabular-nums;
+      font-size: 10px;
+      letter-spacing: 0.06em;
+      padding: 1px 5px;
+      border: 1px solid var(--hairline-strong);
+      color: var(--bone-soft);
+      line-height: 1.25;
+      transition: border-color 110ms var(--ease-snap), color 110ms var(--ease-snap);
+    }
+
+    .mode-tab[aria-selected="true"] .tab-counter {
+      border-color: var(--bone-soft);
+      color: var(--bone);
+    }
+
+    /* Main Stage Viewport Container */
+    .stage-viewport {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .view-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: translateY(6px);
+      transition:
+        opacity 195ms var(--ease-stage),
+        transform 195ms var(--ease-stage),
+        visibility 0ms linear 195ms;
+    }
+
+    .view-layer.is-active {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: translateY(0);
+      transition:
+        opacity 200ms var(--ease-stage),
+        transform 200ms var(--ease-stage),
+        visibility 0ms linear 0ms;
+    }
+
+    body[data-motion="reduced"] .view-layer,
+    body[data-motion="reduced"] .view-layer.is-active {
+      transform: none;
+      transition: opacity 90ms linear, visibility 0ms linear;
+    }
+
+    /* =====================================================================
+       MODE 1: FUSION TABLE & RELIC SATCHEL (2 Focal Zones)
+       ===================================================================== */
+    .table-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) var(--satchel-w);
+      height: 100%;
+      width: 100%;
+    }
+
+    /* Zone A: Living Crucible Stage */
+    .crucible-stage {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 100%;
+      min-width: 0;
+      overflow: hidden;
+      background: radial-gradient(
+        circle at 50% 41%,
+        rgba(38, 22, 18, calc(0.42 * var(--kiln-luminance))) 0%,
+        rgba(14, 17, 22, 0.92) 52%,
+        var(--ground-deep) 100%
+      );
+    }
+
+    #crucibleCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      pointer-events: none;
+    }
+
+    /* Subtle optical aperture ticks in stage corners */
+    .stage-reticle {
+      position: absolute;
+      inset: 14px;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .stage-reticle::before,
+    .stage-reticle::after {
+      content: '';
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      border-color: var(--hairline-strong);
+      border-style: solid;
+    }
+
+    .stage-reticle::before {
+      top: 0;
+      left: 0;
+      border-width: 1px 0 0 1px;
+    }
+
+    .stage-reticle::after {
+      top: 0;
+      right: 0;
+      border-width: 1px 1px 0 0;
+    }
+
+    .stage-header {
+      position: relative;
+      z-index: 4;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      padding: 22px 28px 0;
+      pointer-events: none;
+    }
+
+    .stage-title {
+      font-family: var(--font-display);
+      font-size: 19px;
+      font-weight: 500;
+      font-style: italic;
+      letter-spacing: 0.06em;
+      color: var(--bone-soft);
+    }
+
+    .stage-resonance {
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      font-variant-numeric: tabular-nums;
+      color: var(--bone-muted);
+      transition: color 140ms var(--ease-snap);
+    }
+
+    .stage-resonance.is-ready {
+      color: var(--ember-bright);
+    }
+
+    /* Central interactive fusion basin containing the core anchor and twin sockets */
+    .crucible-basin {
+      position: relative;
+      z-index: 5;
+      flex: 1 1 auto;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 144px minmax(120px, 1fr) 144px;
+      align-items: center;
+      justify-items: center;
+      padding: 0 clamp(22px, 5vw, 64px);
+    }
+
+    .crucible-core-anchor {
+      width: 196px;
+      height: 196px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      padding-bottom: 0;
+      pointer-events: none;
+    }
+
+    .core-caption {
+      position: relative;
+      transform: translateY(44px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 4px 12px;
+      background: rgba(7, 8, 10, 0.76);
+      white-space: nowrap;
+    }
+
+    .core-state-label {
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-style: italic;
+      letter-spacing: 0.08em;
+      color: var(--bone-soft);
+      text-align: center;
+      text-shadow: 0 1px 6px rgba(5, 6, 8, 0.95);
+      transition: color 160ms var(--ease-snap), opacity 160ms var(--ease-snap);
+    }
+
+    .core-state-sub {
+      margin-top: 3px;
+      font-size: 10px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--bone-muted);
+      text-align: center;
+      text-shadow: 0 1px 6px rgba(5, 6, 8, 0.95);
+    }
+
+    /* Fusion Sockets */
+    .fusion-socket {
+      position: relative;
+      width: 136px;
+      height: 152px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 10px 10px;
+      background: rgba(12, 15, 19, 0.84);
+      border: 1px solid var(--hairline-strong);
+      border-radius: 2px;
+      color: var(--bone);
+      text-align: center;
+      touch-action: none;
+      transition:
+        border-color 95ms var(--ease-snap),
+        background-color 95ms var(--ease-snap),
+        transform 95ms var(--ease-snap);
+    }
+
+    /* Optical corner hairlines on sockets */
+    .fusion-socket::before,
+    .fusion-socket::after {
+      content: '';
+      position: absolute;
+      width: 8px;
+      height: 8px;
+      border-color: var(--bone-muted);
+      border-style: solid;
+      pointer-events: none;
+      transition: border-color 95ms var(--ease-snap);
+    }
+
+    .fusion-socket::before {
+      top: -1px;
+      left: -1px;
+      border-width: 1.5px 0 0 1.5px;
+    }
+
+    .fusion-socket::after {
+      bottom: -1px;
+      right: -1px;
+      border-width: 0 1.5px 1.5px 0;
+    }
+
+    .fusion-socket:hover {
+      border-color: var(--bone-soft);
+      background: rgba(20, 24, 31, 0.92);
+    }
+
+    .fusion-socket:hover::before,
+    .fusion-socket:hover::after {
+      border-color: var(--bone);
+    }
+
+    .fusion-socket.is-drop-target {
+      border-color: var(--ember-bright);
+      background: rgba(34, 21, 19, 0.92);
+      transform: scale(1.03);
+    }
+
+    .fusion-socket.is-drop-target::before,
+    .fusion-socket.is-drop-target::after {
+      border-color: var(--ember-bright);
+    }
+
+    .fusion-socket.is-occupied {
+      border-color: var(--socket-tint, var(--hairline-active));
+      background: rgba(16, 19, 25, 0.92);
+      cursor: grab;
+    }
+
+    .fusion-socket.is-occupied:active {
+      cursor: grabbing;
+      transform: translateY(1px);
+    }
+
+    .fusion-socket.is-settling {
+      animation: socket-settle 140ms var(--ease-snap);
+    }
+
+    @keyframes socket-settle {
+      0% { transform: scale(1.06); }
+      100% { transform: scale(1); }
+    }
+
+    .socket-top {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--bone-muted);
+    }
+
+    .socket-remove {
+      width: 20px;
+      height: 20px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--bone-muted);
+      border-radius: 2px;
+      opacity: 0;
+      pointer-events: none;
+      transition: color 90ms var(--ease-snap), opacity 90ms var(--ease-snap), background-color 90ms var(--ease-snap);
+    }
+
+    .fusion-socket.is-occupied .socket-remove {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .socket-remove:hover {
+      color: var(--bone);
+      background: rgba(235, 228, 214, 0.1);
+    }
+
+    .socket-vessel-wrap {
+      width: 68px;
+      height: 68px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .socket-empty-ring {
+      width: 48px;
+      height: 48px;
+      border: 1px dashed rgba(235, 228, 214, 0.22);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--bone-muted);
+      transition: border-color 110ms var(--ease-snap), transform 110ms var(--ease-snap);
+    }
+
+    .fusion-socket.is-drop-target .socket-empty-ring {
+      border-color: var(--ember-bright);
+      transform: scale(1.1);
+    }
+
+    .socket-name {
+      width: 100%;
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 600;
+      line-height: 1.15;
+      color: var(--bone);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .socket-placeholder-label {
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--bone-muted);
+    }
+
+    /* Stage Footer: Inspection Readout & Action Controls */
+    .stage-footer {
+      position: relative;
+      z-index: 6;
+      padding: 16px 26px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      background: linear-gradient(
+        to top,
+        var(--ground-deep) 45%,
+        rgba(7, 8, 10, 0.78) 82%,
+        rgba(7, 8, 10, 0) 100%
+      );
+    }
+
+    .inspector-strip {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 16px;
+      align-items: center;
+      padding-top: 12px;
+      border-top: 1px solid var(--hairline);
+      min-height: 78px;
+    }
+
+    .inspector-icon-frame {
+      width: 58px;
+      height: 58px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--hairline-strong);
+      background: var(--surface);
+      border-radius: 2px;
+      flex-shrink: 0;
+    }
+
+    .inspector-body {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .inspector-headline {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .inspector-name {
+      font-family: var(--font-display);
+      font-size: 24px;
+      font-weight: 600;
+      line-height: 1.05;
+      color: var(--bone);
+    }
+
+    .inspector-rarity {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+
+    .inspector-synthesis-tag {
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--ember-bright);
+    }
+
+    .inspector-curse {
+      font-family: var(--font-display);
+      font-style: italic;
+      font-size: 15px;
+      color: var(--bone-soft);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .inspector-metrics {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      color: var(--bone-muted);
+    }
+
+    .inspector-metrics strong {
+      color: var(--bone);
+      font-weight: 500;
+      margin-left: 5px;
+    }
+
+    /* Action Row */
+    .action-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .action-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      height: 40px;
+      padding: 0 24px;
+      border-radius: 2px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      background: var(--bone);
+      color: var(--ground-deep);
+      border: 1px solid var(--bone);
+      transition:
+        background-color 90ms var(--ease-snap),
+        border-color 90ms var(--ease-snap),
+        color 90ms var(--ease-snap),
+        transform 90ms var(--ease-snap);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--ember);
+      border-color: var(--ember);
+      color: #0b0d10;
+    }
+
+    .btn-primary:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn-primary:disabled {
+      background: transparent;
+      border-color: var(--hairline);
+      color: var(--bone-muted);
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      height: 40px;
+      padding: 0 16px;
+      border-radius: 2px;
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      background: transparent;
+      color: var(--bone-soft);
+      border: 1px solid var(--hairline-strong);
+      transition:
+        border-color 90ms var(--ease-snap),
+        color 90ms var(--ease-snap),
+        background-color 90ms var(--ease-snap),
+        transform 90ms var(--ease-snap);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      border-color: var(--bone);
+      color: var(--bone);
+      background: rgba(235, 228, 214, 0.06);
+    }
+
+    .btn-secondary:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn-secondary:disabled {
+      opacity: 0.36;
+      cursor: not-allowed;
+    }
+
+    .fusion-feedback {
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      color: var(--bone-soft);
+      text-align: right;
+      min-height: 16px;
+      transition: color 140ms var(--ease-snap);
+    }
+
+    .fusion-feedback.is-highlight {
+      color: var(--ember-bright);
+    }
+
+    /* Zone B: Relic Satchel */
+    .satchel-zone {
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      height: 100%;
+      min-height: 0;
+      border-left: 1px solid var(--hairline);
+      background: var(--ground);
+    }
+
+    .satchel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 13px 20px;
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .satchel-heading {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+
+    .satchel-title {
+      font-family: var(--font-display);
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: var(--bone);
+    }
+
+    .satchel-count {
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.1em;
+      color: var(--bone-muted);
+    }
+
+    .sort-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 30px;
+      padding: 0 11px;
+      border: 1px solid var(--hairline-strong);
+      border-radius: 2px;
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--bone-soft);
+      background: var(--surface);
+      transition:
+        border-color 90ms var(--ease-snap),
+        color 90ms var(--ease-snap),
+        background-color 90ms var(--ease-snap),
+        transform 90ms var(--ease-snap);
+    }
+
+    .sort-btn:hover {
+      border-color: var(--bone);
+      color: var(--bone);
+      background: var(--surface-raised);
+    }
+
+    .sort-btn:active {
+      transform: translateY(1px);
+    }
+
+    .sort-mode-value {
+      color: var(--bone);
+      font-weight: 600;
+    }
+
+    .satchel-grid-scroll {
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 14px 20px 16px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(235, 228, 214, 0.22) transparent;
+    }
+
+    .satchel-grid-scroll::-webkit-scrollbar,
+    .codex-list-col::-webkit-scrollbar,
+    .codex-detail-col::-webkit-scrollbar,
+    .settings-list::-webkit-scrollbar {
+      width: 5px;
+    }
+
+    .satchel-grid-scroll::-webkit-scrollbar-track,
+    .codex-list-col::-webkit-scrollbar-track,
+    .codex-detail-col::-webkit-scrollbar-track,
+    .settings-list::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .satchel-grid-scroll::-webkit-scrollbar-thumb,
+    .codex-list-col::-webkit-scrollbar-thumb,
+    .codex-detail-col::-webkit-scrollbar-thumb,
+    .settings-list::-webkit-scrollbar-thumb {
+      background: rgba(235, 228, 214, 0.22);
+    }
+
+    .satchel-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    /* Relic Specimen Cell — strict <= 3 data points, zero static accent stripes */
+    .relic-slot {
+      position: relative;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      padding: 10px 12px 11px;
+      min-height: 134px;
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      border-radius: 2px;
+      cursor: grab;
+      touch-action: none;
+      transition:
+        background-color 95ms var(--ease-snap),
+        border-color 95ms var(--ease-snap),
+        opacity 120ms var(--ease-snap),
+        transform 95ms var(--ease-snap);
+    }
+
+    /* Subtle vitreous inner luminance on hover/selected (organic surface illumination) */
+    .relic-slot::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      background: radial-gradient(
+        circle at 50% 34%,
+        var(--relic-tint-soft, rgba(235, 228, 214, 0.14)) 0%,
+        transparent 72%
+      );
+      transition: opacity 110ms var(--ease-snap);
+    }
+
+    .relic-slot:hover {
+      background: var(--surface-hover);
+      border-color: var(--hairline-strong);
+    }
+
+    .relic-slot:hover::before {
+      opacity: 0.72;
+    }
+
+    .relic-slot:active {
+      transform: translateY(1px);
+    }
+
+    .relic-slot.is-selected {
+      background: var(--surface-raised);
+      border-color: var(--hairline-active);
+    }
+
+    .relic-slot.is-selected::before {
+      opacity: 1;
+    }
+
+    .relic-slot.is-slotted {
+      opacity: 0.46;
+      background: var(--ground-deep);
+    }
+
+    .relic-slot.is-slotted:hover,
+    .relic-slot.is-slotted.is-selected {
+      opacity: 0.74;
+    }
+
+    .relic-slot.is-dragging {
+      opacity: 0.24;
+    }
+
+    .relic-slot.is-fresh-hybrid {
+      animation: hybrid-settle 340ms var(--ease-stage);
+    }
+
+    @keyframes hybrid-settle {
+      0% { border-color: var(--ember-bright); background: #261816; }
+      100% { border-color: var(--hairline-active); background: var(--surface-raised); }
+    }
+
+    .slot-top {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .slot-rarity {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 9.5px;
+      font-weight: 600;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--relic-tint, var(--bone-soft));
+    }
+
+    .rarity-glyph {
+      width: 6px;
+      height: 6px;
+      border-radius: 1px;
+      background: var(--relic-tint, var(--bone-soft));
+      transform: rotate(45deg);
+      flex-shrink: 0;
+    }
+
+    .slot-top-right {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .slot-socket-mark {
+      font-family: var(--font-display);
+      font-size: 12px;
+      font-weight: 700;
+      width: 18px;
+      height: 18px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--bone-soft);
+      border-radius: 50%;
+      color: var(--bone);
+      line-height: 1;
+    }
+
+    .slot-socket-mark[hidden] {
+      display: none;
+    }
+
+    .pin-btn {
+      width: 24px;
+      height: 24px;
+      margin: -4px -5px -4px 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 2px;
+      color: var(--bone-muted);
+      transition: color 90ms var(--ease-snap), transform 90ms var(--ease-snap);
+    }
+
+    .pin-btn:hover {
+      color: var(--bone);
+    }
+
+    .pin-btn:active {
+      transform: scale(0.88);
+    }
+
+    .pin-btn[aria-pressed="true"] {
+      color: var(--ember);
+    }
+
+    .slot-body {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 0 8px;
+    }
+
+    .slot-icon {
+      width: 52px;
+      height: 52px;
+      flex-shrink: 0;
+      transition: transform 110ms var(--ease-snap);
+    }
+
+    .relic-slot:hover .slot-icon {
+      transform: translateY(-2px);
+    }
+
+    .slot-identity {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .slot-name {
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 600;
+      line-height: 1.08;
+      color: var(--bone);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+    }
+
+    .slot-resonance {
+      font-size: 10.5px;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.08em;
+      color: var(--bone-muted);
+    }
+
+    .slot-charge {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .charge-segments {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      flex: 1 1 auto;
+    }
+
+    .charge-seg {
+      height: 3px;
+      flex: 1 1 0;
+      background: rgba(235, 228, 214, 0.12);
+      transition: background-color 110ms var(--ease-snap);
+    }
+
+    .charge-seg.is-filled {
+      background: var(--relic-tint, var(--bone-soft));
+    }
+
+    .charge-ratio {
+      font-size: 10px;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.08em;
+      color: var(--bone-muted);
+      flex-shrink: 0;
+    }
+
+    /* =====================================================================
+       MODE 2: CODEX & KILN SETTINGS (2 Focal Zones)
+       ===================================================================== */
+    .codex-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) var(--settings-w);
+      height: 100%;
+      width: 100%;
+    }
+
+    .codex-zone {
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      height: 100%;
+      min-width: 0;
+      background: radial-gradient(
+        circle at 22% 18%,
+        rgba(46, 36, 54, calc(0.24 * var(--kiln-luminance))) 0%,
+        var(--ground-deep) 66%
+      );
+    }
+
+    .zone-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      padding: 18px 26px 14px;
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .zone-title {
+      font-family: var(--font-display);
+      font-size: 24px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      color: var(--bone);
+    }
+
+    .zone-meta {
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--bone-muted);
+    }
+
+    .codex-content {
+      min-height: 0;
+      height: 100%;
+      display: grid;
+      grid-template-columns: minmax(210px, 0.92fr) minmax(0, 1.18fr);
+      overflow: hidden;
+    }
+
+    .codex-list-col {
+      border-right: 1px solid var(--hairline);
+      overflow-y: auto;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(235, 228, 214, 0.22) transparent;
+    }
+
+    .codex-entry-btn {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 40px minmax(0, 1fr);
+      gap: 12px;
+      align-items: center;
+      text-align: left;
+      padding: 10px 12px;
+      border: 1px solid var(--hairline);
+      border-radius: 2px;
+      background: var(--surface);
+      transition:
+        border-color 95ms var(--ease-snap),
+        background-color 95ms var(--ease-snap),
+        transform 95ms var(--ease-snap);
+    }
+
+    .codex-entry-btn:hover {
+      background: var(--surface-hover);
+      border-color: var(--hairline-strong);
+    }
+
+    .codex-entry-btn:active {
+      transform: translateY(1px);
+    }
+
+    .codex-entry-btn[aria-selected="true"] {
+      background: var(--surface-raised);
+      border-color: var(--hairline-active);
+    }
+
+    .codex-entry-name {
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 600;
+      line-height: 1.1;
+      color: var(--bone);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .codex-entry-lineage {
+      margin-top: 2px;
+      font-size: 10.5px;
+      color: var(--bone-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .codex-detail-col {
+      padding: 24px 28px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 18px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(235, 228, 214, 0.22) transparent;
+    }
+
+    .codex-empty {
+      grid-column: 1 / -1;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      padding: 32px;
+      text-align: center;
+    }
+
+    .codex-empty-frame {
+      width: 96px;
+      height: 96px;
+      border: 1px dashed var(--hairline-strong);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--bone-muted);
+    }
+
+    .codex-empty-title {
+      font-family: var(--font-display);
+      font-size: 26px;
+      font-weight: 500;
+      font-style: italic;
+      color: var(--bone);
+    }
+
+    .codex-empty-note {
+      max-width: 340px;
+      font-size: 12.5px;
+      color: var(--bone-muted);
+      line-height: 1.5;
+    }
+
+    .codex-specimen-hero {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .codex-hero-plate {
+      width: 96px;
+      height: 96px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--hairline-strong);
+      background: var(--surface);
+      border-radius: 2px;
+    }
+
+    .codex-hero-name {
+      font-family: var(--font-display);
+      font-size: 32px;
+      font-weight: 600;
+      line-height: 1.05;
+      color: var(--bone);
+    }
+
+    .codex-hero-rarity {
+      margin-top: 6px;
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+
+    .codex-lineage-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      border: 1px solid var(--hairline);
+      background: var(--surface);
+      font-size: 12px;
+      color: var(--bone-soft);
+    }
+
+    .lineage-plus {
+      color: var(--ember-bright);
+      font-weight: 600;
+    }
+
+    .codex-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .stat-cell {
+      padding: 10px 12px;
+      border: 1px solid var(--hairline);
+      background: var(--surface);
+    }
+
+    .stat-label {
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--bone-muted);
+    }
+
+    .stat-value {
+      margin-top: 4px;
+      font-size: 16px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--bone);
+    }
+
+    .codex-curse-quote {
+      font-family: var(--font-display);
+      font-size: 19px;
+      font-style: italic;
+      line-height: 1.38;
+      color: var(--bone-soft);
+      padding-top: 12px;
+      border-top: 1px solid var(--hairline);
+    }
+
+    /* Zone B of Mode 2: Kiln Settings */
+    .settings-zone {
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      height: 100%;
+      border-left: 1px solid var(--hairline);
+      background: var(--ground);
+    }
+
+    .settings-list {
+      padding: 20px 24px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(235, 228, 214, 0.22) transparent;
+    }
+
+    .setting-row {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .setting-row:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .setting-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .setting-label {
+      font-family: var(--font-display);
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--bone);
+    }
+
+    .setting-readout {
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--ember-bright);
+    }
+
+    .setting-desc {
+      font-size: 12px;
+      color: var(--bone-muted);
+      line-height: 1.45;
+    }
+
+    /* Segmented Bone-Etched Toggle */
+    .segmented-control {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      border: 1px solid var(--hairline-strong);
+      border-radius: 2px;
+      background: var(--surface);
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .seg-option {
+      height: 34px;
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--bone-muted);
+      border-radius: 1px;
+      transition:
+        background-color 95ms var(--ease-snap),
+        color 95ms var(--ease-snap),
+        transform 90ms var(--ease-snap);
+    }
+
+    .seg-option:hover {
+      color: var(--bone);
+    }
+
+    .seg-option:active {
+      transform: translateY(1px);
+    }
+
+    .seg-option[aria-pressed="true"] {
+      background: var(--bone);
+      color: var(--ground-deep);
+      font-weight: 600;
+    }
+
+    /* Tactile Kiln Luminance Slider */
+    .slider-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding-top: 4px;
+    }
+
+    .kiln-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 2px;
+      background: var(--hairline-strong);
+      outline: none;
+      cursor: pointer;
+    }
+
+    .kiln-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 22px;
+      background: var(--bone);
+      border: 1px solid var(--ground-deep);
+      border-radius: 1px;
+      cursor: ew-resize;
+      transition: background-color 90ms var(--ease-snap), transform 90ms var(--ease-snap);
+    }
+
+    .kiln-slider::-webkit-slider-thumb:hover {
+      background: var(--ember-bright);
+    }
+
+    .kiln-slider::-moz-range-thumb {
+      width: 14px;
+      height: 22px;
+      background: var(--bone);
+      border: 1px solid var(--ground-deep);
+      border-radius: 1px;
+      cursor: ew-resize;
+    }
+
+    /* =====================================================================
+       ROCK-STEADY ANCHORED TOOLTIP (Zero cursor jitter, zero blur)
+       ===================================================================== */
+    .relic-tooltip {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 240px;
+      z-index: 90;
+      pointer-events: none;
+      background: #0e1116;
+      border: 1px solid var(--hairline-strong);
+      border-radius: 2px;
+      padding: 10px 13px;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 95ms var(--ease-snap), visibility 0ms linear 95ms;
+    }
+
+    .relic-tooltip.is-visible {
+      opacity: 1;
+      visibility: visible;
+      transition: opacity 95ms var(--ease-snap), visibility 0ms linear 0ms;
+    }
+
+    .relic-tooltip::before,
+    .relic-tooltip::after {
+      content: '';
+      position: absolute;
+      width: 7px;
+      height: 7px;
+      border-color: var(--bone-soft);
+      border-style: solid;
+    }
+
+    .relic-tooltip::before {
+      top: -1px;
+      left: -1px;
+      border-width: 1.5px 0 0 1.5px;
+    }
+
+    .relic-tooltip::after {
+      bottom: -1px;
+      right: -1px;
+      border-width: 0 1.5px 1.5px 0;
+    }
+
+    .tooltip-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .tooltip-name {
+      font-family: var(--font-display);
+      font-size: 19px;
+      font-weight: 600;
+      line-height: 1.05;
+      color: var(--bone);
+    }
+
+    .tooltip-rarity {
+      font-size: 9.5px;
+      font-weight: 600;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      flex-shrink: 0;
+    }
+
+    .tooltip-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      padding: 6px 0;
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .tooltip-stat-label {
+      font-size: 9px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--bone-muted);
+    }
+
+    .tooltip-stat-val {
+      margin-top: 2px;
+      font-size: 12.5px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--bone);
+    }
+
+    .tooltip-curse {
+      margin-top: 6px;
+      font-family: var(--font-display);
+      font-style: italic;
+      font-size: 13.5px;
+      line-height: 1.26;
+      color: var(--bone-soft);
+    }
+
+    .tooltip-action {
+      margin-top: 6px;
+      font-size: 9.5px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--bone-muted);
+    }
+
+    /* Floating Pointer Drag Ghost */
+    .drag-ghost {
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 120;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 12px 8px 8px;
+      background: rgba(15, 18, 24, 0.96);
+      border: 1px solid var(--bone);
+      border-radius: 2px;
+      opacity: 0;
+      visibility: hidden;
+      will-change: transform;
+    }
+
+    .drag-ghost.is-active {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .drag-ghost-icon {
+      width: 42px;
+      height: 42px;
+    }
+
+    .drag-ghost-name {
+      font-family: var(--font-display);
+      font-size: 17px;
+      font-weight: 600;
+      color: var(--bone);
+      white-space: nowrap;
+    }
+
+    /* =====================================================================
+       SPLIT-PANE RESPONSIVE LAYOUT (700x700 and narrow panes <= 980px)
+       ===================================================================== */
+    @media (max-width: 980px) {
+      :root {
+        --topbar-h: 46px;
+        --satchel-w: 312px;
+        --settings-w: 268px;
+      }
+
+      .topbar {
+        padding: 0 16px;
+      }
+
+      .brand-wordmark {
+        font-size: 20px;
+        letter-spacing: 0.18em;
+      }
+
+      .mode-tab {
+        padding: 0 11px;
+        font-size: 10px;
+        letter-spacing: 0.12em;
+      }
+
+      .stage-reticle {
+        inset: 10px;
+      }
+
+      .stage-header {
+        padding: 18px 22px 0;
+      }
+
+      .stage-title {
+        font-size: 16px;
+      }
+
+      /* Triangular alembic arrangement: crucible core above, twin sockets below */
+      .crucible-basin {
+        grid-template-columns: repeat(2, 1fr);
+        grid-template-rows: minmax(136px, 1fr) auto;
+        row-gap: 16px;
+        column-gap: 14px;
+        padding: 4px 18px 6px;
+        align-content: center;
+      }
+
+      .crucible-core-anchor {
+        grid-column: 1 / -1;
+        grid-row: 1;
+        width: 132px;
+        height: 132px;
+      }
+
+      .core-caption {
+        transform: translateY(24px);
+        padding: 3px 10px;
+      }
+
+      #socket0 {
+        grid-column: 1;
+        grid-row: 2;
+        justify-self: end;
+      }
+
+      #socket1 {
+        grid-column: 2;
+        grid-row: 2;
+        justify-self: start;
+      }
+
+      .fusion-socket {
+        width: 146px;
+        height: 112px;
+        padding: 8px 9px 8px;
+      }
+
+      .socket-vessel-wrap {
+        width: 48px;
+        height: 48px;
+      }
+
+      .socket-empty-ring {
+        width: 36px;
+        height: 36px;
+      }
+
+      .socket-name {
+        font-size: 14px;
+      }
+
+      .stage-footer {
+        padding: 10px 16px 14px;
+        gap: 10px;
+      }
+
+      .inspector-strip {
+        gap: 11px;
+        padding-top: 9px;
+        min-height: 64px;
+      }
+
+      .inspector-icon-frame {
+        width: 46px;
+        height: 46px;
+      }
+
+      .inspector-name {
+        font-size: 19px;
+      }
+
+      .inspector-curse {
+        font-size: 13px;
+        line-height: 1.24;
+        white-space: normal;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+      }
+
+      .inspector-metrics {
+        gap: 11px;
+        font-size: 10.5px;
+      }
+
+      .action-bar {
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .btn-primary {
+        height: 35px;
+        padding: 0 16px;
+        font-size: 10px;
+        letter-spacing: 0.14em;
+      }
+
+      .btn-secondary {
+        height: 35px;
+        padding: 0 11px;
+        font-size: 10px;
+        letter-spacing: 0.12em;
+      }
+
+      .fusion-feedback {
+        width: 100%;
+        text-align: left;
+        font-size: 10.5px;
+      }
+
+      /* Satchel compact precision for 700x700 */
+      .satchel-header {
+        padding: 10px 12px;
+      }
+
+      .satchel-title {
+        font-size: 17px;
+      }
+
+      .sort-btn {
+        height: 27px;
+        padding: 0 8px;
+        font-size: 9.5px;
+        gap: 5px;
+      }
+
+      .satchel-grid-scroll {
+        padding: 10px 12px 12px;
+      }
+
+      .satchel-grid {
+        gap: 8px;
+      }
+
+      .relic-slot {
+        min-height: 126px;
+        padding: 8px 9px 9px;
+      }
+
+      .slot-body {
+        gap: 6px;
+        padding: 4px 0 6px;
+      }
+
+      .slot-icon {
+        width: 40px;
+        height: 40px;
+      }
+
+      .slot-name {
+        font-size: 15px;
+      }
+
+      .slot-rarity {
+        font-size: 8.5px;
+        letter-spacing: 0.12em;
+        gap: 4px;
+      }
+
+      .slot-resonance {
+        font-size: 9.5px;
+      }
+
+      /* Codex & Settings split-pane compact */
+      .zone-header {
+        padding: 12px 16px 10px;
+      }
+
+      .zone-title {
+        font-size: 19px;
+      }
+
+      .codex-content {
+        grid-template-columns: 1fr;
+        grid-template-rows: minmax(150px, 0.44fr) minmax(0, 0.56fr);
+      }
+
+      .codex-list-col {
+        border-right: none;
+        border-bottom: 1px solid var(--hairline);
+        padding: 10px 12px;
+      }
+
+      .codex-detail-col {
+        padding: 14px 16px;
+        justify-content: flex-start;
+        gap: 12px;
+      }
+
+      .codex-hero-plate {
+        width: 68px;
+        height: 68px;
+      }
+
+      .codex-hero-name {
+        font-size: 24px;
+      }
+
+      .codex-curse-quote {
+        font-size: 16px;
+      }
+
+      .settings-list {
+        padding: 14px 16px;
+        gap: 16px;
+      }
+
+      .setting-row {
+        padding-bottom: 14px;
+        gap: 8px;
+      }
+
+      .setting-label {
+        font-size: 17px;
+      }
+
+      .relic-tooltip {
+        width: 214px;
+        padding: 10px 11px;
+      }
+    }
+  </style>
+</head>
+<body data-motion="active" data-contrast="standard">
+  <div class="grain-layer" aria-hidden="true"></div>
+
+  <div class="app-shell" id="appShell">
+    <header class="topbar">
+      <div class="brand-lockup" aria-label="BONEGLASS">
+        <svg class="brand-mark" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <path d="M10 1.5L17.5 10L10 18.5L2.5 10L10 1.5Z" stroke="#ebe4d6" stroke-width="1.2" />
+          <path d="M10 5.2L13.8 10L10 14.8L6.2 10L10 5.2Z" stroke="#e85334" stroke-width="1.1" />
+        </svg>
+        <span class="brand-wordmark">BONEGLASS</span>
+      </div>
+
+      <nav class="mode-nav" role="tablist" aria-label="Workspace modes">
+        <button
+          type="button"
+          class="mode-tab"
+          id="tabTable"
+          role="tab"
+          aria-selected="true"
+          aria-controls="viewTable"
+          data-mode="table"
+        >
+          <span>Fusion Table</span>
+        </button>
+        <button
+          type="button"
+          class="mode-tab"
+          id="tabCodex"
+          role="tab"
+          aria-selected="false"
+          aria-controls="viewCodex"
+          data-mode="codex"
+        >
+          <span>Codex &amp; Settings</span>
+          <span class="tab-counter" id="codexTabCount">0</span>
+        </button>
+      </nav>
+    </header>
+
+    <main class="stage-viewport">
+      <!-- MODE 1: RELIC SATCHEL & FUSION TABLE -->
+      <section class="view-layer is-active" id="viewTable" role="tabpanel" aria-labelledby="tabTable">
+        <div class="table-layout">
+          <!-- ZONE A: LIVING CRUCIBLE STAGE -->
+          <div class="crucible-stage" id="crucibleStage">
+            <canvas id="crucibleCanvas" aria-hidden="true"></canvas>
+            <div class="stage-reticle" aria-hidden="true"></div>
+
+            <div class="stage-header">
+              <div class="stage-title">Kiln Crucible</div>
+              <div class="stage-resonance" id="stageResonance">Awaiting Vessels</div>
+            </div>
+
+            <div class="crucible-basin" id="crucibleBasin">
+              <div
+                class="fusion-socket"
+                id="socket0"
+                data-socket="0"
+                tabindex="0"
+                role="button"
+                aria-label="Fusion Socket I empty"
+              >
+                <div class="socket-top">
+                  <span>Socket I</span>
+                  <button
+                    type="button"
+                    class="socket-remove"
+                    data-remove-socket="0"
+                    aria-label="Remove relic from Socket I"
+                    tabindex="-1"
+                  >
+                    <svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+                      <path d="M2.5 2.5L9.5 9.5M9.5 2.5L2.5 9.5" stroke="currentColor" stroke-width="1.3" />
+                    </svg>
+                  </button>
+                </div>
+                <div class="socket-vessel-wrap" id="socketVessel0"></div>
+                <div class="socket-name" id="socketLabel0">
+                  <span class="socket-placeholder-label">Drop Glass</span>
+                </div>
+              </div>
+
+              <div class="crucible-core-anchor" id="crucibleCoreAnchor">
+                <div class="core-caption">
+                  <div class="core-state-label" id="coreStateLabel">Cold Basin</div>
+                  <div class="core-state-sub" id="coreStateSub">Pair Two Relics</div>
+                </div>
+              </div>
+
+              <div
+                class="fusion-socket"
+                id="socket1"
+                data-socket="1"
+                tabindex="0"
+                role="button"
+                aria-label="Fusion Socket II empty"
+              >
+                <div class="socket-top">
+                  <span>Socket II</span>
+                  <button
+                    type="button"
+                    class="socket-remove"
+                    data-remove-socket="1"
+                    aria-label="Remove relic from Socket II"
+                    tabindex="-1"
+                  >
+                    <svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+                      <path d="M2.5 2.5L9.5 9.5M9.5 2.5L2.5 9.5" stroke="currentColor" stroke-width="1.3" />
+                    </svg>
+                  </button>
+                </div>
+                <div class="socket-vessel-wrap" id="socketVessel1"></div>
+                <div class="socket-name" id="socketLabel1">
+                  <span class="socket-placeholder-label">Drop Glass</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="stage-footer">
+              <div class="inspector-strip" id="inspectorStrip" aria-live="polite">
+                <div class="inspector-icon-frame" id="inspectorIcon"></div>
+                <div class="inspector-body">
+                  <div class="inspector-headline">
+                    <span class="inspector-name" id="inspectorName">Marrow Bell</span>
+                    <span class="inspector-rarity" id="inspectorRarity">Cursed</span>
+                    <span class="inspector-synthesis-tag" id="inspectorSynthTag"></span>
+                  </div>
+                  <div class="inspector-curse" id="inspectorCurse"></div>
+                  <div class="inspector-metrics" id="inspectorMetrics"></div>
+                </div>
+              </div>
+
+              <div class="action-bar">
+                <div class="action-group">
+                  <button type="button" class="btn-primary" id="btnFuse" disabled>
+                    <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                      <path d="M8 1.5L14.5 8L8 14.5L1.5 8L8 1.5Z" stroke="currentColor" stroke-width="1.4" />
+                      <circle cx="8" cy="8" r="2.1" fill="currentColor" />
+                    </svg>
+                    <span>Fuse</span>
+                  </button>
+                  <button type="button" class="btn-secondary" id="btnClear" disabled>Clear</button>
+                  <button type="button" class="btn-secondary" id="btnReset">Reset</button>
+                </div>
+                <div class="fusion-feedback" id="fusionFeedback" role="status" aria-live="polite"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ZONE B: RELIC SATCHEL -->
+          <aside class="satchel-zone" aria-label="Relic Satchel">
+            <div class="satchel-header">
+              <div class="satchel-heading">
+                <h2 class="satchel-title">Satchel</h2>
+                <span class="satchel-count" id="satchelCount">8</span>
+              </div>
+              <button type="button" class="sort-btn" id="btnSort" aria-label="Cycle satchel sort order">
+                <svg width="12" height="12" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+                  <path d="M2 3.5H12M3.5 7H10.5M5.5 10.5H8.5" stroke="currentColor" stroke-width="1.3" />
+                </svg>
+                <span>Sort</span>
+                <span class="sort-mode-value" id="sortModeLabel">Origin</span>
+              </button>
+            </div>
+
+            <div class="satchel-grid-scroll" id="satchelScroll">
+              <div class="satchel-grid" id="satchelGrid" role="listbox" aria-label="Collected glass relics"></div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- MODE 2: CODEX & SETTINGS -->
+      <section class="view-layer" id="viewCodex" role="tabpanel" aria-labelledby="tabCodex" aria-hidden="true" inert>
+        <div class="codex-layout">
+          <!-- ZONE A: DISCOVERED FUSIONS CODEX -->
+          <div class="codex-zone">
+            <div class="zone-header">
+              <h2 class="zone-title">Amalgam Codex</h2>
+              <span class="zone-meta" id="codexProgress">0 Discovered</span>
+            </div>
+            <div class="codex-content" id="codexContent"></div>
+          </div>
+
+          <!-- ZONE B: LIVE KILN SETTINGS -->
+          <aside class="settings-zone" aria-label="Kiln Settings">
+            <div class="zone-header">
+              <h2 class="zone-title">Kiln Settings</h2>
+              <span class="zone-meta">Live Optics</span>
+            </div>
+
+            <div class="settings-list">
+              <!-- Setting 1: Crucible Motion -->
+              <div class="setting-row">
+                <div class="setting-head">
+                  <label class="setting-label" id="lblMotion">Crucible Motion</label>
+                  <span class="setting-readout" id="valMotion">Active</span>
+                </div>
+                <p class="setting-desc">
+                  Controls molten vortex drift, floating ash embers, and fusion impact recoil.
+                </p>
+                <div class="segmented-control" role="group" aria-labelledby="lblMotion">
+                  <button
+                    type="button"
+                    class="seg-option"
+                    data-setting="motion"
+                    data-value="active"
+                    aria-pressed="true"
+                  >
+                    Active
+                  </button>
+                  <button
+                    type="button"
+                    class="seg-option"
+                    data-setting="motion"
+                    data-value="reduced"
+                    aria-pressed="false"
+                  >
+                    Reduced
+                  </button>
+                </div>
+              </div>
+
+              <!-- Setting 2: Specimen Contrast -->
+              <div class="setting-row">
+                <div class="setting-head">
+                  <label class="setting-label" id="lblContrast">Specimen Contrast</label>
+                  <span class="setting-readout" id="valContrast">Standard</span>
+                </div>
+                <p class="setting-desc">
+                  Sharpens etched hairlines, glass charge gauges, and ink luminance across both views.
+                </p>
+                <div class="segmented-control" role="group" aria-labelledby="lblContrast">
+                  <button
+                    type="button"
+                    class="seg-option"
+                    data-setting="contrast"
+                    data-value="standard"
+                    aria-pressed="true"
+                  >
+                    Standard
+                  </button>
+                  <button
+                    type="button"
+                    class="seg-option"
+                    data-setting="contrast"
+                    data-value="high"
+                    aria-pressed="false"
+                  >
+                    High
+                  </button>
+                </div>
+              </div>
+
+              <!-- Setting 3: Kiln Luminance -->
+              <div class="setting-row">
+                <div class="setting-head">
+                  <label class="setting-label" for="sliderLuminance">Kiln Luminance</label>
+                  <span class="setting-readout" id="valLuminance">80%</span>
+                </div>
+                <p class="setting-desc">
+                  Modulates furnace ember glow and optical refraction brightness inside the crucible.
+                </p>
+                <div class="slider-wrap">
+                  <input
+                    type="range"
+                    id="sliderLuminance"
+                    class="kiln-slider"
+                    min="35"
+                    max="100"
+                    step="5"
+                    value="80"
+                    aria-label="Kiln Luminance percentage"
+                  />
+                </div>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Rock-Steady Anchored Tooltip -->
+  <div class="relic-tooltip" id="relicTooltip" role="tooltip" aria-hidden="true">
+    <div class="tooltip-header">
+      <div class="tooltip-name" id="ttName"></div>
+      <div class="tooltip-rarity" id="ttRarity"></div>
+    </div>
+    <div class="tooltip-stats" id="ttStats"></div>
+    <div class="tooltip-curse" id="ttCurse"></div>
+    <div class="tooltip-action" id="ttAction"></div>
+  </div>
+
+  <!-- Pointer Drag Floating Ghost -->
+  <div class="drag-ghost" id="dragGhost" aria-hidden="true">
+    <div class="drag-ghost-icon" id="dragGhostIcon"></div>
+    <div class="drag-ghost-name" id="dragGhostName"></div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* =====================================================================
+         RARITY METADATA & INITIAL 8 CURSED GLASS RELICS
+         ===================================================================== */
+      const RARITIES = {
+        relic:    { label: 'Relic',    rank: 1, color: '#d8cfc0', soft: 'rgba(216, 207, 192, 0.16)' },
+        cursed:   { label: 'Cursed',   rank: 2, color: '#69d4a6', soft: 'rgba(105, 212, 166, 0.17)' },
+        volatile: { label: 'Volatile', rank: 3, color: '#e85334', soft: 'rgba(232, 83, 52, 0.19)' },
+        mythic:   { label: 'Mythic',   rank: 4, color: '#c5a6f0', soft: 'rgba(197, 166, 240, 0.19)' },
+        amalgam:  { label: 'Amalgam',  rank: 5, color: '#ff9666', soft: 'rgba(255, 150, 102, 0.22)' }
+      };
+
+      const BASE_RELICS = [
+        {
+          id: 'marrow-bell',
+          originIndex: 0,
+          name: 'Marrow Bell',
+          rarity: 'cursed',
+          charge: 3,
+          maxCharge: 4,
+          resonance: 14,
+          fracture: 22,
+          heat: 2,
+          tint: '#69d4a6',
+          accent: '#cff7e4',
+          iconType: 'bell',
+          curse: 'Rings when struck, shattering nearby wards into sharp vitreous dust.'
+        },
+        {
+          id: 'moth-ampoule',
+          originIndex: 1,
+          name: 'Moth Ampoule',
+          rarity: 'relic',
+          charge: 4,
+          maxCharge: 4,
+          resonance: 9,
+          fracture: 12,
+          heat: 1,
+          tint: '#d8cfc0',
+          accent: '#fbf4e4',
+          iconType: 'moth',
+          curse: 'Releases ash-wings on dodge, blinding pursuing husks in pale dust.'
+        },
+        {
+          id: 'kiln-molar',
+          originIndex: 2,
+          name: 'Kiln Molar',
+          rarity: 'volatile',
+          charge: 2,
+          maxCharge: 3,
+          resonance: 21,
+          fracture: 38,
+          heat: 4,
+          tint: '#e85334',
+          accent: '#ffad85',
+          iconType: 'molar',
+          curse: 'Every third strike superheats bone shards into molten arcs.'
+        },
+        {
+          id: 'weeping-lens',
+          originIndex: 3,
+          name: 'Weeping Lens',
+          rarity: 'cursed',
+          charge: 5,
+          maxCharge: 5,
+          resonance: 12,
+          fracture: 15,
+          heat: 2,
+          tint: '#72cfc7',
+          accent: '#d8faf6',
+          iconType: 'lens',
+          curse: 'Reveals hairline stress fractures in armored foes for doubled crits.'
+        },
+        {
+          id: 'thorn-carafe',
+          originIndex: 4,
+          name: 'Thorn Carafe',
+          rarity: 'volatile',
+          charge: 2,
+          maxCharge: 4,
+          resonance: 18,
+          fracture: 31,
+          heat: 3,
+          tint: '#df6249',
+          accent: '#f8c3ae',
+          iconType: 'thorn',
+          curse: 'Converts spilled vitality into orbiting slivers of blown obsidian.'
+        },
+        {
+          id: 'hollow-hourglass',
+          originIndex: 5,
+          name: 'Hollow Hourglass',
+          rarity: 'mythic',
+          charge: 1,
+          maxCharge: 3,
+          resonance: 27,
+          fracture: 44,
+          heat: 5,
+          tint: '#c5a6f0',
+          accent: '#f0e5ff',
+          iconType: 'hourglass',
+          curse: 'Draws bone-ash upward to rewind a single fatal crack per descent.'
+        },
+        {
+          id: 'ribcage-lantern',
+          originIndex: 6,
+          name: 'Ribcage Lantern',
+          rarity: 'relic',
+          charge: 3,
+          maxCharge: 5,
+          resonance: 11,
+          fracture: 18,
+          heat: 2,
+          tint: '#cfc6b5',
+          accent: '#f7efe0',
+          iconType: 'lantern',
+          curse: 'Anneals adjacent vessels between rooms, restoring spent durability.'
+        },
+        {
+          id: 'vesper-spire',
+          originIndex: 7,
+          name: 'Vesper Spire',
+          rarity: 'mythic',
+          charge: 3,
+          maxCharge: 3,
+          resonance: 24,
+          fracture: 29,
+          heat: 4,
+          tint: '#b291e6',
+          accent: '#eadfff',
+          iconType: 'spire',
+          curse: 'Pulls stray hexes inward and vents them as refracted dusk beams.'
+        }
+      ];
+
+      /* Curated recipe names & curses for memorable pairs */
+      const NAMED_FUSIONS = {
+        'kiln-molar|marrow-bell': {
+          name: 'Slag Chime',
+          curse: 'Tolls in molten harmonics, melting bone shields into white-hot droplets.'
+        },
+        'marrow-bell|moth-ampoule': {
+          name: 'Silent Belfry',
+          curse: 'Muted wingbeats ripple outward as deafening glass shockwaves.'
+        },
+        'marrow-bell|weeping-lens': {
+          name: 'Tearful Toller',
+          curse: 'Each chime condenses mercury tears that split enemies along fault lines.'
+        },
+        'marrow-bell|thorn-carafe': {
+          name: 'Briar Clapper',
+          curse: 'Rings with barbed echoes that lash everything within earshot.'
+        },
+        'hollow-hourglass|marrow-bell': {
+          name: 'Knell of Returning',
+          curse: 'Replays the loudest strike of the room three heartbeats later.'
+        },
+        'marrow-bell|ribcage-lantern': {
+          name: 'Ossuary Vesper',
+          curse: 'Hums beneath the ribs, mending cracked glass whenever a foe falls.'
+        },
+        'marrow-bell|vesper-spire': {
+          name: 'Cathedral Needle',
+          curse: 'Channels resonant chimes into a piercing beam of pale dusk.'
+        },
+        'kiln-molar|moth-ampoule': {
+          name: 'Cinderwing Phial',
+          curse: 'Scatters glowing embers with every dash, igniting trailing ash.'
+        },
+        'moth-ampoule|weeping-lens': {
+          name: 'Blind-Wing Ocular',
+          curse: 'Phantoms blinded by moth ash take gleaming specular critical blows.'
+        },
+        'moth-ampoule|thorn-carafe': {
+          name: 'Nettle Chrysalis',
+          curse: 'Sheds razor glass scales whenever the bearer slips past danger.'
+        },
+        'hollow-hourglass|moth-ampoule': {
+          name: 'Ephemera Vial',
+          curse: 'Suspends dodging silhouettes in glass dust to bait enemy strikes.'
+        },
+        'moth-ampoule|ribcage-lantern': {
+          name: 'Nocturne Cage',
+          curse: 'Attracts drifting curses into the lantern flame to feed charge.'
+        },
+        'moth-ampoule|vesper-spire': {
+          name: 'Dusk-Moth Reliquary',
+          curse: 'Spins a pale halo of refracted wings that deflects stray hexes.'
+        },
+        'kiln-molar|weeping-lens': {
+          name: 'Vitreous Sear',
+          curse: 'Focuses furnace light through tears to scorch exposed fissures.'
+        },
+        'kiln-molar|thorn-carafe': {
+          name: 'Crucible Bramble',
+          curse: 'Blood-forged glass thorns ignite on contact and detonate into slag.'
+        },
+        'hollow-hourglass|kiln-molar': {
+          name: 'Ember Rewind',
+          curse: 'Melts broken moments back into raw furnace charge at fatal heat.'
+        },
+        'kiln-molar|ribcage-lantern': {
+          name: 'Hearth Sternum',
+          curse: 'Keeps the furnace core white-hot, doubling thermal output on low charge.'
+        },
+        'kiln-molar|vesper-spire': {
+          name: 'Kiln Obelisk',
+          curse: 'Siphons nocturnal curses straight into incandescent bone lances.'
+        },
+        'thorn-carafe|weeping-lens': {
+          name: 'Splinter Gaze',
+          curse: 'Marks foes with weeping shards that bloom into brambles on crit.'
+        },
+        'hollow-hourglass|weeping-lens': {
+          name: 'Sands of Sight',
+          curse: 'Freezes cracked foes for a blink while exposing their core.'
+        },
+        'ribcage-lantern|weeping-lens': {
+          name: 'Watchman Prism',
+          curse: 'Casts a pale refraction cone that mends optics and weakens armor.'
+        },
+        'vesper-spire|weeping-lens': {
+          name: 'Sorrow Astrolabe',
+          curse: 'Bends incoming hexes through mercury lenses back toward their caster.'
+        },
+        'hollow-hourglass|thorn-carafe': {
+          name: 'Withered Thicket',
+          curse: 'Regrows shattered thorns from reversed ash each time a blade lands.'
+        },
+        'ribcage-lantern|thorn-carafe': {
+          name: 'Bramble Ossuary',
+          curse: 'Weaves glowing rib-thorns that drink vitality to anneal glass.'
+        },
+        'thorn-carafe|vesper-spire': {
+          name: 'Spire of Barbs',
+          curse: 'Lances curses outward along jagged obsidian glass branches.'
+        },
+        'hollow-hourglass|ribcage-lantern': {
+          name: 'Perpetual Wick',
+          curse: 'Burns backward through spent ash, refilling charges across rooms.'
+        },
+        'hollow-hourglass|vesper-spire': {
+          name: 'Eclipse Pendulum',
+          curse: 'Halts dusk in mid-swing, turning absorbed hexes into frozen beams.'
+        },
+        'ribcage-lantern|vesper-spire': {
+          name: 'Reliquary Beacon',
+          curse: 'Radiates calm furnace light that converts curses into steady resonance.'
+        }
+      };
+
+      /* =====================================================================
+         CUSTOM HAND-DRAWN SVG ICON GENERATOR (8 BASE + SYNTHESIZED HYBRIDS)
+         ===================================================================== */
+      let svgUidCounter = 0;
+
+      function buildRelicSvg(relic) {
+        const uid = 'g' + (++svgUidCounter);
+        const t1 = relic.tint || '#d8cfc0';
+        const t2 = relic.accent || '#fbf4e4';
+        const secondary = relic.tintB || t1;
+
+        if (relic.isHybrid) {
+          return buildHybridSvg(relic, uid, t1, secondary, t2);
+        }
+
+        const defs = `
+          <defs>
+            <linearGradient id="${uid}" x1="18%" y1="10%" x2="82%" y2="92%">
+              <stop offset="0%" stop-color="${t2}" stop-opacity="0.34" />
+              <stop offset="52%" stop-color="${t1}" stop-opacity="0.22" />
+              <stop offset="100%" stop-color="${t1}" stop-opacity="0.06" />
+            </linearGradient>
+          </defs>
+        `;
+
+        switch (relic.iconType) {
+          case 'bell':
+            return `<svg viewBox="0 0 64 64" fill="none" width="100%" height="100%" aria-hidden="true">
+              ${defs}
+              <circle cx="32" cy="11" r="4" stroke="#ebe4d6" stroke-width="1.35" />
+              <path d="M22 25C22 18 26.2 14.5 32 14.5C37.8 14.5 42 18 42 25L46 44.5C46.5 46.8 44.8 49 42.4 49H21.6C19.2 49 17.5 46.8 18 44.5L22 25Z" fill="url(#${uid})" stroke="${t1}" stroke-width="1.5" />
+              <path d="M25.5 22C25 27 23.5 34 22.5 41" stroke="${t2}" stroke-opacity="0.72" stroke-width="1.15" stroke-linecap="round" />
+              <line x1="32" y1="16" x2="32" y2="39" stroke="#ebe4d6" stroke-opacity="0.6" stroke-width="1.1" />
+              <path d="M29.4 40.5C28.2 41.5 28.5 44 30.2 44.2C31.2 44.3 31.6 45.4 32 45.4C32.4 45.4 32.8 44.3 33.8 44.2C35.5 44 35.8 41.5 34.6 40.5C33.6 39.6 30.4 39.6 29.4 40.5Z" fill="#ebe4d6" />
+              <path d="M39 36L42.5 39.5L40 43.5" stroke="#ebe4d6" stroke-opacity="0.55" stroke-width="1" />
+              <ellipse cx="32" cy="49" rx="13" ry="2.6" stroke="${t1}" stroke-opacity="0.6" stroke-width="1.1" />
+            </svg>`;
+
+          case 'moth':
+            return `<svg viewBox="0 0 64 64" fill="none" width="100%" height="100%" aria-hidden="true">
+              ${defs}
+              <rect x="27" y="8" width="10" height="5.5" rx="1" fill="#2c2620" stroke="#ebe4d6" stroke-width="1.2" />
+              <path d="M28.5 13.5V19.5C21 24 16 32.5 16 41C16 49.5 23 55 32 55C41 55 48 49.5 48 41C48 32.5 43 24 35.5 19.5V13.5H28.5Z" fill="url(#${uid})" stroke="${t1}" stroke-width="1.5" />
+              <path d="M21 37C21 31 24 25.5 27.5 22.5" stroke="${t2}" stroke-opacity="0.7" stroke-width="1.15" stroke-linecap="round" />
+              <path d="M32 32C27.5 28 22.5 29.5 22 34C21.5 38.2 26 41.5 31.2 40.2C27 42.5 26 46 28.5 47.5C30.4 48.6 31.7 46 32 43.2C32.3 46 33.6 48.6 35.5 47.5C38 46 37 42.5 32.8 40.2C38 41.5 42.5 38.2 42 34C41.5 29.5 36.5 28 32 32Z" fill="#ebe4d6" fill-opacity="0.86" />
+              <circle cx="26.8" cy="34.8" r="1.4" fill="#12151a" />
+              <circle cx="37.2" cy="34.8" r="1.4" fill="#12151a" />
+              <path d="M30.5 31L28.5 27.2M33.5 31L35.5 27.2" stroke="#ebe4d6" stroke-width="1" stroke-linecap="round" />
+            </svg>`;
+
+          case 'molar':
+            return `<svg viewBox="0 0 64 64" fill="none" width="100%" height="100%" aria-hidden="true">
+              ${defs}
+              <path d="M19 14H45L42 42C41.2 49 37 53.5 32 53.5C27 53.5 22.8 49 22 42L19 14Z" fill="url(#${uid})" stroke="${t1}" stroke-width="1.5" />
+              <ellipse cx="32" cy="14" rx="13" ry="2.8" stroke="#ebe4d6" stroke-opacity="0.65" stroke-width="1.15" />
+              <path d="M22.5 36C26 34 30 37.2 34 35.5C37.5 34 40 35.5 42 36.2L41.4 42.5C40.7 48.2 36.8 52 32 52C27.2 52 23.3 48.2 22.6 42.5L22.5 36Z" fill="${t1}" fill-opacity="0.34" />
+              <path d="M25.5 26.5C25.5 23.2 28.5 22 30.8 23.4C31.6 23.9 32.4 23.9 33.2 23.4C35.5 22 38.5 23.2 38.5 26.5C38.5 30.2 36.5 32.5 36.2 37.5C36 40.5 34.2 41 33.5 38.2L32.8 34.8H31.2L30.5 38.2C29.8 41 28 40.5 27.8 37.5C27.5 32.5 25.5 30.2 25.5 26.5Z" fill="#ebe4d6" />
+              <path d="M32 24.5L30.8 29L33 32" stroke="#e85334" stroke-width="1.25" stroke-linecap="round" />
+              <path d="M22.5 19.5L24.2 33" stroke="${t2}" stroke-opacity="0.68" stroke-width="1.1" stroke-linecap="round" />
+            </svg>`;
+
+          case 'lens':
+            return `<svg viewBox="0 0 64 64" fill="none" width="100%" height="100%" aria-hidden="true">
+              ${defs}
+              <circle cx="32" cy="30" r="18.5" fill="url(#${uid})" stroke="${t1}" stroke-width="1.5" />
+              <circle cx="32" cy="30" r="14.5" stroke="#ebe4d6" stroke-opacity="0.38" stroke-width="1" />
+              <path d="M20 24C22 18.5 26.8 15.5 32 15.5" stroke="${t2}" stroke-opacity="0.78" stroke-width="1.25" stroke-linecap="round" />
+              <ellipse cx="32" cy="30" rx="9" ry="5.5" stroke="#ebe4d6" stroke-width="1.25" />
+              <ellipse cx="32" cy="30" rx="2.1" ry="5" fill="#ebe4d6" />
+              <path d="M32 48.5V56.5" stroke="#ebe4d6" stroke-width="1.5" stroke-linecap="round" />
+              <path d="M27 42C27 40.4 28.4 38.8 28.4 38.8C28.4 38.8 29.8 40.4 29.8 42C29.8 42.9 29.2 43.5 28.4 43.5C27.6 43.5 27 42.9 27 42Z" fill="${t2}" />
+              <path d="M35.5 40C35.5 38.8 36.5 37.5 36.5 37.5C36.5 37.5 37.5 38.8 37.5 40C37.5 40.7 37.1 41.2 36.5 41.2C35.9 41.2 35.5 40.7 35.5 40Z" fill="${t2}" />
+            </svg>`;
+
+          case 'thorn':
+            return `<svg viewBox="0 0 64 64" fill="none" width="100%" height="100%" aria-hidden="true">
+              ${defs}
+              <path d="M27.5 9H36.5L35.2 20.5C41.8 24.5 45.5 31.8 44.5 40.5C43.7 48 38.5 54 32 54C25.5 54 20.3 48 19.5 40.5C18.5 31.8 22.2 24.5 28.8 20.5L27.5 9Z" fill="url(#${uid})" stroke="${t1}" stroke-width="1.5" />
+              <path d="M26 9H38" stroke="#ebe4d6" stroke-width="1.5" stroke-linecap="round" />
+              <path d="M23.5 31C27.5 35 37 33 41 40.5" stroke="#ebe4d6" stroke-width="1.35" stroke-linecap="round" />
+              <path d="M40.5 28.5C35.5 33 27 38.5 23 45" stroke="#ebe4d6" stroke-width="1.35" stroke-linecap="round" />
+              <path d="M27 33.5L24.5 30M36.5 35.5L39.5 33M28.5 40.5L26 43.5" stroke="#ebe4d6" stroke-width="1.2" stroke-linecap="round" />
+              <path d="M32 39.5C32 39.5 35.5 43.5 35.5 46.2C35.5 48.2 33.9 49.8 32 49.8C30.1 49.8 28.5 48.2 28.5 46.2C28.5 43.5 32 39.5 32 39.5Z" fill="${t1}" />
+              <path d="M23 36C23 31 25 26 28.5 23.5" stroke="${t2}" stroke-opacity="0.65" stroke-width="1.1" stroke-linecap="round" />
+            </svg>`;
+
+          case 'hourglass':
+            return `<svg viewBox="0 0 64 64" fill="none" width="100%" height="100%" aria-hidden="true">
+              ${defs}
+              <line x1="18" y1="10" x2="46" y2="10" stroke="#ebe4d6" stroke-width="1.7" stroke-linecap="round" />
+              <line x1="18" y1="54" x2="46" y2="54" stroke="#ebe4d6" stroke-width="1.7" stroke-linecap="round" />
+              <path d="M22 10.5V16.5C22 23.5 28.5 27.5 30 32C28.5 36.5 22 40.5 22 47.5V53.5H42V47.5C42 40.5 35.5 36.5 34 32C35.5 27.5 42 23.5 42 16.5V10.5H22Z" fill="url(#${uid})" stroke="${t1}" stroke-width="1.5" />
+              <path d="M26 20.5H38C36.8 24.5 33.8 27 32 29C30.2 27 27.2 24.5 26 20.5Z" fill="${t2}" fill-opacity="0.78" />
+              <path d="M25.5 52L32 44.5L38.5 52H25.5Z" fill="#ebe4d6" fill-opacity="0.82" />
+              <line x1="32" y1="30" x2="32" y2="44.5" stroke="#ebe4d6" stroke-dasharray="2 2.2" stroke-width="1.2" />
+              <rect x="28.2" y="30.5" width="7.6" height="3" rx="1" fill="#ebe4d6" />
+            </svg>`;
+
+          case 'lantern':
+            return `<svg viewBox="0 0 64 64" fill="none" width="100%" height="100%" aria-hidden="true">
+              ${defs}
+              <circle cx="32" cy="10" r="3.5" stroke="#ebe4d6" stroke-width="1.3" />
+              <path d="M22 19C22 15.5 26.5 13.5 32 13.5C37.5 13.5 42 15.5 42 19L45 45C45 49.5 39.2 53 32 53C24.8 53 19 49.5 19 45L22 19Z" fill="url(#${uid})" stroke="${t1}" stroke-width="1.5" />
+              <path d="M21 26C25 28 28.5 28.5 30 28.5M43 26C39 28 35.5 28.5 34 28.5" stroke="#ebe4d6" stroke-width="1.3" stroke-linecap="round" />
+              <path d="M20.2 34C24.5 36.2 28.5 36.8 30 36.8M43.8 34C39.5 36.2 35.5 36.8 34 36.8" stroke="#ebe4d6" stroke-width="1.3" stroke-linecap="round" />
+              <path d="M20.5 42C24.8 44 28.5 44.5 30 44.5M43.5 42C39.2 44 35.5 44.5 34 44.5" stroke="#ebe4d6" stroke-width="1.3" stroke-linecap="round" />
+              <path d="M32 25.5C32 25.5 35.2 30.2 35.2 32.8C35.2 34.7 33.8 36.2 32 36.2C30.2 36.2 28.8 34.7 28.8 32.8C28.8 30.2 32 25.5 32 25.5Z" fill="#ff9868" />
+              <circle cx="32" cy="33.2" r="1.4" fill="#fff6e6" />
+            </svg>`;
+
+          case 'spire':
+          default:
+            return `<svg viewBox="0 0 64 64" fill="none" width="100%" height="100%" aria-hidden="true">
+              ${defs}
+              <path d="M28.5 13C29.8 10.5 34.2 10.5 35.5 13C34.2 15.2 29.8 15.2 28.5 13Z" stroke="#ebe4d6" stroke-width="1.2" />
+              <path d="M32 7L34.5 15L43 39.5L32 56L21 39.5L29.5 15L32 7Z" fill="url(#${uid})" stroke="${t1}" stroke-width="1.5" />
+              <path d="M32 15.5V54" stroke="${t2}" stroke-opacity="0.48" stroke-width="1" />
+              <path d="M24.5 37.5L32 29.5L39.5 37.5L32 45.5L24.5 37.5Z" stroke="#ebe4d6" stroke-width="1.25" />
+              <circle cx="32" cy="37.5" r="2.2" fill="${t2}" />
+              <circle cx="32" cy="24" r="1.3" fill="#ebe4d6" />
+              <path d="M27.5 13.5C25.2 12 24.5 9.5 26 7.5C26 9.8 27.6 11.4 30 11.8" stroke="#ebe4d6" stroke-width="1.15" stroke-linecap="round" />
+              <path d="M36.5 13.5C38.8 12 39.5 9.5 38 7.5C38 9.8 36.4 11.4 34 11.8" stroke="#ebe4d6" stroke-width="1.15" stroke-linecap="round" />
+            </svg>`;
+        }
+      }
+
+      function buildHybridSvg(relic, uid, tintA, tintB, highlight) {
+        const variant = (relic.hybridVariant || 0) % 3;
+        const defs = `
+          <defs>
+            <linearGradient id="${uid}" x1="12%" y1="12%" x2="88%" y2="88%">
+              <stop offset="0%" stop-color="${tintA}" stop-opacity="0.42" />
+              <stop offset="50%" stop-color="${highlight}" stop-opacity="0.22" />
+              <stop offset="100%" stop-color="${tintB}" stop-opacity="0.42" />
+            </linearGradient>
+          </defs>
+        `;
+
+        if (variant === 0) {
+          /* Twin-chambered fused alembic */
+          return `<svg viewBox="0 0 64 64" fill="none" width="100%" height="100%" aria-hidden="true">
+            ${defs}
+            <path d="M25 11H39L37 22C44 25.5 48.5 32.5 47 41C45.5 48.5 39.5 53.5 32 53.5C24.5 53.5 18.5 48.5 17 41C15.5 32.5 20 25.5 27 22L25 11Z" fill="url(#${uid})" stroke="${tintA}" stroke-width="1.5" />
+            <path d="M32 13V53" stroke="#ebe4d6" stroke-opacity="0.72" stroke-width="1.15" stroke-dasharray="3 2.5" />
+            <circle cx="26.5" cy="38" r="5.5" stroke="${tintA}" stroke-width="1.25" />
+            <circle cx="37.5" cy="38" r="5.5" stroke="${tintB}" stroke-width="1.25" />
+            <path d="M32 25L36.5 32L32 39L27.5 32L32 25Z" fill="#ebe4d6" fill-opacity="0.88" />
+            <path d="M21.5 34C21.5 29.5 24 25.5 27.5 23.5" stroke="#fff6e6" stroke-opacity="0.75" stroke-width="1.15" stroke-linecap="round" />
+            <line x1="23" y1="11" x2="41" y2="11" stroke="#ebe4d6" stroke-width="1.5" stroke-linecap="round" />
+          </svg>`;
+        }
+
+        if (variant === 1) {
+          /* Crowned prism reliquary */
+          return `<svg viewBox="0 0 64 64" fill="none" width="100%" height="100%" aria-hidden="true">
+            ${defs}
+            <path d="M32 8L47 26L41 53H23L17 26L32 8Z" fill="url(#${uid})" stroke="${tintB}" stroke-width="1.5" />
+            <path d="M17 26H47" stroke="${tintA}" stroke-opacity="0.7" stroke-width="1.2" />
+            <path d="M23 19L32 45L41 19" stroke="#ebe4d6" stroke-opacity="0.78" stroke-width="1.2" />
+            <circle cx="32" cy="31" r="6.5" fill="#0b0d10" stroke="#ebe4d6" stroke-width="1.35" />
+            <path d="M32 26.5L35 31L32 35.5L29 31L32 26.5Z" fill="${tintA}" />
+            <path d="M28 53L32 57.5L36 53" stroke="#ebe4d6" stroke-width="1.3" />
+          </svg>`;
+        }
+
+        /* Braided twin-bulb glass spindle */
+        return `<svg viewBox="0 0 64 64" fill="none" width="100%" height="100%" aria-hidden="true">
+          ${defs}
+          <path d="M32 9C40 14 45 21 41.5 29C38.5 35.5 45.5 42 42 49C39.2 54.5 24.8 54.5 22 49C18.5 42 25.5 35.5 22.5 29C19 21 24 14 32 9Z" fill="url(#${uid})" stroke="${tintA}" stroke-width="1.5" />
+          <path d="M25.5 23.5C30 27 34 27 38.5 23.5" stroke="#ebe4d6" stroke-width="1.25" stroke-linecap="round" />
+          <path d="M25.5 43.5C30 40 34 40 38.5 43.5" stroke="#ebe4d6" stroke-width="1.25" stroke-linecap="round" />
+          <circle cx="32" cy="21" r="3.4" fill="${tintA}" />
+          <circle cx="32" cy="45" r="3.4" fill="${tintB}" />
+          <line x1="32" y1="24.5" x2="32" y2="41.5" stroke="#ebe4d6" stroke-width="1.25" />
+          <circle cx="32" cy="33" r="2.2" fill="#ebe4d6" />
+        </svg>`;
+      }
+
+      /* =====================================================================
+         APPLICATION STATE
+         ===================================================================== */
+      const SORT_MODES = ['origin', 'rarity', 'charge', 'pinned'];
+      const SORT_LABELS = {
+        origin: 'Origin',
+        rarity: 'Rarity',
+        charge: 'Charge',
+        pinned: 'Pinned'
+      };
+
+      const state = {
+        mode: 'table', // 'table' | 'codex'
+        relics: BASE_RELICS.map((r) => ({ ...r, canonicalKey: r.id, pinned: false })),
+        sockets: [null, null], // relic IDs
+        selectedId: BASE_RELICS[0].id,
+        sortMode: 'origin',
+        freshHybridId: null,
+        hybridCounter: 0,
+        codex: [], // discovered hybrid objects
+        selectedCodexKey: null,
+        settings: {
+          motion: 'active',      // 'active' | 'reduced'
+          contrast: 'standard',  // 'standard' | 'high'
+          luminance: 80          // 35..100 (step 5)
+        }
+      };
+
+      /* =====================================================================
+         DOM REFERENCES
+         ===================================================================== */
+      const el = {
+        appShell: document.getElementById('appShell'),
+        tabTable: document.getElementById('tabTable'),
+        tabCodex: document.getElementById('tabCodex'),
+        codexTabCount: document.getElementById('codexTabCount'),
+        viewTable: document.getElementById('viewTable'),
+        viewCodex: document.getElementById('viewCodex'),
+
+        crucibleStage: document.getElementById('crucibleStage'),
+        crucibleCanvas: document.getElementById('crucibleCanvas'),
+        crucibleBasin: document.getElementById('crucibleBasin'),
+        crucibleCoreAnchor: document.getElementById('crucibleCoreAnchor'),
+        stageHeader: document.querySelector('.stage-header'),
+        stageFooter: document.querySelector('.stage-footer'),
+        stageResonance: document.getElementById('stageResonance'),
+        coreStateLabel: document.getElementById('coreStateLabel'),
+        coreStateSub: document.getElementById('coreStateSub'),
+
+        socketEls: [
+          document.getElementById('socket0'),
+          document.getElementById('socket1')
+        ],
+        socketVesselEls: [
+          document.getElementById('socketVessel0'),
+          document.getElementById('socketVessel1')
+        ],
+        socketLabelEls: [
+          document.getElementById('socketLabel0'),
+          document.getElementById('socketLabel1')
+        ],
+
+        inspectorIcon: document.getElementById('inspectorIcon'),
+        inspectorName: document.getElementById('inspectorName'),
+        inspectorRarity: document.getElementById('inspectorRarity'),
+        inspectorSynthTag: document.getElementById('inspectorSynthTag'),
+        inspectorCurse: document.getElementById('inspectorCurse'),
+        inspectorMetrics: document.getElementById('inspectorMetrics'),
+
+        btnFuse: document.getElementById('btnFuse'),
+        btnClear: document.getElementById('btnClear'),
+        btnReset: document.getElementById('btnReset'),
+        fusionFeedback: document.getElementById('fusionFeedback'),
+
+        satchelZone: document.querySelector('.satchel-zone'),
+        satchelScroll: document.getElementById('satchelScroll'),
+        satchelCount: document.getElementById('satchelCount'),
+        btnSort: document.getElementById('btnSort'),
+        sortModeLabel: document.getElementById('sortModeLabel'),
+        satchelGrid: document.getElementById('satchelGrid'),
+
+        codexProgress: document.getElementById('codexProgress'),
+        codexContent: document.getElementById('codexContent'),
+
+        valMotion: document.getElementById('valMotion'),
+        valContrast: document.getElementById('valContrast'),
+        valLuminance: document.getElementById('valLuminance'),
+        sliderLuminance: document.getElementById('sliderLuminance'),
+
+        tooltip: document.getElementById('relicTooltip'),
+        ttName: document.getElementById('ttName'),
+        ttRarity: document.getElementById('ttRarity'),
+        ttStats: document.getElementById('ttStats'),
+        ttCurse: document.getElementById('ttCurse'),
+        ttAction: document.getElementById('ttAction'),
+
+        dragGhost: document.getElementById('dragGhost'),
+        dragGhostIcon: document.getElementById('dragGhostIcon'),
+        dragGhostName: document.getElementById('dragGhostName')
+      };
+
+      /* =====================================================================
+         HELPERS
+         ===================================================================== */
+      function getRelicById(id) {
+        if (!id) return null;
+        return state.relics.find((r) => r.id === id) || null;
+      }
+
+      function getSocketIndexForRelic(id) {
+        if (!id) return -1;
+        if (state.sockets[0] === id) return 0;
+        if (state.sockets[1] === id) return 1;
+        return -1;
+      }
+
+      function hexToRgb(hex) {
+        const clean = hex.replace('#', '');
+        const n = parseInt(clean.length === 3
+          ? clean.split('').map((c) => c + c).join('')
+          : clean, 16);
+        return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+      }
+
+      function rgbaStr(hex, alpha) {
+        const { r, g, b } = hexToRgb(hex);
+        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+      }
+
+      function escHtml(str) {
+        return String(str).replace(/[&<>"']/g, (ch) => ({
+          '&': '&amp;',
+          '<': '&lt;',
+          '>': '&gt;',
+          '"': '&quot;',
+          "'": '&#39;'
+        }[ch]));
+      }
+
+      function hashString(str) {
+        let h = 2166136261;
+        for (let i = 0; i < str.length; i++) {
+          h ^= str.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return Math.abs(h);
+      }
+
+      function synthesizeHybrid(relicA, relicB) {
+        const keyA = relicA.canonicalKey || relicA.id;
+        const keyB = relicB.canonicalKey || relicB.id;
+        const ordered = keyA <= keyB ? [relicA, relicB] : [relicB, relicA];
+        const pairKeys = [ordered[0].canonicalKey || ordered[0].id, ordered[1].canonicalKey || ordered[1].id];
+        const recipeKey = pairKeys.join('|');
+        const canonicalKey = `(${pairKeys.join('+')})`;
+        const curated = NAMED_FUSIONS[recipeKey];
+
+        const prefixes = ['Annealed', 'Vitrified', 'Bone-Fired', 'Smoked', 'Fused', 'Blown', 'Fractured', 'Kiln-Bound'];
+        const nouns = ['Alembic', 'Reliquary', 'Retort', 'Chalice', 'Prism', 'Pendulum', 'Carafe', 'Vessel'];
+        const h = hashString(recipeKey);
+
+        let name;
+        let curse;
+        if (curated) {
+          name = curated.name;
+          curse = curated.curse;
+        } else {
+          const firstWord = ordered[0].name.split(' ')[0];
+          const secondWord = ordered[1].name.split(' ').slice(-1)[0];
+          const fallbackNoun = secondWord === firstWord ? nouns[h % nouns.length] : secondWord;
+          name = ordered[0].isHybrid || ordered[1].isHybrid
+            ? `${prefixes[h % prefixes.length]} ${fallbackNoun}`
+            : `${firstWord} ${fallbackNoun}`;
+          curse = `Fuses ${ordered[0].name.toLowerCase()} with ${ordered[1].name.toLowerCase()}, venting unstable glass resonance on impact.`;
+        }
+
+        const rankA = RARITIES[relicA.rarity].rank;
+        const rankB = RARITIES[relicB.rarity].rank;
+        const combinedRank = Math.min(5, Math.max(rankA, rankB) + 1);
+        const rarityKey = Object.keys(RARITIES).find((k) => RARITIES[k].rank === combinedRank) || 'amalgam';
+
+        const maxCharge = Math.min(6, Math.max(relicA.maxCharge, relicB.maxCharge) + 1);
+        const resonance = Math.round((relicA.resonance + relicB.resonance) * 0.82) + 4;
+        const fracture = Math.min(65, Math.round((relicA.fracture + relicB.fracture) * 0.56));
+        const heat = Math.min(9, Math.max(relicA.heat, relicB.heat) + 1);
+
+        state.hybridCounter += 1;
+        return {
+          id: `hybrid-${state.hybridCounter}-${h % 997}`,
+          canonicalKey,
+          recipeKey,
+          originIndex: 100 + state.hybridCounter,
+          name,
+          rarity: rarityKey,
+          charge: maxCharge,
+          maxCharge,
+          resonance,
+          fracture,
+          heat,
+          tint: ordered[0].tint,
+          tintB: ordered[1].tint,
+          accent: '#fff2de',
+          isHybrid: true,
+          hybridVariant: h % 3,
+          parents: [ordered[0].name, ordered[1].name],
+          pinned: Boolean(relicA.pinned || relicB.pinned),
+          curse
+        };
+      }
+
+      /* =====================================================================
+         ROCK-STEADY ANCHORED TOOLTIP CONTROLLER
+         ===================================================================== */
+      let tooltipAnchorEl = null;
+      let tooltipRelicId = null;
+      let tooltipSourceType = 'satchel';
+
+      function showTooltip(anchorEl, relicId, sourceType) {
+        if (dragState.active) return;
+        const relic = getRelicById(relicId);
+        if (!relic || !anchorEl) {
+          hideTooltip();
+          return;
+        }
+
+        tooltipAnchorEl = anchorEl;
+        tooltipRelicId = relicId;
+        tooltipSourceType = sourceType;
+
+        const rarityInfo = RARITIES[relic.rarity] || RARITIES.relic;
+        el.ttName.textContent = relic.name;
+        el.ttRarity.textContent = rarityInfo.label;
+        el.ttRarity.style.color = rarityInfo.color;
+
+        el.ttStats.innerHTML = `
+          <div>
+            <div class="tooltip-stat-label">Resonance</div>
+            <div class="tooltip-stat-val">${relic.resonance}</div>
+          </div>
+          <div>
+            <div class="tooltip-stat-label">Charge</div>
+            <div class="tooltip-stat-val">${relic.charge}/${relic.maxCharge}</div>
+          </div>
+          <div>
+            <div class="tooltip-stat-label">Fracture</div>
+            <div class="tooltip-stat-val">${relic.fracture}%</div>
+          </div>
+        `;
+
+        el.ttCurse.textContent = relic.curse;
+
+        const socketIdx = getSocketIndexForRelic(relic.id);
+        if (sourceType === 'socket' || socketIdx !== -1) {
+          el.ttAction.textContent = 'Shift+Click or drag out to return';
+        } else {
+          el.ttAction.textContent = 'Drag or Shift+Click to slot';
+        }
+
+        positionTooltip(anchorEl, sourceType);
+        el.tooltip.classList.add('is-visible');
+        el.tooltip.setAttribute('aria-hidden', 'false');
+      }
+
+      function rectsOverlap(a, b, pad = 6) {
+        return !(
+          a.right <= b.left - pad ||
+          a.left >= b.right + pad ||
+          a.bottom <= b.top - pad ||
+          a.top >= b.bottom + pad
+        );
+      }
+
+      function positionTooltip(anchorEl, sourceType) {
+        const rect = anchorEl.getBoundingClientRect();
+        const ttW = el.tooltip.offsetWidth || 240;
+        const ttH = el.tooltip.offsetHeight || 144;
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const pad = 10;
+
+        const hdr = el.stageHeader.getBoundingClientRect();
+        const ftr = el.stageFooter.getBoundingClientRect();
+        const s0 = el.socketEls[0].getBoundingClientRect();
+        const s1 = el.socketEls[1].getBoundingClientRect();
+        const satchelRect = el.satchelZone.getBoundingClientRect();
+        const minTop = Math.max(54, Math.ceil(hdr.bottom) + 6);
+
+        const clampPos = (cx, cy) => ({
+          x: Math.max(pad, Math.min(vw - ttW - pad, cx)),
+          y: Math.max(54, Math.min(vh - ttH - pad, cy))
+        });
+
+        const makeBox = (pt) => ({ left: pt.x, top: pt.y, right: pt.x + ttW, bottom: pt.y + ttH });
+        let chosen;
+
+        if (sourceType === 'socket') {
+          const otherSock = anchorEl === el.socketEls[0] ? s1 : s0;
+          const isLeftSock = anchorEl === el.socketEls[0];
+          const candidates = [
+            clampPos(rect.left + (rect.width - ttW) / 2, rect.bottom + 10),
+            clampPos(rect.left + (rect.width - ttW) / 2, rect.top - ttH - 10),
+            clampPos(isLeftSock ? rect.right + 12 : rect.left - ttW - 12, rect.top + (rect.height - ttH) / 2),
+            clampPos(isLeftSock ? rect.right + 12 : rect.left - ttW - 12, minTop),
+            clampPos(rect.left + (rect.width - ttW) / 2, minTop)
+          ];
+
+          chosen = candidates.find((pt) => {
+            const box = makeBox(pt);
+            return (
+              !rectsOverlap(box, rect, 2) &&
+              !rectsOverlap(box, otherSock, 4) &&
+              !rectsOverlap(box, hdr, 2) &&
+              !rectsOverlap(box, ftr, 2)
+            );
+          }) || candidates.find((pt) => {
+            const box = makeBox(pt);
+            return !rectsOverlap(box, rect, 2) && !rectsOverlap(box, hdr, 2) && !rectsOverlap(box, ftr, 2);
+          }) || candidates.find((pt) => {
+            const box = makeBox(pt);
+            return !rectsOverlap(box, rect, 2);
+          }) || candidates[0];
+        } else {
+          const baseLeftX = rect.left - ttW - 12;
+          const satchelLeftX = satchelRect.left - ttW - 12;
+
+          /* Deterministic priority candidates — never follow mouse cursor, avoid anchor slot/sockets/header/footer */
+          const candidates = [
+            clampPos(baseLeftX, rect.top + (rect.height - ttH) / 2),
+            clampPos(satchelLeftX, rect.top + (rect.height - ttH) / 2),
+            clampPos(satchelLeftX, Math.max(minTop, s1.top - ttH - 10)),
+            clampPos(rect.right + 12, rect.top + (rect.height - ttH) / 2),
+            clampPos(satchelLeftX, s1.bottom + 10),
+            clampPos(rect.left + (rect.width - ttW) / 2, rect.bottom + 10),
+            clampPos(rect.left + (rect.width - ttW) / 2, rect.top - ttH - 10)
+          ];
+
+          chosen = candidates.find((pt) => {
+            const box = makeBox(pt);
+            return (
+              !rectsOverlap(box, rect, 2) &&
+              !rectsOverlap(box, s0, 4) &&
+              !rectsOverlap(box, s1, 4) &&
+              !rectsOverlap(box, hdr, 2) &&
+              !rectsOverlap(box, ftr, 2)
+            );
+          }) || candidates.find((pt) => {
+            const box = makeBox(pt);
+            return !rectsOverlap(box, rect, 2) && !rectsOverlap(box, s0, 4) && !rectsOverlap(box, s1, 4);
+          }) || candidates.find((pt) => {
+            const box = makeBox(pt);
+            return !rectsOverlap(box, rect, 2);
+          }) || candidates[0];
+        }
+
+        el.tooltip.style.transform = `translate3d(${Math.round(chosen.x)}px, ${Math.round(chosen.y)}px, 0)`;
+      }
+
+      function refreshVisibleTooltip() {
+        if (tooltipAnchorEl && tooltipRelicId && el.tooltip.classList.contains('is-visible')) {
+          showTooltip(tooltipAnchorEl, tooltipRelicId, tooltipSourceType);
+        }
+      }
+
+      function hideTooltip() {
+        tooltipAnchorEl = null;
+        tooltipRelicId = null;
+        el.tooltip.classList.remove('is-visible');
+        el.tooltip.setAttribute('aria-hidden', 'true');
+      }
+
+      /* =====================================================================
+         RENDERING: SATCHEL (IN-PLACE RECONCILIATION, ZERO RE-FLASH)
+         ===================================================================== */
+      const slotNodeMap = new Map();
+
+      function createSlotNode(relic) {
+        const slot = document.createElement('div');
+        slot.className = 'relic-slot';
+        slot.dataset.relicId = relic.id;
+        slot.setAttribute('role', 'option');
+        slot.setAttribute('tabindex', '0');
+
+        slot.innerHTML = `
+          <div class="slot-top">
+            <span class="slot-rarity">
+              <span class="rarity-glyph" aria-hidden="true"></span>
+              <span class="rarity-text"></span>
+            </span>
+            <span class="slot-top-right">
+              <span class="slot-socket-mark" hidden></span>
+              <button type="button" class="pin-btn" aria-label="Pin favorite relic" aria-pressed="false">
+                <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path class="pin-shape" d="M8 1.6L9.9 6.1L14.4 8L9.9 9.9L8 14.4L6.1 9.9L1.6 8L6.1 6.1L8 1.6Z" stroke="currentColor" stroke-width="1.25" />
+                </svg>
+              </button>
+            </span>
+          </div>
+          <div class="slot-body">
+            <div class="slot-icon"></div>
+            <div class="slot-identity">
+              <div class="slot-name"></div>
+              <div class="slot-resonance"></div>
+            </div>
+          </div>
+          <div class="slot-charge">
+            <div class="charge-segments" aria-hidden="true"></div>
+            <span class="charge-ratio"></span>
+          </div>
+        `;
+
+        slot.querySelector('.slot-icon').innerHTML = buildRelicSvg(relic);
+
+        const pinBtn = slot.querySelector('.pin-btn');
+        pinBtn.addEventListener('pointerdown', (e) => {
+          e.stopPropagation();
+        });
+        pinBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          togglePinInPlace(relic.id);
+        });
+
+        /* Pointer Drag + Click / Shift+Click (plus synthetic/assistive click fallback) */
+        slot.addEventListener('pointerdown', (e) => {
+          if (e.button !== 0) return;
+          if (e.target.closest('.pin-btn')) return;
+          beginPointerGesture(e, { type: 'satchel', relicId: relic.id, sourceEl: slot });
+        });
+
+        slot.addEventListener('click', (e) => {
+          if (e.target.closest('.pin-btn')) return;
+          if (suppressNextClickEl === slot) {
+            suppressNextClickEl = null;
+            return;
+          }
+          if (e.shiftKey) {
+            quickTransferRelic(relic.id);
+          } else {
+            selectRelic(relic.id);
+          }
+        });
+
+        /* Hover & Focus tooltip sync (focusin/focusout avoids child pin-btn leak) */
+        slot.addEventListener('pointerenter', () => {
+          if (!dragState.active) {
+            showTooltip(slot, relic.id, 'satchel');
+          }
+        });
+        slot.addEventListener('pointerleave', () => {
+          if (tooltipAnchorEl === slot) hideTooltip();
+        });
+        slot.addEventListener('focusin', () => {
+          if (!dragState.active) {
+            showTooltip(slot, relic.id, 'satchel');
+          }
+        });
+        slot.addEventListener('focusout', (e) => {
+          if (tooltipAnchorEl === slot && !slot.contains(e.relatedTarget)) {
+            hideTooltip();
+          }
+        });
+
+        /* Keyboard activation on slot */
+        slot.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            if (e.target.closest('.pin-btn')) return;
+            e.preventDefault();
+            if (e.shiftKey) {
+              quickTransferRelic(relic.id);
+            } else {
+              selectRelic(relic.id);
+            }
+          }
+        });
+
+        return slot;
+      }
+
+      function syncSlotNode(slot, relic) {
+        const rarityInfo = RARITIES[relic.rarity] || RARITIES.relic;
+        const socketIdx = getSocketIndexForRelic(relic.id);
+
+        slot.style.setProperty('--relic-tint', relic.tint || rarityInfo.color);
+        slot.style.setProperty('--relic-tint-soft', rarityInfo.soft);
+
+        slot.classList.toggle('is-selected', state.selectedId === relic.id);
+        slot.classList.toggle('is-slotted', socketIdx !== -1);
+        slot.classList.toggle('is-fresh-hybrid', state.freshHybridId === relic.id);
+        slot.setAttribute('aria-selected', state.selectedId === relic.id ? 'true' : 'false');
+
+        const rarityText = slot.querySelector('.rarity-text');
+        if (rarityText.textContent !== rarityInfo.label) {
+          rarityText.textContent = rarityInfo.label;
+        }
+
+        const socketMark = slot.querySelector('.slot-socket-mark');
+        if (socketIdx !== -1) {
+          socketMark.hidden = false;
+          socketMark.textContent = socketIdx === 0 ? 'I' : 'II';
+        } else {
+          socketMark.hidden = true;
+        }
+
+        const pinBtn = slot.querySelector('.pin-btn');
+        pinBtn.setAttribute('aria-pressed', relic.pinned ? 'true' : 'false');
+        pinBtn.setAttribute('aria-label', relic.pinned ? `Unpin ${relic.name}` : `Pin ${relic.name}`);
+        const pinShape = pinBtn.querySelector('.pin-shape');
+        pinShape.setAttribute('fill', relic.pinned ? 'currentColor' : 'none');
+
+        const nameEl = slot.querySelector('.slot-name');
+        if (nameEl.textContent !== relic.name) {
+          nameEl.textContent = relic.name;
+        }
+
+        const resEl = slot.querySelector('.slot-resonance');
+        const resText = `RES ${relic.resonance}`;
+        if (resEl.textContent !== resText) {
+          resEl.textContent = resText;
+        }
+
+        const segWrap = slot.querySelector('.charge-segments');
+        if (segWrap.childElementCount !== relic.maxCharge) {
+          segWrap.innerHTML = '';
+          for (let i = 0; i < relic.maxCharge; i++) {
+            const seg = document.createElement('span');
+            seg.className = 'charge-seg';
+            segWrap.appendChild(seg);
+          }
+        }
+        for (let i = 0; i < segWrap.children.length; i++) {
+          segWrap.children[i].classList.toggle('is-filled', i < relic.charge);
+        }
+
+        const ratioEl = slot.querySelector('.charge-ratio');
+        const ratioText = `${relic.charge}/${relic.maxCharge}`;
+        if (ratioEl.textContent !== ratioText) {
+          ratioEl.textContent = ratioText;
+        }
+      }
+
+      function renderSatchel() {
+        const activeIds = new Set(state.relics.map((r) => r.id));
+
+        /* Remove DOM nodes for consumed relics */
+        for (const [id, node] of slotNodeMap.entries()) {
+          if (!activeIds.has(id)) {
+            node.remove();
+            slotNodeMap.delete(id);
+          }
+        }
+
+        /* Reconcile order without tearing down or re-flashing unchanged slots */
+        state.relics.forEach((relic, index) => {
+          let node = slotNodeMap.get(relic.id);
+          if (!node) {
+            node = createSlotNode(relic);
+            slotNodeMap.set(relic.id, node);
+          }
+          syncSlotNode(node, relic);
+
+          const currentChild = el.satchelGrid.children[index];
+          if (currentChild !== node) {
+            el.satchelGrid.insertBefore(node, currentChild || null);
+          }
+        });
+
+        el.satchelCount.textContent = String(state.relics.length);
+        el.sortModeLabel.textContent = SORT_LABELS[state.sortMode];
+      }
+
+      /* =====================================================================
+         RENDERING: SOCKETS, INSPECTOR & STAGE ACTIONS
+         ===================================================================== */
+      function renderSocketsAndStage() {
+        const r0 = getRelicById(state.sockets[0]);
+        const r1 = getRelicById(state.sockets[1]);
+        const pair = [r0, r1];
+
+        pair.forEach((relic, idx) => {
+          const sockEl = el.socketEls[idx];
+          const vesselWrap = el.socketVesselEls[idx];
+          const labelEl = el.socketLabelEls[idx];
+          const removeBtn = sockEl.querySelector('.socket-remove');
+          const roman = idx === 0 ? 'I' : 'II';
+
+          if (relic) {
+            sockEl.classList.add('is-occupied');
+            sockEl.style.setProperty('--socket-tint', relic.tint);
+            sockEl.setAttribute('aria-label', `Fusion Socket ${roman}: ${relic.name}`);
+            removeBtn.setAttribute('tabindex', '0');
+
+            if (vesselWrap.dataset.renderedId !== relic.id) {
+              vesselWrap.innerHTML = buildRelicSvg(relic);
+              vesselWrap.dataset.renderedId = relic.id;
+            }
+            labelEl.textContent = relic.name;
+          } else {
+            sockEl.classList.remove('is-occupied');
+            sockEl.style.removeProperty('--socket-tint');
+            sockEl.setAttribute('aria-label', `Fusion Socket ${roman} empty`);
+            removeBtn.setAttribute('tabindex', '-1');
+
+            if (vesselWrap.dataset.renderedId !== 'empty') {
+              vesselWrap.innerHTML = `
+                <div class="socket-empty-ring" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                    <path d="M8 3.5V12.5M3.5 8H12.5" stroke="currentColor" stroke-width="1.2" />
+                  </svg>
+                </div>
+              `;
+              vesselWrap.dataset.renderedId = 'empty';
+            }
+            labelEl.innerHTML = '<span class="socket-placeholder-label">Drop Glass</span>';
+          }
+        });
+
+        const filledCount = (r0 ? 1 : 0) + (r1 ? 1 : 0);
+        const canStillFuse = state.relics.length >= 2;
+        el.btnFuse.disabled = filledCount < 2;
+        el.btnClear.disabled = filledCount === 0;
+
+        if (!canStillFuse) {
+          el.stageResonance.textContent = 'Final Amalgam';
+          el.stageResonance.classList.remove('is-ready');
+          el.coreStateLabel.textContent = filledCount === 1 ? 'Sole Vessel' : 'Final Amalgam';
+          el.coreStateSub.textContent = 'Reset Bench For More';
+        } else if (filledCount === 0) {
+          el.stageResonance.textContent = 'Awaiting Vessels';
+          el.stageResonance.classList.remove('is-ready');
+          el.coreStateLabel.textContent = 'Cold Basin';
+          el.coreStateSub.textContent = 'Pair Two Relics';
+        } else if (filledCount === 1) {
+          const single = r0 || r1;
+          el.stageResonance.textContent = `Thermal Hold ${single.heat}`;
+          el.stageResonance.classList.remove('is-ready');
+          el.coreStateLabel.textContent = 'Single Vessel';
+          el.coreStateSub.textContent = 'Add Second Glass';
+        } else {
+          const combinedRes = Math.round((r0.resonance + r1.resonance) * 0.82) + 4;
+          el.stageResonance.textContent = `Harmonic Peak ${combinedRes}`;
+          el.stageResonance.classList.add('is-ready');
+          el.coreStateLabel.textContent = 'Molten Convergence';
+          el.coreStateSub.textContent = 'Ready To Fuse';
+        }
+
+        renderInspector();
+      }
+
+      function renderInspector() {
+        const relic = getRelicById(state.selectedId) || state.relics[0] || null;
+        if (!relic) {
+          el.inspectorIcon.innerHTML = '';
+          el.inspectorName.textContent = 'Empty Satchel';
+          el.inspectorRarity.textContent = '';
+          el.inspectorSynthTag.textContent = '';
+          el.inspectorCurse.textContent = 'Reset the bench to restore the glass collection.';
+          el.inspectorMetrics.innerHTML = '';
+          return;
+        }
+
+        const rarityInfo = RARITIES[relic.rarity] || RARITIES.relic;
+        if (el.inspectorIcon.dataset.renderedId !== relic.id) {
+          el.inspectorIcon.innerHTML = buildRelicSvg(relic);
+          el.inspectorIcon.dataset.renderedId = relic.id;
+        }
+        el.inspectorIcon.style.borderColor = rgbaStr(relic.tint, 0.55);
+
+        el.inspectorName.textContent = relic.name;
+        el.inspectorRarity.textContent = rarityInfo.label;
+        el.inspectorRarity.style.color = rarityInfo.color;
+        el.inspectorSynthTag.textContent = relic.isHybrid
+          ? `${relic.parents[0]} + ${relic.parents[1]}`
+          : '';
+        el.inspectorCurse.textContent = relic.curse;
+        el.inspectorMetrics.innerHTML = `
+          <span>Resonance<strong>${relic.resonance}</strong></span>
+          <span>Charge<strong>${relic.charge}/${relic.maxCharge}</strong></span>
+          <span>Fracture<strong>${relic.fracture}%</strong></span>
+          <span>Heat<strong>${relic.heat}</strong></span>
+        `;
+      }
+
+      /* =====================================================================
+         RENDERING: CODEX VIEW
+         ===================================================================== */
+      function renderCodex() {
+        el.codexTabCount.textContent = String(state.codex.length);
+        el.codexProgress.textContent = `${state.codex.length} Discovered`;
+
+        if (state.codex.length === 0) {
+          el.codexContent.innerHTML = `
+            <div class="codex-empty">
+              <div class="codex-empty-frame" aria-hidden="true">
+                <svg width="34" height="34" viewBox="0 0 36 36" fill="none">
+                  <path d="M18 4L30 18L18 32L6 18L18 4Z" stroke="currentColor" stroke-width="1.2" />
+                  <circle cx="18" cy="18" r="4" stroke="currentColor" stroke-width="1.2" />
+                </svg>
+              </div>
+              <div class="codex-empty-title">No Amalgams Recorded</div>
+              <p class="codex-empty-note">
+                Combine any two glass vessels on the Fusion Table to distill a new hybrid and record its lineage here.
+              </p>
+              <button type="button" class="btn-secondary" id="btnReturnFromCodex">Return To Table</button>
+            </div>
+          `;
+          const returnBtn = document.getElementById('btnReturnFromCodex');
+          if (returnBtn) {
+            returnBtn.addEventListener('click', () => setMode('table'));
+          }
+          return;
+        }
+
+        if (!state.selectedCodexKey || !state.codex.some((c) => c.recipeKey === state.selectedCodexKey)) {
+          state.selectedCodexKey = state.codex[0].recipeKey;
+        }
+
+        const prevList = document.getElementById('codexList');
+        const prevScrollTop = prevList ? prevList.scrollTop : 0;
+
+        const activeEntry = state.codex.find((c) => c.recipeKey === state.selectedCodexKey) || state.codex[0];
+        const rarityInfo = RARITIES[activeEntry.rarity] || RARITIES.amalgam;
+
+        el.codexContent.innerHTML = `
+          <div class="codex-list-col" role="listbox" aria-label="Discovered hybrid relics" id="codexList"></div>
+          <div class="codex-detail-col" aria-live="polite">
+            <div class="codex-specimen-hero">
+              <div class="codex-hero-plate" style="border-color: ${rgbaStr(activeEntry.tint, 0.55)}">
+                ${buildRelicSvg(activeEntry)}
+              </div>
+              <div>
+                <div class="codex-hero-name">${escHtml(activeEntry.name)}</div>
+                <div class="codex-hero-rarity" style="color: ${rarityInfo.color}">${escHtml(rarityInfo.label)}</div>
+              </div>
+            </div>
+
+            <div class="codex-lineage-bar">
+              <span>${escHtml(activeEntry.parents[0])}</span>
+              <span class="lineage-plus">+</span>
+              <span>${escHtml(activeEntry.parents[1])}</span>
+            </div>
+
+            <div class="codex-stats-grid">
+              <div class="stat-cell">
+                <div class="stat-label">Resonance</div>
+                <div class="stat-value">${activeEntry.resonance}</div>
+              </div>
+              <div class="stat-cell">
+                <div class="stat-label">Charge</div>
+                <div class="stat-value">${activeEntry.charge}/${activeEntry.maxCharge}</div>
+              </div>
+              <div class="stat-cell">
+                <div class="stat-label">Fracture</div>
+                <div class="stat-value">${activeEntry.fracture}%</div>
+              </div>
+            </div>
+
+            <p class="codex-curse-quote">${escHtml(activeEntry.curse)}</p>
+          </div>
+        `;
+
+        const listEl = document.getElementById('codexList');
+        state.codex.forEach((entry) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'codex-entry-btn';
+          btn.setAttribute('role', 'option');
+          btn.setAttribute('aria-selected', entry.recipeKey === activeEntry.recipeKey ? 'true' : 'false');
+          btn.dataset.recipeKey = entry.recipeKey;
+          btn.innerHTML = `
+            <span style="width:38px;height:38px;display:block;">${buildRelicSvg(entry)}</span>
+            <span style="min-width:0;">
+              <span class="codex-entry-name" style="display:block;">${escHtml(entry.name)}</span>
+              <span class="codex-entry-lineage" style="display:block;">${escHtml(entry.parents[0])} + ${escHtml(entry.parents[1])}</span>
+            </span>
+          `;
+          btn.addEventListener('click', () => {
+            state.selectedCodexKey = entry.recipeKey;
+            renderCodex();
+            const newlySelected = el.codexContent.querySelector(`[data-recipe-key="${CSS.escape(entry.recipeKey)}"]`);
+            if (newlySelected) newlySelected.focus({ preventScroll: true });
+          });
+          listEl.appendChild(btn);
+        });
+        listEl.scrollTop = prevScrollTop;
+      }
+
+      /* =====================================================================
+         CORE INTERACTIONS: SELECT, PIN, SORT, SOCKET, FUSE, CLEAR, RESET
+         ===================================================================== */
+      function setFeedback(message, highlight = false) {
+        el.fusionFeedback.textContent = message;
+        el.fusionFeedback.classList.toggle('is-highlight', highlight);
+      }
+
+      function selectRelic(id) {
+        if (!getRelicById(id)) return;
+        state.selectedId = id;
+        renderSatchel();
+        renderInspector();
+      }
+
+      /* Pin/Favorite strictly updates in place — NEVER teleports or re-sorts under cursor */
+      function togglePinInPlace(id) {
+        const relic = getRelicById(id);
+        if (!relic) return;
+        relic.pinned = !relic.pinned;
+
+        const node = slotNodeMap.get(id);
+        if (node) {
+          syncSlotNode(node, relic);
+        }
+        setFeedback(relic.pinned ? `Pinned ${relic.name}` : `Unpinned ${relic.name}`, false);
+      }
+
+      /* Idempotent Sort Cycle */
+      function cycleSortMode() {
+        const nextIndex = (SORT_MODES.indexOf(state.sortMode) + 1) % SORT_MODES.length;
+        state.sortMode = SORT_MODES[nextIndex];
+        applySortOrder(state.sortMode);
+        renderSatchel();
+        setFeedback(`Sorted by ${SORT_LABELS[state.sortMode]}`, false);
+      }
+
+      function applySortOrder(mode) {
+        state.relics.sort((a, b) => {
+          if (mode === 'rarity') {
+            const diff = RARITIES[b.rarity].rank - RARITIES[a.rarity].rank;
+            return diff !== 0 ? diff : a.originIndex - b.originIndex;
+          }
+          if (mode === 'charge') {
+            const ratioA = a.charge / a.maxCharge;
+            const ratioB = b.charge / b.maxCharge;
+            if (Math.abs(ratioB - ratioA) > 0.0001) return ratioB - ratioA;
+            if (b.charge !== a.charge) return b.charge - a.charge;
+            return a.originIndex - b.originIndex;
+          }
+          if (mode === 'pinned') {
+            if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
+            return a.originIndex - b.originIndex;
+          }
+          return a.originIndex - b.originIndex;
+        });
+      }
+
+      function pulseSocketSettle(socketIndex) {
+        const sockEl = el.socketEls[socketIndex];
+        if (!sockEl || state.settings.motion === 'reduced') return;
+        sockEl.classList.remove('is-settling');
+        void sockEl.offsetWidth;
+        sockEl.classList.add('is-settling');
+      }
+
+      function slotRelicInto(relicId, targetSocketIdx) {
+        const relic = getRelicById(relicId);
+        if (!relic) return;
+        const currentSocketIdx = getSocketIndexForRelic(relicId);
+
+        if (currentSocketIdx === targetSocketIdx) {
+          selectRelic(relicId);
+          return;
+        }
+
+        if (currentSocketIdx !== -1) {
+          /* Swap sockets cleanly */
+          const displaced = state.sockets[targetSocketIdx];
+          state.sockets[targetSocketIdx] = relicId;
+          state.sockets[currentSocketIdx] = displaced;
+          pulseSocketSettle(targetSocketIdx);
+          if (displaced) pulseSocketSettle(currentSocketIdx);
+        } else {
+          state.sockets[targetSocketIdx] = relicId;
+          pulseSocketSettle(targetSocketIdx);
+        }
+
+        state.selectedId = relicId;
+        renderSatchel();
+        renderSocketsAndStage();
+        refreshVisibleTooltip();
+        setFeedback(`Slotted ${relic.name} into Socket ${targetSocketIdx === 0 ? 'I' : 'II'}`, false);
+      }
+
+      function removeFromSocket(socketIdx) {
+        const removedId = state.sockets[socketIdx];
+        if (!removedId) return;
+        const relic = getRelicById(removedId);
+        state.sockets[socketIdx] = null;
+        renderSatchel();
+        renderSocketsAndStage();
+        if (tooltipSourceType === 'socket' && tooltipAnchorEl === el.socketEls[socketIdx]) {
+          hideTooltip();
+        } else {
+          refreshVisibleTooltip();
+        }
+        if (relic) {
+          setFeedback(`Returned ${relic.name} to satchel`, false);
+        }
+      }
+
+      function quickTransferRelic(relicId) {
+        const existingIdx = getSocketIndexForRelic(relicId);
+        if (existingIdx !== -1) {
+          removeFromSocket(existingIdx);
+          return;
+        }
+        if (!state.sockets[0]) {
+          slotRelicInto(relicId, 0);
+        } else if (!state.sockets[1]) {
+          slotRelicInto(relicId, 1);
+        } else {
+          slotRelicInto(relicId, 1);
+        }
+      }
+
+      function clearSockets() {
+        if (!state.sockets[0] && !state.sockets[1]) return;
+        state.sockets = [null, null];
+        renderSatchel();
+        renderSocketsAndStage();
+        if (tooltipSourceType === 'socket') {
+          hideTooltip();
+        } else {
+          refreshVisibleTooltip();
+        }
+        setFeedback('Crucible sockets cleared', false);
+      }
+
+      function resetBench() {
+        state.relics = BASE_RELICS.map((r) => ({ ...r, canonicalKey: r.id, pinned: false }));
+        state.sockets = [null, null];
+        state.freshHybridId = null;
+        state.selectedId = state.relics[0].id;
+        applySortOrder(state.sortMode);
+        hideTooltip();
+        renderSatchel();
+        renderSocketsAndStage();
+        setFeedback('Bench restored to 8 starting vessels', false);
+      }
+
+      function executeFusion() {
+        const r0 = getRelicById(state.sockets[0]);
+        const r1 = getRelicById(state.sockets[1]);
+        if (!r0 || !r1) return;
+
+        const hybrid = synthesizeHybrid(r0, r1);
+
+        /* Consume parent relics and place hybrid at the top of the satchel */
+        state.relics = state.relics.filter((r) => r.id !== r0.id && r.id !== r1.id);
+        state.relics.unshift(hybrid);
+        state.sockets = [null, null];
+        state.selectedId = hybrid.id;
+        state.freshHybridId = hybrid.id;
+
+        /* Record in Codex if newly discovered */
+        const existingCodex = state.codex.find((c) => c.recipeKey === hybrid.recipeKey);
+        const isNewDiscovery = !existingCodex;
+        if (isNewDiscovery) {
+          state.codex.unshift({ ...hybrid });
+          state.selectedCodexKey = hybrid.recipeKey;
+        }
+
+        /* Trigger whole-stage 140ms micro-impulse + crucible bloom */
+        if (state.settings.motion !== 'reduced') {
+          el.appShell.classList.remove('is-recoiling');
+          void el.appShell.offsetWidth;
+          el.appShell.classList.add('is-recoiling');
+        }
+        crucibleEngine.triggerFusionBloom(r0.tint, r1.tint);
+
+        hideTooltip();
+        renderSatchel();
+        renderSocketsAndStage();
+        renderCodex();
+
+        setFeedback(
+          isNewDiscovery
+            ? `Synthesized ${hybrid.name} and logged in Codex`
+            : `Synthesized ${hybrid.name}`,
+          true
+        );
+
+        window.setTimeout(() => {
+          if (state.freshHybridId === hybrid.id) {
+            state.freshHybridId = null;
+            const node = slotNodeMap.get(hybrid.id);
+            if (node) node.classList.remove('is-fresh-hybrid');
+          }
+        }, 380);
+      }
+
+      /* =====================================================================
+         NATIVE POINTER DRAG-AND-DROP ENGINE
+         ===================================================================== */
+      const dragState = {
+        pending: false,
+        active: false,
+        pointerId: null,
+        startX: 0,
+        startY: 0,
+        currentX: 0,
+        currentY: 0,
+        relicId: null,
+        sourceType: null, // 'satchel' | 'socket'
+        sourceSocketIdx: -1,
+        sourceEl: null,
+        hoverSocketIdx: -1
+      };
+
+      function beginPointerGesture(e, info) {
+        dragState.pending = true;
+        dragState.active = false;
+        dragState.pointerId = e.pointerId;
+        dragState.startX = e.clientX;
+        dragState.startY = e.clientY;
+        dragState.currentX = e.clientX;
+        dragState.currentY = e.clientY;
+        dragState.relicId = info.relicId;
+        dragState.sourceType = info.type;
+        dragState.sourceSocketIdx = info.socketIdx ?? -1;
+        dragState.sourceEl = info.sourceEl;
+        dragState.hoverSocketIdx = -1;
+      }
+
+      function hitTestSocket(clientX, clientY) {
+        const margin = 14;
+        for (let i = 0; i < 2; i++) {
+          const rect = el.socketEls[i].getBoundingClientRect();
+          if (
+            clientX >= rect.left - margin &&
+            clientX <= rect.right + margin &&
+            clientY >= rect.top - margin &&
+            clientY <= rect.bottom + margin
+          ) {
+            return i;
+          }
+        }
+        return -1;
+      }
+
+      function updateDragGhostPosition(x, y) {
+        el.dragGhost.style.transform = `translate3d(${Math.round(x - 36)}px, ${Math.round(y - 28)}px, 0)`;
+      }
+
+      function cleanupDragVisuals() {
+        el.dragGhost.classList.remove('is-active');
+        el.socketEls.forEach((s) => s.classList.remove('is-drop-target'));
+        if (dragState.sourceEl) {
+          dragState.sourceEl.classList.remove('is-dragging');
+        }
+        dragState.pending = false;
+        dragState.active = false;
+        dragState.pointerId = null;
+        dragState.hoverSocketIdx = -1;
+      }
+
+      let suppressNextClickEl = null;
+
+      window.addEventListener('pointermove', (e) => {
+        if (!dragState.pending && !dragState.active) return;
+        if (e.pointerId !== dragState.pointerId) return;
+
+        /* Detect pointer button released outside viewport */
+        if (e.pointerType === 'mouse' && (e.buttons & 1) === 0) {
+          cleanupDragVisuals();
+          return;
+        }
+
+        dragState.currentX = e.clientX;
+        dragState.currentY = e.clientY;
+
+        if (dragState.pending && !dragState.active) {
+          const dx = e.clientX - dragState.startX;
+          const dy = e.clientY - dragState.startY;
+          if (Math.hypot(dx, dy) < 6) return;
+
+          const relic = getRelicById(dragState.relicId);
+          if (!relic) {
+            cleanupDragVisuals();
+            return;
+          }
+
+          dragState.pending = false;
+          dragState.active = true;
+          hideTooltip();
+
+          el.dragGhostIcon.innerHTML = buildRelicSvg(relic);
+          el.dragGhostName.textContent = relic.name;
+          el.dragGhost.classList.add('is-active');
+          if (dragState.sourceEl) {
+            dragState.sourceEl.classList.add('is-dragging');
+          }
+        }
+
+        if (dragState.active) {
+          updateDragGhostPosition(e.clientX, e.clientY);
+          const hit = hitTestSocket(e.clientX, e.clientY);
+          dragState.hoverSocketIdx = hit;
+          el.socketEls.forEach((sock, idx) => {
+            sock.classList.toggle('is-drop-target', idx === hit);
+          });
+        }
+      });
+
+      window.addEventListener('pointerup', (e) => {
+        if (!dragState.pending && !dragState.active) return;
+        if (e.pointerId !== dragState.pointerId) return;
+
+        const wasDragging = dragState.active;
+        const { relicId, sourceType, sourceSocketIdx, sourceEl } = dragState;
+        const dropSocketIdx = hitTestSocket(e.clientX, e.clientY);
+
+        cleanupDragVisuals();
+
+        /* Suppress immediately following native click event to prevent double-handling */
+        suppressNextClickEl = sourceEl;
+        window.setTimeout(() => {
+          if (suppressNextClickEl === sourceEl) suppressNextClickEl = null;
+        }, 0);
+
+        if (!wasDragging) {
+          /* Clean click gesture (below 6px movement threshold) */
+          if (e.shiftKey) {
+            if (sourceType === 'socket') {
+              removeFromSocket(sourceSocketIdx);
+            } else {
+              quickTransferRelic(relicId);
+            }
+          } else {
+            selectRelic(relicId);
+          }
+          return;
+        }
+
+        /* Drag-and-Drop completion */
+        if (dropSocketIdx !== -1) {
+          slotRelicInto(relicId, dropSocketIdx);
+        } else if (sourceType === 'socket' && sourceSocketIdx !== -1) {
+          removeFromSocket(sourceSocketIdx);
+        }
+      });
+
+      window.addEventListener('pointercancel', () => {
+        if (dragState.pending || dragState.active) {
+          cleanupDragVisuals();
+        }
+      });
+
+      window.addEventListener('blur', () => {
+        if (dragState.pending || dragState.active) {
+          cleanupDragVisuals();
+        }
+      });
+
+      /* Socket event listeners (pointer drag out, click inspect, Shift+Click remove, hover/focus tooltip) */
+      el.socketEls.forEach((sockEl, idx) => {
+        const removeBtn = sockEl.querySelector('.socket-remove');
+        removeBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+        removeBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          removeFromSocket(idx);
+        });
+
+        sockEl.addEventListener('pointerdown', (e) => {
+          if (e.button !== 0) return;
+          if (e.target.closest('.socket-remove')) return;
+          const relicId = state.sockets[idx];
+          if (!relicId) return;
+          beginPointerGesture(e, { type: 'socket', socketIdx: idx, relicId, sourceEl: sockEl });
+        });
+
+        sockEl.addEventListener('click', (e) => {
+          if (e.target.closest('.socket-remove')) return;
+          if (suppressNextClickEl === sockEl) {
+            suppressNextClickEl = null;
+            return;
+          }
+          const relicId = state.sockets[idx];
+          if (!relicId) return;
+          if (e.shiftKey) {
+            removeFromSocket(idx);
+          } else {
+            selectRelic(relicId);
+          }
+        });
+
+        sockEl.addEventListener('pointerenter', () => {
+          const relicId = state.sockets[idx];
+          if (relicId && !dragState.active) {
+            showTooltip(sockEl, relicId, 'socket');
+          }
+        });
+
+        sockEl.addEventListener('pointerleave', () => {
+          if (tooltipAnchorEl === sockEl) hideTooltip();
+        });
+
+        sockEl.addEventListener('focusin', () => {
+          const relicId = state.sockets[idx];
+          if (relicId && !dragState.active) {
+            showTooltip(sockEl, relicId, 'socket');
+          }
+        });
+
+        sockEl.addEventListener('focusout', (e) => {
+          if (tooltipAnchorEl === sockEl && !sockEl.contains(e.relatedTarget)) {
+            hideTooltip();
+          }
+        });
+
+        sockEl.addEventListener('keydown', (e) => {
+          const relicId = state.sockets[idx];
+          if (!relicId) return;
+          if (e.key === 'Enter' || e.key === ' ') {
+            if (e.target.closest('.socket-remove')) return;
+            e.preventDefault();
+            if (e.shiftKey) {
+              removeFromSocket(idx);
+            } else {
+              selectRelic(relicId);
+            }
+          } else if (e.key === 'Backspace' || e.key === 'Delete') {
+            e.preventDefault();
+            removeFromSocket(idx);
+          }
+        });
+      });
+
+      /* =====================================================================
+         MODE SWITCHING & LIVE SETTINGS CONTROLS
+         ===================================================================== */
+      function setMode(nextMode) {
+        if (state.mode === nextMode) return;
+        state.mode = nextMode;
+        cleanupDragVisuals();
+        hideTooltip();
+
+        const isTable = nextMode === 'table';
+        el.tabTable.setAttribute('aria-selected', isTable ? 'true' : 'false');
+        el.tabCodex.setAttribute('aria-selected', isTable ? 'false' : 'true');
+
+        el.viewTable.classList.toggle('is-active', isTable);
+        el.viewTable.setAttribute('aria-hidden', isTable ? 'false' : 'true');
+        el.viewTable.inert = !isTable;
+
+        el.viewCodex.classList.toggle('is-active', !isTable);
+        el.viewCodex.setAttribute('aria-hidden', isTable ? 'true' : 'false');
+        el.viewCodex.inert = isTable;
+
+        if (!isTable) {
+          renderCodex();
+        } else {
+          crucibleEngine.measureGeometry();
+        }
+      }
+
+      el.tabTable.addEventListener('click', () => setMode('table'));
+      el.tabCodex.addEventListener('click', () => setMode('codex'));
+      el.btnSort.addEventListener('click', cycleSortMode);
+      el.btnFuse.addEventListener('click', executeFusion);
+      el.btnClear.addEventListener('click', clearSockets);
+      el.btnReset.addEventListener('click', resetBench);
+
+      function applySettings() {
+        document.body.dataset.motion = state.settings.motion;
+        document.body.dataset.contrast = state.settings.contrast;
+        document.documentElement.style.setProperty(
+          '--kiln-luminance',
+          (state.settings.luminance / 100).toFixed(2)
+        );
+
+        el.valMotion.textContent = state.settings.motion === 'active' ? 'Active' : 'Reduced';
+        el.valContrast.textContent = state.settings.contrast === 'high' ? 'High' : 'Standard';
+        el.valLuminance.textContent = `${state.settings.luminance}%`;
+        el.sliderLuminance.value = String(state.settings.luminance);
+
+        document.querySelectorAll('.seg-option').forEach((btn) => {
+          const key = btn.dataset.setting;
+          const val = btn.dataset.value;
+          btn.setAttribute('aria-pressed', state.settings[key] === val ? 'true' : 'false');
+        });
+      }
+
+      document.querySelectorAll('.seg-option').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const key = btn.dataset.setting;
+          const val = btn.dataset.value;
+          if (key === 'motion' || key === 'contrast') {
+            state.settings[key] = val;
+            applySettings();
+          }
+        });
+      });
+
+      el.sliderLuminance.addEventListener('input', (e) => {
+        state.settings.luminance = Number(e.target.value);
+        applySettings();
+      });
+
+      /* =====================================================================
+         KEYBOARD NAVIGATION (W/S, Arrows, Enter, Esc, Tab parity)
+         ===================================================================== */
+      window.addEventListener('keydown', (e) => {
+        const tag = document.activeElement ? document.activeElement.tagName : '';
+        if (tag === 'INPUT') {
+          if (e.key === 'Escape') {
+            document.activeElement.blur();
+          }
+          return;
+        }
+
+        if (e.key === 'Escape') {
+          if (dragState.active || dragState.pending) {
+            cleanupDragVisuals();
+            return;
+          }
+          if (state.mode === 'codex') {
+            setMode('table');
+            el.tabTable.focus();
+            return;
+          }
+          if (el.tooltip.classList.contains('is-visible')) {
+            hideTooltip();
+            return;
+          }
+          if (state.sockets[0] || state.sockets[1]) {
+            clearSockets();
+          }
+          return;
+        }
+
+        /* WAI-ARIA Tablist navigation when focused on top mode tabs */
+        if (document.activeElement && document.activeElement.classList.contains('mode-tab')) {
+          if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+            e.preventDefault();
+            const nextMode = state.mode === 'table' ? 'codex' : 'table';
+            setMode(nextMode);
+            (nextMode === 'table' ? el.tabTable : el.tabCodex).focus();
+            return;
+          }
+          if (e.key === 'Home') {
+            e.preventDefault();
+            setMode('table');
+            el.tabTable.focus();
+            return;
+          }
+          if (e.key === 'End') {
+            e.preventDefault();
+            setMode('codex');
+            el.tabCodex.focus();
+            return;
+          }
+        }
+
+        /* Mode 2: W/S & Arrow navigation through Codex discoveries */
+        if (state.mode === 'codex') {
+          if (state.codex.length > 0 && (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 's' || e.key === 'S' || e.key === 'w' || e.key === 'W')) {
+            const delta = (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') ? 1 : -1;
+            const curIdx = state.codex.findIndex((c) => c.recipeKey === state.selectedCodexKey);
+            const nextIdx = (curIdx + delta + state.codex.length) % state.codex.length;
+            state.selectedCodexKey = state.codex[nextIdx].recipeKey;
+            renderCodex();
+            const targetBtn = el.codexContent.querySelector(`[data-recipe-key="${CSS.escape(state.selectedCodexKey)}"]`);
+            if (targetBtn) {
+              targetBtn.focus({ preventScroll: true });
+              targetBtn.scrollIntoView({ block: 'nearest' });
+            }
+            e.preventDefault();
+          }
+          return;
+        }
+
+        /* Mode 1: W/S/A/D & Arrow navigation through Satchel grid (full reachability across columns) */
+        const navKeys = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'w', 'W', 's', 'S', 'a', 'A', 'd', 'D'];
+        if (navKeys.includes(e.key) && state.relics.length > 0) {
+          const len = state.relics.length;
+          const cols = Math.min(2, len);
+          let curIdx = state.relics.findIndex((r) => r.id === state.selectedId);
+          if (curIdx === -1) curIdx = 0;
+
+          let nextIdx = curIdx;
+          if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+            nextIdx = (curIdx + 1) % len;
+          } else if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+            nextIdx = (curIdx - 1 + len) % len;
+          } else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
+            if (curIdx + cols < len) {
+              nextIdx = curIdx + cols;
+            } else {
+              nextIdx = ((curIdx % cols) + 1) % cols;
+              if (nextIdx >= len) nextIdx = 0;
+            }
+          } else if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
+            if (curIdx - cols >= 0) {
+              nextIdx = curIdx - cols;
+            } else {
+              const prevCol = ((curIdx % cols) - 1 + cols) % cols;
+              nextIdx = prevCol < len
+                ? prevCol + Math.floor((len - 1 - prevCol) / cols) * cols
+                : len - 1;
+            }
+          }
+
+          const nextRelic = state.relics[nextIdx];
+          if (nextRelic) {
+            e.preventDefault();
+            selectRelic(nextRelic.id);
+            const node = slotNodeMap.get(nextRelic.id);
+            if (node) {
+              node.focus({ preventScroll: false });
+              showTooltip(node, nextRelic.id, 'satchel');
+            }
+          }
+        }
+      });
+
+      /* =====================================================================
+         LIVE ANIMATED CRUCIBLE CANVAS ENGINE
+         ===================================================================== */
+      const crucibleEngine = (() => {
+        const canvas = el.crucibleCanvas;
+        const ctx = canvas.getContext('2d');
+        let width = 1;
+        let height = 1;
+        let dpr = 1;
+
+        let coreCenter = { x: 200, y: 200, radius: 72 };
+        let socketAnchors = [
+          { x: 90, y: 200 },
+          { x: 310, y: 200 }
+        ];
+
+        const motes = [];
+        for (let i = 0; i < 36; i++) {
+          motes.push({
+            angle: Math.random() * Math.PI * 2,
+            dist: 0.32 + Math.random() * 1.65,
+            speed: (0.14 + Math.random() * 0.35) * (Math.random() > 0.5 ? 1 : -1),
+            size: 0.8 + Math.random() * 1.9,
+            phase: Math.random() * Math.PI * 2
+          });
+        }
+
+        let bloom = {
+          active: false,
+          progress: 0,
+          colorA: '#e85334',
+          colorB: '#69d4a6',
+          shards: []
+        };
+
+        function measureGeometry() {
+          const stageRect = el.crucibleStage.getBoundingClientRect();
+          if (stageRect.width < 10 || stageRect.height < 10) return;
+
+          dpr = Math.min(window.devicePixelRatio || 1, 2);
+          width = stageRect.width;
+          height = stageRect.height;
+          canvas.width = Math.round(width * dpr);
+          canvas.height = Math.round(height * dpr);
+
+          const anchorRect = el.crucibleCoreAnchor.getBoundingClientRect();
+          coreCenter = {
+            x: anchorRect.left - stageRect.left + anchorRect.width / 2,
+            y: anchorRect.top - stageRect.top + anchorRect.height * 0.44,
+            radius: Math.max(52, Math.min(86, anchorRect.width * 0.44))
+          };
+
+          socketAnchors = el.socketEls.map((sockEl) => {
+            const sr = sockEl.getBoundingClientRect();
+            return {
+              x: sr.left - stageRect.left + sr.width / 2,
+              y: sr.top - stageRect.top + sr.height / 2
+            };
+          });
+        }
+
+        function triggerFusionBloom(colorA, colorB) {
+          bloom.active = true;
+          bloom.progress = 0;
+          bloom.colorA = colorA || '#e85334';
+          bloom.colorB = colorB || '#ebe4d6';
+          bloom.shards = [];
+          for (let i = 0; i < 24; i++) {
+            const a = (Math.PI * 2 * i) / 24 + (Math.random() - 0.5) * 0.22;
+            bloom.shards.push({
+              angle: a,
+              speed: 0.7 + Math.random() * 1.35,
+              len: 6 + Math.random() * 14,
+              tint: i % 2 === 0 ? bloom.colorA : bloom.colorB
+            });
+          }
+        }
+
+        function drawFilament(fromPt, toPt, color, time, strength) {
+          const mx = (fromPt.x + toPt.x) / 2;
+          const my = (fromPt.y + toPt.y) / 2;
+          const dx = toPt.x - fromPt.x;
+          const dy = toPt.y - fromPt.y;
+          const perpX = -dy * 0.16;
+          const perpY = dx * 0.16;
+          const wave = Math.sin(time * 2.1) * (state.settings.motion === 'reduced' ? 0.15 : 1);
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(fromPt.x, fromPt.y);
+          ctx.quadraticCurveTo(mx + perpX * wave, my + perpY * wave, toPt.x, toPt.y);
+          ctx.strokeStyle = rgbaStr(color, 0.55 * strength);
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+
+          /* Secondary gossamer strand */
+          ctx.beginPath();
+          ctx.moveTo(fromPt.x, fromPt.y);
+          ctx.quadraticCurveTo(mx - perpX * 0.75 * wave, my - perpY * 0.75 * wave, toPt.x, toPt.y);
+          ctx.strokeStyle = rgbaStr('#ebe4d6', 0.24 * strength);
+          ctx.lineWidth = 0.9;
+          ctx.stroke();
+
+          /* Traveling molten bead */
+          if (state.settings.motion !== 'reduced') {
+            const t = (time * 0.45) % 1;
+            const inv = 1 - t;
+            const cx = mx + perpX * wave;
+            const cy = my + perpY * wave;
+            const bx = inv * inv * fromPt.x + 2 * inv * t * cx + t * t * toPt.x;
+            const by = inv * inv * fromPt.y + 2 * inv * t * cy + t * t * toPt.y;
+
+            ctx.beginPath();
+            ctx.arc(bx, by, 2.4, 0, Math.PI * 2);
+            ctx.fillStyle = rgbaStr('#fff2df', 0.85 * strength);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        let lastTs = 0;
+        let elapsed = 0;
+
+        function frame(ts) {
+          const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
+          lastTs = ts;
+
+          const reduced = state.settings.motion === 'reduced';
+          elapsed += reduced ? dt * 0.08 : dt;
+
+          if (state.mode === 'table' && width > 10) {
+            draw(dt, reduced);
+          }
+
+          window.requestAnimationFrame(frame);
+        }
+
+        function draw(dt, reduced) {
+          ctx.save();
+          ctx.scale(dpr, dpr);
+          ctx.clearRect(0, 0, width, height);
+
+          const lum = state.settings.luminance / 100;
+          const r0 = getRelicById(state.sockets[0]);
+          const r1 = getRelicById(state.sockets[1]);
+          const occupied = (r0 ? 1 : 0) + (r1 ? 1 : 0);
+
+          const colorA = r0 ? r0.tint : (r1 ? r1.tint : '#e85334');
+          const colorB = r1 ? r1.tint : (r0 ? r0.tint : '#c5bdb0');
+
+          const cx = coreCenter.x;
+          const cy = coreCenter.y;
+          const rad = coreCenter.radius;
+
+          /* Ambient crucible thermal basin glow */
+          const glowRadius = rad * (2.1 + occupied * 0.35);
+          const bgGrad = ctx.createRadialGradient(cx, cy, rad * 0.12, cx, cy, glowRadius);
+          bgGrad.addColorStop(0, rgbaStr(colorA, (0.14 + occupied * 0.08) * lum));
+          bgGrad.addColorStop(0.45, rgbaStr(colorB, (0.06 + occupied * 0.05) * lum));
+          bgGrad.addColorStop(1, 'rgba(7, 8, 10, 0)');
+          ctx.fillStyle = bgGrad;
+          ctx.beginPath();
+          ctx.arc(cx, cy, glowRadius, 0, Math.PI * 2);
+          ctx.fill();
+
+          /* Molten filament tethers from occupied sockets (or hovered drag target) */
+          if (r0) {
+            drawFilament(socketAnchors[0], coreCenter, r0.tint, elapsed, lum);
+          } else if (dragState.active && dragState.hoverSocketIdx === 0) {
+            const dragRelic = getRelicById(dragState.relicId);
+            drawFilament(socketAnchors[0], coreCenter, dragRelic ? dragRelic.tint : '#ff8c61', elapsed * 1.4, lum * 0.85);
+          }
+
+          if (r1) {
+            drawFilament(socketAnchors[1], coreCenter, r1.tint, elapsed + 1.8, lum);
+          } else if (dragState.active && dragState.hoverSocketIdx === 1) {
+            const dragRelic = getRelicById(dragState.relicId);
+            drawFilament(socketAnchors[1], coreCenter, dragRelic ? dragRelic.tint : '#ff8c61', elapsed * 1.4 + 1.2, lum * 0.85);
+          }
+
+          /* Calibrated optical furnace rings & cardinal bone-sighting calipers */
+          const highContrast = state.settings.contrast === 'high';
+          const ringAlpha = highContrast ? 0.40 : 0.21;
+
+          ctx.strokeStyle = `rgba(235, 228, 214, ${ringAlpha})`;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.arc(cx, cy, rad * 1.32, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.strokeStyle = `rgba(235, 228, 214, ${ringAlpha * 0.55})`;
+          ctx.beginPath();
+          ctx.arc(cx, cy, rad * 1.54, 0, Math.PI * 2);
+          ctx.stroke();
+
+          /* Cardinal bone sighting diamond needles (N/E/S/W) */
+          for (let c = 0; c < 4; c++) {
+            const ca = (Math.PI / 2) * c;
+            const xIn = cx + Math.cos(ca) * (rad * 1.32);
+            const yIn = cy + Math.sin(ca) * (rad * 1.32);
+            const xOut = cx + Math.cos(ca) * (rad * 1.62);
+            const yOut = cy + Math.sin(ca) * (rad * 1.62);
+            ctx.beginPath();
+            ctx.moveTo(xIn, yIn);
+            ctx.lineTo(xOut, yOut);
+            ctx.strokeStyle = `rgba(235, 228, 214, ${ringAlpha * 1.6})`;
+            ctx.lineWidth = 1.1;
+            ctx.stroke();
+          }
+
+          /* Rotating graduated glassblower's arc ticks */
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(elapsed * (0.09 + occupied * 0.07));
+          const tickCount = 40;
+          for (let i = 0; i < tickCount; i++) {
+            const a = (Math.PI * 2 * i) / tickCount;
+            const major = i % 5 === 0;
+            const inner = rad * (major ? 1.21 : 1.26);
+            const outer = rad * 1.32;
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(a) * inner, Math.sin(a) * inner);
+            ctx.lineTo(Math.cos(a) * outer, Math.sin(a) * outer);
+            ctx.strokeStyle = major
+              ? `rgba(235, 228, 214, ${ringAlpha * 1.85})`
+              : `rgba(235, 228, 214, ${ringAlpha * 0.8})`;
+            ctx.lineWidth = major ? 1.25 : 0.8;
+            ctx.stroke();
+          }
+          ctx.restore();
+
+          /* Sculpted blown-glass crucible basin with internal molten pool */
+          const poolGrad = ctx.createRadialGradient(
+            cx - rad * 0.24,
+            cy - rad * 0.28,
+            rad * 0.08,
+            cx,
+            cy,
+            rad * 0.96
+          );
+          if (occupied === 0) {
+            poolGrad.addColorStop(0, rgbaStr('#e85334', 0.22 * lum));
+            poolGrad.addColorStop(0.55, 'rgba(20, 16, 18, 0.86)');
+            poolGrad.addColorStop(1, 'rgba(8, 10, 13, 0.94)');
+          } else if (occupied === 1) {
+            poolGrad.addColorStop(0, rgbaStr(colorA, 0.42 * lum));
+            poolGrad.addColorStop(0.52, rgbaStr(colorA, 0.14 * lum));
+            poolGrad.addColorStop(1, 'rgba(9, 11, 15, 0.94)');
+          } else {
+            poolGrad.addColorStop(0, rgbaStr('#fff0da', 0.34 * lum));
+            poolGrad.addColorStop(0.32, rgbaStr(colorA, 0.38 * lum));
+            poolGrad.addColorStop(0.68, rgbaStr(colorB, 0.24 * lum));
+            poolGrad.addColorStop(1, 'rgba(9, 11, 15, 0.92)');
+          }
+
+          ctx.beginPath();
+          ctx.arc(cx, cy, rad * 0.96, 0, Math.PI * 2);
+          ctx.fillStyle = poolGrad;
+          ctx.fill();
+          ctx.strokeStyle = occupied === 2
+            ? rgbaStr('#ff8c61', 0.82 * lum)
+            : (occupied === 1 ? rgbaStr(colorA, 0.64 * lum) : `rgba(235, 228, 214, ${ringAlpha * 1.4})`);
+          ctx.lineWidth = occupied === 2 ? 1.7 : 1.25;
+          ctx.stroke();
+
+          /* Curved hand-blown glass specular rim highlight (upper-left arc) */
+          ctx.beginPath();
+          ctx.arc(cx, cy, rad * 0.84, Math.PI * 1.12, Math.PI * 1.54);
+          ctx.strokeStyle = `rgba(250, 244, 232, ${0.34 * lum})`;
+          ctx.lineWidth = 1.6;
+          ctx.lineCap = 'round';
+          ctx.stroke();
+
+          /* Inner molten core sigil / meniscus bead */
+          const corePulse = 1 + Math.sin(elapsed * (2.2 + occupied)) * (reduced ? 0.02 : 0.08);
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(elapsed * (0.28 + occupied * 0.22));
+          const coreSize = rad * (0.14 + occupied * 0.055) * corePulse;
+          ctx.beginPath();
+          ctx.moveTo(0, -coreSize);
+          ctx.lineTo(coreSize * 0.72, 0);
+          ctx.lineTo(0, coreSize);
+          ctx.lineTo(-coreSize * 0.72, 0);
+          ctx.closePath();
+          ctx.fillStyle = occupied === 2
+            ? rgbaStr('#fff4e3', 0.85 * lum)
+            : (occupied === 1 ? rgbaStr(colorA, 0.62 * lum) : rgbaStr('#e85334', 0.36 * lum));
+          ctx.fill();
+          ctx.strokeStyle = `rgba(235, 228, 214, ${0.58 * lum})`;
+          ctx.lineWidth = 1;
+          ctx.stroke();
+          ctx.restore();
+
+          /* Swirling molten harmonic ribbons inside the crucible basin */
+          const ribbonLayers = occupied === 2 ? 3 : 2;
+          for (let layer = 0; layer < ribbonLayers; layer++) {
+            const dir = layer % 2 === 0 ? 1 : -1;
+            const speed = (0.42 + occupied * 0.35 + layer * 0.14) * dir;
+            const baseR = rad * (0.66 - layer * 0.14);
+            const ribbonColor = layer === 0 ? colorA : (layer === 1 ? colorB : '#ebe4d6');
+
+            ctx.beginPath();
+            const steps = 64;
+            for (let s = 0; s <= steps; s++) {
+              const theta = (s / steps) * Math.PI * 2;
+              const wobble =
+                Math.sin(theta * (3 + layer) + elapsed * speed * 2.4) * (3.4 + occupied * 2.8) +
+                Math.cos(theta * 2 - elapsed * speed * 1.6) * (2.2 + occupied * 1.5);
+              const rr = baseR + wobble;
+              const px = cx + Math.cos(theta) * rr;
+              const py = cy + Math.sin(theta) * rr;
+              if (s === 0) ctx.moveTo(px, py);
+              else ctx.lineTo(px, py);
+            }
+            ctx.closePath();
+            ctx.strokeStyle = rgbaStr(ribbonColor, (0.34 + occupied * 0.22) * lum);
+            ctx.lineWidth = layer === 0 ? 1.7 : 1.15;
+            ctx.stroke();
+          }
+
+          /* Floating bone-ash & vitreous embers */
+          const moteLimit = reduced ? 12 : (18 + occupied * 9);
+          for (let i = 0; i < moteLimit; i++) {
+            const m = motes[i];
+            const ang = m.angle + elapsed * m.speed * (1 + occupied * 0.55);
+            const radialDrift = Math.sin(elapsed * 0.9 + m.phase) * 8;
+            const d = rad * m.dist + radialDrift;
+            const mx = cx + Math.cos(ang) * d;
+            const my = cy + Math.sin(ang) * d;
+            const alpha = (0.18 + 0.32 * (0.5 + 0.5 * Math.sin(elapsed * 1.7 + m.phase))) * lum;
+            const tint = i % 3 === 0 ? colorA : (i % 3 === 1 ? colorB : '#ebe4d6');
+
+            ctx.beginPath();
+            ctx.arc(mx, my, m.size, 0, Math.PI * 2);
+            ctx.fillStyle = rgbaStr(tint, alpha);
+            ctx.fill();
+          }
+
+          /* Fusion Bloom Animation */
+          if (bloom.active) {
+            bloom.progress += dt / (reduced ? 0.36 : 0.68);
+            const p = Math.min(1, bloom.progress);
+            const easeOut = 1 - Math.pow(1 - p, 3);
+            const fade = 1 - p;
+
+            /* Incandescent core flash */
+            const flashGrad = ctx.createRadialGradient(cx, cy, 4, cx, cy, rad * (1.2 + easeOut * 1.6));
+            flashGrad.addColorStop(0, rgbaStr('#fff6e8', 0.65 * fade));
+            flashGrad.addColorStop(0.42, rgbaStr(bloom.colorA, 0.38 * fade));
+            flashGrad.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = flashGrad;
+            ctx.beginPath();
+            ctx.arc(cx, cy, rad * (1.2 + easeOut * 1.6), 0, Math.PI * 2);
+            ctx.fill();
+
+            /* Expanding shock rings */
+            ctx.beginPath();
+            ctx.arc(cx, cy, rad * (0.4 + easeOut * 1.7), 0, Math.PI * 2);
+            ctx.strokeStyle = rgbaStr('#ebe4d6', 0.72 * fade);
+            ctx.lineWidth = 1.8 * fade;
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(cx, cy, rad * (0.2 + easeOut * 1.25), 0, Math.PI * 2);
+            ctx.strokeStyle = rgbaStr(bloom.colorB, 0.65 * fade);
+            ctx.lineWidth = 1.2 * fade;
+            ctx.stroke();
+
+            /* Prismatic glass shards radiating cleanly */
+            if (!reduced) {
+              bloom.shards.forEach((sh) => {
+                const dist = rad * (0.3 + easeOut * 1.55 * sh.speed);
+                const x1 = cx + Math.cos(sh.angle) * dist;
+                const y1 = cy + Math.sin(sh.angle) * dist;
+                const x2 = cx + Math.cos(sh.angle) * (dist + sh.len * fade);
+                const y2 = cy + Math.sin(sh.angle) * (dist + sh.len * fade);
+                ctx.beginPath();
+                ctx.moveTo(x1, y1);
+                ctx.lineTo(x2, y2);
+                ctx.strokeStyle = rgbaStr(sh.tint, 0.85 * fade);
+                ctx.lineWidth = 1.4;
+                ctx.stroke();
+              });
+            }
+
+            if (bloom.progress >= 1) {
+              bloom.active = false;
+            }
+          }
+
+          ctx.restore();
+        }
+
+        function start() {
+          measureGeometry();
+          window.addEventListener('resize', () => {
+            if (dragState.active || dragState.pending) {
+              cleanupDragVisuals();
+            }
+            measureGeometry();
+            if (tooltipAnchorEl && el.tooltip.classList.contains('is-visible')) {
+              if (tooltipAnchorEl.isConnected && state.mode === 'table') {
+                positionTooltip(tooltipAnchorEl, tooltipSourceType);
+              } else {
+                hideTooltip();
+              }
+            }
+          });
+          if (typeof ResizeObserver === 'function') {
+            const ro = new ResizeObserver(() => {
+              if (state.mode === 'table') {
+                measureGeometry();
+                if (tooltipAnchorEl && el.tooltip.classList.contains('is-visible') && tooltipAnchorEl.isConnected) {
+                  positionTooltip(tooltipAnchorEl, tooltipSourceType);
+                }
+              }
+            });
+            ro.observe(el.crucibleStage);
+            ro.observe(el.crucibleBasin);
+            ro.observe(el.stageFooter);
+          }
+          if (document.fonts && document.fonts.ready) {
+            document.fonts.ready.then(() => {
+              measureGeometry();
+            });
+          }
+          if (el.satchelScroll) {
+            el.satchelScroll.addEventListener('scroll', () => {
+              if (tooltipSourceType === 'satchel' && tooltipAnchorEl && el.tooltip.classList.contains('is-visible')) {
+                const sr = el.satchelScroll.getBoundingClientRect();
+                const ar = tooltipAnchorEl.getBoundingClientRect();
+                if (ar.bottom < sr.top || ar.top > sr.bottom) {
+                  hideTooltip();
+                } else {
+                  positionTooltip(tooltipAnchorEl, 'satchel');
+                }
+              }
+            }, { passive: true });
+          }
+          window.requestAnimationFrame(frame);
+        }
+
+        return { start, measureGeometry, triggerFusionBloom };
+      })();
+
+      /* =====================================================================
+         INITIAL BOOT
+         ===================================================================== */
+      applySettings();
+      renderSatchel();
+      renderSocketsAndStage();
+      renderCodex();
+      crucibleEngine.start();
+    })();
+  </script>
+</body>
+</html>

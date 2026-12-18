@@ -1,22 +1,27 @@
-# UX System: Game Feel, Motion & Tactility (v6.0)
+# UX System: Game Feel, Motion & Tactility (v7.1)
 
-## 1. World-Matched Arcade Tactility (Never Flat, Never One-Size-Fits-All)
-Game controls must feel **physically responsive and immediate**, with visual feedback crafted natively to the game's own material and aesthetic (never forcing one universal thick-bordered box animation onto every genre):
+## 1. Bold Game-Matched Tactility (Never Timid, Never One-Size-Fits-All)
+Game controls must feel **unmistakably alive, physical, and singular**, with kinetic feedback authored natively for THIS game's UX & visual universe — never a barely-visible opacity tint, and never forcing one hardcoded timing or easing recipe onto every game:
 
-- **Hover / Keyboard Focus (`85–110ms`, `cubic-bezier(0.2, 0.9, 0.3, 1)`)**: Decisive, unmistakably physical feedback matching the world (directional slide, elevation lift, luminance/edge catch, bevel brighten, or contrast inversion — never a timid barely-visible opacity shift).
-- **Active / Press (`55–65ms`, `ease-out`)**: Unmistakable physical depression (`translateY(1.5px) scale(0.975)` or crisp bevel/shadow compression) confirming mechanical actuation.
-- **Major Action Confirm (`130–170ms`)**: Grounded visual payoff — brief surface flash, particle/ember burst, or subtle `2–3px` whole-stage micro-impulse on `Deploy`, `Infuse`, `Buy`, `Launch` — **NEVER** cheesy tilted rubber-stamp badges (`CLAIMED`, `ARMED`) slamming onto cards!
+- **Choose the Right Physical Cadence for THIS Game**:
+  - **Ballistic / Razor-Cut** (`0–65ms`): Instantaneous graphic cut, harsh contrast inversion, zero softening.
+  - **Mechanical Detent** (`70–115ms` crisp ease-out): Taut switch snap, optical bracket lock, directional displacement.
+  - **Heavy Industrial / Monumental** (`120–180ms` weighted deceleration): Physical inertia, deep compression, authoritative settling.
+  - **Playful / Arcade / Elastic** (intentional spring or squash-and-stretch overshoot): Expressive rubberhose or tactile toy bounce when earned by the game's energy — always snappy enough that rapid clicking never feels laggy or stuck.
+- **Hover / Keyboard Focus**: Decisive physical or theatrical transformation native to the interface (geometric shear, aperture reveal, reticle lock, typographic scale/tracking surge, live scene lighting/pose swap, shadow compression, or optical focus shift).
+- **Active / Press**: Unmistakable physical actuation confirming every click or gamepad press.
+- **Major Action Confirm**: Visceral whole-stage payoff — surface flash, particle/ember burst, camera/frame recoil, or kinetic stage shift on `Deploy`, `Infuse`, `Buy`, `Launch` — **NEVER** cheesy tilted rubber-stamp badges (`CLAIMED`, `ARMED`) slamming onto cards.
 
 ## 2. Reactive Stage Choreography
 The background is a **living theatrical stage**, not static wallpaper:
-- **View Transitions (`170–230ms`, `cubic-bezier(0.18, 0.92, 0.28, 1)`)**: Smoothly shift world lighting, backdrop graphic planes, and centerpiece framing whenever switching views (`Menu <-> Loadout`, `Talk <-> Trade`, `Contracts <-> Crew`, `Pause`) — always interruptible by rapid input.
-- **Selection Echo**: Focusing a different weapon, part, rune, card, or district should immediately echo across the stage (pose/weapon swap, lighting shift, subtle camera parallax).
+- **Interruptible View Transitions**: Whenever switching views (`Menu <-> Loadout`, `Talk <-> Trade`, `Contracts <-> Crew`, `Pause`), choreograph backdrop framing, lighting, camera angle, or sculptural apertures in sync — **always immediately interruptible** by rapid player input so fast navigation never queues up sluggishly.
+- **Selection Echo**: Focusing a different weapon, part, rune, card, or district should immediately echo across the stage (pose/model swap, lighting shift, focal transform, or camera movement).
 
-## 3. Hard Performance & Motion Rules
-- Animate **only GPU-composited properties** (`transform`, `opacity`, `clip-path`). Never animate `width`, `height`, or `padding` on interactive controls.
-- Avoid sluggish rubbery spring overshoot (`>1.35` bezier bounce) on routine controls.
-- Honor `prefers-reduced-motion` / in-game "Reduce UI Motion" by collapsing motion to clean `60ms` opacity shifts.
+## 3. Hard Performance & Accessibility Rules
+- Animate **GPU-composited properties** (`transform`, `opacity`, `clip-path`, or GPU shaders) — avoid animating layout-thrashing properties (`width`, `height`, `padding`, `top/left`) on routine interactive controls.
+- Keep routine input response immediate — never lock the player out of clicking or navigating while a decorative animation finishes.
+- Honor `prefers-reduced-motion` / in-game "Reduce UI Motion" by collapsing kinetic movement to crisp, immediate state transitions.
 
 ## 4. UI Audio Discipline
 - **Strictly ban raw browser `createOscillator()` beeps** — cheap synthetic audio ruins perceived craft instantly.
-- Keep UI cleanly silent by default unless real foley/filtered acoustic assets are explicitly engineered.
+- Keep UI cleanly silent by default unless genuine foley/filtered acoustic assets are explicitly engineered.

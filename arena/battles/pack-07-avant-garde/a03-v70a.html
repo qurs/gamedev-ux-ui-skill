@@ -1,0 +1,4763 @@
+<!DOCTYPE html>
+<html lang="en" data-plate="chiaroscuro" data-motion="kinetic">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BONEGLASS — Crucible Workbench</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Fraunces:ital,opsz,SOFT,WONK,wght@0,9..144,50,1,600..900;1,9..144,50,1,600..800&family=IBM+Plex+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --font-display: 'Fraunces', Georgia, serif;
+    --font-ui: 'Bricolage Grotesque', 'Trebuchet MS', sans-serif;
+    --font-mono: 'IBM Plex Mono', Consolas, monospace;
+
+    /* Chiaroscuro Polarity: Obsidian Furnace vs Bleached Chalk Bone */
+    --soot-0: #090708;
+    --soot-1: #120e10;
+    --soot-2: #1c1619;
+    --soot-edge: #35292e;
+    --soot-ink: #f4ead6;
+    --soot-muted: #b5a694;
+
+    --bone-0: #ede3ce;
+    --bone-1: #e2d5bb;
+    --bone-2: #f7f1e3;
+    --bone-ink: #141011;
+    --bone-muted: #584c42;
+    --bone-line: #181314;
+
+    --brass: #d4a348;
+    --brass-bright: #f2cb6e;
+    --brass-dim: #8a6627;
+    --lead: #141011;
+    --ember: #ff7a1a;
+    --ruby: #e82442;
+    --chartreuse: #b8f527;
+    --cyan: #3ee6df;
+    --amethyst: #b65cff;
+
+    --shadow-hard: 3px 3px 0 #141011;
+    --shadow-press: 1px 1px 0 #141011;
+    --border-w: 2px;
+    --focus-ring: #ff7a1a;
+    --rail-h: 54px;
+  }
+
+  /* Optical Plate 2: High Contrast */
+  html[data-plate="high-contrast"] {
+    --soot-0: #000000;
+    --soot-1: #0b090a;
+    --soot-2: #191517;
+    --soot-edge: #f5ebd6;
+    --soot-ink: #ffffff;
+    --soot-muted: #dfd4be;
+
+    --bone-0: #fbf6ea;
+    --bone-1: #efe6d2;
+    --bone-2: #ffffff;
+    --bone-ink: #000000;
+    --bone-muted: #26201c;
+    --bone-line: #000000;
+
+    --brass: #f0bc47;
+    --brass-bright: #ffe184;
+    --border-w: 3px;
+    --focus-ring: #ffe184;
+  }
+
+  /* Optical Plate 3: Night Kiln */
+  html[data-plate="night-kiln"] {
+    --soot-0: #060507;
+    --soot-1: #0e0b10;
+    --soot-2: #17121b;
+    --soot-edge: #3d3047;
+    --soot-ink: #f0e6d2;
+    --soot-muted: #a699b0;
+
+    --bone-0: #1a151d;
+    --bone-1: #231c27;
+    --bone-2: #2b2231;
+    --bone-ink: #f3e8d4;
+    --bone-muted: #b7a896;
+    --bone-line: #5b4963;
+
+    --brass: #e0ad4e;
+    --brass-bright: #ffd37a;
+    --shadow-hard: 3px 3px 0 #050406;
+  }
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body {
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    background: var(--soot-0);
+    color: var(--soot-ink);
+    font-family: var(--font-ui);
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+
+  button, input {
+    font-family: inherit;
+    color: inherit;
+  }
+
+  button:focus-visible,
+  [tabindex]:focus-visible,
+  input:focus-visible {
+    outline: 2.5px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  /* ============================================================
+     ROOT SHELL & ARCHITECTURAL TOP RAIL
+     ============================================================ */
+  .app-shell {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--soot-0);
+  }
+
+  .top-rail {
+    position: relative;
+    z-index: 30;
+    height: var(--rail-h);
+    flex-shrink: 0;
+    display: grid;
+    grid-template-columns: 1.18fr 18px 1fr;
+    align-items: stretch;
+    border-bottom: var(--border-w) solid var(--lead);
+  }
+
+  .brand-plate {
+    background: var(--soot-0);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 22px;
+    gap: 14px;
+    pointer-events: none;
+  }
+
+  .brand-lockup {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+
+  .brand-word {
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-size: 26px;
+    letter-spacing: 0.08em;
+    line-height: 1;
+    color: var(--soot-ink);
+    text-shadow: 0 0 18px rgba(255, 122, 26, 0.28);
+  }
+
+  .brand-word span {
+    color: var(--brass-bright);
+    font-style: italic;
+  }
+
+  .brand-sub {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--soot-muted);
+  }
+
+  .kiln-state-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--soot-muted);
+    padding: 4px 10px;
+    border: 1px solid var(--soot-edge);
+    background: rgba(255, 255, 255, 0.03);
+  }
+
+  .kiln-pulse-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--ember);
+    box-shadow: 0 0 10px var(--ember);
+    transition: background 220ms ease, box-shadow 220ms ease;
+  }
+
+  .rail-seam {
+    background: var(--lead);
+    position: relative;
+  }
+
+  .rail-controls {
+    background: var(--bone-0);
+    color: var(--bone-ink);
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 0 18px;
+    gap: 12px;
+  }
+
+  /* Mechanical Aperture Mode Clasp */
+  .mode-clasp {
+    display: inline-grid;
+    grid-template-columns: auto auto;
+    border: var(--border-w) solid var(--bone-line);
+    background: var(--bone-1);
+    box-shadow: var(--shadow-hard);
+    overflow: hidden;
+  }
+
+  .mode-btn {
+    position: relative;
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: var(--bone-muted);
+    font-family: var(--font-ui);
+    font-weight: 800;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 7px 14px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    transition: background 140ms ease, color 140ms ease, transform 90ms ease;
+  }
+
+  .mode-btn + .mode-btn {
+    border-left: var(--border-w) solid var(--bone-line);
+  }
+
+  .mode-btn:hover {
+    color: var(--bone-ink);
+    background: rgba(212, 163, 72, 0.24);
+  }
+
+  .mode-btn[aria-selected="true"] {
+    background: var(--lead);
+    color: var(--bone-2);
+  }
+
+  html[data-plate="night-kiln"] .mode-btn[aria-selected="true"] {
+    background: var(--brass);
+    color: #120d0e;
+  }
+
+  .mode-btn:active {
+    transform: translateY(1px);
+  }
+
+  .mode-count {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 1px 5px;
+    border: 1px solid currentColor;
+    line-height: 1.2;
+  }
+
+  /* ============================================================
+     STAGE CONTAINER & INTERRUPTIBLE APERTURE SWITCH
+     ============================================================ */
+  .stage-wrap {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .view-panel {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-columns: 1.18fr 18px 1fr;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateX(28px) scale(0.99);
+    transition: opacity 220ms cubic-bezier(0.22, 1, 0.36, 1), transform 260ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 240ms;
+  }
+
+  .view-panel.active {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateX(0) scale(1);
+    transition: opacity 220ms cubic-bezier(0.22, 1, 0.36, 1), transform 260ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0s;
+    z-index: 5;
+  }
+
+  html[data-motion="calm"] .view-panel {
+    transform: none;
+    transition: opacity 120ms ease, visibility 0s linear 120ms;
+  }
+
+  html[data-motion="calm"] .view-panel.active {
+    transition: opacity 120ms ease, visibility 0s linear 0s;
+  }
+
+  /* Fractured Stained-Glass Lead Seam */
+  .fracture-seam {
+    position: relative;
+    background: var(--lead);
+    overflow: hidden;
+    z-index: 8;
+  }
+
+  .fracture-seam svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  /* ============================================================
+     VIEW 1 — LEFT: OBSIDIAN CRUCIBLE THEATER
+     ============================================================ */
+  .crucible-theater {
+    position: relative;
+    background: var(--soot-0);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  #kiln-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    pointer-events: none;
+  }
+
+  .theater-recoil {
+    animation: stageRecoil 360ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  html[data-motion="calm"] .theater-recoil {
+    animation: none;
+  }
+
+  @keyframes stageRecoil {
+    0% { transform: scale(1); }
+    24% { transform: scale(0.988) translateY(3px); }
+    62% { transform: scale(1.004) translateY(-1px); }
+    100% { transform: scale(1); }
+  }
+
+  /* Crucible Upper Deck: Flank Sockets + Central Living Vessel */
+  .crucible-deck {
+    position: relative;
+    z-index: 4;
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 152px 1fr 152px;
+    align-items: center;
+    padding: 14px 20px 4px;
+    gap: 10px;
+  }
+
+  /* Articulated Optical Clamp Sockets (unbroken chamfer bevel rim) */
+  .fusion-socket {
+    position: relative;
+    height: 168px;
+    background: var(--soot-edge);
+    border: none;
+    clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 14px, 100% calc(100% - 14px), calc(100% - 14px) 100%, 14px 100%, 0 calc(100% - 14px), 0 14px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 12px 10px;
+    gap: 5px;
+    cursor: pointer;
+    touch-action: none;
+    transition: transform 140ms cubic-bezier(0.2, 0.9, 0.2, 1), background 160ms ease;
+    text-align: center;
+  }
+
+  .fusion-socket::before {
+    content: "";
+    position: absolute;
+    inset: 2px;
+    background: rgba(13, 9, 11, 0.94);
+    clip-path: polygon(13px 0, calc(100% - 13px) 0, 100% 13px, 100% calc(100% - 13px), calc(100% - 13px) 100%, 13px 100%, 0 calc(100% - 13px), 0 13px);
+    pointer-events: none;
+    z-index: 0;
+    transition: background 160ms ease;
+  }
+
+  .fusion-socket::after {
+    content: "";
+    position: absolute;
+    inset: 6px;
+    border: 1px dashed rgba(212, 163, 72, 0.32);
+    pointer-events: none;
+    z-index: 0;
+    transition: border-color 160ms ease;
+  }
+
+  .fusion-socket > * {
+    position: relative;
+    z-index: 1;
+  }
+
+  .fusion-socket:hover {
+    background: var(--brass);
+    transform: translateY(-2px);
+  }
+
+  .fusion-socket:hover::before {
+    background: rgba(24, 18, 21, 0.96);
+  }
+
+  .fusion-socket.is-drop-target {
+    background: var(--brass-bright);
+    transform: scale(1.045);
+  }
+
+  .fusion-socket.is-drop-target::before {
+    background: rgba(38, 25, 14, 0.96);
+  }
+
+  .fusion-socket.is-drop-target::after {
+    border-style: solid;
+    border-color: var(--brass-bright);
+  }
+
+  .fusion-socket.is-filled {
+    background: var(--socket-accent, var(--brass));
+  }
+
+  .fusion-socket.is-filled::before {
+    background: rgba(16, 12, 15, 0.95);
+  }
+
+  .fusion-socket.is-filled::after {
+    border-style: solid;
+    border-color: color-mix(in srgb, var(--socket-accent, var(--brass)) 50%, transparent);
+  }
+
+  .fusion-socket.is-selected::after {
+    border-style: solid;
+    border-color: var(--soot-ink);
+  }
+
+  .socket-tag {
+    position: absolute;
+    top: 7px;
+    left: 14px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: var(--brass);
+  }
+
+  .socket-eject {
+    position: absolute;
+    top: 6px;
+    right: 11px;
+    width: 22px;
+    height: 22px;
+    border: 1px solid var(--soot-edge);
+    background: var(--soot-2);
+    color: var(--soot-ink);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 1;
+    cursor: pointer;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 3;
+    transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
+  }
+
+  .fusion-socket.is-filled .socket-eject {
+    display: inline-flex;
+  }
+
+  .socket-eject:hover {
+    background: var(--ruby);
+    border-color: var(--ruby);
+    color: #fff;
+  }
+
+  .socket-empty-glyph {
+    width: 44px;
+    height: 44px;
+    opacity: 0.55;
+    color: var(--brass);
+    transition: transform 180ms ease, opacity 180ms ease;
+  }
+
+  .fusion-socket.is-drop-target .socket-empty-glyph {
+    transform: rotate(45deg) scale(1.12);
+    opacity: 1;
+  }
+
+  .socket-empty-label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--soot-muted);
+    line-height: 1.35;
+  }
+
+  .socket-art {
+    width: 72px;
+    height: 72px;
+    margin-top: 8px;
+    filter: drop-shadow(0 0 12px color-mix(in srgb, var(--socket-accent, #ff7a1a) 55%, transparent));
+  }
+
+  .socket-name {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 13px;
+    line-height: 1.15;
+    color: var(--soot-ink);
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .socket-charge {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--soot-muted);
+  }
+
+  /* Central Aperture Overlay (keeps Canvas Crucible dominant) */
+  .crucible-center {
+    position: relative;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    padding-bottom: 6px;
+    pointer-events: none;
+  }
+
+  .crucible-readout {
+    background: rgba(11, 8, 10, 0.82);
+    border: 1px solid var(--soot-edge);
+    padding: 5px 12px;
+    text-align: center;
+    max-width: 260px;
+    transition: border-color 220ms ease, transform 200ms ease;
+  }
+
+  .crucible-readout.is-primed {
+    border-color: var(--brass-bright);
+  }
+
+  .crucible-status {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--brass-bright);
+  }
+
+  .crucible-preview-name {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--soot-ink);
+    margin-top: 1px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Newly Forged Emergence Ribbon (Non-blocking, auto-settles) */
+  .forge-banner {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-14px);
+    z-index: 12;
+    background: var(--bone-2);
+    color: var(--bone-ink);
+    border: var(--border-w) solid var(--lead);
+    box-shadow: 4px 4px 0 #000;
+    padding: 7px 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 200ms ease, transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    max-width: calc(100% - 28px);
+  }
+
+  html[data-plate="night-kiln"] .forge-banner {
+    border-color: var(--brass);
+    background: #241b2b;
+  }
+
+  .forge-banner.visible {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .forge-banner-icon {
+    width: 30px;
+    height: 30px;
+    flex-shrink: 0;
+  }
+
+  .forge-banner-kicker {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ruby);
+  }
+
+  html[data-plate="night-kiln"] .forge-banner-kicker {
+    color: var(--brass-bright);
+  }
+
+  .forge-banner-title {
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-size: 15px;
+    line-height: 1.1;
+    color: var(--bone-ink);
+    white-space: nowrap;
+  }
+
+  /* Actuation Pedestal: CLEAR — FUSE — RESET */
+  .actuation-bar {
+    position: relative;
+    z-index: 6;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 8px 20px 12px;
+  }
+
+  .latch-btn {
+    appearance: none;
+    border: var(--border-w) solid var(--soot-edge);
+    background: var(--soot-1);
+    color: var(--soot-ink);
+    font-family: var(--font-ui);
+    font-weight: 800;
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 10px 16px;
+    cursor: pointer;
+    box-shadow: 3px 3px 0 #000;
+    transition: transform 90ms ease, border-color 140ms ease, background 140ms ease, box-shadow 90ms ease;
+  }
+
+  .latch-btn:hover:not(:disabled) {
+    border-color: var(--brass-bright);
+    background: var(--soot-2);
+    transform: translate(-1px, -1px);
+    box-shadow: 4px 4px 0 #000;
+  }
+
+  .latch-btn:active:not(:disabled) {
+    transform: translate(2px, 2px);
+    box-shadow: 1px 1px 0 #000;
+  }
+
+  .latch-btn:disabled {
+    opacity: 0.38;
+    cursor: not-allowed;
+  }
+
+  .fuse-trigger {
+    position: relative;
+    appearance: none;
+    min-width: 196px;
+    border: none;
+    background: var(--soot-edge);
+    color: var(--soot-muted);
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-size: 16px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 12px 28px;
+    cursor: not-allowed;
+    clip-path: polygon(13px 0, calc(100% - 13px) 0, 100% 50%, calc(100% - 13px) 100%, 13px 100%, 0 50%);
+    transition: transform 110ms cubic-bezier(0.2, 0.9, 0.2, 1), background 180ms ease, color 180ms ease, filter 180ms ease;
+  }
+
+  .fuse-trigger::before {
+    content: "";
+    position: absolute;
+    inset: 2px;
+    background: var(--soot-1);
+    clip-path: polygon(12px 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 12px 100%, 0 50%);
+    z-index: 0;
+  }
+
+  .fuse-trigger span {
+    position: relative;
+    z-index: 1;
+  }
+
+  .fuse-trigger.is-ready {
+    cursor: pointer;
+    background: var(--soot-ink);
+    color: #0e0a0b;
+    filter: drop-shadow(0 0 14px color-mix(in srgb, var(--fuse-a, #ff7a1a) 55%, transparent));
+  }
+
+  .fuse-trigger.is-ready::before {
+    background: linear-gradient(135deg, var(--fuse-a, #ff7a1a), var(--fuse-b, #e82442));
+  }
+
+  .fuse-trigger.is-ready:hover {
+    transform: scale(1.045);
+    filter: drop-shadow(0 0 22px color-mix(in srgb, var(--fuse-b, #e82442) 72%, transparent));
+  }
+
+  .fuse-trigger.is-ready:active {
+    transform: scale(0.96);
+  }
+
+  /* Anatomical Inspection Strip (Bottom of Obsidian Theater) */
+  .inspect-strip {
+    position: relative;
+    z-index: 6;
+    margin: 0 20px 16px;
+    padding: 12px 16px;
+    background: rgba(16, 12, 14, 0.92);
+    border: var(--border-w) solid var(--soot-edge);
+    display: grid;
+    grid-template-columns: 62px 1fr auto;
+    align-items: center;
+    gap: 14px;
+    min-height: 92px;
+  }
+
+  .inspect-porthole {
+    width: 62px;
+    height: 62px;
+    background: var(--soot-0);
+    border: 1.5px solid var(--inspect-accent, var(--brass));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+
+  .inspect-porthole svg {
+    width: 50px;
+    height: 50px;
+  }
+
+  .inspect-copy {
+    min-width: 0;
+  }
+
+  .inspect-top {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    flex-wrap: wrap;
+  }
+
+  .inspect-name {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 18px;
+    line-height: 1.1;
+    color: var(--soot-ink);
+  }
+
+  .rarity-chip {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 2px 7px;
+    border: 1.5px solid currentColor;
+    line-height: 1.2;
+  }
+
+  .inspect-effect {
+    font-size: 12.5px;
+    color: var(--soot-muted);
+    margin-top: 4px;
+    line-height: 1.3;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .inspect-cue {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--brass);
+    margin-top: 4px;
+  }
+
+  .inspect-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    gap: 10px;
+  }
+
+  .metric-box {
+    border-left: 1.5px solid var(--soot-edge);
+    padding-left: 10px;
+    text-align: right;
+  }
+
+  .metric-label {
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--soot-muted);
+  }
+
+  .metric-val {
+    font-family: var(--font-mono);
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--soot-ink);
+    line-height: 1.2;
+  }
+
+  /* ============================================================
+     VIEW 1 — RIGHT: CHALK-BONE SPECIMEN SATCHEL
+     ============================================================ */
+  .satchel-bay {
+    position: relative;
+    background: var(--bone-0);
+    color: var(--bone-ink);
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    background-image:
+      radial-gradient(rgba(20, 16, 17, 0.06) 1px, transparent 0),
+      linear-gradient(180deg, rgba(255, 255, 255, 0.25) 0%, transparent 18%, rgba(20, 16, 17, 0.05) 100%);
+    background-size: 18px 18px, 100% 100%;
+  }
+
+  .satchel-header {
+    flex-shrink: 0;
+    height: 50px;
+    padding: 0 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: var(--border-w) solid var(--bone-line);
+    background: var(--bone-1);
+    gap: 10px;
+  }
+
+  .satchel-title-group {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+
+  .satchel-heading {
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-size: 19px;
+    letter-spacing: 0.03em;
+    color: var(--bone-ink);
+  }
+
+  .satchel-count {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--bone-muted);
+    letter-spacing: 0.08em;
+  }
+
+  .sort-lever {
+    appearance: none;
+    border: var(--border-w) solid var(--bone-line);
+    background: var(--bone-2);
+    color: var(--bone-ink);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 6px 12px;
+    cursor: pointer;
+    box-shadow: var(--shadow-hard);
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    transition: transform 90ms ease, background 130ms ease, box-shadow 90ms ease;
+  }
+
+  .sort-lever:hover {
+    background: var(--brass-bright);
+    color: #141011;
+    transform: translate(-1px, -1px);
+    box-shadow: 4px 4px 0 var(--bone-line);
+  }
+
+  .sort-lever:active {
+    transform: translate(2px, 2px);
+    box-shadow: var(--shadow-press);
+  }
+
+  .satchel-grid {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 14px 16px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: minmax(128px, 1fr);
+    gap: 11px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--bone-line) transparent;
+  }
+
+  /* Relic Specimen Slide */
+  .relic-slot {
+    position: relative;
+    background: var(--bone-2);
+    border: var(--border-w) solid var(--bone-line);
+    box-shadow: var(--shadow-hard);
+    padding: 10px 11px;
+    display: grid;
+    grid-template-columns: 66px minmax(0, 1fr);
+    gap: 11px;
+    align-items: center;
+    cursor: grab;
+    touch-action: none;
+    transition: transform 120ms cubic-bezier(0.2, 0.9, 0.2, 1), box-shadow 120ms ease, background 140ms ease, border-color 140ms ease;
+  }
+
+  .relic-slot:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 5px 5px 0 var(--bone-line);
+    background: #ffffff;
+  }
+
+  html[data-plate="night-kiln"] .relic-slot:hover {
+    background: #35293d;
+  }
+
+  .relic-slot:active {
+    cursor: grabbing;
+    transform: translate(1px, 1px);
+    box-shadow: var(--shadow-press);
+  }
+
+  .relic-slot.is-selected {
+    background: #fff9ec;
+    border-color: var(--lead);
+    box-shadow: 5px 5px 0 var(--slot-accent, var(--ember));
+  }
+
+  html[data-plate="night-kiln"] .relic-slot.is-selected {
+    background: #302438;
+    border-color: var(--slot-accent, var(--brass-bright));
+  }
+
+  .relic-slot.is-slotted {
+    border-style: solid;
+    background: var(--bone-1);
+  }
+
+  html[data-plate="night-kiln"] .relic-slot.is-slotted {
+    border-color: var(--brass);
+  }
+
+  .relic-slot.is-shattered {
+    opacity: 0.56;
+    cursor: not-allowed;
+    filter: grayscale(0.65);
+  }
+
+  .relic-slot.is-dragging-source {
+    opacity: 0.35;
+  }
+
+  .relic-slot.slot-reordered {
+    animation: slotSettle 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .relic-slot.slot-new-hybrid {
+    animation: hybridArrive 520ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  html[data-motion="calm"] .relic-slot.slot-reordered,
+  html[data-motion="calm"] .relic-slot.slot-new-hybrid {
+    animation: none;
+  }
+
+  @keyframes slotSettle {
+    0% { transform: translateY(-6px); }
+    100% { transform: translateY(0); }
+  }
+
+  @keyframes hybridArrive {
+    0% { transform: scale(0.92); box-shadow: 0 0 24px var(--slot-accent, var(--ember)); }
+    100% { transform: scale(1); }
+  }
+
+  /* Back-lit Obsidian Stained-Glass Porthole inside Bone Slide */
+  .relic-porthole {
+    position: relative;
+    width: 66px;
+    height: 66px;
+    background: #0d0a0c;
+    border: var(--border-w) solid var(--bone-line);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  .relic-porthole::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--slot-accent, #ff7a1a) 32%, transparent), transparent 72%);
+    pointer-events: none;
+  }
+
+  .relic-porthole svg.relic-svg {
+    position: relative;
+    z-index: 1;
+    width: 54px;
+    height: 54px;
+  }
+
+  .crack-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    width: 100%;
+    height: 100%;
+  }
+
+  .slotted-rivet {
+    position: absolute;
+    bottom: 2px;
+    left: 2px;
+    z-index: 3;
+    background: var(--brass-bright);
+    color: #141011;
+    border: 1.5px solid #141011;
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    font-weight: 700;
+    padding: 0 4px;
+    line-height: 1.3;
+    display: none;
+  }
+
+  .relic-slot.is-slotted .slotted-rivet {
+    display: block;
+  }
+
+  .relic-body {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding-right: 22px;
+  }
+
+  .relic-name {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 14.5px;
+    line-height: 1.15;
+    color: var(--bone-ink);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .relic-meta-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .rarity-gem {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 1px 6px;
+    border: 1.5px solid var(--bone-line);
+    background: color-mix(in srgb, var(--slot-accent, #d4a348) 24%, var(--bone-2));
+    color: var(--bone-ink);
+  }
+
+  .rarity-dot {
+    width: 6px;
+    height: 6px;
+    transform: rotate(45deg);
+    background: var(--slot-accent, var(--brass));
+    border: 1px solid var(--bone-line);
+    flex-shrink: 0;
+  }
+
+  /* Glass Charge / Durability Pip Bar */
+  .charge-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 1px;
+  }
+
+  .charge-pips {
+    display: inline-flex;
+    gap: 3px;
+  }
+
+  .charge-pip {
+    width: 11px;
+    height: 7px;
+    border: 1.5px solid var(--bone-line);
+    background: transparent;
+    transition: background 180ms ease;
+  }
+
+  .charge-pip.filled {
+    background: var(--slot-accent, var(--ember));
+  }
+
+  .charge-text {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--bone-muted);
+  }
+
+  /* In-Place Favorite Pin Button */
+  .pin-btn {
+    position: absolute;
+    top: 7px;
+    right: 7px;
+    width: 26px;
+    height: 26px;
+    border: 1.5px solid transparent;
+    background: transparent;
+    color: var(--bone-muted);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 4;
+    transition: transform 110ms ease, color 130ms ease, background 130ms ease, border-color 130ms ease;
+  }
+
+  .pin-btn:hover {
+    color: var(--bone-ink);
+    border-color: var(--bone-line);
+    background: var(--bone-1);
+    transform: scale(1.08);
+  }
+
+  .pin-btn[aria-pressed="true"] {
+    color: #141011;
+    background: var(--brass-bright);
+    border-color: var(--bone-line);
+    box-shadow: 1.5px 1.5px 0 var(--bone-line);
+  }
+
+  .pin-btn svg {
+    width: 14px;
+    height: 14px;
+    pointer-events: none;
+  }
+
+  /* ============================================================
+     VIEW 2 — CODEX & KILN SETTINGS
+     ============================================================ */
+  .codex-ledger {
+    position: relative;
+    background: var(--soot-0);
+    color: var(--soot-ink);
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .codex-head {
+    flex-shrink: 0;
+    height: 50px;
+    padding: 0 22px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1.5px solid var(--soot-edge);
+    background: var(--soot-1);
+  }
+
+  .codex-heading {
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-size: 19px;
+    letter-spacing: 0.04em;
+    color: var(--soot-ink);
+  }
+
+  .codex-tally {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    color: var(--brass-bright);
+    text-transform: uppercase;
+  }
+
+  .codex-body {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 248px 1fr;
+    overflow: hidden;
+  }
+
+  .codex-list {
+    border-right: 1.5px solid var(--soot-edge);
+    overflow-y: auto;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--soot-edge) transparent;
+  }
+
+  .codex-item {
+    appearance: none;
+    width: 100%;
+    text-align: left;
+    border: 1.5px solid var(--soot-edge);
+    background: var(--soot-1);
+    color: var(--soot-ink);
+    padding: 8px 10px;
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr);
+    gap: 9px;
+    align-items: center;
+    cursor: pointer;
+    transition: border-color 140ms ease, background 140ms ease, transform 100ms ease;
+  }
+
+  .codex-item:hover {
+    border-color: var(--brass);
+    background: var(--soot-2);
+    transform: translateX(2px);
+  }
+
+  .codex-item[aria-selected="true"] {
+    border-color: var(--item-accent, var(--brass-bright));
+    background: rgba(255, 255, 255, 0.06);
+    box-shadow: inset 3px 0 0 var(--item-accent, var(--brass-bright));
+  }
+
+  .codex-item-thumb {
+    width: 40px;
+    height: 40px;
+    background: var(--soot-0);
+    border: 1px solid var(--soot-edge);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .codex-item-thumb svg {
+    width: 34px;
+    height: 34px;
+  }
+
+  .codex-item-name {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 13.5px;
+    line-height: 1.15;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .codex-item-sub {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--soot-muted);
+    margin-top: 2px;
+    text-transform: uppercase;
+  }
+
+  .codex-detail {
+    padding: 20px 24px;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow-y: auto;
+  }
+
+  .codex-detail-inner {
+    margin: auto 0;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .codex-specimen-stage {
+    display: grid;
+    grid-template-columns: 128px 1fr;
+    gap: 18px;
+    align-items: center;
+  }
+
+  /* Engraved specimen plate numeral */
+  .slot-plate-num {
+    position: absolute;
+    bottom: 5px;
+    right: 8px;
+    font-family: var(--font-mono);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--bone-muted);
+    opacity: 0.55;
+    pointer-events: none;
+  }
+
+  .codex-ghost {
+    border: 1px dashed rgba(212, 163, 72, 0.24);
+    background: rgba(255, 255, 255, 0.015);
+    padding: 8px 10px;
+    display: grid;
+    grid-template-columns: 34px 1fr;
+    gap: 9px;
+    align-items: center;
+    opacity: 0.58;
+    pointer-events: none;
+  }
+
+  .codex-ghost-mark {
+    width: 34px;
+    height: 34px;
+    border: 1px dashed var(--soot-edge);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--brass);
+  }
+
+  .codex-ghost-text {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--soot-muted);
+  }
+
+  .codex-hero-frame {
+    position: relative;
+    width: 128px;
+    height: 128px;
+    background: var(--detail-accent, var(--brass));
+    border: none;
+    clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 14px, 100% calc(100% - 14px), calc(100% - 14px) 100%, 14px 100%, 0 calc(100% - 14px), 0 14px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .codex-hero-frame::before {
+    content: "";
+    position: absolute;
+    inset: 2px;
+    background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--detail-accent, #ff7a1a) 32%, #0d0a0c), #080607 78%);
+    clip-path: polygon(13px 0, calc(100% - 13px) 0, 100% 13px, 100% calc(100% - 13px), calc(100% - 13px) 100%, 13px 100%, 0 calc(100% - 13px), 0 13px);
+    z-index: 0;
+  }
+
+  .codex-hero-frame svg {
+    position: relative;
+    z-index: 1;
+    width: 96px;
+    height: 96px;
+  }
+
+  .codex-detail-kicker {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--brass-bright);
+  }
+
+  .codex-detail-title {
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-size: 26px;
+    line-height: 1.08;
+    margin-top: 3px;
+  }
+
+  .codex-detail-note {
+    font-size: 13.5px;
+    line-height: 1.45;
+    color: var(--soot-muted);
+    margin-top: 7px;
+  }
+
+  .codex-lineage {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 14px;
+    background: var(--soot-1);
+    border: 1.5px solid var(--soot-edge);
+  }
+
+  .lineage-parent {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+  }
+
+  .lineage-icon {
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+    background: var(--soot-0);
+    border: 1px solid var(--soot-edge);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .lineage-icon svg {
+    width: 28px;
+    height: 28px;
+  }
+
+  .lineage-name {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 13px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .lineage-plus {
+    font-family: var(--font-mono);
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--brass-bright);
+  }
+
+  .codex-stats-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+
+  .codex-stat-card {
+    background: var(--soot-1);
+    border: 1.5px solid var(--soot-edge);
+    padding: 9px 12px;
+  }
+
+  .codex-stat-label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    color: var(--soot-muted);
+    text-transform: uppercase;
+  }
+
+  .codex-stat-val {
+    font-family: var(--font-mono);
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--soot-ink);
+    margin-top: 2px;
+  }
+
+  /* Right Panel of View 2: Chalk-Bone Kiln Settings Chassis */
+  .settings-chassis {
+    background: var(--bone-0);
+    color: var(--bone-ink);
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .settings-head {
+    flex-shrink: 0;
+    height: 50px;
+    padding: 0 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: var(--border-w) solid var(--bone-line);
+    background: var(--bone-1);
+  }
+
+  .settings-heading {
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-size: 19px;
+    color: var(--bone-ink);
+  }
+
+  .settings-sub {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--bone-muted);
+    text-transform: uppercase;
+  }
+
+  .settings-body {
+    flex: 1;
+    min-height: 0;
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    overflow-y: auto;
+  }
+
+  /* Live Sight-Glass Preview inside Settings */
+  .sight-glass-wrap {
+    position: relative;
+    height: 98px;
+    flex-shrink: 0;
+    background: var(--soot-0);
+    border: var(--border-w) solid var(--bone-line);
+    box-shadow: var(--shadow-hard);
+    overflow: hidden;
+  }
+
+  #preview-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .sight-glass-caption {
+    position: absolute;
+    bottom: 7px;
+    left: 11px;
+    right: 11px;
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--soot-ink);
+    text-shadow: 0 1px 4px #000;
+    pointer-events: none;
+  }
+
+  /* Tactile Instrument Control Blocks */
+  .instrument-block {
+    background: var(--bone-2);
+    border: var(--border-w) solid var(--bone-line);
+    box-shadow: var(--shadow-hard);
+    padding: 13px 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  .instrument-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .instrument-title {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 15.5px;
+    color: var(--bone-ink);
+  }
+
+  .instrument-val {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--bone-ink);
+    background: var(--bone-1);
+    border: 1.5px solid var(--bone-line);
+    padding: 2px 8px;
+  }
+
+  .instrument-desc {
+    font-size: 12px;
+    color: var(--bone-muted);
+    line-height: 1.3;
+  }
+
+  /* Custom Calibrated Brass Thermobar Slider */
+  .thermo-range {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 14px;
+    background: linear-gradient(90deg, #1b1618 0%, var(--ember) 65%, #ffe184 100%);
+    border: var(--border-w) solid var(--bone-line);
+    cursor: pointer;
+  }
+
+  .thermo-range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px;
+    height: 24px;
+    background: var(--bone-2);
+    border: 2.5px solid var(--bone-line);
+    box-shadow: 2px 2px 0 var(--bone-line);
+    cursor: ew-resize;
+  }
+
+  .thermo-range::-moz-range-thumb {
+    width: 18px;
+    height: 24px;
+    border-radius: 0;
+    background: var(--bone-2);
+    border: 2.5px solid var(--bone-line);
+    box-shadow: 2px 2px 0 var(--bone-line);
+    cursor: ew-resize;
+  }
+
+  html[data-plate="night-kiln"] .thermo-range::-webkit-slider-thumb {
+    background: var(--soot-ink);
+    border-color: #120d0e;
+    box-shadow: 2px 2px 0 #000;
+  }
+
+  html[data-plate="night-kiln"] .thermo-range::-moz-range-thumb {
+    background: var(--soot-ink);
+    border-color: #120d0e;
+    box-shadow: 2px 2px 0 #000;
+  }
+
+  /* Mechanical Detent Switch Group */
+  .detent-group {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    border: var(--border-w) solid var(--bone-line);
+    background: var(--bone-1);
+  }
+
+  .detent-btn {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: var(--bone-muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 8px 6px;
+    cursor: pointer;
+    transition: background 120ms ease, color 120ms ease;
+  }
+
+  .detent-btn + .detent-btn {
+    border-left: var(--border-w) solid var(--bone-line);
+  }
+
+  .detent-btn:hover {
+    color: var(--bone-ink);
+    background: rgba(212, 163, 72, 0.28);
+  }
+
+  .detent-btn[aria-pressed="true"] {
+    background: var(--lead);
+    color: var(--bone-2);
+  }
+
+  html[data-plate="night-kiln"] .detent-btn[aria-pressed="true"] {
+    background: var(--brass);
+    color: #120d0e;
+  }
+
+  /* ============================================================
+     ROCK-STEADY ANCHOR TOOLTIP & DRAG GHOST
+     ============================================================ */
+  #relic-tooltip {
+    position: fixed;
+    z-index: 80;
+    width: 242px;
+    background: #120e10;
+    color: #f4ead6;
+    border: 2px solid var(--tip-accent, var(--brass-bright));
+    box-shadow: 5px 5px 0 #000;
+    padding: 10px 12px;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 105ms ease;
+  }
+
+  #relic-tooltip.visible {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .tip-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .tip-name {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 15px;
+    line-height: 1.15;
+    color: #f7f1e3;
+  }
+
+  .tip-rarity {
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 1px 6px;
+    border: 1.5px solid var(--tip-accent, var(--brass));
+    color: var(--tip-accent, var(--brass-bright));
+    flex-shrink: 0;
+  }
+
+  .tip-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-top: 8px;
+    padding-top: 7px;
+    border-top: 1px solid rgba(244, 234, 214, 0.16);
+  }
+
+  .tip-stat-k {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    color: #b5a694;
+    text-transform: uppercase;
+  }
+
+  .tip-stat-v {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 700;
+    color: #fff;
+  }
+
+  .tip-effect {
+    font-size: 11.5px;
+    color: #d6c8b5;
+    margin-top: 7px;
+    line-height: 1.32;
+  }
+
+  /* Pointer Drag Ghost */
+  #drag-ghost {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 95;
+    width: 84px;
+    height: 84px;
+    background: rgba(14, 10, 12, 0.94);
+    border: 2.5px solid var(--ghost-accent, var(--brass-bright));
+    box-shadow: 7px 10px 0 rgba(0, 0, 0, 0.72);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    will-change: transform;
+  }
+
+  #drag-ghost.active {
+    display: flex;
+  }
+
+  #drag-ghost svg {
+    width: 64px;
+    height: 64px;
+  }
+
+  #drag-tether {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: 90;
+    pointer-events: none;
+    display: none;
+  }
+
+  #drag-tether.active {
+    display: block;
+  }
+
+  /* ============================================================
+     RESPONSIVE SPLIT-PANE LAYOUT (700x700 & <= 960px)
+     ============================================================ */
+  @media (max-width: 960px) {
+    :root {
+      --rail-h: 44px;
+    }
+
+    .top-rail {
+      grid-template-columns: 1fr auto;
+      background: var(--soot-0);
+    }
+
+    .rail-seam {
+      display: none;
+    }
+
+    .brand-plate {
+      padding: 0 12px;
+    }
+
+    .brand-word {
+      font-size: 20px;
+    }
+
+    .brand-sub,
+    .kiln-state-pill {
+      display: none;
+    }
+
+    .rail-controls {
+      background: var(--soot-0);
+      padding: 0 10px;
+    }
+
+    .mode-clasp {
+      border-color: var(--soot-edge);
+      background: var(--soot-1);
+      box-shadow: 2px 2px 0 #000;
+    }
+
+    .mode-btn {
+      color: var(--soot-muted);
+      padding: 5px 10px;
+      font-size: 11px;
+    }
+
+    .mode-btn + .mode-btn {
+      border-left-color: var(--soot-edge);
+    }
+
+    .mode-btn[aria-selected="true"] {
+      background: var(--bone-0);
+      color: var(--bone-ink);
+    }
+
+    /* Vertical Top-Obsidian / Bottom-Bone Chiaroscuro Split */
+    .view-panel {
+      grid-template-columns: 1fr;
+      grid-template-rows: 318px 10px 1fr;
+      transform: translateY(18px);
+    }
+
+    .view-panel.active {
+      transform: translateY(0);
+    }
+
+    .view-panel.view-codex {
+      grid-template-rows: 344px 10px 1fr;
+    }
+
+    .fracture-seam .seam-vert {
+      display: none;
+    }
+
+    .fracture-seam .seam-horiz {
+      display: block;
+    }
+
+    /* Compact Crucible Theater (700 x 318) */
+    .crucible-deck {
+      grid-template-columns: 146px 1fr 146px;
+      padding: 8px 14px 2px;
+      gap: 8px;
+    }
+
+    .fusion-socket {
+      height: 144px;
+      padding: 6px;
+    }
+
+    .socket-art {
+      width: 56px;
+      height: 56px;
+      margin-top: 10px;
+    }
+
+    .socket-name {
+      font-size: 11.5px;
+    }
+
+    .crucible-readout {
+      padding: 3px 9px;
+      max-width: 210px;
+    }
+
+    .crucible-preview-name {
+      font-size: 12px;
+    }
+
+    .actuation-bar {
+      padding: 4px 14px 7px;
+      gap: 8px;
+    }
+
+    .latch-btn {
+      padding: 6px 12px;
+      font-size: 11px;
+    }
+
+    .fuse-trigger {
+      min-width: 158px;
+      padding: 7px 18px;
+      font-size: 13.5px;
+    }
+
+    .forge-banner {
+      top: 6px;
+      bottom: auto;
+      transform: translateX(-50%) translateY(-10px);
+      padding: 4px 10px;
+      gap: 8px;
+    }
+
+    .forge-banner.visible {
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .forge-banner-icon {
+      width: 22px;
+      height: 22px;
+    }
+
+    .forge-banner-kicker {
+      font-size: 9px;
+    }
+
+    .forge-banner-title {
+      font-size: 13px;
+    }
+
+    .inspect-strip {
+      margin: 0 12px 9px;
+      padding: 7px 10px;
+      grid-template-columns: 44px 1fr auto;
+      gap: 10px;
+      min-height: 64px;
+    }
+
+    .inspect-porthole {
+      width: 44px;
+      height: 44px;
+    }
+
+    .inspect-porthole svg {
+      width: 36px;
+      height: 36px;
+    }
+
+    .inspect-name {
+      font-size: 14.5px;
+    }
+
+    .inspect-effect {
+      font-size: 11px;
+      margin-top: 2px;
+    }
+
+    .inspect-cue {
+      display: none;
+    }
+
+    .inspect-metrics {
+      gap: 7px;
+    }
+
+    .metric-box {
+      padding-left: 7px;
+    }
+
+    .metric-val {
+      font-size: 13.5px;
+    }
+
+    /* Compact Chalk-Bone Satchel (700 x 328) -> 4x2 grid fits all 8 without scroll */
+    .satchel-header {
+      height: 38px;
+      padding: 0 12px;
+    }
+
+    .satchel-heading {
+      font-size: 15px;
+    }
+
+    .sort-lever {
+      padding: 4px 9px;
+      font-size: 10px;
+    }
+
+    .satchel-grid {
+      padding: 8px 10px;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-auto-rows: minmax(128px, 1fr);
+      gap: 8px;
+    }
+
+    .relic-slot {
+      grid-template-columns: 1fr;
+      grid-template-rows: auto 1fr;
+      padding: 7px 8px;
+      gap: 5px;
+      align-items: start;
+    }
+
+    .relic-porthole {
+      width: 46px;
+      height: 46px;
+    }
+
+    .relic-porthole svg.relic-svg {
+      width: 38px;
+      height: 38px;
+    }
+
+    .relic-body {
+      padding-right: 0;
+      gap: 3px;
+    }
+
+    .relic-name {
+      font-size: 12px;
+      line-height: 1.12;
+      -webkit-line-clamp: 2;
+    }
+
+    .rarity-gem {
+      font-size: 8.5px;
+      padding: 1px 4px;
+    }
+
+    .charge-pip {
+      width: 8px;
+      height: 6px;
+    }
+
+    .charge-text {
+      font-size: 9px;
+    }
+
+    .pin-btn {
+      top: 5px;
+      right: 5px;
+      width: 24px;
+      height: 24px;
+    }
+
+    /* Compact View 2 (Codex + Settings at 700x700) */
+    .codex-head,
+    .settings-head {
+      height: 38px;
+      padding: 0 12px;
+    }
+
+    .codex-heading,
+    .settings-heading {
+      font-size: 15px;
+    }
+
+    .codex-body {
+      grid-template-columns: 214px 1fr;
+    }
+
+    .codex-list {
+      padding: 8px;
+      gap: 6px;
+    }
+
+    .codex-item {
+      padding: 6px 7px;
+      grid-template-columns: 32px minmax(0, 1fr);
+    }
+
+    .codex-item-thumb {
+      width: 32px;
+      height: 32px;
+    }
+
+    .codex-item-thumb svg {
+      width: 26px;
+      height: 26px;
+    }
+
+    .codex-detail {
+      padding: 10px 14px;
+    }
+
+    .codex-detail-inner {
+      gap: 9px;
+    }
+
+    .codex-specimen-stage {
+      grid-template-columns: 82px 1fr;
+      gap: 12px;
+    }
+
+    .codex-hero-frame {
+      width: 82px;
+      height: 82px;
+    }
+
+    .codex-hero-frame svg {
+      width: 64px;
+      height: 64px;
+    }
+
+    .codex-detail-title {
+      font-size: 18px;
+    }
+
+    .codex-detail-note {
+      font-size: 11.5px;
+      margin-top: 3px;
+    }
+
+    .codex-lineage {
+      padding: 6px 9px;
+      gap: 6px;
+    }
+
+    .lineage-icon {
+      width: 26px;
+      height: 26px;
+    }
+
+    .lineage-icon svg {
+      width: 22px;
+      height: 22px;
+    }
+
+    .lineage-name {
+      font-size: 11.5px;
+    }
+
+    .codex-stat-card {
+      padding: 6px 8px;
+    }
+
+    .codex-stat-val {
+      font-size: 14px;
+    }
+
+    .settings-body {
+      padding: 8px 12px;
+      gap: 7px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 46px 1fr 1fr;
+    }
+
+    .sight-glass-wrap {
+      grid-column: 1 / -1;
+      height: 46px;
+    }
+
+    .instrument-block {
+      padding: 8px 10px;
+      gap: 5px;
+    }
+
+    .instrument-block.span-full {
+      grid-column: 1 / -1;
+    }
+
+    .instrument-title {
+      font-size: 13px;
+    }
+
+    .instrument-desc {
+      display: none;
+    }
+
+    .detent-btn {
+      padding: 6px 4px;
+      font-size: 10px;
+    }
+  }
+
+  .seam-horiz {
+    display: none;
+  }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <!-- TOP ARCHITECTURAL RAIL -->
+  <header class="top-rail">
+    <div class="brand-plate" aria-label="BONEGLASS">
+      <div class="brand-lockup">
+        <div class="brand-word">BONE<span>GLASS</span></div>
+        <div class="brand-sub">Crucible Satchel</div>
+      </div>
+      <div class="kiln-state-pill">
+        <span class="kiln-pulse-dot" id="kiln-pulse-dot"></span>
+        <span id="kiln-state-text">Hearth Idle</span>
+      </div>
+    </div>
+    <div class="rail-seam" aria-hidden="true"></div>
+    <nav class="rail-controls" aria-label="Workbench Mode">
+      <div class="mode-clasp" role="tablist">
+        <button type="button" class="mode-btn" id="mode-table-btn" role="tab" aria-selected="true" aria-controls="view-table">
+          Fusion Table
+        </button>
+        <button type="button" class="mode-btn" id="mode-codex-btn" role="tab" aria-selected="false" aria-controls="view-codex">
+          Codex &amp; Kiln <span class="mode-count" id="codex-badge-count">1</span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <main class="stage-wrap">
+    <!-- ==========================================================
+         VIEW 1: RELIC SATCHEL & FUSION TABLE
+         ========================================================== -->
+    <section class="view-panel view-table active" id="view-table" role="tabpanel" aria-labelledby="mode-table-btn">
+      <!-- LEFT / TOP: OBSIDIAN CRUCIBLE THEATER -->
+      <div class="crucible-theater" id="crucible-theater">
+        <canvas id="kiln-canvas" aria-hidden="true"></canvas>
+
+        <!-- Forged Relic Emergence Ribbon -->
+        <div class="forge-banner" id="forge-banner" role="status" aria-live="polite">
+          <div class="forge-banner-icon" id="forge-banner-icon"></div>
+          <div>
+            <div class="forge-banner-kicker" id="forge-banner-kicker">Specimen Synthesized</div>
+            <div class="forge-banner-title" id="forge-banner-title">Hybrid Relic</div>
+          </div>
+        </div>
+
+        <!-- Crucible Deck: Left Socket — Central Canvas Vessel — Right Socket -->
+        <div class="crucible-deck">
+          <div class="fusion-socket" id="socket-0" data-socket="0" tabindex="0" role="button" aria-label="Fusion Socket One">
+            <span class="socket-tag">I</span>
+            <button type="button" class="socket-eject" data-eject="0" aria-label="Remove relic from socket one">&times;</button>
+            <div class="socket-content" id="socket-content-0"></div>
+          </div>
+
+          <div class="crucible-center">
+            <div class="crucible-readout" id="crucible-readout">
+              <div class="crucible-status" id="crucible-status">Awaiting Two Specimens</div>
+              <div class="crucible-preview-name" id="crucible-preview-name">Drop or Shift+Click Relics</div>
+            </div>
+          </div>
+
+          <div class="fusion-socket" id="socket-1" data-socket="1" tabindex="0" role="button" aria-label="Fusion Socket Two">
+            <span class="socket-tag">II</span>
+            <button type="button" class="socket-eject" data-eject="1" aria-label="Remove relic from socket two">&times;</button>
+            <div class="socket-content" id="socket-content-1"></div>
+          </div>
+        </div>
+
+        <!-- Actuation Pedestal -->
+        <div class="actuation-bar">
+          <button type="button" class="latch-btn" id="clear-btn">Clear</button>
+          <button type="button" class="fuse-trigger" id="fuse-btn" disabled><span>Fuse Glass</span></button>
+          <button type="button" class="latch-btn" id="reset-btn">Reset</button>
+        </div>
+
+        <!-- Selected Specimen Anatomical Inspection Strip -->
+        <div class="inspect-strip" id="inspect-strip" aria-live="polite">
+          <div class="inspect-porthole" id="inspect-porthole"></div>
+          <div class="inspect-copy">
+            <div class="inspect-top">
+              <div class="inspect-name" id="inspect-name">Select a Specimen</div>
+              <span class="rarity-chip" id="inspect-rarity">RARE</span>
+            </div>
+            <div class="inspect-effect" id="inspect-effect"></div>
+            <div class="inspect-cue" id="inspect-cue">Drag or Shift+Click to slot</div>
+          </div>
+          <div class="inspect-metrics">
+            <div class="metric-box">
+              <div class="metric-label">Refract</div>
+              <div class="metric-val" id="inspect-refract">0</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">Curse</div>
+              <div class="metric-val" id="inspect-curse">0</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">Charge</div>
+              <div class="metric-val" id="inspect-charge">0/0</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- FRACTURED LEAD-CAME DIVIDER -->
+      <div class="fracture-seam" aria-hidden="true">
+        <svg class="seam-vert" viewBox="0 0 18 700" preserveAspectRatio="none">
+          <rect width="18" height="700" fill="#141011"/>
+          <polyline points="9,0 4,62 14,136 5,212 13,294 6,374 14,458 5,542 13,624 9,700" fill="none" stroke="#d4a348" stroke-width="1.6" stroke-opacity="0.72"/>
+          <polygon points="4,62 14,136 18,120 18,76" fill="#ede3ce" opacity="0.22"/>
+          <polygon points="5,212 13,294 0,278 0,224" fill="#ff7a1a" opacity="0.24"/>
+          <polygon points="6,374 14,458 18,440 18,392" fill="#3ee6df" opacity="0.22"/>
+          <polygon points="5,542 13,624 0,608 0,554" fill="#e82442" opacity="0.22"/>
+        </svg>
+        <svg class="seam-horiz" viewBox="0 0 700 10" preserveAspectRatio="none">
+          <rect width="700" height="10" fill="#141011"/>
+          <polyline points="0,5 78,2 162,8 258,2 350,8 446,2 538,8 624,3 700,5" fill="none" stroke="#d4a348" stroke-width="1.4" stroke-opacity="0.8"/>
+        </svg>
+      </div>
+
+      <!-- RIGHT / BOTTOM: CHALK-BONE SPECIMEN SATCHEL -->
+      <section class="satchel-bay" aria-label="Relic Satchel">
+        <div class="satchel-header">
+          <div class="satchel-title-group">
+            <h2 class="satchel-heading">Relic Satchel</h2>
+            <span class="satchel-count" id="satchel-count">8 Specimens</span>
+          </div>
+          <button type="button" class="sort-lever" id="sort-btn" aria-label="Cycle satchel sort order">
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M2 4h12M4 8h8M6 12h4" stroke="currentColor" stroke-width="2" stroke-linecap="square"/>
+            </svg>
+            <span id="sort-label">Sort: Default</span>
+          </button>
+        </div>
+        <div class="satchel-grid" id="satchel-grid" role="list" aria-label="Collectible glass relics"></div>
+      </section>
+    </section>
+
+    <!-- ==========================================================
+         VIEW 2: CODEX & KILN SETTINGS
+         ========================================================== -->
+    <section class="view-panel view-codex" id="view-codex" role="tabpanel" aria-labelledby="mode-codex-btn" aria-hidden="true" inert>
+      <!-- LEFT / TOP: DISCOVERED FUSIONS CODEX -->
+      <div class="codex-ledger">
+        <div class="codex-head">
+          <h2 class="codex-heading">Discovered Fusions</h2>
+          <span class="codex-tally" id="codex-tally">1 Archived</span>
+        </div>
+        <div class="codex-body">
+          <div class="codex-list" id="codex-list" role="listbox" aria-label="Discovered hybrid fusions"></div>
+          <div class="codex-detail" id="codex-detail"></div>
+        </div>
+      </div>
+
+      <!-- FRACTURED LEAD-CAME DIVIDER -->
+      <div class="fracture-seam" aria-hidden="true">
+        <svg class="seam-vert" viewBox="0 0 18 700" preserveAspectRatio="none">
+          <rect width="18" height="700" fill="#141011"/>
+          <polyline points="9,0 14,76 4,162 13,248 5,332 14,424 5,512 13,604 9,700" fill="none" stroke="#d4a348" stroke-width="1.6" stroke-opacity="0.72"/>
+        </svg>
+        <svg class="seam-horiz" viewBox="0 0 700 10" preserveAspectRatio="none">
+          <rect width="700" height="10" fill="#141011"/>
+          <polyline points="0,5 88,8 182,2 284,8 378,2 478,8 584,2 700,5" fill="none" stroke="#d4a348" stroke-width="1.4" stroke-opacity="0.8"/>
+        </svg>
+      </div>
+
+      <!-- RIGHT / BOTTOM: KILN SETTINGS CHASSIS -->
+      <section class="settings-chassis" aria-label="Kiln Settings">
+        <div class="settings-head">
+          <h2 class="settings-heading">Kiln Instruments</h2>
+          <span class="settings-sub">Live Calibration</span>
+        </div>
+        <div class="settings-body">
+          <!-- Live Crucible Sight-Glass responding directly to settings -->
+          <div class="sight-glass-wrap">
+            <canvas id="preview-canvas" aria-hidden="true"></canvas>
+            <div class="sight-glass-caption">
+              <span>Sight-Glass Live Feed</span>
+              <span id="sight-glass-readout">62% Kinetic</span>
+            </div>
+          </div>
+
+          <!-- Setting 1: Kiln Turbulence Slider -->
+          <div class="instrument-block span-full">
+            <div class="instrument-top">
+              <label class="instrument-title" for="setting-turbulence">Kiln Turbulence</label>
+              <span class="instrument-val" id="val-turbulence">62%</span>
+            </div>
+            <div class="instrument-desc">Scales furnace ember velocity, caustic wave amplitude, and orbital kiln spin.</div>
+            <input type="range" class="thermo-range" id="setting-turbulence" min="0" max="100" step="1" value="62">
+          </div>
+
+          <!-- Setting 2: Shatter Motion Snap-Toggle -->
+          <div class="instrument-block">
+            <div class="instrument-top">
+              <span class="instrument-title">Shatter Motion</span>
+              <span class="instrument-val" id="val-motion">Kinetic</span>
+            </div>
+            <div class="instrument-desc">Controls crucible recoil, glass detonation shards, and aperture sweeps.</div>
+            <div class="detent-group" role="group" aria-label="Shatter motion mode">
+              <button type="button" class="detent-btn" data-motion-opt="kinetic" aria-pressed="true">Kinetic</button>
+              <button type="button" class="detent-btn" data-motion-opt="calm" aria-pressed="false">Calm</button>
+            </div>
+          </div>
+
+          <!-- Setting 3: Optical Plate Polarity Switch -->
+          <div class="instrument-block">
+            <div class="instrument-top">
+              <span class="instrument-title">Optical Plate</span>
+              <span class="instrument-val" id="val-plate">Bone &amp; Soot</span>
+            </div>
+            <div class="instrument-desc">Switches surface polarity and ink weight across the entire workbench.</div>
+            <div class="detent-group" role="group" aria-label="Optical plate contrast theme">
+              <button type="button" class="detent-btn" data-plate-opt="chiaroscuro" aria-pressed="true">Bone</button>
+              <button type="button" class="detent-btn" data-plate-opt="high-contrast" aria-pressed="false">Stark</button>
+              <button type="button" class="detent-btn" data-plate-opt="night-kiln" aria-pressed="false">Night</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </section>
+  </main>
+</div>
+
+<!-- ROCK-STEADY ANCHOR TOOLTIP -->
+<div id="relic-tooltip" role="tooltip" aria-hidden="true">
+  <div class="tip-head">
+    <div class="tip-name" id="tip-name"></div>
+    <span class="tip-rarity" id="tip-rarity"></span>
+  </div>
+  <div class="tip-stats">
+    <div>
+      <div class="tip-stat-k">Refract</div>
+      <div class="tip-stat-v" id="tip-refract"></div>
+    </div>
+    <div>
+      <div class="tip-stat-k">Curse</div>
+      <div class="tip-stat-v" id="tip-curse"></div>
+    </div>
+    <div>
+      <div class="tip-stat-k">Charge</div>
+      <div class="tip-stat-v" id="tip-charge"></div>
+    </div>
+  </div>
+  <div class="tip-effect" id="tip-effect"></div>
+</div>
+
+<!-- POINTER DRAG VISUALS -->
+<svg id="drag-tether" aria-hidden="true">
+  <line id="tether-line" x1="0" y1="0" x2="0" y2="0" stroke="#f2cb6e" stroke-width="2.2" stroke-dasharray="6 5" stroke-linecap="round"/>
+  <circle id="tether-ring" cx="0" cy="0" r="8" fill="none" stroke="#f2cb6e" stroke-width="2"/>
+</svg>
+<div id="drag-ghost" aria-hidden="true"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ============================================================
+     1. CUSTOM HANDCRAFTED SVG RELIC ARTWORK LIBRARY
+     ============================================================ */
+  const RARITY_RANK = { MYTHIC: 4, HYBRID: 4, CURSED: 3, RARE: 2, COMMON: 1 };
+  let svgMountCounter = 0;
+
+  // Stamps unique gradient IDs per DOM mount so concurrent SVG instances never collide
+  function stampSVG(svgMarkup) {
+    if (!svgMarkup) return '';
+    const token = 'm' + (++svgMountCounter);
+    return svgMarkup
+      .replace(/\bid="([^"]+)"/g, (_, id) => `id="${id}-${token}"`)
+      .replace(/url\(#([^)]+)\)/g, (_, id) => `url(#${id}-${token})`);
+  }
+
+  function renderBaseRelicSVG(id, c1, c2) {
+    const uid = id + '-' + c1.replace('#', '');
+    switch (id) {
+      case 'moth-lung':
+        return `<svg class="relic-svg" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <defs>
+            <radialGradient id="g-${uid}" cx="50%" cy="46%" r="52%">
+              <stop offset="0%" stop-color="#f3ffbf"/>
+              <stop offset="48%" stop-color="${c1}"/>
+              <stop offset="100%" stop-color="${c2}"/>
+            </radialGradient>
+          </defs>
+          <path d="M27 8h10l-2 7c9 4 16 14 15 26-1 10-8 16-18 16s-17-6-18-16c-1-12 6-22 15-26l-2-7Z" fill="url(#g-${uid})" stroke="#f2e6cf" stroke-width="2"/>
+          <path d="M32 20c-5 2-12 7-12 15 0 6 5 10 11 9M32 20c5 2 12 7 12 15 0 6-5 10-11 9" stroke="#131011" stroke-width="2.2" fill="rgba(19,16,17,0.34)"/>
+          <path d="M32 17v31M25 27l7 4 7-4M23 36l9 3 9-3" stroke="#f6f1dc" stroke-width="1.4" stroke-linecap="round"/>
+          <path d="M24 11h16" stroke="#d4a348" stroke-width="3" stroke-linecap="round"/>
+          <path d="M20 26c-2 5-3 10-2 15" stroke="#ffffff" stroke-opacity="0.7" stroke-width="2" stroke-linecap="round"/>
+        </svg>`;
+      case 'weeping-molar':
+        return `<svg class="relic-svg" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="g-${uid}" x1="12" y1="8" x2="52" y2="56" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#d7fffd"/>
+              <stop offset="50%" stop-color="${c1}"/>
+              <stop offset="100%" stop-color="${c2}"/>
+            </linearGradient>
+          </defs>
+          <polygon points="32,6 55,46 32,57 9,46" fill="url(#g-${uid})" stroke="#f4ead6" stroke-width="2"/>
+          <path d="M23 23c2-4 6-4 9-1 3-3 7-3 9 1 2 5 0 11-2 16-1 3-2 7-4 7s-2-6-3-6-1 6-3 6-3-4-4-7c-2-5-4-11-2-16Z" fill="#f3ebd8" stroke="#141011" stroke-width="2"/>
+          <path d="M32 6v14M9 46l13-7M55 46l-13-7" stroke="#ffffff" stroke-opacity="0.55" stroke-width="1.4"/>
+          <path d="M46 47c0 3 2 6 0 8-2 2-5-1-3-4l3-4Z" fill="#d7fffd" stroke="#141011" stroke-width="1.3"/>
+        </svg>`;
+      case 'artery-bell':
+        return `<svg class="relic-svg" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <defs>
+            <radialGradient id="g-${uid}" cx="45%" cy="38%" r="58%">
+              <stop offset="0%" stop-color="#ff99a8"/>
+              <stop offset="46%" stop-color="${c1}"/>
+              <stop offset="100%" stop-color="${c2}"/>
+            </radialGradient>
+          </defs>
+          <circle cx="32" cy="11" r="4" stroke="#d4a348" stroke-width="2.4"/>
+          <path d="M32 15c-11 0-16 9-17 20l-5 11h44l-5-11c-1-11-6-20-17-20Z" fill="url(#g-${uid})" stroke="#f2e6cf" stroke-width="2"/>
+          <path d="M18 28c6 3 22 3 28 0M15 36c8 4 26 4 34 0" stroke="#f3ead7" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M32 46v8" stroke="#d4a348" stroke-width="2.5"/>
+          <circle cx="32" cy="55" r="4" fill="${c1}" stroke="#f3ead7" stroke-width="1.8"/>
+          <path d="M23 21c-3 4-4 10-5 15" stroke="#fff" stroke-opacity="0.6" stroke-width="2" stroke-linecap="round"/>
+        </svg>`;
+      case 'crow-lens':
+        return `<svg class="relic-svg" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <defs>
+            <radialGradient id="g-${uid}" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#f0d4ff"/>
+              <stop offset="55%" stop-color="${c1}"/>
+              <stop offset="100%" stop-color="${c2}"/>
+            </radialGradient>
+          </defs>
+          <circle cx="32" cy="30" r="20" fill="url(#g-${uid})" stroke="#d4a348" stroke-width="3"/>
+          <circle cx="32" cy="30" r="15" stroke="#141011" stroke-width="1.6"/>
+          <path d="M16 30c5-8 27-8 32 0-5 8-27 8-32 0Z" fill="#170b22" stroke="#f2e6cf" stroke-width="1.6"/>
+          <ellipse cx="32" cy="30" rx="4.5" ry="9" fill="${c1}" stroke="#f6e7ff" stroke-width="1.3"/>
+          <ellipse cx="32" cy="30" rx="1.8" ry="6.5" fill="#090708"/>
+          <circle cx="35" cy="26" r="2" fill="#ffffff"/>
+          <path d="M32 50v8M26 54l6 4 6-4" stroke="#d4a348" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>`;
+      case 'ember-marrow':
+        return `<svg class="relic-svg" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <defs>
+            <radialGradient id="g-${uid}" cx="50%" cy="52%" r="48%">
+              <stop offset="0%" stop-color="#fff4b8"/>
+              <stop offset="48%" stop-color="${c1}"/>
+              <stop offset="100%" stop-color="${c2}"/>
+            </radialGradient>
+          </defs>
+          <path d="M16 22c-6 0-8 10-2 15M48 22c6 0 8 10 2 15" stroke="#d4a348" stroke-width="2.8" stroke-linecap="round"/>
+          <path d="M22 12h20l-3 8c8 4 12 13 10 23-2 8-8 13-17 13s-15-5-17-13c-2-10 2-19 10-23l-3-8Z" fill="url(#g-${uid})" stroke="#f4ead6" stroke-width="2"/>
+          <path d="M32 23c4 6 8 9 7 16-1 5-4 8-7 8s-6-3-7-8c-1-7 3-10 7-16Z" fill="#fff7d6" stroke="#141011" stroke-width="1.8"/>
+          <path d="M23 12h18" stroke="#d4a348" stroke-width="3.2" stroke-linecap="round"/>
+          <path d="M24 31c-2 5-1 10 1 13" stroke="#ffffff" stroke-opacity="0.7" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>`;
+      case 'salt-hourglass':
+        return `<svg class="relic-svg" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="g-${uid}" x1="16" y1="12" x2="48" y2="54" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#fff4c4"/>
+              <stop offset="55%" stop-color="${c1}"/>
+              <stop offset="100%" stop-color="${c2}"/>
+            </linearGradient>
+          </defs>
+          <rect x="14" y="8" width="36" height="5" fill="#ede3ce" stroke="#141011" stroke-width="1.8"/>
+          <rect x="14" y="51" width="36" height="5" fill="#ede3ce" stroke="#141011" stroke-width="1.8"/>
+          <path d="M19 13h26c0 10-7 15-11 19 4 4 11 9 11 19H19c0-10 7-15 11-19-4-4-11-9-11-19Z" fill="url(#g-${uid})" fill-opacity="0.86" stroke="#f4ead6" stroke-width="2"/>
+          <polygon points="24,50 32,37 40,50" fill="#fff3c4" stroke="#141011" stroke-width="1.4"/>
+          <line x1="32" y1="27" x2="32" y2="39" stroke="#fff6d6" stroke-width="2" stroke-dasharray="2 2"/>
+        </svg>`;
+      case 'spine-mirror':
+        return `<svg class="relic-svg" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="g-${uid}" x1="16" y1="6" x2="48" y2="44" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#d4ebff"/>
+              <stop offset="48%" stop-color="${c1}"/>
+              <stop offset="100%" stop-color="${c2}"/>
+            </linearGradient>
+          </defs>
+          <path d="M32 6L48 23c0 12-7 19-16 21-9-2-16-9-16-21L32 6Z" fill="url(#g-${uid})" stroke="#f4ead6" stroke-width="2.2"/>
+          <path d="M24 19l14-7M21 29l20-11" stroke="#ffffff" stroke-opacity="0.55" stroke-width="1.6"/>
+          <path d="M35 16l-5 9 4 4-3 7" stroke="#0d0a0c" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M32 44v14M27 48h10M28 53h8M29 58h6" stroke="#ede3ce" stroke-width="2.6" stroke-linecap="round"/>
+        </svg>`;
+      case 'thorn-chalice':
+      default:
+        return `<svg class="relic-svg" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <defs>
+            <radialGradient id="g-${uid}" cx="50%" cy="35%" r="52%">
+              <stop offset="0%" stop-color="#ffc9e4"/>
+              <stop offset="48%" stop-color="${c1}"/>
+              <stop offset="100%" stop-color="${c2}"/>
+            </radialGradient>
+          </defs>
+          <path d="M16 14h32l-4 17c-2 8-7 12-12 12s-10-4-12-12l-4-17Z" fill="url(#g-${uid})" stroke="#f4ead6" stroke-width="2"/>
+          <path d="M32 43v12M21 55h22" stroke="#d4a348" stroke-width="3" stroke-linecap="round"/>
+          <path d="M14 21c8 5 26-2 36 6M17 31c10-4 22 4 30-2" stroke="#141011" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M23 11l3 4 4-6 3 5 4-4 3 5" stroke="#ff96cb" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>`;
+    }
+  }
+
+  function renderHybridRelicSVG(id, cA, cB, seed) {
+    const uid = 'hyb-' + id.replace(/[^a-z0-9]/gi, '');
+    const rot = (seed * 37) % 180;
+    const shapeType = seed % 3;
+    const innerVessel = shapeType === 0
+      ? `<polygon points="32,8 52,26 44,54 20,54 12,26" fill="url(#${uid})" stroke="#f7f1e3" stroke-width="2"/>`
+      : shapeType === 1
+      ? `<path d="M32 7c13 7 20 17 18 30-2 11-9 18-18 19-9-1-16-8-18-19-2-13 5-23 18-30Z" fill="url(#${uid})" stroke="#f7f1e3" stroke-width="2"/>`
+      : `<polygon points="32,6 54,32 32,58 10,32" fill="url(#${uid})" stroke="#f7f1e3" stroke-width="2"/>`;
+
+    return `<svg class="relic-svg" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="${uid}" x1="10" y1="8" x2="54" y2="56" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="${cA}"/>
+          <stop offset="50%" stop-color="#fff5df"/>
+          <stop offset="100%" stop-color="${cB}"/>
+        </linearGradient>
+      </defs>
+      <circle cx="32" cy="32" r="26" stroke="#d4a348" stroke-width="1.5" stroke-dasharray="4 4" transform="rotate(${rot} 32 32)"/>
+      ${innerVessel}
+      <path d="M22 24l20 16M42 24L22 40" stroke="#141011" stroke-width="2" stroke-opacity="0.72"/>
+      <polygon points="32,19 41,32 32,45 23,32" fill="#141011" fill-opacity="0.45" stroke="#fff7e2" stroke-width="1.6"/>
+      <circle cx="32" cy="32" r="5" fill="${cA}" stroke="#ffffff" stroke-width="1.5"/>
+      <circle cx="32" cy="11" r="2.3" fill="${cB}"/>
+      <circle cx="32" cy="53" r="2.3" fill="${cA}"/>
+    </svg>`;
+  }
+
+  function renderCrackSVG(charge, maxCharge) {
+    if (charge >= maxCharge) return '';
+    if (charge <= 0) {
+      return `<svg class="crack-overlay" viewBox="0 0 64 64" fill="none">
+        <path d="M6 12L28 31L18 58M56 10L34 32L52 56M28 31L46 28M8 42L26 36" stroke="#141011" stroke-width="2.6"/>
+        <path d="M6 12L28 31L18 58M56 10L34 32L52 56" stroke="#f7f1e3" stroke-width="0.9" stroke-opacity="0.65"/>
+      </svg>`;
+    }
+    const damaged = maxCharge - charge;
+    return `<svg class="crack-overlay" viewBox="0 0 64 64" fill="none">
+      <path d="M10 10L24 23L19 33" stroke="#141011" stroke-width="2"/>
+      <path d="M10 10L24 23L19 33" stroke="#ffffff" stroke-width="0.7" stroke-opacity="0.65"/>
+      ${damaged >= 2 ? '<path d="M52 14L40 28L46 42" stroke="#141011" stroke-width="2"/><path d="M52 14L40 28L46 42" stroke="#ffffff" stroke-width="0.7" stroke-opacity="0.65"/>' : ''}
+    </svg>`;
+  }
+
+  const PIN_SVG = `<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 1.6l1.9 4 4.4.6-3.2 3.1.8 4.4L8 11.6 4.1 13.7l.8-4.4L1.7 6.2l4.4-.6L8 1.6Z" stroke="currentColor" stroke-width="1.6" fill="currentColor" fill-opacity="0.22"/></svg>`;
+  const PIN_ACTIVE_SVG = `<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 1.6l1.9 4 4.4.6-3.2 3.1.8 4.4L8 11.6 4.1 13.7l.8-4.4L1.7 6.2l4.4-.6L8 1.6Z" stroke="currentColor" stroke-width="1.5" fill="currentColor"/></svg>`;
+  const EMPTY_SOCKET_SVG = `<svg class="socket-empty-glyph" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+    <polygon points="24,4 44,24 24,44 4,24" stroke="currentColor" stroke-width="1.8" stroke-dasharray="4 3"/>
+    <circle cx="24" cy="24" r="7" stroke="currentColor" stroke-width="1.6"/>
+    <path d="M24 14v20M14 24h20" stroke="currentColor" stroke-width="1.4" stroke-opacity="0.7"/>
+  </svg>`;
+
+  /* ============================================================
+     2. INITIAL RELIC ROSTER & CURATED HYBRID RECIPES
+     ============================================================ */
+  const INITIAL_RELICS = [
+    {
+      id: 'moth-lung',
+      name: 'Moth-Lung Ampoule',
+      rarity: 'RARE',
+      charge: 4,
+      maxCharge: 4,
+      refract: 64,
+      curse: 28,
+      color: '#b8f527',
+      color2: '#4d8f12',
+      effect: 'Exhales pale phosphor dust whenever glass fractures.',
+      favorite: false,
+      prefix: 'Phosphor',
+      noun: 'Ampoule'
+    },
+    {
+      id: 'weeping-molar',
+      name: 'Weeping Molar Prism',
+      rarity: 'COMMON',
+      charge: 3,
+      maxCharge: 3,
+      refract: 42,
+      curse: 19,
+      color: '#3ee6df',
+      color2: '#157180',
+      effect: 'Refracts cold brine tears across adjacent fractures.',
+      favorite: false,
+      prefix: 'Brine',
+      noun: 'Prism'
+    },
+    {
+      id: 'artery-bell',
+      name: 'Arterial Rib-Bell',
+      rarity: 'CURSED',
+      charge: 3,
+      maxCharge: 4,
+      refract: 78,
+      curse: 74,
+      color: '#e82442',
+      color2: '#7a0c20',
+      effect: 'Tolls in crimson resonance, bleeding charge into twin vessels.',
+      favorite: false,
+      prefix: 'Arterial',
+      noun: 'Bell'
+    },
+    {
+      id: 'crow-lens',
+      name: 'Crow-Pupil Monocle',
+      rarity: 'RARE',
+      charge: 4,
+      maxCharge: 4,
+      refract: 71,
+      curse: 46,
+      color: '#b65cff',
+      color2: '#4f1b8f',
+      effect: 'Pierces soot haze to double critical prism harmonics.',
+      favorite: false,
+      prefix: 'Vesper',
+      noun: 'Lens'
+    },
+    {
+      id: 'ember-marrow',
+      name: 'Kiln-Marrow Urn',
+      rarity: 'MYTHIC',
+      charge: 4,
+      maxCharge: 4,
+      refract: 92,
+      curse: 61,
+      color: '#ff7a1a',
+      color2: '#9c2f00',
+      effect: 'Keeps molten slag alive between delves without cooling.',
+      favorite: true,
+      prefix: 'Molten',
+      noun: 'Urn'
+    },
+    {
+      id: 'salt-hourglass',
+      name: 'Salt-Vein Hourglass',
+      rarity: 'COMMON',
+      charge: 3,
+      maxCharge: 3,
+      refract: 49,
+      curse: 24,
+      color: '#f0c95c',
+      color2: '#8a6516',
+      effect: 'Measures borrowed seconds in crystallized bone salt.',
+      favorite: false,
+      prefix: 'Gilded',
+      noun: 'Hourglass'
+    },
+    {
+      id: 'spine-mirror',
+      name: 'Spindle-Spine Mirror',
+      rarity: 'CURSED',
+      charge: 2,
+      maxCharge: 3,
+      refract: 83,
+      curse: 82,
+      color: '#4d9bff',
+      color2: '#1a3b8c',
+      effect: 'Reflects every hex twice while cracking its own silvering.',
+      favorite: false,
+      prefix: 'Lunar',
+      noun: 'Mirror'
+    },
+    {
+      id: 'thorn-chalice',
+      name: 'Briar-Glass Chalice',
+      rarity: 'MYTHIC',
+      charge: 4,
+      maxCharge: 4,
+      refract: 88,
+      curse: 69,
+      color: '#ff3e9d',
+      color2: '#85124b',
+      effect: 'Coils jagged blown thorns around any spirit poured within.',
+      favorite: false,
+      prefix: 'Briar',
+      noun: 'Chalice'
+    }
+  ];
+
+  const CURATED_FUSIONS = {
+    'salt-hourglass+weeping-molar': {
+      name: 'Brine-Glass Chronometer',
+      effect: 'Freezes weeping salt mid-fall to rewind a shattered turn.',
+      note: 'Recovered from the drowned ossuary. Its twin chambers weep upward whenever a lantern flickers.'
+    },
+    'artery-bell+moth-lung': {
+      name: 'Sanguine Moth-Chime',
+      effect: 'Releases stinging crimson dust each time the bell tolls.',
+      note: 'Each chime sheds glass scales that ignite on contact with bone marrow.'
+    },
+    'crow-lens+moth-lung': {
+      name: 'Nocturne Wing-Oculus',
+      effect: 'Reveals hidden fracture seams inside every enemy shell.',
+      note: 'Through its green-violet cornea, hollow things glow like lanterns.'
+    },
+    'ember-marrow+weeping-molar': {
+      name: 'Steam-Tooth Furnace',
+      effect: 'Boils brine tears into scalding optical vapor.',
+      note: 'Hisses softly in the satchel; never seal it inside wax paper.'
+    },
+    'artery-bell+ember-marrow': {
+      name: 'Heart-Kiln Carillon',
+      effect: 'Strikes white-hot shockwaves that melt cursed armor.',
+      note: 'Forged at peak furnace draw. Its clapper beats even when held completely still.'
+    },
+    'crow-lens+spine-mirror': {
+      name: 'Oculus of Seven Backs',
+      effect: 'Splits incoming curses into seven harmless violet reflections.',
+      note: 'Do not count your own vertebrae in its surface.'
+    },
+    'ember-marrow+thorn-chalice': {
+      name: 'Cinder-Briar Reliquary',
+      effect: 'Blooms molten glass roses that sear every attacker.',
+      note: 'An impossible vessel: its thorns stay red-hot without scorching the gloved hand.'
+    },
+    'artery-bell+thorn-chalice': {
+      name: 'Thorn-Vein Goblet',
+      effect: 'Drinks volatile curses and rings them back as ruby shards.',
+      note: 'Poured wine turns to spun crimson glass before touching the rim.'
+    },
+    'crow-lens+salt-hourglass': {
+      name: 'Crow-Salt Astrolabe',
+      effect: 'Halts enemy windups inside a violet salt halo.',
+      note: 'Every grain falls like a tiny raven feather through smoked quartz.'
+    },
+    'spine-mirror+weeping-molar': {
+      name: 'Frost-Root Looking Glass',
+      effect: 'Turns cold brine tears into razor-edged silver splinters.',
+      note: 'Leaves delicate frost ferns etched across whatever sits beside it.'
+    },
+    'moth-lung+thorn-chalice': {
+      name: 'Venom-Petal Lantern',
+      effect: 'Lures cursed spirits into a glowing briar-glass trap.',
+      note: 'Hums with faint wingbeats whenever the kiln door opens.'
+    },
+    'ember-marrow+spine-mirror': {
+      name: 'Solar-Vertebra Speculum',
+      effect: 'Focuses kiln radiance into a blinding bone-white lance.',
+      note: 'Reflects fire twice as fierce as the hearth that fed it.'
+    }
+  };
+
+  /* ============================================================
+     3. APPLICATION STATE
+     ============================================================ */
+  const SORT_MODES = ['default', 'rarity', 'charge', 'pinned'];
+  const SORT_LABELS = {
+    default: 'Sort: Default',
+    rarity: 'Sort: Rarity',
+    charge: 'Sort: Charge',
+    pinned: 'Sort: Pinned'
+  };
+
+  function cloneInitialRelics() {
+    return INITIAL_RELICS.map((r, idx) => ({
+      ...r,
+      originalIndex: idx,
+      isHybrid: false,
+      svg: renderBaseRelicSVG(r.id, r.color, r.color2)
+    }));
+  }
+
+  const HYBRID_FALLBACK_PREFIXES = ['Ossuary', 'Cinder', 'Marrow', 'Vitreous', 'Shatter', 'Vesper', 'Ash-Glass', 'Nocturne'];
+  const HYBRID_FALLBACK_NOUNS = ['Reliquary', 'Lantern', 'Spindle', 'Vessel', 'Carillon', 'Oculus', 'Astrolabe', 'Phial'];
+
+  function canonicalSignature(relic) {
+    return relic.recipeKey || relic.id;
+  }
+
+  function makeRecipeKey(sigA, sigB) {
+    return [sigA, sigB].sort().join('+');
+  }
+
+  function hashString(str) {
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return Math.abs(h);
+  }
+
+  function synthesizeSpec(a, b) {
+    // Canonicalize operand order so Vessel I + II and Vessel II + I synthesize identically
+    const sigA = canonicalSignature(a);
+    const sigB = canonicalSignature(b);
+    const [pA, pB] = sigA <= sigB ? [a, b] : [b, a];
+
+    const key = makeRecipeKey(sigA, sigB);
+    const curated = CURATED_FUSIONS[key];
+    const seed = hashString(key);
+
+    let prefix = pA.prefix;
+    let noun = pB.noun;
+    if (!curated) {
+      let candidate = `${prefix} ${noun}`;
+      if (prefix.toLowerCase() === noun.toLowerCase() || candidate === pA.name || candidate === pB.name) {
+        prefix = HYBRID_FALLBACK_PREFIXES[seed % HYBRID_FALLBACK_PREFIXES.length];
+        noun = HYBRID_FALLBACK_NOUNS[(seed >> 3) % HYBRID_FALLBACK_NOUNS.length];
+      }
+    }
+
+    const name = curated ? curated.name : `${prefix} ${noun}`;
+    const effect = curated
+      ? curated.effect
+      : `Fuses ${prefix.toLowerCase()} refraction with ${pB.noun.toLowerCase()} resonance across fractured glass.`;
+    const note = curated
+      ? curated.note
+      : `Blown in the bone kiln from ${pA.name} and ${pB.name}. Emits a twin-wavelength hum when tilted.`;
+    const refract = Math.min(99, Math.round((pA.refract + pB.refract) * 0.6 + 12));
+    const curse = Math.min(99, Math.round((pA.curse + pB.curse) * 0.56 + 10));
+    return {
+      recipeKey: key,
+      name,
+      rarity: 'HYBRID',
+      refract,
+      curse,
+      charge: 3,
+      maxCharge: 3,
+      color: pA.color,
+      color2: pB.color,
+      effect,
+      note,
+      parentA: { id: pA.id, name: pA.name, svg: pA.svg, color: pA.color },
+      parentB: { id: pB.id, name: pB.name, svg: pB.svg, color: pB.color },
+      svg: renderHybridRelicSVG(key, pA.color, pB.color, seed),
+      prefix,
+      noun
+    };
+  }
+
+  const initialRelics = cloneInitialRelics();
+  const starterA = initialRelics.find(r => r.id === 'salt-hourglass');
+  const starterB = initialRelics.find(r => r.id === 'weeping-molar');
+  const starterDiscovery = synthesizeSpec(starterA, starterB);
+
+  const state = {
+    mode: 'table', // 'table' | 'codex'
+    relics: initialRelics,
+    nextOrderIndex: initialRelics.length,
+    hybridSerial: 1,
+    sockets: [null, null], // relic IDs
+    selectedRelicId: initialRelics[0].id,
+    sortModeIndex: 0,
+    codex: [starterDiscovery],
+    selectedCodexKey: starterDiscovery.recipeKey,
+    settings: {
+      turbulence: 62,
+      motion: window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'calm' : 'kinetic',
+      plate: 'chiaroscuro'
+    }
+  };
+
+  /* ============================================================
+     4. DOM REFERENCES
+     ============================================================ */
+  const els = {
+    modeTableBtn: document.getElementById('mode-table-btn'),
+    modeCodexBtn: document.getElementById('mode-codex-btn'),
+    codexBadgeCount: document.getElementById('codex-badge-count'),
+    viewTable: document.getElementById('view-table'),
+    viewCodex: document.getElementById('view-codex'),
+    kilnPulseDot: document.getElementById('kiln-pulse-dot'),
+    kilnStateText: document.getElementById('kiln-state-text'),
+    crucibleTheater: document.getElementById('crucible-theater'),
+    kilnCanvas: document.getElementById('kiln-canvas'),
+    previewCanvas: document.getElementById('preview-canvas'),
+    socketEls: [document.getElementById('socket-0'), document.getElementById('socket-1')],
+    socketContents: [document.getElementById('socket-content-0'), document.getElementById('socket-content-1')],
+    crucibleReadout: document.getElementById('crucible-readout'),
+    crucibleStatus: document.getElementById('crucible-status'),
+    cruciblePreviewName: document.getElementById('crucible-preview-name'),
+    fuseBtn: document.getElementById('fuse-btn'),
+    clearBtn: document.getElementById('clear-btn'),
+    resetBtn: document.getElementById('reset-btn'),
+    forgeBanner: document.getElementById('forge-banner'),
+    forgeBannerIcon: document.getElementById('forge-banner-icon'),
+    forgeBannerKicker: document.getElementById('forge-banner-kicker'),
+    forgeBannerTitle: document.getElementById('forge-banner-title'),
+    inspectPorthole: document.getElementById('inspect-porthole'),
+    inspectName: document.getElementById('inspect-name'),
+    inspectRarity: document.getElementById('inspect-rarity'),
+    inspectEffect: document.getElementById('inspect-effect'),
+    inspectCue: document.getElementById('inspect-cue'),
+    inspectRefract: document.getElementById('inspect-refract'),
+    inspectCurse: document.getElementById('inspect-curse'),
+    inspectCharge: document.getElementById('inspect-charge'),
+    satchelCount: document.getElementById('satchel-count'),
+    sortBtn: document.getElementById('sort-btn'),
+    sortLabel: document.getElementById('sort-label'),
+    satchelGrid: document.getElementById('satchel-grid'),
+    codexTally: document.getElementById('codex-tally'),
+    codexList: document.getElementById('codex-list'),
+    codexDetail: document.getElementById('codex-detail'),
+    settingTurbulence: document.getElementById('setting-turbulence'),
+    valTurbulence: document.getElementById('val-turbulence'),
+    valMotion: document.getElementById('val-motion'),
+    valPlate: document.getElementById('val-plate'),
+    sightGlassReadout: document.getElementById('sight-glass-readout'),
+    tooltip: document.getElementById('relic-tooltip'),
+    tipName: document.getElementById('tip-name'),
+    tipRarity: document.getElementById('tip-rarity'),
+    tipRefract: document.getElementById('tip-refract'),
+    tipCurse: document.getElementById('tip-curse'),
+    tipCharge: document.getElementById('tip-charge'),
+    tipEffect: document.getElementById('tip-effect'),
+    dragGhost: document.getElementById('drag-ghost'),
+    dragTether: document.getElementById('drag-tether'),
+    tetherLine: document.getElementById('tether-line'),
+    tetherRing: document.getElementById('tether-ring')
+  };
+
+  /* ============================================================
+     5. HELPERS & PERSISTENT SATCHEL SLOT MANAGEMENT
+     ============================================================ */
+  const slotNodes = new Map(); // relicId -> HTMLElement (never rebuilt unnecessarily!)
+  let bannerTimer = null;
+  let suppressClickEl = null;
+
+  function getRelic(id) {
+    return state.relics.find(r => r.id === id) || null;
+  }
+
+  function getSocketIndexOf(relicId) {
+    if (state.sockets[0] === relicId) return 0;
+    if (state.sockets[1] === relicId) return 1;
+    return -1;
+  }
+
+  function hideBanner() {
+    clearTimeout(bannerTimer);
+    els.forgeBanner.classList.remove('visible');
+  }
+
+  function showBanner(kicker, title, svgMarkup) {
+    els.forgeBannerKicker.textContent = kicker;
+    els.forgeBannerTitle.textContent = title;
+    els.forgeBannerIcon.innerHTML = stampSVG(svgMarkup);
+    els.forgeBanner.classList.add('visible');
+    clearTimeout(bannerTimer);
+    bannerTimer = setTimeout(() => {
+      els.forgeBanner.classList.remove('visible');
+    }, 2600);
+  }
+
+  function buildPipsMarkup(charge, maxCharge) {
+    let html = '';
+    for (let i = 0; i < maxCharge; i++) {
+      html += `<span class="charge-pip${i < charge ? ' filled' : ''}"></span>`;
+    }
+    return html;
+  }
+
+  function createSlotNode(relic) {
+    const el = document.createElement('div');
+    el.className = 'relic-slot';
+    el.setAttribute('role', 'listitem');
+    el.setAttribute('tabindex', '0');
+    el.dataset.relicId = relic.id;
+
+    el.innerHTML = `
+      <div class="relic-porthole">
+        ${stampSVG(relic.svg)}
+        <div class="crack-host"></div>
+        <span class="slotted-rivet"></span>
+      </div>
+      <div class="relic-body">
+        <div class="relic-name"></div>
+        <div class="relic-meta-row">
+          <span class="rarity-gem"><span class="rarity-dot"></span><span class="rarity-label"></span></span>
+        </div>
+        <div class="charge-row">
+          <div class="charge-pips"></div>
+          <span class="charge-text"></span>
+        </div>
+      </div>
+      <button type="button" class="pin-btn" aria-label="Pin favorite"></button>
+      <span class="slot-plate-num"></span>
+    `;
+
+    const pinBtn = el.querySelector('.pin-btn');
+    pinBtn.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+    });
+    pinBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleFavoriteInPlace(relic.id);
+    });
+
+    el.addEventListener('pointerdown', (e) => handleRelicPointerDown(e, relic.id, 'satchel', el));
+    el.addEventListener('click', (e) => {
+      if (e.target.closest('.pin-btn')) return;
+      if (suppressClickEl === el) {
+        suppressClickEl = null;
+        return;
+      }
+      if (e.shiftKey) {
+        quickTransferRelic(relic.id);
+      } else {
+        selectRelic(relic.id);
+      }
+    });
+
+    el.addEventListener('pointerenter', () => {
+      if (!dragState.active) showTooltip(relic.id, el);
+    });
+    el.addEventListener('pointerleave', () => {
+      if (tooltipState.anchor === el) hideTooltip();
+    });
+    el.addEventListener('focusin', (e) => {
+      if (e.target === el && !dragState.active) showTooltip(relic.id, el);
+    });
+    el.addEventListener('focusout', (e) => {
+      if (!el.contains(e.relatedTarget) && tooltipState.anchor === el) hideTooltip();
+    });
+    el.addEventListener('animationend', () => {
+      el.classList.remove('slot-reordered', 'slot-new-hybrid');
+    });
+
+    updateSlotNode(el, relic);
+    return el;
+  }
+
+  function updateSlotNode(el, relic) {
+    const sockIdx = getSocketIndexOf(relic.id);
+    el.style.setProperty('--slot-accent', relic.color);
+    el.classList.toggle('is-selected', state.selectedRelicId === relic.id);
+    el.classList.toggle('is-slotted', sockIdx !== -1);
+    el.classList.toggle('is-shattered', relic.charge <= 0);
+    el.setAttribute('aria-label', `${relic.name}, ${relic.rarity}, charge ${relic.charge} of ${relic.maxCharge}${relic.favorite ? ', pinned' : ''}${sockIdx !== -1 ? ', slotted in vessel ' + (sockIdx + 1) : ''}`);
+
+    el.querySelector('.relic-name').textContent = relic.name;
+    el.querySelector('.rarity-label').textContent = relic.rarity;
+    el.querySelector('.charge-pips').innerHTML = buildPipsMarkup(relic.charge, relic.maxCharge);
+    el.querySelector('.charge-text').textContent = `${relic.charge}/${relic.maxCharge}`;
+    el.querySelector('.crack-host').innerHTML = renderCrackSVG(relic.charge, relic.maxCharge);
+
+    const rivet = el.querySelector('.slotted-rivet');
+    rivet.textContent = sockIdx === 0 ? 'I' : sockIdx === 1 ? 'II' : '';
+
+    const pinBtn = el.querySelector('.pin-btn');
+    pinBtn.setAttribute('aria-pressed', relic.favorite ? 'true' : 'false');
+    pinBtn.setAttribute('aria-label', relic.favorite ? `Unpin ${relic.name}` : `Pin ${relic.name}`);
+    pinBtn.innerHTML = relic.favorite ? PIN_ACTIVE_SVG : PIN_SVG;
+
+    const numEl = el.querySelector('.slot-plate-num');
+    if (numEl) {
+      numEl.textContent = relic.isHybrid
+        ? `H${relic.originalIndex - INITIAL_RELICS.length + 1}`
+        : String(relic.originalIndex + 1).padStart(2, '0');
+    }
+  }
+
+  function syncSatchelDOM(reorderedIds = null, newHybridId = null) {
+    const validIds = new Set(state.relics.map(r => r.id));
+    for (const [id, node] of slotNodes.entries()) {
+      if (!validIds.has(id)) {
+        node.remove();
+        slotNodes.delete(id);
+      }
+    }
+
+    const activeBefore = document.activeElement;
+    state.relics.forEach((relic) => {
+      let node = slotNodes.get(relic.id);
+      if (!node) {
+        node = createSlotNode(relic);
+        slotNodes.set(relic.id, node);
+      } else {
+        updateSlotNode(node, relic);
+      }
+      if (reorderedIds && reorderedIds.has(relic.id)) {
+        node.classList.remove('slot-reordered');
+        void node.offsetWidth;
+        node.classList.add('slot-reordered');
+      }
+      if (newHybridId && relic.id === newHybridId) {
+        node.classList.remove('slot-new-hybrid');
+        void node.offsetWidth;
+        node.classList.add('slot-new-hybrid');
+      }
+    });
+
+    // Only adjust DOM child order when sequence differs, preserving calm unchanged nodes
+    const currentChildren = Array.from(els.satchelGrid.children);
+    const desiredNodes = state.relics.map(r => slotNodes.get(r.id));
+    let orderMatches = currentChildren.length === desiredNodes.length;
+    if (orderMatches) {
+      for (let i = 0; i < desiredNodes.length; i++) {
+        if (currentChildren[i] !== desiredNodes[i]) {
+          orderMatches = false;
+          break;
+        }
+      }
+    }
+    if (!orderMatches) {
+      for (const node of desiredNodes) {
+        els.satchelGrid.appendChild(node);
+      }
+      if (activeBefore && els.satchelGrid.contains(activeBefore)) {
+        activeBefore.focus({ preventScroll: true });
+      }
+    }
+
+    els.satchelCount.textContent = `${state.relics.length} Specimens`;
+    if (newHybridId) {
+      const target = slotNodes.get(newHybridId);
+      if (target) target.scrollIntoView({ block: 'nearest', behavior: state.settings.motion === 'calm' ? 'auto' : 'smooth' });
+    }
+  }
+
+  /* ============================================================
+     6. CORE ACTIONS: SELECT, PIN IN PLACE, SORT, SLOT, FUSE
+     ============================================================ */
+  function selectRelic(relicId) {
+    if (!getRelic(relicId)) return;
+    state.selectedRelicId = relicId;
+    for (const r of state.relics) {
+      const node = slotNodes.get(r.id);
+      if (node) node.classList.toggle('is-selected', r.id === relicId);
+    }
+    renderSockets();
+    renderInspector();
+  }
+
+  // Updates favorite strictly IN PLACE — never re-sorts or jumps under the cursor
+  function toggleFavoriteInPlace(relicId) {
+    const relic = getRelic(relicId);
+    if (!relic) return;
+    relic.favorite = !relic.favorite;
+    const node = slotNodes.get(relicId);
+    if (node) updateSlotNode(node, relic);
+  }
+
+  function sortComparator(mode) {
+    return (a, b) => {
+      if (mode === 'rarity') {
+        const diff = (RARITY_RANK[b.rarity] || 0) - (RARITY_RANK[a.rarity] || 0);
+        if (diff !== 0) return diff;
+      } else if (mode === 'charge') {
+        const diff = b.charge - a.charge;
+        if (diff !== 0) return diff;
+      } else if (mode === 'pinned') {
+        const diff = Number(b.favorite) - Number(a.favorite);
+        if (diff !== 0) return diff;
+      }
+      return a.originalIndex - b.originalIndex;
+    };
+  }
+
+  function cycleSortMode() {
+    state.sortModeIndex = (state.sortModeIndex + 1) % SORT_MODES.length;
+    const mode = SORT_MODES[state.sortModeIndex];
+    els.sortLabel.textContent = SORT_LABELS[mode];
+
+    const prevIndexMap = new Map();
+    state.relics.forEach((r, idx) => prevIndexMap.set(r.id, idx));
+
+    state.relics.sort(sortComparator(mode));
+
+    const moved = new Set();
+    state.relics.forEach((r, idx) => {
+      if (prevIndexMap.get(r.id) !== idx) moved.add(r.id);
+    });
+
+    syncSatchelDOM(moved);
+    if (tooltipState.visible && tooltipState.relicId && tooltipState.anchor) {
+      positionTooltip(tooltipState.anchor);
+    }
+  }
+
+  function slotRelicInto(relicId, targetSocketIdx) {
+    const relic = getRelic(relicId);
+    if (!relic) return;
+    if (relic.charge <= 0) {
+      showBanner('Vessel Shattered', 'Reset Table to Restore Glass', relic.svg);
+      return;
+    }
+
+    const existingIdx = getSocketIndexOf(relicId);
+    if (existingIdx === targetSocketIdx) {
+      selectRelic(relicId);
+      return;
+    }
+
+    if (existingIdx !== -1) {
+      // Swap between sockets
+      const displaced = state.sockets[targetSocketIdx];
+      state.sockets[targetSocketIdx] = relicId;
+      state.sockets[existingIdx] = displaced;
+    } else {
+      state.sockets[targetSocketIdx] = relicId;
+    }
+
+    state.selectedRelicId = relicId;
+    hideBanner();
+    kilnFX.triggerSlotPulse(targetSocketIdx, relic.color);
+    refreshTableUI();
+  }
+
+  function unslotSocket(socketIdx) {
+    if (!state.sockets[socketIdx]) return;
+    if (tooltipState.anchor === els.socketEls[socketIdx]) {
+      hideTooltip();
+    }
+    state.sockets[socketIdx] = null;
+    refreshTableUI();
+  }
+
+  function quickTransferRelic(relicId) {
+    const relic = getRelic(relicId);
+    if (!relic) return;
+
+    const currentIdx = getSocketIndexOf(relicId);
+    if (currentIdx !== -1) {
+      unslotSocket(currentIdx);
+      return;
+    }
+    if (relic.charge <= 0) {
+      showBanner('Vessel Shattered', 'Reset Table to Restore Glass', relic.svg);
+      return;
+    }
+    if (state.sockets[0] === null) {
+      slotRelicInto(relicId, 0);
+    } else if (state.sockets[1] === null) {
+      slotRelicInto(relicId, 1);
+    } else {
+      slotRelicInto(relicId, 1);
+    }
+  }
+
+  function clearSockets() {
+    if (state.sockets[0] === null && state.sockets[1] === null) return;
+    const clearHadFocus = document.activeElement === els.clearBtn;
+    if (tooltipState.anchor === els.socketEls[0] || tooltipState.anchor === els.socketEls[1]) {
+      hideTooltip();
+    }
+    state.sockets = [null, null];
+    refreshTableUI();
+    if (clearHadFocus) {
+      const targetNode = slotNodes.get(state.selectedRelicId) || slotNodes.get(state.relics[0]?.id);
+      if (targetNode) targetNode.focus({ preventScroll: true });
+    }
+  }
+
+  function resetTable() {
+    cancelDrag();
+    hideTooltip();
+    state.relics = cloneInitialRelics();
+    state.nextOrderIndex = state.relics.length;
+    state.sockets = [null, null];
+    state.selectedRelicId = state.relics[0].id;
+    state.sortModeIndex = 0;
+    els.sortLabel.textContent = SORT_LABELS.default;
+    els.satchelGrid.scrollTop = 0;
+    syncSatchelDOM();
+    refreshTableUI();
+    showBanner('Workbench Restored', '8 Pristine Relics Loaded', state.relics[0].svg);
+  }
+
+  function fuseSlottedRelics() {
+    const rA = getRelic(state.sockets[0]);
+    const rB = getRelic(state.sockets[1]);
+    if (!rA || !rB || rA.charge <= 0 || rB.charge <= 0) return;
+
+    const fuseHadFocus = document.activeElement === els.fuseBtn;
+    if (tooltipState.anchor === els.socketEls[0] || tooltipState.anchor === els.socketEls[1]) {
+      hideTooltip();
+    }
+
+    // Drain 1 durability/charge from each parent specimen
+    rA.charge = Math.max(0, rA.charge - 1);
+    rB.charge = Math.max(0, rB.charge - 1);
+
+    const spec = synthesizeSpec(rA, rB);
+    const hybridId = `hybrid-${state.hybridSerial++}`;
+    const newRelic = {
+      id: hybridId,
+      recipeKey: spec.recipeKey,
+      name: spec.name,
+      rarity: 'HYBRID',
+      charge: spec.charge,
+      maxCharge: spec.maxCharge,
+      refract: spec.refract,
+      curse: spec.curse,
+      color: spec.color,
+      color2: spec.color2,
+      effect: spec.effect,
+      favorite: false,
+      isHybrid: true,
+      prefix: spec.prefix,
+      noun: spec.noun,
+      originalIndex: state.nextOrderIndex++,
+      svg: spec.svg
+    };
+
+    // Append cleanly without jumping existing relics under cursor
+    state.relics.push(newRelic);
+    state.sockets = [null, null];
+    state.selectedRelicId = newRelic.id;
+
+    // Log into Codex if newly discovered
+    const alreadyKnown = state.codex.some(c => c.recipeKey === spec.recipeKey);
+    if (!alreadyKnown) {
+      state.codex.unshift(spec);
+      state.selectedCodexKey = spec.recipeKey;
+    }
+
+    // Whole-stage kiln detonation choreography
+    kilnFX.triggerFusionBurst(rA.color, rB.color);
+    els.crucibleTheater.classList.remove('theater-recoil');
+    void els.crucibleTheater.offsetWidth;
+    els.crucibleTheater.classList.add('theater-recoil');
+
+    showBanner(
+      alreadyKnown ? 'Hybrid Reforged' : 'New Codex Fusion',
+      newRelic.name,
+      newRelic.svg
+    );
+
+    syncSatchelDOM(null, newRelic.id);
+    refreshTableUI();
+    renderCodex();
+
+    // Keep tooltip charge live or dismiss if scrolled
+    if (tooltipState.visible && tooltipState.relicId) {
+      const tipRelic = getRelic(tooltipState.relicId);
+      if (tipRelic && tooltipState.anchor) {
+        els.tipCharge.textContent = `${tipRelic.charge}/${tipRelic.maxCharge}`;
+      }
+    }
+
+    // Return keyboard focus smoothly after Fuse disables itself
+    if (fuseHadFocus) {
+      const newNode = slotNodes.get(newRelic.id);
+      if (newNode) newNode.focus({ preventScroll: true });
+    }
+  }
+
+  /* ============================================================
+     7. RENDERING: SOCKETS, INSPECTOR, CODEX & SETTINGS
+     ============================================================ */
+  function renderSockets() {
+    const rA = getRelic(state.sockets[0]);
+    const rB = getRelic(state.sockets[1]);
+    const pair = [rA, rB];
+
+    pair.forEach((relic, idx) => {
+      const box = els.socketEls[idx];
+      const host = els.socketContents[idx];
+      if (relic) {
+        box.classList.add('is-filled');
+        box.classList.toggle('is-selected', state.selectedRelicId === relic.id);
+        box.style.setProperty('--socket-accent', relic.color);
+        box.setAttribute('aria-label', `Fusion Socket ${idx + 1}: ${relic.name}, charge ${relic.charge} of ${relic.maxCharge}. Shift+Click to remove.`);
+        host.innerHTML = `
+          <div class="socket-art">${stampSVG(relic.svg)}</div>
+          <div class="socket-name">${relic.name}</div>
+          <div class="socket-charge">${relic.rarity} ${relic.charge}/${relic.maxCharge}</div>
+        `;
+      } else {
+        box.classList.remove('is-filled', 'is-selected');
+        box.style.removeProperty('--socket-accent');
+        box.setAttribute('aria-label', `Fusion Socket ${idx + 1}, empty. Drop or Shift+Click a relic to load.`);
+        host.innerHTML = `
+          ${EMPTY_SOCKET_SVG}
+          <div class="socket-empty-label">Vessel ${idx === 0 ? 'I' : 'II'}<br>Drop Relic</div>
+        `;
+      }
+    });
+
+    const bothReady = Boolean(rA && rB && rA.charge > 0 && rB.charge > 0);
+    els.fuseBtn.disabled = !bothReady;
+    els.fuseBtn.classList.toggle('is-ready', bothReady);
+    els.clearBtn.disabled = !rA && !rB;
+
+    if (bothReady) {
+      const preview = synthesizeSpec(rA, rB);
+      const known = state.codex.some(c => c.recipeKey === preview.recipeKey);
+      els.fuseBtn.style.setProperty('--fuse-a', rA.color);
+      els.fuseBtn.style.setProperty('--fuse-b', rB.color);
+      els.crucibleReadout.classList.add('is-primed');
+      els.crucibleStatus.textContent = known ? 'Known Resonance Primed' : 'Volatile Fusion Ready';
+      els.cruciblePreviewName.textContent = known ? preview.name : 'Uncharted Hybrid Specimen';
+      els.kilnStateText.textContent = 'Kiln Primed';
+      els.kilnPulseDot.style.background = rA.color;
+      els.kilnPulseDot.style.boxShadow = `0 0 12px ${rA.color}`;
+    } else if (rA || rB) {
+      const lone = rA || rB;
+      els.crucibleReadout.classList.remove('is-primed');
+      els.crucibleStatus.textContent = 'Single Specimen Resonating';
+      els.cruciblePreviewName.textContent = `Pair ${lone.name} With One More`;
+      els.kilnStateText.textContent = 'Half Drawn';
+      els.kilnPulseDot.style.background = lone.color;
+      els.kilnPulseDot.style.boxShadow = `0 0 10px ${lone.color}`;
+    } else {
+      els.crucibleReadout.classList.remove('is-primed');
+      els.crucibleStatus.textContent = 'Awaiting Two Specimens';
+      els.cruciblePreviewName.textContent = 'Drag or Shift+Click Relics';
+      els.kilnStateText.textContent = 'Hearth Idle';
+      els.kilnPulseDot.style.background = 'var(--ember)';
+      els.kilnPulseDot.style.boxShadow = '0 0 10px var(--ember)';
+    }
+  }
+
+  function renderInspector() {
+    const relic = getRelic(state.selectedRelicId) || state.relics[0];
+    if (!relic) return;
+    const sockIdx = getSocketIndexOf(relic.id);
+
+    els.inspectPorthole.style.setProperty('--inspect-accent', relic.color);
+    els.inspectPorthole.innerHTML = stampSVG(relic.svg);
+    els.inspectName.textContent = relic.name;
+    els.inspectRarity.textContent = relic.rarity;
+    els.inspectRarity.style.color = relic.color;
+    els.inspectEffect.textContent = relic.effect;
+    els.inspectRefract.textContent = String(relic.refract);
+    els.inspectCurse.textContent = String(relic.curse);
+    els.inspectCharge.textContent = `${relic.charge}/${relic.maxCharge}`;
+
+    if (relic.charge <= 0) {
+      els.inspectCue.textContent = 'Glass shattered — press Reset to restore';
+    } else if (sockIdx !== -1) {
+      els.inspectCue.textContent = `Loaded in Vessel ${sockIdx === 0 ? 'I' : 'II'} — Shift+Click to remove`;
+    } else {
+      els.inspectCue.textContent = 'Drag to a vessel or Shift+Click to quick-slot';
+    }
+  }
+
+  function refreshTableUI() {
+    for (const r of state.relics) {
+      const node = slotNodes.get(r.id);
+      if (node) updateSlotNode(node, r);
+    }
+    renderSockets();
+    renderInspector();
+  }
+
+  function renderCodex(restoreFocus = false) {
+    els.codexBadgeCount.textContent = String(state.codex.length);
+    els.codexTally.textContent = `${state.codex.length} Archived`;
+
+    const prevScrollTop = els.codexList.scrollTop;
+    const focusWasInList = restoreFocus || els.codexList.contains(document.activeElement);
+
+    els.codexList.innerHTML = '';
+    state.codex.forEach((entry) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'codex-item';
+      btn.setAttribute('role', 'option');
+      btn.setAttribute('aria-selected', entry.recipeKey === state.selectedCodexKey ? 'true' : 'false');
+      btn.style.setProperty('--item-accent', entry.color);
+      btn.dataset.recipeKey = entry.recipeKey;
+      btn.innerHTML = `
+        <div class="codex-item-thumb">${stampSVG(entry.svg)}</div>
+        <div style="min-width:0">
+          <div class="codex-item-name">${entry.name}</div>
+          <div class="codex-item-sub">Refract ${entry.refract}</div>
+        </div>
+      `;
+      btn.addEventListener('click', () => {
+        state.selectedCodexKey = entry.recipeKey;
+        renderCodex(true);
+      });
+      els.codexList.appendChild(btn);
+    });
+
+    // Subtle etched mystery slots communicate discoverable recipes without hoarding widgets
+    const ghostNeeded = Math.max(0, 4 - state.codex.length);
+    for (let g = 0; g < ghostNeeded; g++) {
+      const ghost = document.createElement('div');
+      ghost.className = 'codex-ghost';
+      ghost.setAttribute('aria-hidden', 'true');
+      ghost.innerHTML = `
+        <div class="codex-ghost-mark">?</div>
+        <div class="codex-ghost-text">Uncharted Pair</div>
+      `;
+      els.codexList.appendChild(ghost);
+    }
+
+    els.codexList.scrollTop = prevScrollTop;
+
+    const active = state.codex.find(c => c.recipeKey === state.selectedCodexKey) || state.codex[0];
+    if (!active) return;
+
+    els.codexDetail.innerHTML = `
+      <div class="codex-detail-inner">
+        <div class="codex-specimen-stage">
+          <div class="codex-hero-frame" style="--detail-accent: ${active.color}">
+            ${stampSVG(active.svg)}
+          </div>
+          <div style="min-width:0">
+            <div class="codex-detail-kicker">Synthesized Glass Specimen</div>
+            <h3 class="codex-detail-title">${active.name}</h3>
+            <p class="codex-detail-note">${active.effect} ${active.note}</p>
+          </div>
+        </div>
+        <div class="codex-lineage">
+          <div class="lineage-parent">
+            <div class="lineage-icon">${stampSVG(active.parentA.svg)}</div>
+            <div class="lineage-name">${active.parentA.name}</div>
+          </div>
+          <div class="lineage-plus">+</div>
+          <div class="lineage-parent">
+            <div class="lineage-icon">${stampSVG(active.parentB.svg)}</div>
+            <div class="lineage-name">${active.parentB.name}</div>
+          </div>
+        </div>
+        <div class="codex-stats-row">
+          <div class="codex-stat-card">
+            <div class="codex-stat-label">Refract</div>
+            <div class="codex-stat-val">${active.refract}</div>
+          </div>
+          <div class="codex-stat-card">
+            <div class="codex-stat-label">Curse</div>
+            <div class="codex-stat-val">${active.curse}</div>
+          </div>
+          <div class="codex-stat-card">
+            <div class="codex-stat-label">Stability</div>
+            <div class="codex-stat-val">${active.maxCharge}/${active.maxCharge}</div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    if (focusWasInList && state.mode === 'codex') {
+      const selectedBtn = els.codexList.querySelector(`[data-recipe-key="${CSS.escape(active.recipeKey)}"]`);
+      if (selectedBtn) selectedBtn.focus({ preventScroll: true });
+    }
+  }
+
+  function applySettings() {
+    document.documentElement.dataset.motion = state.settings.motion;
+    document.documentElement.dataset.plate = state.settings.plate;
+
+    els.settingTurbulence.value = String(state.settings.turbulence);
+    els.valTurbulence.textContent = `${state.settings.turbulence}%`;
+    els.valMotion.textContent = state.settings.motion === 'kinetic' ? 'Kinetic' : 'Calm';
+
+    const plateLabels = {
+      chiaroscuro: 'Bone & Soot',
+      'high-contrast': 'Stark Contrast',
+      'night-kiln': 'Night Kiln'
+    };
+    els.valPlate.textContent = plateLabels[state.settings.plate];
+    els.sightGlassReadout.textContent = `${state.settings.turbulence}% ${state.settings.motion === 'kinetic' ? 'Kinetic' : 'Calm'}`;
+
+    document.querySelectorAll('[data-motion-opt]').forEach(btn => {
+      btn.setAttribute('aria-pressed', btn.dataset.motionOpt === state.settings.motion ? 'true' : 'false');
+    });
+    document.querySelectorAll('[data-plate-opt]').forEach(btn => {
+      btn.setAttribute('aria-pressed', btn.dataset.plateOpt === state.settings.plate ? 'true' : 'false');
+    });
+  }
+
+  function setMode(nextMode) {
+    if (state.mode === nextMode) return;
+    cancelDrag();
+    hideTooltip();
+    state.mode = nextMode;
+    const isTable = nextMode === 'table';
+    els.modeTableBtn.setAttribute('aria-selected', isTable ? 'true' : 'false');
+    els.modeCodexBtn.setAttribute('aria-selected', isTable ? 'false' : 'true');
+    els.viewTable.classList.toggle('active', isTable);
+    els.viewCodex.classList.toggle('active', !isTable);
+    els.viewTable.inert = !isTable;
+    els.viewCodex.inert = isTable;
+    els.viewTable.setAttribute('aria-hidden', isTable ? 'false' : 'true');
+    els.viewCodex.setAttribute('aria-hidden', isTable ? 'true' : 'false');
+    if (!isTable) renderCodex();
+  }
+
+  /* ============================================================
+     8. ROCK-STEADY ANCHORED TOOLTIP (ZERO CURSOR JITTER)
+     ============================================================ */
+  const tooltipState = { visible: false, relicId: null, anchor: null };
+
+  function positionTooltip(anchorEl) {
+    const rect = anchorEl.getBoundingClientRect();
+    const tip = els.tooltip;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const pad = 10;
+
+    const tipW = tip.offsetWidth || 242;
+    const tipH = tip.offsetHeight || 128;
+
+    let left = 0;
+    let top = 0;
+    const isCompact = vw <= 960;
+    const isSatchelAnchor = anchorEl.classList.contains('relic-slot');
+
+    if (!isCompact && isSatchelAnchor) {
+      // Anchor neatly to the left of the satchel slot, projecting over the obsidian margin
+      left = rect.left - tipW - 14;
+      top = rect.top + (rect.height - tipH) / 2;
+      if (left < pad) left = rect.right + 12;
+    } else if (isSatchelAnchor) {
+      // Compact split-pane: anchor cleanly above the slot
+      left = rect.left + (rect.width - tipW) / 2;
+      top = rect.top - tipH - 10;
+      if (top < 50) top = rect.bottom + 10;
+    } else {
+      // Socket anchor: place cleanly below (or above if cramped)
+      left = rect.left + (rect.width - tipW) / 2;
+      top = rect.bottom + 10;
+      if (top + tipH > vh - pad) top = rect.top - tipH - 10;
+    }
+
+    left = Math.round(Math.max(pad, Math.min(vw - tipW - pad, left)));
+    top = Math.round(Math.max(pad, Math.min(vh - tipH - pad, top)));
+
+    tip.style.left = `${left}px`;
+    tip.style.top = `${top}px`;
+  }
+
+  function showTooltip(relicId, anchorEl) {
+    const relic = getRelic(relicId);
+    if (!relic || !anchorEl || state.mode !== 'table') return;
+
+    tooltipState.visible = true;
+    tooltipState.relicId = relicId;
+    tooltipState.anchor = anchorEl;
+
+    els.tooltip.style.setProperty('--tip-accent', relic.color);
+    els.tipName.textContent = relic.name;
+    els.tipRarity.textContent = relic.rarity;
+    els.tipRefract.textContent = String(relic.refract);
+    els.tipCurse.textContent = String(relic.curse);
+    els.tipCharge.textContent = `${relic.charge}/${relic.maxCharge}`;
+    els.tipEffect.textContent = relic.effect;
+    els.tooltip.setAttribute('aria-hidden', 'false');
+
+    positionTooltip(anchorEl);
+    els.tooltip.classList.add('visible');
+  }
+
+  function hideTooltip() {
+    tooltipState.visible = false;
+    tooltipState.relicId = null;
+    tooltipState.anchor = null;
+    els.tooltip.classList.remove('visible');
+    els.tooltip.setAttribute('aria-hidden', 'true');
+  }
+
+  /* ============================================================
+     9. NATIVE POINTER DRAG-AND-DROP (EXACT HITBOUNDS)
+     ============================================================ */
+  const dragState = {
+    pending: false,
+    active: false,
+    relicId: null,
+    sourceType: null,
+    sourceEl: null,
+    startX: 0,
+    startY: 0,
+    hoverSocket: -1
+  };
+
+  function hitTestSocket(clientX, clientY, allowCrucibleCenter = false) {
+    const margin = 16;
+    for (let i = 0; i < 2; i++) {
+      const r = els.socketEls[i].getBoundingClientRect();
+      if (
+        clientX >= r.left - margin &&
+        clientX <= r.right + margin &&
+        clientY >= r.top - margin &&
+        clientY <= r.bottom + margin
+      ) {
+        return i;
+      }
+    }
+    // Magnetic drop into the glowing Crucible Heart routes to the next open vessel
+    if (allowCrucibleCenter) {
+      const tr = els.crucibleTheater.getBoundingClientRect();
+      const compact = window.innerWidth <= 960;
+      const cx = tr.left + tr.width * 0.5;
+      const cy = tr.top + tr.height * (compact ? 0.31 : 0.36);
+      const radius = compact ? Math.min(tr.width, tr.height) * 0.24 : Math.min(tr.width * 0.19, tr.height * 0.23);
+      if (Math.hypot(clientX - cx, clientY - cy) <= radius) {
+        return state.sockets[0] === null ? 0 : (state.sockets[1] === null ? 1 : 1);
+      }
+    }
+    return -1;
+  }
+
+  function updateDragVisuals(clientX, clientY) {
+    els.dragGhost.style.transform = `translate3d(${Math.round(clientX - 42)}px, ${Math.round(clientY - 42)}px, 0) rotate(-4deg)`;
+
+    const fromSatchel = dragState.sourceType === 'satchel';
+    const hitIdx = hitTestSocket(clientX, clientY, fromSatchel);
+    dragState.hoverSocket = hitIdx;
+
+    els.socketEls.forEach((s, i) => {
+      s.classList.toggle('is-drop-target', i === hitIdx);
+    });
+
+    // When dragging out of a socket into open space, hide tether so ejection feels unmistakable
+    if (!fromSatchel && hitIdx === -1) {
+      els.dragTether.classList.remove('active');
+      return;
+    }
+    els.dragTether.classList.add('active');
+
+    // Draw molten tether line toward hovered or nearest open socket
+    const targetIdx = hitIdx !== -1 ? hitIdx : (state.sockets[0] === null ? 0 : 1);
+    const targetRect = els.socketEls[targetIdx].getBoundingClientRect();
+    const tx = targetRect.left + targetRect.width / 2;
+    const ty = targetRect.top + targetRect.height / 2;
+
+    els.tetherLine.setAttribute('x1', String(clientX));
+    els.tetherLine.setAttribute('y1', String(clientY));
+    els.tetherLine.setAttribute('x2', String(tx));
+    els.tetherLine.setAttribute('y2', String(ty));
+    els.tetherRing.setAttribute('cx', String(tx));
+    els.tetherRing.setAttribute('cy', String(ty));
+    els.tetherRing.setAttribute('r', hitIdx !== -1 ? '14' : '7');
+  }
+
+  function cancelDrag() {
+    if (!dragState.pending && !dragState.active) return;
+    if (dragState.sourceEl) dragState.sourceEl.classList.remove('is-dragging-source');
+    els.dragGhost.classList.remove('active');
+    els.dragGhost.innerHTML = '';
+    els.dragTether.classList.remove('active');
+    els.socketEls.forEach(s => s.classList.remove('is-drop-target'));
+    dragState.pending = false;
+    dragState.active = false;
+    dragState.relicId = null;
+    dragState.sourceEl = null;
+    dragState.hoverSocket = -1;
+    window.removeEventListener('pointermove', onWindowPointerMove);
+    window.removeEventListener('pointerup', onWindowPointerUp);
+    window.removeEventListener('pointercancel', cancelDrag);
+    window.removeEventListener('blur', cancelDrag);
+  }
+
+  function handleRelicPointerDown(e, relicId, sourceType, sourceEl) {
+    if (e.button !== 0) return;
+    if (e.target.closest('.pin-btn') || e.target.closest('.socket-eject')) return;
+    const relic = getRelic(relicId);
+    if (!relic || relic.charge <= 0) return;
+
+    dragState.pending = true;
+    dragState.active = false;
+    dragState.relicId = relicId;
+    dragState.sourceType = sourceType;
+    dragState.sourceEl = sourceEl;
+    dragState.startX = e.clientX;
+    dragState.startY = e.clientY;
+    dragState.hoverSocket = -1;
+
+    window.addEventListener('pointermove', onWindowPointerMove);
+    window.addEventListener('pointerup', onWindowPointerUp);
+    window.addEventListener('pointercancel', cancelDrag);
+    window.addEventListener('blur', cancelDrag);
+  }
+
+  function onWindowPointerMove(e) {
+    if (!dragState.pending && !dragState.active) return;
+    const dx = e.clientX - dragState.startX;
+    const dy = e.clientY - dragState.startY;
+
+    if (!dragState.active) {
+      if (Math.hypot(dx, dy) < 6) return;
+      dragState.active = true;
+      hideTooltip();
+      const relic = getRelic(dragState.relicId);
+      if (!relic) {
+        cancelDrag();
+        return;
+      }
+      els.dragGhost.style.setProperty('--ghost-accent', relic.color);
+      els.dragGhost.innerHTML = stampSVG(relic.svg);
+      els.dragGhost.classList.add('active');
+      els.dragTether.classList.add('active');
+      els.tetherLine.setAttribute('stroke', relic.color);
+      els.tetherRing.setAttribute('stroke', relic.color);
+      if (dragState.sourceEl) dragState.sourceEl.classList.add('is-dragging-source');
+    }
+
+    updateDragVisuals(e.clientX, e.clientY);
+  }
+
+  function onWindowPointerUp(e) {
+    const wasActive = dragState.active;
+    const relicId = dragState.relicId;
+    const sourceType = dragState.sourceType;
+    const draggedEl = dragState.sourceEl;
+    const dropSocket = wasActive ? hitTestSocket(e.clientX, e.clientY, sourceType === 'satchel') : -1;
+
+    cancelDrag();
+
+    if (wasActive) {
+      suppressClickEl = draggedEl;
+      setTimeout(() => {
+        if (suppressClickEl === draggedEl) suppressClickEl = null;
+      }, 0);
+      if (dropSocket !== -1) {
+        slotRelicInto(relicId, dropSocket);
+      } else if (sourceType === 'socket-0') {
+        unslotSocket(0);
+      } else if (sourceType === 'socket-1') {
+        unslotSocket(1);
+      }
+    }
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) cancelDrag();
+  });
+
+  els.satchelGrid.addEventListener('scroll', () => {
+    if (!tooltipState.visible || !tooltipState.anchor || !tooltipState.anchor.classList.contains('relic-slot')) return;
+    const gridRect = els.satchelGrid.getBoundingClientRect();
+    const slotRect = tooltipState.anchor.getBoundingClientRect();
+    if (slotRect.bottom < gridRect.top + 8 || slotRect.top > gridRect.bottom - 8) {
+      hideTooltip();
+    } else {
+      positionTooltip(tooltipState.anchor);
+    }
+  }, { passive: true });
+
+  /* ============================================================
+     10. SOCKET, BUTTON & KEYBOARD WIRING
+     ============================================================ */
+  els.socketEls.forEach((sockEl, idx) => {
+    sockEl.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('.socket-eject')) return;
+      const relicId = state.sockets[idx];
+      if (relicId) handleRelicPointerDown(e, relicId, `socket-${idx}`, sockEl);
+    });
+
+    sockEl.addEventListener('click', (e) => {
+      if (e.target.closest('.socket-eject')) return;
+      if (suppressClickEl === sockEl) {
+        suppressClickEl = null;
+        return;
+      }
+      const relicId = state.sockets[idx];
+      if (!relicId) return;
+      if (e.shiftKey) {
+        unslotSocket(idx);
+      } else {
+        selectRelic(relicId);
+      }
+    });
+
+    sockEl.addEventListener('pointerenter', () => {
+      const relicId = state.sockets[idx];
+      if (relicId && !dragState.active) showTooltip(relicId, sockEl);
+    });
+    sockEl.addEventListener('pointerleave', () => {
+      if (tooltipState.anchor === sockEl) hideTooltip();
+    });
+    sockEl.addEventListener('focusin', () => {
+      const relicId = state.sockets[idx];
+      if (relicId && !dragState.active) showTooltip(relicId, sockEl);
+    });
+    sockEl.addEventListener('focusout', () => {
+      if (tooltipState.anchor === sockEl) hideTooltip();
+    });
+  });
+
+  document.querySelectorAll('.socket-eject').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      unslotSocket(Number(btn.dataset.eject));
+    });
+  });
+
+  els.fuseBtn.addEventListener('click', fuseSlottedRelics);
+  els.clearBtn.addEventListener('click', clearSockets);
+  els.resetBtn.addEventListener('click', resetTable);
+  els.sortBtn.addEventListener('click', cycleSortMode);
+
+  els.modeTableBtn.addEventListener('click', () => setMode('table'));
+  els.modeCodexBtn.addEventListener('click', () => setMode('codex'));
+
+  els.settingTurbulence.addEventListener('input', (e) => {
+    state.settings.turbulence = Number(e.target.value);
+    applySettings();
+  });
+
+  document.querySelectorAll('[data-motion-opt]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.settings.motion = btn.dataset.motionOpt;
+      applySettings();
+    });
+  });
+
+  document.querySelectorAll('[data-plate-opt]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.settings.plate = btn.dataset.plateOpt;
+      applySettings();
+    });
+  });
+
+  // Full Keyboard Parity: W/A/S/D, Arrows, Enter, Shift+Enter, P, Esc, Tab
+  document.addEventListener('keydown', (e) => {
+    const active = document.activeElement;
+    const isRange = active && active.tagName === 'INPUT' && active.type === 'range';
+
+    if (e.key === 'Escape') {
+      if (dragState.active || dragState.pending) {
+        cancelDrag();
+        return;
+      }
+      if (state.mode === 'codex') {
+        setMode('table');
+        els.modeTableBtn.focus();
+        return;
+      }
+      hideTooltip();
+      return;
+    }
+
+    if (isRange) return;
+
+    // ARIA Tablist ArrowLeft / ArrowRight on mode clasp
+    if (active === els.modeTableBtn || active === els.modeCodexBtn) {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft' || e.key === 'd' || e.key === 'a' || e.key === 'D' || e.key === 'A') {
+        e.preventDefault();
+        const nextMode = active === els.modeTableBtn ? 'codex' : 'table';
+        setMode(nextMode);
+        (nextMode === 'table' ? els.modeTableBtn : els.modeCodexBtn).focus();
+        return;
+      }
+    }
+
+    // Settings Detent Group ArrowLeft / ArrowRight parity
+    const focusedDetent = active && active.classList && active.classList.contains('detent-btn') ? active : null;
+    if (state.mode === 'codex' && focusedDetent) {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        const group = focusedDetent.closest('.detent-group');
+        if (group) {
+          const btns = Array.from(group.querySelectorAll('.detent-btn'));
+          const idx = btns.indexOf(focusedDetent);
+          const next = (idx + (e.key === 'ArrowRight' ? 1 : -1) + btns.length) % btns.length;
+          e.preventDefault();
+          btns[next].click();
+          btns[next].focus();
+          return;
+        }
+      }
+    }
+
+    // Satchel navigation & actions (also engages smoothly from initial body focus!)
+    const focusedSlot = active && active.closest ? active.closest('.relic-slot') : null;
+    const dirs = {
+      ArrowLeft: -1, a: -1, A: -1,
+      ArrowRight: 1, d: 1, D: 1,
+      ArrowUp: 'up', w: 'up', W: 'up',
+      ArrowDown: 'down', s: 'down', S: 'down'
+    };
+
+    if (state.mode === 'table' && !focusedSlot && (!active || active === document.body) && e.key in dirs) {
+      e.preventDefault();
+      const cols = window.innerWidth <= 960 ? 4 : 2;
+      const idx = Math.max(0, state.relics.findIndex(r => r.id === state.selectedRelicId));
+      let nextIdx = idx;
+      if (dirs[e.key] === -1) nextIdx = Math.max(0, idx - 1);
+      else if (dirs[e.key] === 1) nextIdx = Math.min(state.relics.length - 1, idx + 1);
+      else if (dirs[e.key] === 'up') nextIdx = Math.max(0, idx - cols);
+      else if (dirs[e.key] === 'down') nextIdx = Math.min(state.relics.length - 1, idx + cols);
+
+      const nextRelic = state.relics[nextIdx];
+      const nextNode = nextRelic && slotNodes.get(nextRelic.id);
+      if (nextNode) {
+        nextNode.focus();
+        selectRelic(nextRelic.id);
+      }
+      return;
+    }
+
+    if (state.mode === 'table' && focusedSlot) {
+      const relicId = focusedSlot.dataset.relicId;
+      const key = e.key;
+
+      if (key === 'Enter' || key === ' ') {
+        if (active.classList.contains('pin-btn')) return;
+        e.preventDefault();
+        if (e.shiftKey || key === ' ') {
+          quickTransferRelic(relicId);
+        } else {
+          selectRelic(relicId);
+        }
+        return;
+      }
+
+      if (key === 'p' || key === 'P') {
+        e.preventDefault();
+        toggleFavoriteInPlace(relicId);
+        return;
+      }
+
+      if (key in dirs) {
+        e.preventDefault();
+        const cols = window.innerWidth <= 960 ? 4 : 2;
+        const idx = state.relics.findIndex(r => r.id === relicId);
+        if (idx === -1) return;
+        let nextIdx = idx;
+        if (dirs[key] === -1) nextIdx = Math.max(0, idx - 1);
+        else if (dirs[key] === 1) nextIdx = Math.min(state.relics.length - 1, idx + 1);
+        else if (dirs[key] === 'up') nextIdx = Math.max(0, idx - cols);
+        else if (dirs[key] === 'down') nextIdx = Math.min(state.relics.length - 1, idx + cols);
+
+        const nextRelic = state.relics[nextIdx];
+        const nextNode = slotNodes.get(nextRelic.id);
+        if (nextNode) {
+          nextNode.focus();
+          selectRelic(nextRelic.id);
+        }
+        return;
+      }
+    }
+
+    // Socket keyboard interactions
+    const focusedSocket = active && active.classList && active.classList.contains('fusion-socket') ? active : null;
+    if (state.mode === 'table' && focusedSocket) {
+      const sIdx = Number(focusedSocket.dataset.socket);
+      if (e.key === 'Enter' || e.key === 'Backspace' || e.key === 'Delete') {
+        e.preventDefault();
+        if (e.shiftKey || e.key === 'Backspace' || e.key === 'Delete') {
+          unslotSocket(sIdx);
+        } else if (state.sockets[sIdx]) {
+          selectRelic(state.sockets[sIdx]);
+        }
+      } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+        e.preventDefault();
+        els.socketEls[1].focus();
+      } else if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+        e.preventDefault();
+        els.socketEls[0].focus();
+      } else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
+        e.preventDefault();
+        (els.fuseBtn.disabled ? (els.clearBtn.disabled ? els.resetBtn : els.clearBtn) : els.fuseBtn).focus();
+      }
+      return;
+    }
+
+    // Codex W/S and Up/Down list navigation (never hijacks focus from Settings controls!)
+    const inSettings = active && active.closest && active.closest('.settings-chassis');
+    if (state.mode === 'codex' && !inSettings && (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W' || e.key === 's' || e.key === 'S')) {
+      const idx = state.codex.findIndex(c => c.recipeKey === state.selectedCodexKey);
+      if (idx === -1) return;
+      const step = (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') ? 1 : -1;
+      const next = Math.max(0, Math.min(state.codex.length - 1, idx + step));
+      if (next !== idx) {
+        e.preventDefault();
+        state.selectedCodexKey = state.codex[next].recipeKey;
+        renderCodex(true);
+      }
+    }
+  });
+
+  window.addEventListener('resize', () => {
+    if (tooltipState.visible && tooltipState.anchor) {
+      positionTooltip(tooltipState.anchor);
+    }
+  });
+
+  /* ============================================================
+     11. LIVE ANIMATED GLASS-KILN CRUCIBLE CANVAS ENGINE
+     ============================================================ */
+  const kilnFX = (() => {
+    const mainCanvas = els.kilnCanvas;
+    const mainCtx = mainCanvas.getContext('2d');
+    const prevCanvas = els.previewCanvas;
+    const prevCtx = prevCanvas.getContext('2d');
+
+    let w = 640, h = 520, dpr = 1;
+    let pw = 300, ph = 90;
+    let time = 0;
+    let lastTs = performance.now();
+
+    const motes = Array.from({ length: 44 }, (_, i) => ({
+      angle: (i / 44) * Math.PI * 2,
+      radius: 42 + (i * 19) % 150,
+      speed: (0.25 + (i % 7) * 0.08) * (i % 2 === 0 ? 1 : -1),
+      size: 1.4 + (i % 4) * 0.9,
+      phase: i * 1.13
+    }));
+
+    const shards = [];
+    const ripples = [];
+    let flashAlpha = 0;
+    let flashColorA = '#ff7a1a';
+    let flashColorB = '#e82442';
+
+    function resizeCanvas(canvas, isMain) {
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      const scale = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(rect.width * scale);
+      canvas.height = Math.round(rect.height * scale);
+      if (isMain) {
+        w = rect.width;
+        h = rect.height;
+        dpr = scale;
+      } else {
+        pw = rect.width;
+        ph = rect.height;
+      }
+    }
+
+    const ro = new ResizeObserver(() => {
+      resizeCanvas(mainCanvas, true);
+      resizeCanvas(prevCanvas, false);
+    });
+    ro.observe(mainCanvas);
+    ro.observe(prevCanvas);
+    resizeCanvas(mainCanvas, true);
+    resizeCanvas(prevCanvas, false);
+
+    function triggerSlotPulse(socketIdx, color) {
+      if (state.settings.motion === 'calm') return;
+      ripples.push({ r: 16, maxR: 135, alpha: 0.85, color });
+    }
+
+    function triggerFusionBurst(colorA, colorB) {
+      flashColorA = colorA;
+      flashColorB = colorB;
+      if (state.settings.motion === 'calm') {
+        flashAlpha = 0.28;
+        return;
+      }
+      flashAlpha = 0.85;
+      ripples.push({ r: 10, maxR: 250, alpha: 0.95, color: colorA });
+      ripples.push({ r: 4, maxR: 195, alpha: 0.85, color: colorB });
+      for (let i = 0; i < 28; i++) {
+        const ang = (i / 28) * Math.PI * 2 + (Math.random() - 0.5) * 0.3;
+        const spd = 110 + Math.random() * 210;
+        shards.push({
+          x: 0,
+          y: 0,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          rot: Math.random() * Math.PI * 2,
+          vrot: (Math.random() - 0.5) * 9,
+          size: 5 + Math.random() * 8,
+          life: 1,
+          color: i % 2 === 0 ? colorA : colorB
+        });
+      }
+    }
+
+    function hexToRgba(hex, alpha) {
+      const clean = hex.replace('#', '');
+      const n = parseInt(clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean, 16);
+      const r = (n >> 16) & 255;
+      const g = (n >> 8) & 255;
+      const b = n & 255;
+      return `rgba(${r},${g},${b},${alpha})`;
+    }
+
+    function drawMainCrucible(dt) {
+      if (!mainCtx || w <= 0 || h <= 0) return;
+      mainCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      mainCtx.clearRect(0, 0, w, h);
+
+      const rA = getRelic(state.sockets[0]);
+      const rB = getRelic(state.sockets[1]);
+      const turb = state.settings.turbulence / 100;
+      const calmFactor = state.settings.motion === 'calm' ? 0.22 : 1;
+      const speedScale = (0.35 + turb * 1.45) * calmFactor;
+
+      const cx = w * 0.5;
+      const compact = window.innerWidth <= 960;
+      const cy = compact ? h * 0.31 : h * 0.36;
+      const vesselR = compact ? Math.min(w, h) * 0.165 : Math.min(w * 0.145, h * 0.175);
+
+      const colA = rA ? rA.color : (rB ? rB.color : '#ff7a1a');
+      const colB = rB ? rB.color : (rA ? rA.color2 : '#8f300c');
+      const energy = (rA ? 0.45 : 0) + (rB ? 0.45 : 0) + 0.18;
+
+      // Ambient soot-glass furnace bloom
+      const bgGrad = mainCtx.createRadialGradient(cx, cy, vesselR * 0.15, cx, cy, Math.max(w, h) * 0.62);
+      bgGrad.addColorStop(0, hexToRgba(colA, 0.26 * energy + turb * 0.1));
+      bgGrad.addColorStop(0.42, hexToRgba(colB, 0.13 * energy));
+      bgGrad.addColorStop(1, 'rgba(9,7,8,0)');
+      mainCtx.fillStyle = bgGrad;
+      mainCtx.fillRect(0, 0, w, h);
+
+      // Subtle architectural osteo-rib arcs framing the crucible
+      mainCtx.save();
+      mainCtx.strokeStyle = 'rgba(237, 227, 206, 0.11)';
+      mainCtx.lineWidth = 1.25;
+      for (let i = 1; i <= 3; i++) {
+        mainCtx.beginPath();
+        mainCtx.arc(cx, cy, vesselR + 18 + i * 24, -Math.PI * 0.84, -Math.PI * 0.16);
+        mainCtx.stroke();
+        mainCtx.beginPath();
+        mainCtx.arc(cx, cy, vesselR + 18 + i * 24, Math.PI * 0.16, Math.PI * 0.84);
+        mainCtx.stroke();
+      }
+      mainCtx.restore();
+
+      // Molten capillary conduits linking actual inner borders of left & right sockets to crucible heart
+      const mainRect = mainCanvas.getBoundingClientRect();
+      const invScaleX = mainRect.width > 0 ? w / mainRect.width : 1;
+      const invScaleY = mainRect.height > 0 ? h / mainRect.height : 1;
+      [0, 1].forEach((idx) => {
+        const relic = idx === 0 ? rA : rB;
+        const sRect = els.socketEls[idx].getBoundingClientRect();
+        const hasRect = mainRect.width > 0 && sRect.width > 0;
+        const sx = hasRect
+          ? (idx === 0 ? (sRect.right - mainRect.left) : (sRect.left - mainRect.left)) * invScaleX
+          : (idx === 0 ? cx - (compact ? Math.min(w * 0.34, 215) : Math.min(w * 0.36, 250)) : cx + (compact ? Math.min(w * 0.34, 215) : Math.min(w * 0.36, 250)));
+        const sy = hasRect ? (sRect.top + sRect.height * 0.5 - mainRect.top) * invScaleY : cy;
+
+        mainCtx.save();
+        mainCtx.beginPath();
+        const midX = (sx + cx) * 0.5;
+        const bendY = (sy + cy) * 0.5 + Math.sin(time * 2.2 * speedScale + idx * 3) * (relic ? 11 * turb : 3);
+        mainCtx.moveTo(sx, sy);
+        mainCtx.quadraticCurveTo(midX, bendY, cx + (idx === 0 ? -vesselR : vesselR), cy);
+        mainCtx.strokeStyle = relic ? hexToRgba(relic.color, 0.82) : 'rgba(212, 163, 72, 0.22)';
+        mainCtx.lineWidth = relic ? 3.2 : 1.4;
+        if (!relic) mainCtx.setLineDash([5, 6]);
+        mainCtx.stroke();
+
+        // Flowing liquid-glass bead along active conduit
+        if (relic) {
+          const t = (time * (0.55 + turb * 0.8) * calmFactor + idx * 0.5) % 1;
+          const inv = 1 - t;
+          const ex = cx + (idx === 0 ? -vesselR : vesselR);
+          const bx = inv * inv * sx + 2 * inv * t * midX + t * t * ex;
+          const by = inv * inv * sy + 2 * inv * t * bendY + t * t * cy;
+          mainCtx.fillStyle = '#fff9e8';
+          mainCtx.shadowColor = relic.color;
+          mainCtx.shadowBlur = 12;
+          mainCtx.beginPath();
+          mainCtx.arc(bx, by, 4, 0, Math.PI * 2);
+          mainCtx.fill();
+        }
+        mainCtx.restore();
+      });
+
+      // Soft caustic prism rays radiating into the soot backdrop
+      mainCtx.save();
+      mainCtx.translate(cx, cy);
+      const rayCount = rA && rB ? 8 : 6;
+      for (let i = 0; i < rayCount; i++) {
+        const ang = (i / rayCount) * Math.PI * 2 + time * 0.14 * speedScale;
+        mainCtx.save();
+        mainCtx.rotate(ang);
+        const rayLen = vesselR * (rA && rB ? 2.85 : 2.15);
+        const rGrad = mainCtx.createLinearGradient(vesselR * 0.6, 0, rayLen, 0);
+        rGrad.addColorStop(0, hexToRgba(i % 2 === 0 ? colA : colB, rA || rB ? 0.19 : 0.08));
+        rGrad.addColorStop(1, 'rgba(0,0,0,0)');
+        mainCtx.fillStyle = rGrad;
+        mainCtx.beginPath();
+        mainCtx.moveTo(vesselR * 0.6, -4);
+        mainCtx.lineTo(rayLen, -18);
+        mainCtx.lineTo(rayLen, 18);
+        mainCtx.lineTo(vesselR * 0.6, 4);
+        mainCtx.closePath();
+        mainCtx.fill();
+        mainCtx.restore();
+      }
+      mainCtx.restore();
+
+      // Rotating brass astrolabe gimbal rings
+      mainCtx.save();
+      mainCtx.translate(cx, cy);
+
+      mainCtx.save();
+      mainCtx.rotate(time * 0.36 * speedScale);
+      mainCtx.strokeStyle = 'rgba(212, 163, 72, 0.58)';
+      mainCtx.lineWidth = 1.6;
+      mainCtx.beginPath();
+      mainCtx.arc(0, 0, vesselR + 14, 0, Math.PI * 2);
+      mainCtx.stroke();
+      for (let t = 0; t < 8; t++) {
+        const a = (t / 8) * Math.PI * 2;
+        mainCtx.beginPath();
+        mainCtx.moveTo(Math.cos(a) * (vesselR + 9), Math.sin(a) * (vesselR + 9));
+        mainCtx.lineTo(Math.cos(a) * (vesselR + 19), Math.sin(a) * (vesselR + 19));
+        mainCtx.stroke();
+      }
+      mainCtx.restore();
+
+      mainCtx.save();
+      mainCtx.rotate(-time * 0.52 * speedScale);
+      mainCtx.strokeStyle = hexToRgba(colA, rA || rB ? 0.78 : 0.34);
+      mainCtx.lineWidth = 1.5;
+      mainCtx.setLineDash([12, 8]);
+      mainCtx.beginPath();
+      mainCtx.arc(0, 0, vesselR + 6, 0, Math.PI * 2);
+      mainCtx.stroke();
+      mainCtx.restore();
+
+      // Carved ivory osteo-caliper jaws clamping the crucible top & bottom
+      [-1, 1].forEach((dir) => {
+        mainCtx.save();
+        mainCtx.scale(1, dir);
+        mainCtx.strokeStyle = '#ede3ce';
+        mainCtx.lineWidth = 2.4;
+        mainCtx.beginPath();
+        mainCtx.moveTo(-vesselR * 0.54, -(vesselR + 2));
+        mainCtx.quadraticCurveTo(-vesselR * 0.3, -(vesselR + 22), 0, -(vesselR + 16));
+        mainCtx.quadraticCurveTo(vesselR * 0.3, -(vesselR + 22), vesselR * 0.54, -(vesselR + 2));
+        mainCtx.stroke();
+        mainCtx.fillStyle = '#d4a348';
+        mainCtx.beginPath();
+        mainCtx.arc(0, -(vesselR + 16), 3.4, 0, Math.PI * 2);
+        mainCtx.fill();
+        mainCtx.restore();
+      });
+
+      // Crucible Glass Heart Vessel (faceted blown-glass octagon)
+      const sides = 8;
+      const wobble = (rA && rB ? 2.8 : 1.1) * turb * calmFactor;
+      const verts = [];
+      mainCtx.beginPath();
+      for (let i = 0; i < sides; i++) {
+        const a = (i / sides) * Math.PI * 2 + Math.PI / 8;
+        const rad = vesselR + Math.sin(time * 4 + i * 1.9) * wobble;
+        const px = Math.cos(a) * rad;
+        const py = Math.sin(a) * rad;
+        verts.push([px, py]);
+        if (i === 0) mainCtx.moveTo(px, py);
+        else mainCtx.lineTo(px, py);
+      }
+      mainCtx.closePath();
+
+      const coreGrad = mainCtx.createRadialGradient(-vesselR * 0.25, -vesselR * 0.25, 4, 0, 0, vesselR * 1.1);
+      coreGrad.addColorStop(0, '#fff7e4');
+      coreGrad.addColorStop(0.32, hexToRgba(colA, rA || rB ? 0.94 : 0.62));
+      coreGrad.addColorStop(0.75, hexToRgba(colB, rA && rB ? 0.88 : 0.48));
+      coreGrad.addColorStop(1, '#120c0e');
+      mainCtx.fillStyle = coreGrad;
+      mainCtx.fill();
+
+      // Lead-came stained-glass inner facet ribs & central diamond aperture
+      mainCtx.save();
+      mainCtx.clip();
+      mainCtx.strokeStyle = 'rgba(20, 16, 17, 0.56)';
+      mainCtx.lineWidth = 1.6;
+      for (let i = 0; i < sides; i += 2) {
+        mainCtx.beginPath();
+        mainCtx.moveTo(verts[i][0], verts[i][1]);
+        mainCtx.lineTo(verts[i][0] * 0.42, verts[i][1] * 0.42);
+        mainCtx.stroke();
+      }
+      mainCtx.beginPath();
+      for (let i = 0; i < sides; i++) {
+        const vx = verts[i][0] * 0.48;
+        const vy = verts[i][1] * 0.48;
+        if (i === 0) mainCtx.moveTo(vx, vy);
+        else mainCtx.lineTo(vx, vy);
+      }
+      mainCtx.closePath();
+      mainCtx.strokeStyle = 'rgba(244, 234, 214, 0.34)';
+      mainCtx.lineWidth = 1.25;
+      mainCtx.stroke();
+      mainCtx.restore();
+
+      mainCtx.lineWidth = 2.6;
+      mainCtx.strokeStyle = '#f2e6cf';
+      mainCtx.stroke();
+
+      // Orbiting relic satellite gems when slotted
+      if (rA || rB) {
+        const satList = [rA, rB].filter(Boolean);
+        satList.forEach((rel, sIdx) => {
+          const ang = time * (sIdx === 0 ? 1.4 : -1.6) * speedScale + sIdx * Math.PI;
+          const sr = vesselR * 0.52;
+          const sx = Math.cos(ang) * sr;
+          const sy = Math.sin(ang) * sr;
+          mainCtx.save();
+          mainCtx.fillStyle = rel.color;
+          mainCtx.strokeStyle = '#fff9ec';
+          mainCtx.lineWidth = 1.4;
+          mainCtx.shadowColor = rel.color;
+          mainCtx.shadowBlur = 12;
+          mainCtx.beginPath();
+          mainCtx.moveTo(sx, sy - 6);
+          mainCtx.lineTo(sx + 5, sy);
+          mainCtx.lineTo(sx, sy + 6);
+          mainCtx.lineTo(sx - 5, sy);
+          mainCtx.closePath();
+          mainCtx.fill();
+          mainCtx.stroke();
+          mainCtx.restore();
+        });
+      }
+
+      // Inner swirling dual-helix plasma when relics are slotted
+      const strandCount = rA && rB ? 2 : 1;
+      for (let s = 0; s < strandCount; s++) {
+        const sColor = s === 0 ? colA : colB;
+        mainCtx.save();
+        mainCtx.rotate(time * (s === 0 ? 1.1 : -1.35) * speedScale + s * Math.PI);
+        mainCtx.strokeStyle = hexToRgba(sColor, 0.88);
+        mainCtx.lineWidth = 2.2;
+        mainCtx.beginPath();
+        for (let k = 0; k <= 24; k++) {
+          const frac = k / 24;
+          const ang = frac * Math.PI * 3.2;
+          const rad = frac * (vesselR * 0.78);
+          const x = Math.cos(ang) * rad;
+          const y = Math.sin(ang) * rad;
+          if (k === 0) mainCtx.moveTo(x, y);
+          else mainCtx.lineTo(x, y);
+        }
+        mainCtx.stroke();
+        mainCtx.restore();
+      }
+
+      // Volatile electric filament arcs when BOTH relics are primed
+      if (rA && rB) {
+        const arcCount = Math.max(2, Math.round(2 + turb * 4));
+        for (let a = 0; a < arcCount; a++) {
+          const baseAng = time * 1.8 * speedScale + a * ((Math.PI * 2) / arcCount);
+          mainCtx.beginPath();
+          mainCtx.moveTo(0, 0);
+          const midR = vesselR * 0.52;
+          const jitter = Math.sin(time * 17 + a * 5) * 0.25;
+          mainCtx.lineTo(Math.cos(baseAng + jitter) * midR, Math.sin(baseAng + jitter) * midR);
+          mainCtx.lineTo(Math.cos(baseAng) * vesselR * 0.9, Math.sin(baseAng) * vesselR * 0.9);
+          mainCtx.strokeStyle = a % 2 === 0 ? '#ffffff' : colB;
+          mainCtx.lineWidth = 1.4;
+          mainCtx.stroke();
+        }
+      }
+
+      // Specular glass highlight arc on upper-left lens
+      mainCtx.beginPath();
+      mainCtx.arc(0, 0, vesselR * 0.78, -Math.PI * 0.86, -Math.PI * 0.48);
+      mainCtx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+      mainCtx.lineWidth = 3;
+      mainCtx.lineCap = 'round';
+      mainCtx.stroke();
+
+      // Orbiting stained-glass dust motes
+      const activeMotes = Math.max(10, Math.round(12 + turb * 32));
+      for (let i = 0; i < activeMotes; i++) {
+        const m = motes[i];
+        const ang = m.angle + time * m.speed * speedScale;
+        const rad = vesselR * 1.12 + (m.radius % (compact ? 68 : 112)) + Math.sin(time * 1.5 + m.phase) * 7;
+        const mx = Math.cos(ang) * rad;
+        const my = Math.sin(ang) * rad * 0.78;
+        mainCtx.fillStyle = i % 2 === 0 ? hexToRgba(colA, 0.7) : hexToRgba(colB, 0.65);
+        mainCtx.beginPath();
+        mainCtx.arc(mx, my, m.size, 0, Math.PI * 2);
+        mainCtx.fill();
+      }
+
+      // Expanding resonance ripples
+      for (let i = ripples.length - 1; i >= 0; i--) {
+        const rp = ripples[i];
+        rp.r += dt * 240;
+        rp.alpha -= dt * 1.5;
+        if (rp.alpha <= 0 || rp.r > rp.maxR) {
+          ripples.splice(i, 1);
+          continue;
+        }
+        mainCtx.strokeStyle = hexToRgba(rp.color, rp.alpha);
+        mainCtx.lineWidth = 2.4;
+        mainCtx.beginPath();
+        mainCtx.arc(0, 0, rp.r, 0, Math.PI * 2);
+        mainCtx.stroke();
+      }
+
+      // Shattered fusion glass shards
+      for (let i = shards.length - 1; i >= 0; i--) {
+        const sh = shards[i];
+        sh.x += sh.vx * dt;
+        sh.y += sh.vy * dt;
+        sh.vx *= 0.96;
+        sh.vy *= 0.96;
+        sh.rot += sh.vrot * dt;
+        sh.life -= dt * 1.35;
+        if (sh.life <= 0) {
+          shards.splice(i, 1);
+          continue;
+        }
+        mainCtx.save();
+        mainCtx.translate(sh.x, sh.y);
+        mainCtx.rotate(sh.rot);
+        mainCtx.fillStyle = hexToRgba(sh.color, sh.life);
+        mainCtx.strokeStyle = `rgba(255,248,230,${sh.life * 0.8})`;
+        mainCtx.lineWidth = 1;
+        mainCtx.beginPath();
+        mainCtx.moveTo(0, -sh.size);
+        mainCtx.lineTo(sh.size * 0.65, sh.size * 0.5);
+        mainCtx.lineTo(-sh.size * 0.55, sh.size * 0.8);
+        mainCtx.closePath();
+        mainCtx.fill();
+        mainCtx.stroke();
+        mainCtx.restore();
+      }
+
+      mainCtx.restore();
+
+      // Brief incandescent kiln flash on fusion
+      if (flashAlpha > 0.01) {
+        const fGrad = mainCtx.createRadialGradient(cx, cy, 4, cx, cy, Math.max(w, h) * 0.55);
+        fGrad.addColorStop(0, `rgba(255,250,235,${flashAlpha})`);
+        fGrad.addColorStop(0.35, hexToRgba(flashColorA, flashAlpha * 0.7));
+        fGrad.addColorStop(0.7, hexToRgba(flashColorB, flashAlpha * 0.35));
+        fGrad.addColorStop(1, 'rgba(0,0,0,0)');
+        mainCtx.fillStyle = fGrad;
+        mainCtx.fillRect(0, 0, w, h);
+        flashAlpha = Math.max(0, flashAlpha - dt * 2.1);
+      }
+    }
+
+    function drawPreviewStrip() {
+      if (!prevCtx || pw <= 0 || ph <= 0) return;
+      const scale = Math.min(window.devicePixelRatio || 1, 2);
+      prevCtx.setTransform(scale, 0, 0, scale, 0, 0);
+      prevCtx.clearRect(0, 0, pw, ph);
+
+      const turb = state.settings.turbulence / 100;
+      const calmFactor = state.settings.motion === 'calm' ? 0.22 : 1;
+      const speed = (0.4 + turb * 1.9) * calmFactor;
+
+      const grad = prevCtx.createLinearGradient(0, 0, pw, ph);
+      grad.addColorStop(0, '#090708');
+      grad.addColorStop(0.5, state.settings.plate === 'high-contrast' ? '#241406' : '#1b1113');
+      grad.addColorStop(1, '#090708');
+      prevCtx.fillStyle = grad;
+      prevCtx.fillRect(0, 0, pw, ph);
+
+      // Oscillating molten refraction wave responding live to Turbulence & Motion
+      const amp = (4 + turb * (ph * 0.24)) * (state.settings.motion === 'calm' ? 0.45 : 1);
+      const colors = ['#ff7a1a', '#3ee6df', '#e82442'];
+      colors.forEach((col, cIdx) => {
+        prevCtx.beginPath();
+        for (let x = 0; x <= pw; x += 6) {
+          const y = ph * 0.48 + Math.sin(x * 0.025 + time * (1.8 + cIdx * 0.6) * speed + cIdx * 2) * amp;
+          if (x === 0) prevCtx.moveTo(x, y);
+          else prevCtx.lineTo(x, y);
+        }
+        prevCtx.strokeStyle = hexToRgba(col, 0.72);
+        prevCtx.lineWidth = state.settings.plate === 'high-contrast' ? 2.6 : 1.8;
+        prevCtx.stroke();
+      });
+
+      const dotCount = Math.max(6, Math.round(6 + turb * 18));
+      for (let i = 0; i < dotCount; i++) {
+        const x = ((i * 53 + time * 42 * speed) % (pw + 20)) - 10;
+        const y = ph * 0.5 + Math.sin(time * 2 * speed + i) * (ph * 0.28);
+        prevCtx.fillStyle = i % 2 === 0 ? '#f2cb6e' : '#ff7a1a';
+        prevCtx.beginPath();
+        prevCtx.arc(x, y, 2, 0, Math.PI * 2);
+        prevCtx.fill();
+      }
+    }
+
+    function frame(ts) {
+      const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
+      lastTs = ts;
+      time += dt;
+
+      if (state.mode === 'table') {
+        drawMainCrucible(dt);
+      } else {
+        drawPreviewStrip();
+      }
+      requestAnimationFrame(frame);
+    }
+
+    requestAnimationFrame(frame);
+    return { triggerSlotPulse, triggerFusionBurst };
+  })();
+
+  /* ============================================================
+     12. INITIAL BOOT
+     ============================================================ */
+  els.viewTable.inert = false;
+  els.viewCodex.inert = true;
+  els.viewTable.setAttribute('aria-hidden', 'false');
+  els.viewCodex.setAttribute('aria-hidden', 'true');
+  applySettings();
+  syncSatchelDOM();
+  refreshTableUI();
+  renderCodex();
+})();
+</script>
+</body>
+</html>

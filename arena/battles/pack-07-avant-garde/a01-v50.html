@@ -1,0 +1,5092 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SHATTERPOINT</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;0,800;1,700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ground: #e9eef3;
+    --ground-deep: #dce4ec;
+    --surface: #f7f9fb;
+    --surface-pure: #ffffff;
+    --surface-quiet: #edf1f6;
+    --ink: #0f1722;
+    --ink-soft: #2c3849;
+    --muted: #5a687a;
+    --hairline: rgba(15, 23, 34, 0.13);
+    --hairline-strong: rgba(15, 23, 34, 0.28);
+    --accent: #1446f0;
+    --accent-hover: #0d36c8;
+    --accent-ink: #ffffff;
+    --accent-tint: rgba(20, 70, 240, 0.09);
+    --accent-on-dark: #82a3ff;
+    --gain: #0d7a58;
+    --loss: #dc2f1f;
+    --signal: #dc2f1f;
+    --signal-tint: rgba(220, 47, 31, 0.1);
+    --ready: #0d7a58;
+    --ready-tint: rgba(13, 122, 88, 0.11);
+    --font-display: 'Barlow Condensed', 'Bahnschrift', 'DIN Alternate', sans-serif;
+    --font-body: 'Barlow', 'Bahnschrift', 'Segoe UI', sans-serif;
+    --ease-snap: cubic-bezier(0.2, 0.9, 0.3, 1);
+    --t-fast: 95ms;
+    --t-view: 195ms;
+    --chamfer-sm: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
+    --chamfer-md: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+    --chamfer-tr: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    background: var(--ground);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: 14px;
+    line-height: 1.3;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button, input {
+    font-family: inherit;
+    color: inherit;
+  }
+
+  button {
+    background: none;
+    border: none;
+    cursor: pointer;
+    text-align: left;
+  }
+
+  button:focus-visible,
+  input:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  #app {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transform-origin: center center;
+  }
+
+  #app.impulse {
+    animation: stageImpulse 140ms var(--ease-snap);
+  }
+
+  @keyframes stageImpulse {
+    0% { transform: scale(1) translate3d(0, 0, 0); }
+    35% { transform: scale(0.995) translate3d(-2px, 1px, 0); }
+    100% { transform: scale(1) translate3d(0, 0, 0); }
+  }
+
+  .reduced-motion #app.impulse {
+    animation: none;
+  }
+
+  #stage-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    z-index: 0;
+  }
+
+  /* TOP NAVIGATION HEADER */
+  .topbar {
+    position: relative;
+    z-index: 20;
+    height: 56px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 32px;
+    border-bottom: 1px solid var(--hairline);
+    background: rgba(247, 249, 251, 0.92);
+  }
+
+  .brand-mark {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    pointer-events: none;
+    cursor: default;
+  }
+
+  .brand-emblem {
+    width: 24px;
+    height: 24px;
+    flex-shrink: 0;
+  }
+
+  .brand-wordmark {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 24px;
+    letter-spacing: 0.14em;
+    color: var(--ink);
+    line-height: 1;
+  }
+
+  .primary-nav {
+    display: flex;
+    align-items: stretch;
+    height: 100%;
+    gap: 6px;
+  }
+
+  .nav-btn {
+    position: relative;
+    display: flex;
+    align-items: center;
+    padding: 0 18px;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 16px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    transition: color var(--t-fast) var(--ease-snap), transform var(--t-fast) var(--ease-snap);
+  }
+
+  .nav-btn::after {
+    content: "";
+    position: absolute;
+    left: 14px;
+    right: 14px;
+    bottom: 0;
+    height: 3px;
+    background: var(--accent);
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 150ms var(--ease-snap);
+  }
+
+  .nav-btn:hover,
+  .nav-btn.kb-focus {
+    color: var(--ink);
+    transform: translateY(-1px);
+  }
+
+  .nav-btn:active {
+    transform: translateY(1px);
+  }
+
+  .nav-btn.is-active {
+    color: var(--ink);
+  }
+
+  .nav-btn.is-active::after {
+    transform: scaleX(1);
+  }
+
+  .topbar-meta {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .meta-arena {
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .meta-divider {
+    width: 1px;
+    height: 16px;
+    background: var(--hairline-strong);
+  }
+
+  .meta-squad-pips {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .pip-diamond {
+    width: 8px;
+    height: 8px;
+    transform: rotate(45deg);
+    border: 1.5px solid var(--hairline-strong);
+    background: transparent;
+    transition: background-color var(--t-fast) var(--ease-snap), border-color var(--t-fast) var(--ease-snap), transform var(--t-fast) var(--ease-snap);
+  }
+
+  .pip-diamond.is-ready {
+    background: var(--accent);
+    border-color: var(--accent);
+    transform: rotate(45deg) scale(1.1);
+  }
+
+  .topbar-launch-alert {
+    display: none;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 10px;
+    background: var(--ink);
+    color: var(--surface-pure);
+    clip-path: var(--chamfer-sm);
+    font-family: var(--font-display);
+    font-size: 13px;
+    letter-spacing: 0.1em;
+  }
+
+  .topbar-launch-alert.is-visible {
+    display: flex;
+  }
+
+  .topbar-cancel-btn {
+    color: #ff8e83;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 1px 4px;
+  }
+
+  .topbar-cancel-btn:hover {
+    color: #ffffff;
+  }
+
+  /* STAGE LAYER & VIEWS */
+  .stage-layer {
+    position: relative;
+    z-index: 10;
+    flex: 1;
+    width: 100%;
+    height: calc(100vh - 56px);
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .view {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translate3d(0, 8px, 0);
+    transition: opacity var(--t-view) var(--ease-snap), transform var(--t-view) var(--ease-snap), visibility 0s linear var(--t-view);
+  }
+
+  .view.is-active {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: none;
+    transform: translate3d(0, 0, 0);
+    transition: opacity var(--t-view) var(--ease-snap), transform var(--t-view) var(--ease-snap), visibility 0s linear 0s;
+  }
+
+  /* SECTION HEADINGS */
+  .section-kicker {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+
+  .section-label {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .section-count {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: 0.08em;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-soft);
+  }
+
+  /* =============================================
+     VIEW 1: PLAY / LOBBY (WIDESCREEN DEFAULT)
+     ============================================= */
+  .play-layout {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    grid-template-columns: 430px 1fr;
+    align-items: stretch;
+    pointer-events: none;
+  }
+
+  .play-rail {
+    height: 100%;
+    padding: 26px 26px 26px 32px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 18px;
+    pointer-events: auto;
+    background: linear-gradient(90deg, rgba(233, 238, 243, 0.94) 0%, rgba(233, 238, 243, 0.84) 84%, rgba(233, 238, 243, 0) 100%);
+  }
+
+  .play-stack-top {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+
+  /* Squad List */
+  .squad-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .squad-row {
+    position: relative;
+    display: grid;
+    grid-template-columns: 28px 1fr auto;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 14px;
+    background: var(--surface);
+    border: 1px solid var(--hairline);
+    clip-path: var(--chamfer-tr);
+    transition: transform var(--t-fast) var(--ease-snap), background-color var(--t-fast) var(--ease-snap), border-color var(--t-fast) var(--ease-snap), color var(--t-fast) var(--ease-snap);
+  }
+
+  .squad-row:hover,
+  .squad-row.kb-focus {
+    transform: translateX(5px);
+    border-color: var(--ink);
+    background: var(--surface-pure);
+  }
+
+  .squad-row:active {
+    transform: translateX(2px) scale(0.99);
+  }
+
+  .squad-row.is-ready {
+    background: var(--surface-pure);
+    border-color: var(--accent);
+  }
+
+  .squad-glyph {
+    width: 24px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--muted);
+    transition: color var(--t-fast) var(--ease-snap);
+  }
+
+  .squad-row.is-ready .squad-glyph {
+    color: var(--accent);
+  }
+
+  .squad-info {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+  }
+
+  .squad-name-row {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  .squad-name {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 18px;
+    letter-spacing: 0.08em;
+    color: var(--ink);
+    line-height: 1.05;
+  }
+
+  .squad-tag {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .squad-kit {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .squad-state {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding-left: 8px;
+  }
+
+  .squad-row.is-ready .squad-state {
+    color: var(--accent);
+  }
+
+  .state-diamond {
+    width: 9px;
+    height: 9px;
+    transform: rotate(45deg);
+    border: 1.5px solid var(--hairline-strong);
+    background: transparent;
+    transition: background-color var(--t-fast) var(--ease-snap), border-color var(--t-fast) var(--ease-snap);
+  }
+
+  .squad-row.is-ready .state-diamond {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+
+  /* Quick Arena Selector */
+  .arena-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  .arena-tile {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 11px 11px 10px;
+    min-height: 82px;
+    background: var(--surface);
+    border: 1px solid var(--hairline);
+    clip-path: var(--chamfer-tr);
+    transition: transform var(--t-fast) var(--ease-snap), background-color var(--t-fast) var(--ease-snap), border-color var(--t-fast) var(--ease-snap), color var(--t-fast) var(--ease-snap);
+  }
+
+  .arena-tile:hover,
+  .arena-tile.kb-focus {
+    transform: translateY(-3px);
+    border-color: var(--ink);
+    background: var(--surface-pure);
+  }
+
+  .arena-tile:active {
+    transform: translateY(0) scale(0.985);
+  }
+
+  .arena-tile.is-selected {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--surface-pure);
+  }
+
+  .arena-tile-index {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .arena-tile.is-selected .arena-tile-index {
+    color: rgba(255, 255, 255, 0.62);
+  }
+
+  .arena-tile-name {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 16px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    line-height: 1.05;
+    margin-top: 8px;
+  }
+
+  .arena-tile-mood {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .arena-tile.is-selected .arena-tile-mood {
+    color: rgba(255, 255, 255, 0.72);
+  }
+
+  /* Launch Module */
+  .launch-block {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .launch-status-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-soft);
+  }
+
+  .launch-status-text {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .launch-status-text.is-alert {
+    color: var(--signal);
+  }
+
+  .launch-status-text.is-active {
+    color: var(--accent);
+  }
+
+  .launch-progress-track {
+    width: 100%;
+    height: 3px;
+    background: var(--hairline);
+    overflow: hidden;
+  }
+
+  .launch-progress-fill {
+    width: 0%;
+    height: 100%;
+    background: var(--accent);
+    transition: width 120ms linear;
+  }
+
+  .launch-actions {
+    display: flex;
+    gap: 8px;
+  }
+
+  .btn-launch {
+    flex: 1;
+    height: 54px;
+    padding: 0 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--accent);
+    color: var(--accent-ink);
+    clip-path: var(--chamfer-md);
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 18px;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    transition: transform var(--t-fast) var(--ease-snap), background-color var(--t-fast) var(--ease-snap);
+  }
+
+  .btn-launch:hover,
+  .btn-launch.kb-focus {
+    background: var(--accent-hover);
+    transform: translateY(-2px);
+  }
+
+  .btn-launch:active {
+    transform: translateY(1px) scale(0.988);
+  }
+
+  .btn-launch.is-launching {
+    background: var(--ink);
+  }
+
+  .btn-launch.is-launching:hover,
+  .btn-launch.is-launching.kb-focus {
+    background: var(--signal);
+  }
+
+  .btn-launch-sub {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    opacity: 0.86;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .btn-loadout-shortcut {
+    height: 54px;
+    padding: 0 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    background: var(--surface);
+    border: 1px solid var(--hairline-strong);
+    clip-path: var(--chamfer-tr);
+    transition: transform var(--t-fast) var(--ease-snap), border-color var(--t-fast) var(--ease-snap), background-color var(--t-fast) var(--ease-snap);
+  }
+
+  .btn-loadout-shortcut:hover,
+  .btn-loadout-shortcut.kb-focus {
+    background: var(--surface-pure);
+    border-color: var(--ink);
+    transform: translateY(-2px);
+  }
+
+  .btn-loadout-shortcut:active {
+    transform: translateY(1px) scale(0.985);
+  }
+
+  .shortcut-kicker {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .shortcut-value {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 15px;
+    letter-spacing: 0.06em;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+
+  /* Right Stage Focal Caption */
+  .play-stage-overlay {
+    position: relative;
+    height: 100%;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: flex-end;
+    padding: 28px 36px;
+  }
+
+  .stage-caption {
+    text-align: right;
+    max-width: 370px;
+    padding: 12px 16px;
+    background: rgba(242, 245, 249, 0.9);
+    border: 1px solid var(--hairline);
+    clip-path: var(--chamfer-sm);
+  }
+
+  .stage-caption-kicker {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 12px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .stage-caption-title {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 48px;
+    line-height: 0.94;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink);
+    margin-top: 2px;
+  }
+
+  .stage-caption-desc {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink-soft);
+    margin-top: 6px;
+  }
+
+  /* =============================================
+     VIEW 2: LOADOUT (WIDESCREEN DEFAULT)
+     ============================================= */
+  .loadout-layout {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    grid-template-columns: 420px 1fr;
+    align-items: stretch;
+    pointer-events: none;
+  }
+
+  .loadout-rail {
+    height: 100%;
+    padding: 20px 24px 20px 32px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 14px;
+    pointer-events: auto;
+    background: linear-gradient(90deg, rgba(233, 238, 243, 0.95) 0%, rgba(233, 238, 243, 0.86) 86%, rgba(233, 238, 243, 0) 100%);
+  }
+
+  .loadout-groups {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .armory-list {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .armory-card {
+    position: relative;
+    display: grid;
+    grid-template-columns: 32px 1fr auto;
+    align-items: center;
+    gap: 11px;
+    padding: 10px 13px;
+    background: var(--surface);
+    border: 1px solid var(--hairline);
+    clip-path: var(--chamfer-tr);
+    cursor: grab;
+    touch-action: none;
+    transition: transform var(--t-fast) var(--ease-snap), background-color var(--t-fast) var(--ease-snap), border-color var(--t-fast) var(--ease-snap), color var(--t-fast) var(--ease-snap), opacity var(--t-fast) var(--ease-snap);
+  }
+
+  .armory-card:hover,
+  .armory-card.kb-focus {
+    transform: translateX(5px);
+    border-color: var(--ink);
+    background: var(--surface-pure);
+  }
+
+  .armory-card:active {
+    cursor: grabbing;
+    transform: translateX(2px) scale(0.99);
+  }
+
+  .armory-card.is-inspected {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--surface-pure);
+    transform: translateX(6px);
+  }
+
+  .armory-card.is-dragging {
+    opacity: 0.42;
+  }
+
+  .armory-icon {
+    width: 30px;
+    height: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--ink-soft);
+  }
+
+  .armory-card.is-inspected .armory-icon {
+    color: var(--surface-pure);
+  }
+
+  .armory-meta {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .armory-name {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 17px;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    line-height: 1.05;
+  }
+
+  .armory-role {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .armory-card.is-inspected .armory-role {
+    color: rgba(255, 255, 255, 0.7);
+  }
+
+  .armory-equipped-mark {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent);
+    opacity: 0;
+    transition: opacity var(--t-fast) var(--ease-snap);
+  }
+
+  .armory-card.is-equipped .armory-equipped-mark {
+    opacity: 1;
+  }
+
+  .armory-card.is-inspected.is-equipped .armory-equipped-mark {
+    color: var(--accent-on-dark);
+  }
+
+  .equipped-dot {
+    width: 7px;
+    height: 7px;
+    transform: rotate(45deg);
+    background: currentColor;
+  }
+
+  /* Equipped Active Loadout Drop Bay */
+  .equipped-bay {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .drop-slot {
+    position: relative;
+    padding: 9px 12px;
+    background: var(--surface-pure);
+    border: 1px solid var(--hairline-strong);
+    clip-path: var(--chamfer-sm);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    transition: border-color var(--t-fast) var(--ease-snap), background-color var(--t-fast) var(--ease-snap), transform var(--t-fast) var(--ease-snap);
+  }
+
+  .drop-slot:hover,
+  .drop-slot.kb-focus {
+    border-color: var(--ink);
+    background: var(--surface-pure);
+    transform: translateY(-2px);
+  }
+
+  .drop-slot.is-drop-ready {
+    border-color: var(--accent);
+    background: var(--accent-tint);
+  }
+
+  .drop-slot.is-drop-hover {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--surface-pure);
+    transform: scale(1.02);
+  }
+
+  .drop-slot-kicker {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .drop-slot.is-drop-hover .drop-slot-kicker {
+    color: rgba(255, 255, 255, 0.78);
+  }
+
+  .drop-slot-value {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 15px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Right Stage Loadout HUD Dock */
+  .loadout-stage-zone {
+    position: relative;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 20px 32px 22px 20px;
+    pointer-events: none;
+  }
+
+  .loadout-stage-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .centerpiece-title-group {
+    pointer-events: none;
+  }
+
+  .centerpiece-class {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 12px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  .centerpiece-title {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 42px;
+    line-height: 0.95;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--ink);
+    margin-top: 2px;
+  }
+
+  .centerpiece-sub {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink-soft);
+    margin-top: 4px;
+    max-width: 360px;
+  }
+
+  .stage-prompt-hint {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 6px 10px;
+    background: rgba(247, 249, 251, 0.88);
+    border: 1px solid var(--hairline);
+  }
+
+  .loadout-dock {
+    pointer-events: auto;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: end;
+    gap: 24px;
+    padding: 16px 20px;
+    background: rgba(247, 249, 251, 0.94);
+    border: 1px solid var(--hairline);
+    clip-path: var(--chamfer-md);
+  }
+
+  .stats-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  .stat-row {
+    display: grid;
+    grid-template-columns: 88px 1fr 68px;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .stat-label {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+  }
+
+  .stat-bar-track {
+    position: relative;
+    height: 8px;
+    background: rgba(15, 23, 34, 0.1);
+    overflow: hidden;
+  }
+
+  .stat-bar-common {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    background: var(--ink);
+    transition: width 180ms var(--ease-snap);
+  }
+
+  .stat-bar-delta {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 0%;
+    background: transparent;
+    transition: left 180ms var(--ease-snap), width 180ms var(--ease-snap), background-color 140ms var(--ease-snap);
+  }
+
+  .stat-bar-delta.is-gain {
+    background: var(--gain);
+  }
+
+  .stat-bar-delta.is-loss {
+    background: var(--loss);
+  }
+
+  .stat-bar-tick {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: var(--surface-pure);
+    opacity: 0;
+    transition: left 180ms var(--ease-snap), opacity 140ms var(--ease-snap);
+  }
+
+  .stat-bar-tick.is-visible {
+    opacity: 1;
+  }
+
+  .stat-value-wrap {
+    display: flex;
+    align-items: baseline;
+    justify-content: flex-end;
+    gap: 5px;
+    font-family: var(--font-display);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .stat-num {
+    font-weight: 800;
+    font-size: 17px;
+    color: var(--ink);
+  }
+
+  .stat-delta {
+    font-weight: 700;
+    font-size: 12px;
+    min-width: 28px;
+    text-align: right;
+  }
+
+  .stat-delta.pos { color: var(--gain); }
+  .stat-delta.neg { color: var(--loss); }
+
+  .dock-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .btn-secondary-action {
+    height: 44px;
+    padding: 0 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--surface-pure);
+    border: 1px solid var(--hairline-strong);
+    clip-path: var(--chamfer-sm);
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 14px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink);
+    transition: transform var(--t-fast) var(--ease-snap), border-color var(--t-fast) var(--ease-snap), background-color var(--t-fast) var(--ease-snap);
+  }
+
+  .btn-secondary-action:hover,
+  .btn-secondary-action.kb-focus {
+    border-color: var(--ink);
+    transform: translateY(-2px);
+  }
+
+  .btn-secondary-action:active {
+    transform: translateY(1px) scale(0.985);
+  }
+
+  .btn-equip-action {
+    height: 44px;
+    min-width: 146px;
+    padding: 0 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: var(--accent);
+    color: var(--accent-ink);
+    clip-path: var(--chamfer-sm);
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 16px;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    transition: transform var(--t-fast) var(--ease-snap), background-color var(--t-fast) var(--ease-snap), color var(--t-fast) var(--ease-snap);
+  }
+
+  .btn-equip-action:hover,
+  .btn-equip-action.kb-focus {
+    background: var(--accent-hover);
+    transform: translateY(-2px);
+  }
+
+  .btn-equip-action:active {
+    transform: translateY(1px) scale(0.985);
+  }
+
+  .btn-equip-action.is-active-item {
+    background: var(--surface-quiet);
+    color: var(--muted);
+    border: 1px solid var(--hairline);
+    cursor: default;
+  }
+
+  .btn-equip-action.is-active-item:hover,
+  .btn-equip-action.is-active-item.kb-focus {
+    transform: none;
+    background: var(--surface-quiet);
+    border-color: var(--hairline-strong);
+  }
+
+  /* =============================================
+     VIEW 3: MAPS (DEDICATED ARENA VIEW)
+     ============================================= */
+  .maps-layout {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    grid-template-columns: 420px 1fr;
+    align-items: stretch;
+    pointer-events: none;
+  }
+
+  .maps-rail {
+    height: 100%;
+    padding: 24px 26px 24px 32px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 16px;
+    pointer-events: auto;
+    background: linear-gradient(90deg, rgba(233, 238, 243, 0.96) 0%, rgba(233, 238, 243, 0.86) 85%, rgba(233, 238, 243, 0) 100%);
+  }
+
+  .maps-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .map-detail-card {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 15px 16px;
+    background: var(--surface);
+    border: 1px solid var(--hairline);
+    clip-path: var(--chamfer-tr);
+    transition: transform var(--t-fast) var(--ease-snap), background-color var(--t-fast) var(--ease-snap), border-color var(--t-fast) var(--ease-snap), color var(--t-fast) var(--ease-snap);
+  }
+
+  .map-detail-card:hover,
+  .map-detail-card.kb-focus {
+    transform: translateX(5px);
+    border-color: var(--ink);
+    background: var(--surface-pure);
+  }
+
+  .map-detail-card:active {
+    transform: translateX(2px) scale(0.99);
+  }
+
+  .map-detail-card.is-selected {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--surface-pure);
+    transform: translateX(6px);
+  }
+
+  .map-card-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .map-card-name {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 24px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    line-height: 1;
+  }
+
+  .map-card-range {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  .map-detail-card.is-selected .map-card-range {
+    color: var(--accent-on-dark);
+  }
+
+  .map-card-desc {
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--ink-soft);
+    line-height: 1.35;
+  }
+
+  .map-detail-card.is-selected .map-card-desc {
+    color: rgba(255, 255, 255, 0.78);
+  }
+
+  .maps-footer-actions {
+    display: flex;
+    gap: 10px;
+  }
+
+  .maps-stage-overlay {
+    position: relative;
+    height: 100%;
+    padding: 26px 36px;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: flex-end;
+  }
+
+  .map-metrics-strip {
+    display: flex;
+    gap: 24px;
+    padding: 12px 18px;
+    background: rgba(247, 249, 251, 0.92);
+    border: 1px solid var(--hairline);
+    clip-path: var(--chamfer-sm);
+  }
+
+  .metric-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    text-align: right;
+  }
+
+  .metric-label {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .metric-val {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 18px;
+    letter-spacing: 0.06em;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* =============================================
+     VIEW 4: SETTINGS (COHESIVE SUB-FLOW)
+     ============================================= */
+  .settings-layout {
+    width: 100%;
+    height: 100%;
+    padding: 24px 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+  }
+
+  .settings-sheet {
+    width: 100%;
+    max-width: 940px;
+    pointer-events: auto;
+    background: rgba(247, 249, 251, 0.96);
+    border: 1px solid var(--hairline-strong);
+    clip-path: var(--chamfer-md);
+    padding: 26px 30px;
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 32px;
+  }
+
+  .settings-col {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .settings-title {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 26px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink);
+    line-height: 1;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--hairline);
+  }
+
+  .setting-row {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .setting-row-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+
+  .setting-name {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 14px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink);
+  }
+
+  .setting-val {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 16px;
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Custom Architectural Range Slider */
+  .arch-range {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 6px;
+    background: rgba(15, 23, 34, 0.14);
+    outline: none;
+    cursor: pointer;
+  }
+
+  .arch-range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 14px;
+    height: 18px;
+    background: var(--ink);
+    border: 2px solid var(--surface-pure);
+    cursor: pointer;
+    transition: background-color var(--t-fast) var(--ease-snap), transform var(--t-fast) var(--ease-snap);
+  }
+
+  .arch-range::-webkit-slider-thumb:hover {
+    background: var(--accent);
+    transform: scale(1.1);
+  }
+
+  .arch-range::-moz-range-thumb {
+    width: 14px;
+    height: 18px;
+    border-radius: 0;
+    background: var(--ink);
+    border: 2px solid var(--surface-pure);
+    cursor: pointer;
+  }
+
+  .seg-group {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+
+  .seg-btn {
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--surface-pure);
+    border: 1px solid var(--hairline-strong);
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    transition: transform var(--t-fast) var(--ease-snap), background-color var(--t-fast) var(--ease-snap), color var(--t-fast) var(--ease-snap), border-color var(--t-fast) var(--ease-snap);
+  }
+
+  .seg-btn:hover,
+  .seg-btn.kb-focus {
+    border-color: var(--ink);
+    color: var(--ink);
+    transform: translateY(-1px);
+  }
+
+  .seg-btn.is-active {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--surface-pure);
+  }
+
+  .seg-btn.is-active.kb-focus {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--surface-pure);
+  }
+
+  .reticle-head-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .reticle-preview-box {
+    width: 28px;
+    height: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--surface-pure);
+    border: 1px solid var(--hairline-strong);
+    color: var(--accent);
+  }
+
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px;
+    background: var(--surface-pure);
+    border: 1px solid var(--hairline);
+    transition: border-color var(--t-fast) var(--ease-snap), transform var(--t-fast) var(--ease-snap);
+  }
+
+  .toggle-row:hover,
+  .toggle-row.kb-focus {
+    border-color: var(--ink);
+    transform: translateX(3px);
+  }
+
+  .toggle-indicator {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 13px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .toggle-row.is-on .toggle-indicator {
+    color: var(--accent);
+  }
+
+  .controls-table {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .control-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--hairline);
+    font-size: 13px;
+  }
+
+  .control-action {
+    color: var(--ink-soft);
+    font-weight: 500;
+  }
+
+  .control-keys {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: 0.08em;
+    color: var(--ink);
+    padding: 2px 8px;
+    background: var(--surface-pure);
+    border: 1px solid var(--hairline-strong);
+  }
+
+  .settings-footer {
+    margin-top: auto;
+    display: flex;
+    gap: 10px;
+  }
+
+  /* DRAG GHOST */
+  #drag-ghost {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 90;
+    pointer-events: none;
+    display: none;
+    padding: 8px 14px;
+    background: var(--ink);
+    color: var(--surface-pure);
+    clip-path: var(--chamfer-sm);
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 15px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    box-shadow: 0 6px 16px rgba(15, 23, 34, 0.22);
+  }
+
+  #drag-ghost.is-visible {
+    display: block;
+  }
+
+  /* =============================================
+     RESPONSIVE SPLIT-PANE LAYOUT (700x700 / <= 920px)
+     ============================================= */
+  @media (max-width: 920px) {
+    .topbar {
+      height: 46px;
+      padding: 0 16px;
+    }
+
+    .brand-emblem {
+      width: 20px;
+      height: 20px;
+    }
+
+    .brand-wordmark {
+      font-size: 18px;
+      letter-spacing: 0.12em;
+    }
+
+    .nav-btn {
+      padding: 0 10px;
+      font-size: 14px;
+      letter-spacing: 0.1em;
+    }
+
+    .nav-btn::after {
+      left: 8px;
+      right: 8px;
+    }
+
+    .topbar-meta {
+      gap: 8px;
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+
+    .topbar-launch-alert {
+      gap: 7px;
+      padding: 3px 8px;
+      font-size: 11px;
+      white-space: nowrap;
+    }
+
+    .topbar-launch-alert.is-visible + .meta-arena {
+      display: none;
+    }
+
+    .meta-arena-text,
+    .meta-divider {
+      display: none;
+    }
+
+    .stage-layer {
+      height: calc(100vh - 46px);
+    }
+
+    /* PLAY VIEW AT 700x700: Top panoramic living stage + Bottom 2-col deck */
+    .play-layout {
+      grid-template-columns: 1fr;
+      grid-template-rows: 1fr auto;
+    }
+
+    .play-stage-overlay {
+      order: 1;
+      padding: 14px 18px;
+      justify-content: flex-end;
+      align-items: flex-end;
+    }
+
+    .stage-caption-title {
+      font-size: 32px;
+    }
+
+    .stage-caption-desc {
+      font-size: 12px;
+      max-width: 290px;
+    }
+
+    .play-rail {
+      order: 2;
+      height: auto;
+      padding: 14px 16px 16px;
+      background: rgba(233, 238, 243, 0.94);
+      border-top: 1px solid var(--hairline);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px 16px;
+      align-items: start;
+    }
+
+    .play-stack-top {
+      display: contents;
+    }
+
+    .play-squad-section {
+      grid-column: 1;
+      grid-row: 1 / span 2;
+    }
+
+    .play-arena-section {
+      grid-column: 2;
+      grid-row: 1;
+    }
+
+    .launch-block {
+      grid-column: 2;
+      grid-row: 2;
+      gap: 7px;
+    }
+
+    .squad-row {
+      padding: 8px 10px;
+      gap: 9px;
+    }
+
+    .squad-name {
+      font-size: 16px;
+    }
+
+    .squad-kit {
+      font-size: 11px;
+    }
+
+    .arena-tile {
+      min-height: 68px;
+      padding: 8px 8px 7px;
+    }
+
+    .arena-tile-name {
+      font-size: 13px;
+      margin-top: 4px;
+    }
+
+    .arena-tile-mood {
+      display: none;
+    }
+
+    .btn-launch {
+      height: 46px;
+      padding: 0 12px;
+      font-size: 15px;
+      justify-content: center;
+    }
+
+    .btn-launch-sub {
+      display: none;
+    }
+
+    .btn-loadout-shortcut {
+      height: 46px;
+      padding: 0 10px;
+    }
+
+    .shortcut-value {
+      font-size: 13px;
+    }
+
+    /* LOADOUT VIEW AT 700x700: Top panoramic centerpiece + Bottom 2-col armory */
+    .loadout-layout {
+      grid-template-columns: 1fr;
+      grid-template-rows: 1fr auto;
+    }
+
+    .loadout-stage-zone {
+      order: 1;
+      padding: 10px 16px 10px;
+    }
+
+    .centerpiece-title {
+      font-size: 28px;
+    }
+
+    .centerpiece-sub {
+      font-size: 12px;
+      max-width: 280px;
+    }
+
+    .stage-prompt-hint {
+      font-size: 11px;
+      padding: 4px 8px;
+    }
+
+    .loadout-dock {
+      padding: 10px 14px;
+      gap: 14px;
+    }
+
+    .stats-grid {
+      gap: 5px;
+    }
+
+    .stat-row {
+      grid-template-columns: 74px 1fr 56px;
+      gap: 8px;
+    }
+
+    .stat-label {
+      font-size: 12px;
+    }
+
+    .stat-num {
+      font-size: 15px;
+    }
+
+    .btn-secondary-action,
+    .btn-equip-action {
+      height: 36px;
+      font-size: 13px;
+      padding: 0 12px;
+      min-width: auto;
+    }
+
+    .loadout-rail {
+      order: 2;
+      height: auto;
+      padding: 12px 16px 14px;
+      gap: 10px;
+      background: rgba(233, 238, 243, 0.95);
+      border-top: 1px solid var(--hairline);
+    }
+
+    .loadout-groups {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .section-kicker {
+      margin-bottom: 6px;
+    }
+
+    .armory-list {
+      gap: 5px;
+    }
+
+    .armory-card {
+      padding: 7px 10px;
+      gap: 8px;
+      grid-template-columns: 24px 1fr auto;
+    }
+
+    .armory-card:hover,
+    .armory-card.kb-focus {
+      transform: translateY(-2px);
+    }
+
+    .armory-card.is-inspected {
+      transform: translateY(-2px);
+    }
+
+    .armory-card:active {
+      transform: scale(0.99);
+    }
+
+    .armory-name {
+      font-size: 15px;
+    }
+
+    .armory-role {
+      font-size: 11px;
+    }
+
+    .drop-slot {
+      padding: 7px 10px;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .drop-slot-value {
+      font-size: 14px;
+    }
+
+    /* MAPS VIEW AT 700x700 */
+    .maps-layout {
+      grid-template-columns: 1fr;
+      grid-template-rows: 1fr auto;
+    }
+
+    .maps-stage-overlay {
+      order: 1;
+      padding: 14px 18px;
+    }
+
+    .maps-rail {
+      order: 2;
+      height: auto;
+      padding: 12px 16px 14px;
+      gap: 10px;
+      background: rgba(233, 238, 243, 0.95);
+      border-top: 1px solid var(--hairline);
+    }
+
+    .maps-list {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .map-detail-card {
+      padding: 10px 11px;
+      gap: 4px;
+    }
+
+    .map-detail-card:hover,
+    .map-detail-card.kb-focus,
+    .map-detail-card.is-selected {
+      transform: translateY(-3px);
+    }
+
+    .map-detail-card:active {
+      transform: scale(0.99);
+    }
+
+    .map-card-head {
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .map-card-name {
+      font-size: 17px;
+    }
+
+    .map-card-desc {
+      font-size: 11px;
+      line-height: 1.25;
+    }
+
+    .map-metrics-strip {
+      padding: 8px 12px;
+      gap: 14px;
+    }
+
+    .metric-val {
+      font-size: 15px;
+    }
+
+    /* SETTINGS VIEW AT 700x700 */
+    .settings-layout {
+      padding: 14px 16px;
+    }
+
+    .settings-sheet {
+      padding: 18px 20px;
+      gap: 20px;
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .settings-title {
+      font-size: 20px;
+      padding-bottom: 7px;
+    }
+
+    .settings-col {
+      gap: 11px;
+    }
+
+    .control-line {
+      padding: 5px 0;
+      gap: 8px;
+      font-size: 12px;
+    }
+
+    .control-keys {
+      font-size: 11px;
+      padding: 2px 6px;
+      white-space: nowrap;
+    }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="stage-canvas" aria-label="Interactive Shatterpoint Arena and Weapon Calibration Stage"></canvas>
+
+  <header class="topbar">
+    <div class="brand-mark" aria-hidden="true">
+      <svg class="brand-emblem" viewBox="0 0 28 28" fill="none">
+        <polygon points="14,1 26,11 19,26 14,18" fill="#0F1722"/>
+        <polygon id="brand-prism-accent" points="12,3 2,13 11,26 13,16" fill="#1446F0"/>
+        <polygon points="14,9 19,14 14,17 9,14" fill="#F7F9FB"/>
+      </svg>
+      <span class="brand-wordmark">SHATTERPOINT</span>
+    </div>
+
+    <nav class="primary-nav" role="tablist" aria-label="Primary Navigation">
+      <button class="nav-btn is-active" role="tab" aria-selected="true" data-nav="play" data-focus-group="nav">Play</button>
+      <button class="nav-btn" role="tab" aria-selected="false" data-nav="loadout" data-focus-group="nav">Loadout</button>
+      <button class="nav-btn" role="tab" aria-selected="false" data-nav="maps" data-focus-group="nav">Maps</button>
+      <button class="nav-btn" role="tab" aria-selected="false" data-nav="settings" data-focus-group="nav">Settings</button>
+    </nav>
+
+    <div class="topbar-meta">
+      <div id="topbar-launch-alert" class="topbar-launch-alert">
+        <span id="topbar-launch-text">LAUNCHING 03</span>
+        <button id="topbar-cancel-btn" class="topbar-cancel-btn" type="button">Cancel</button>
+      </div>
+      <div class="meta-arena">
+        <span class="meta-arena-text" id="topbar-arena-name">GLASS ATRIUM</span>
+        <div class="meta-divider"></div>
+        <div class="meta-squad-pips" id="topbar-squad-pips" aria-label="Squad Readiness">
+          <span class="pip-diamond"></span>
+          <span class="pip-diamond"></span>
+          <span class="pip-diamond"></span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="stage-layer">
+    <!-- VIEW 1: PLAY / LOBBY -->
+    <section id="view-play" class="view is-active" aria-label="Lobby">
+      <div class="play-layout">
+        <div class="play-rail">
+          <div class="play-stack-top">
+            <div class="play-squad-section">
+              <div class="section-kicker">
+                <span class="section-label">Squad Readiness</span>
+                <span class="section-count" id="squad-ready-count">2 / 3 READY</span>
+              </div>
+              <div class="squad-list" id="squad-list"></div>
+            </div>
+
+            <div class="play-arena-section">
+              <div class="section-kicker">
+                <span class="section-label">Arena Selection</span>
+                <span class="section-count" id="play-arena-code">02 OF 03</span>
+              </div>
+              <div class="arena-grid" id="play-arena-grid"></div>
+            </div>
+          </div>
+
+          <div class="launch-block">
+            <div class="launch-status-row">
+              <span class="launch-status-text" id="launch-status-text">Toggle all 3 squad members ready or launch immediately</span>
+            </div>
+            <div class="launch-progress-track">
+              <div class="launch-progress-fill" id="launch-progress-fill"></div>
+            </div>
+            <div class="launch-actions">
+              <button id="btn-launch-match" class="btn-launch" type="button" data-focus-view="play">
+                <span id="launch-btn-label">LAUNCH MATCH</span>
+                <span class="btn-launch-sub" id="launch-btn-sub">GLASS ATRIUM</span>
+              </button>
+              <button id="btn-play-to-loadout" class="btn-loadout-shortcut" type="button" data-focus-view="play">
+                <span class="shortcut-kicker">Loadout</span>
+                <span class="shortcut-value" id="play-equipped-summary">VEX-9</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="play-stage-overlay">
+          <div class="stage-caption">
+            <div class="stage-caption-kicker" id="stage-caption-kicker">VERTICAL SKYLIGHT ARENA</div>
+            <h1 class="stage-caption-title" id="stage-caption-title">GLASS ATRIUM</h1>
+            <p class="stage-caption-desc" id="stage-caption-desc">Multi-level tempered skylight corridors with refracted sightlines and rapid elevation drops.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: LOADOUT -->
+    <section id="view-loadout" class="view" aria-label="Loadout" aria-hidden="true" inert>
+      <div class="loadout-layout">
+        <div class="loadout-rail">
+          <div class="loadout-groups">
+            <div>
+              <div class="section-kicker">
+                <span class="section-label">Primary Weapons</span>
+                <span class="section-count">DRAG / SHIFT</span>
+              </div>
+              <div class="armory-list" id="weapon-list"></div>
+            </div>
+
+            <div>
+              <div class="section-kicker">
+                <span class="section-label">Tactical Gadgets</span>
+                <span class="section-count">3 AVAILABLE</span>
+              </div>
+              <div class="armory-list" id="gadget-list"></div>
+            </div>
+          </div>
+
+          <div class="equipped-bay" id="equipped-bay">
+            <button class="drop-slot" id="drop-slot-weapon" data-slot-type="weapon" type="button" data-focus-view="loadout">
+              <span class="drop-slot-kicker">Equipped Primary</span>
+              <span class="drop-slot-value" id="equipped-weapon-label">VEX-9 CARBINE</span>
+            </button>
+            <button class="drop-slot" id="drop-slot-gadget" data-slot-type="gadget" type="button" data-focus-view="loadout">
+              <span class="drop-slot-kicker">Equipped Gadget</span>
+              <span class="drop-slot-value" id="equipped-gadget-label">PRISM DECOY</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="loadout-stage-zone">
+          <div class="loadout-stage-top">
+            <div class="centerpiece-title-group">
+              <div class="centerpiece-class" id="centerpiece-class">PRIMARY CARBINE</div>
+              <h2 class="centerpiece-title" id="centerpiece-title">VEX-9 CARBINE</h2>
+              <p class="centerpiece-sub" id="centerpiece-sub">Controlled kinetic burst rifle tuned for tight corridor breaks and crisp recoil recovery.</p>
+            </div>
+            <div class="stage-prompt-hint" id="stage-prompt-hint">CLICK MODEL TO TEST</div>
+          </div>
+
+          <div class="loadout-dock">
+            <div class="stats-grid" id="loadout-stats-grid">
+              <div class="stat-row">
+                <span class="stat-label" id="stat-label-0">DAMAGE</span>
+                <div class="stat-bar-track">
+                  <div class="stat-bar-common" id="stat-common-0"></div>
+                  <div class="stat-bar-delta" id="stat-bar-delta-0"></div>
+                  <div class="stat-bar-tick" id="stat-tick-0"></div>
+                </div>
+                <div class="stat-value-wrap">
+                  <span class="stat-num" id="stat-num-0">72</span>
+                  <span class="stat-delta" id="stat-delta-0"></span>
+                </div>
+              </div>
+              <div class="stat-row">
+                <span class="stat-label" id="stat-label-1">FIRE RATE</span>
+                <div class="stat-bar-track">
+                  <div class="stat-bar-common" id="stat-common-1"></div>
+                  <div class="stat-bar-delta" id="stat-bar-delta-1"></div>
+                  <div class="stat-bar-tick" id="stat-tick-1"></div>
+                </div>
+                <div class="stat-value-wrap">
+                  <span class="stat-num" id="stat-num-1">78</span>
+                  <span class="stat-delta" id="stat-delta-1"></span>
+                </div>
+              </div>
+              <div class="stat-row">
+                <span class="stat-label" id="stat-label-2">MOBILITY</span>
+                <div class="stat-bar-track">
+                  <div class="stat-bar-common" id="stat-common-2"></div>
+                  <div class="stat-bar-delta" id="stat-bar-delta-2"></div>
+                  <div class="stat-bar-tick" id="stat-tick-2"></div>
+                </div>
+                <div class="stat-value-wrap">
+                  <span class="stat-num" id="stat-num-2">74</span>
+                  <span class="stat-delta" id="stat-delta-2"></span>
+                </div>
+              </div>
+            </div>
+
+            <div class="dock-actions">
+              <button id="btn-test-fire" class="btn-secondary-action" type="button" data-focus-view="loadout">
+                <span id="test-fire-label">TEST FIRE</span>
+              </button>
+              <button id="btn-equip-item" class="btn-equip-action is-active-item" type="button" data-focus-view="loadout">
+                <span id="equip-btn-label">EQUIPPED</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: MAPS -->
+    <section id="view-maps" class="view" aria-label="Maps" aria-hidden="true" inert>
+      <div class="maps-layout">
+        <div class="maps-rail">
+          <div>
+            <div class="section-kicker">
+              <span class="section-label">Competitive Arenas</span>
+              <span class="section-count">3 ROTATION MAPS</span>
+            </div>
+            <div class="maps-list" id="maps-detail-list"></div>
+          </div>
+
+          <div class="maps-footer-actions">
+            <button id="btn-maps-back" class="btn-secondary-action" type="button" data-focus-view="maps">BACK TO LOBBY</button>
+            <button id="btn-maps-launch" class="btn-equip-action" type="button" data-focus-view="maps" style="flex:1;">LAUNCH ARENA</button>
+          </div>
+        </div>
+
+        <div class="maps-stage-overlay">
+          <div class="map-metrics-strip">
+            <div class="metric-cell">
+              <span class="metric-label">Engagement</span>
+              <span class="metric-val" id="map-metric-range">MID VERTICAL</span>
+            </div>
+            <div class="metric-cell">
+              <span class="metric-label">Lanes</span>
+              <span class="metric-val" id="map-metric-lanes">3 TIERED</span>
+            </div>
+            <div class="metric-cell">
+              <span class="metric-label">Elevation</span>
+              <span class="metric-val" id="map-metric-elev">24M</span>
+            </div>
+          </div>
+
+          <div class="stage-caption">
+            <div class="stage-caption-kicker" id="maps-stage-kicker">ARCHITECTURAL SCHEMATIC</div>
+            <h2 class="stage-caption-title" id="maps-stage-title">GLASS ATRIUM</h2>
+            <p class="stage-caption-desc" id="maps-stage-desc">Multi-level tempered skylight corridors with refracted sightlines and rapid elevation drops.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 4: SETTINGS -->
+    <section id="view-settings" class="view" aria-label="Settings" aria-hidden="true" inert>
+      <div class="settings-layout">
+        <div class="settings-sheet">
+          <div class="settings-col">
+            <h2 class="settings-title">Calibration</h2>
+
+            <div class="setting-row">
+              <div class="setting-row-head">
+                <label class="setting-name" for="setting-sens">Aim Sensitivity</label>
+                <span class="setting-val" id="val-sens">1.45</span>
+              </div>
+              <input id="setting-sens" class="arch-range" type="range" min="0.4" max="3.0" step="0.05" value="1.45" data-focus-view="settings">
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-row-head">
+                <label class="setting-name" for="setting-fov">Field of View</label>
+                <span class="setting-val" id="val-fov">104 DEG</span>
+              </div>
+              <input id="setting-fov" class="arch-range" type="range" min="90" max="115" step="1" value="104" data-focus-view="settings">
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-row-head">
+                <span class="setting-name">Reticle Geometry</span>
+                <span class="reticle-head-right">
+                  <span class="reticle-preview-box" aria-hidden="true">
+                    <svg id="reticle-preview-svg" viewBox="-12 -12 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"></svg>
+                  </span>
+                  <span class="setting-val" id="val-reticle">PRISM</span>
+                </span>
+              </div>
+              <div class="seg-group" id="reticle-seg-group">
+                <button class="seg-btn is-active" type="button" data-reticle="prism" data-focus-view="settings">Prism</button>
+                <button class="seg-btn" type="button" data-reticle="chevron" data-focus-view="settings">Chevron</button>
+                <button class="seg-btn" type="button" data-reticle="frame" data-focus-view="settings">Frame</button>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-row-head">
+                <label class="setting-name" for="setting-vol">Master Audio</label>
+                <span class="setting-val" id="val-vol">80%</span>
+              </div>
+              <input id="setting-vol" class="arch-range" type="range" min="0" max="100" step="5" value="80" data-focus-view="settings">
+            </div>
+
+            <button id="btn-reduced-motion" class="toggle-row" type="button" data-focus-view="settings">
+              <span class="setting-name">Reduced Stage Motion</span>
+              <span class="toggle-indicator" id="val-motion">OFF</span>
+            </button>
+          </div>
+
+          <div class="settings-col">
+            <h2 class="settings-title">Controls</h2>
+            <div class="controls-table">
+              <div class="control-line">
+                <span class="control-action">Move Selection</span>
+                <span class="control-keys">W / S  OR  UP / DOWN</span>
+              </div>
+              <div class="control-line">
+                <span class="control-action">Step Options</span>
+                <span class="control-keys">A / D  OR  LEFT / RIGHT</span>
+              </div>
+              <div class="control-line">
+                <span class="control-action">Toggle / Confirm</span>
+                <span class="control-keys">ENTER  OR  SPACE</span>
+              </div>
+              <div class="control-line">
+                <span class="control-action">Quick Equip Loadout</span>
+                <span class="control-keys">SHIFT + CLICK  OR  DRAG</span>
+              </div>
+              <div class="control-line">
+                <span class="control-action">Cycle Views</span>
+                <span class="control-keys">TAB</span>
+              </div>
+              <div class="control-line">
+                <span class="control-action">Back / Cancel Launch</span>
+                <span class="control-keys">ESC</span>
+              </div>
+            </div>
+
+            <div class="settings-footer">
+              <button id="btn-reset-settings" class="btn-secondary-action" type="button" data-focus-view="settings">RESET</button>
+              <button id="btn-settings-done" class="btn-equip-action" type="button" data-focus-view="settings" style="flex:1;">DONE</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="drag-ghost" aria-hidden="true"></div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================
+     GAME DATA MODEL
+     ========================================================= */
+  const MAPS = [
+    {
+      id: 'foundry',
+      index: '01',
+      name: 'Foundry',
+      kicker: 'INDUSTRIAL SMELTER BAY',
+      mood: 'Close Heavy',
+      range: 'CLOSE MID',
+      lanes: '3 SPLIT',
+      elev: '18M',
+      desc: 'Canted slag-channel corridors and elevated gantry catwalks built for relentless close-quarters pressure.',
+      theme: {
+        beam: '#d94816',
+        beamSoft: 'rgba(217, 72, 22, 0.16)',
+        accent: '#c44514',
+        accentHover: '#9f360d',
+        accentTint: 'rgba(196, 69, 20, 0.10)',
+        accentOnDark: '#ff9a73',
+        skyTop: '#ebe9e7',
+        skyBot: '#dad8d6',
+        monolithA: '#cfd3d8',
+        monolithB: '#b9c0c8',
+        monolithDark: '#272c35'
+      }
+    },
+    {
+      id: 'glass-atrium',
+      index: '02',
+      name: 'Glass Atrium',
+      kicker: 'VERTICAL SKYLIGHT ARENA',
+      mood: 'Mid Vertical',
+      range: 'MID VERTICAL',
+      lanes: '3 TIERED',
+      elev: '24M',
+      desc: 'Multi-level tempered skylight corridors with refracted sightlines and rapid elevation drops.',
+      theme: {
+        beam: '#1446f0',
+        beamSoft: 'rgba(20, 70, 240, 0.14)',
+        accent: '#1446f0',
+        accentHover: '#0d36c8',
+        accentTint: 'rgba(20, 70, 240, 0.09)',
+        accentOnDark: '#82a3ff',
+        skyTop: '#edf2f7',
+        skyBot: '#d9e3ee',
+        monolithA: '#d4dee9',
+        monolithB: '#becbd9',
+        monolithDark: '#162336'
+      }
+    },
+    {
+      id: 'rain-pier',
+      index: '03',
+      name: 'Rain Pier',
+      kicker: 'COASTAL MONOLITH DOCK',
+      mood: 'Long Angles',
+      range: 'LONG SIGHTLINES',
+      lanes: '2 WIDE',
+      elev: '14M',
+      desc: 'Rain-swept concrete sea-piers and angular crane bays rewarding disciplined crossfires and flanking.',
+      theme: {
+        beam: '#0c7a96',
+        beamSoft: 'rgba(12, 122, 150, 0.16)',
+        accent: '#0b7794',
+        accentHover: '#085d75',
+        accentTint: 'rgba(11, 119, 148, 0.10)',
+        accentOnDark: '#6fd4ed',
+        skyTop: '#e3ebef',
+        skyBot: '#cdd9e0',
+        monolithA: '#c4d2db',
+        monolithB: '#aebfca',
+        monolithDark: '#172833'
+      }
+    }
+  ];
+
+  const WEAPONS = [
+    {
+      id: 'vex-9',
+      name: 'VEX-9 CARBINE',
+      shortName: 'VEX-9',
+      cls: 'PRIMARY CARBINE',
+      role: 'Precision Burst Rifle',
+      desc: 'Controlled kinetic burst rifle tuned for tight corridor breaks and crisp recoil recovery.',
+      stats: { damage: 72, fireRate: 78, mobility: 74 },
+      fireCadence: 3,
+      fireInterval: 65,
+      recoilForce: 1.0
+    },
+    {
+      id: 'shard-4',
+      name: 'SHARD-4 RAIL',
+      shortName: 'SHARD-4',
+      cls: 'PRIMARY RAILGUN',
+      role: 'High-Caliber Marksman',
+      desc: 'Twin-rail electromagnetic precision rifle delivering instant hyper-velocity penetration.',
+      stats: { damage: 96, fireRate: 38, mobility: 58 },
+      fireCadence: 1,
+      fireInterval: 220,
+      recoilForce: 1.85
+    },
+    {
+      id: 'kite-12',
+      name: 'KITE-12 VECTOR',
+      shortName: 'KITE-12',
+      cls: 'PRIMARY SUBMACHINE',
+      role: 'Rapid Flank SMG',
+      desc: 'Forward-balanced compact frame with blistering cadence for aggressive point entry.',
+      stats: { damage: 54, fireRate: 95, mobility: 94 },
+      fireCadence: 6,
+      fireInterval: 42,
+      recoilForce: 0.62
+    }
+  ];
+
+  const GADGETS = [
+    {
+      id: 'prism-decoy',
+      name: 'PRISM DECOY',
+      cls: 'TACTICAL OPTIC',
+      role: 'Refractive Silhouette',
+      desc: 'Projects a moving optical mirror decoy that shatters into blinding prism fragments on impact.',
+      specs: [
+        { label: 'COOLDOWN', val: 82, num: 14, unit: 'S', lowerBetter: true, text: '14S' },
+        { label: 'RADIUS', val: 76, num: 12, unit: 'M', lowerBetter: false, text: '12M' },
+        { label: 'CHARGES', val: 66, num: 2, unit: '', lowerBetter: false, text: '02' }
+      ]
+    },
+    {
+      id: 'pulse-anchor',
+      name: 'PULSE ANCHOR',
+      cls: 'TACTICAL TETHER',
+      role: 'Kinetic Snap Recall',
+      desc: 'Plants a magnetic anchor beacon allowing instant recoil-free snap relocation out of crossfire.',
+      specs: [
+        { label: 'COOLDOWN', val: 64, num: 22, unit: 'S', lowerBetter: true, text: '22S' },
+        { label: 'RADIUS', val: 92, num: 26, unit: 'M', lowerBetter: false, text: '26M' },
+        { label: 'CHARGES', val: 33, num: 1, unit: '', lowerBetter: false, text: '01' }
+      ]
+    },
+    {
+      id: 'breach-lens',
+      name: 'BREACH LENS',
+      cls: 'TACTICAL CHARGE',
+      role: 'Acoustic Fracture',
+      desc: 'Directional acoustic-fracture emitter that shatters reinforced barriers and disorients anchors.',
+      specs: [
+        { label: 'COOLDOWN', val: 72, num: 18, unit: 'S', lowerBetter: true, text: '18S' },
+        { label: 'RADIUS', val: 58, num: 8, unit: 'M', lowerBetter: false, text: '08M' },
+        { label: 'CHARGES', val: 100, num: 3, unit: '', lowerBetter: false, text: '03' }
+      ]
+    }
+  ];
+
+  const DEFAULT_SETTINGS = {
+    sensitivity: 1.45,
+    fov: 104,
+    reticle: 'prism',
+    volume: 80,
+    reducedMotion: false
+  };
+
+  /* =========================================================
+     CENTRALIZED REACTIVE STATE
+     ========================================================= */
+  const state = {
+    view: 'play', // 'play' | 'loadout' | 'maps' | 'settings'
+    selectedMapId: 'glass-atrium',
+    squad: [
+      { id: 'kai', name: 'KAI', tag: 'LEAD', weapon: 'VEX-9 CARBINE', ready: true },
+      { id: 'sora', name: 'SORA', tag: 'WING', weapon: 'SHARD-4 RAIL', ready: true },
+      { id: 'vex', name: 'VEX', tag: 'POINT', weapon: 'KITE-12 VECTOR', ready: false }
+    ],
+    equippedWeaponId: 'vex-9',
+    equippedGadgetId: 'prism-decoy',
+    inspectedType: 'weapon', // 'weapon' | 'gadget'
+    inspectedWeaponId: 'vex-9',
+    inspectedGadgetId: 'prism-decoy',
+    launch: {
+      active: false,
+      phase: 'idle', // 'idle' | 'countdown' | 'locked'
+      timer: 0,
+      duration: 3.0,
+      notice: '',
+      noticeAlert: false
+    },
+    settings: { ...DEFAULT_SETTINGS },
+    focusIndex: -1,
+    hoveredPart: null // 'weapon' | 'gadget' | null
+  };
+
+  /* =========================================================
+     DOM REFERENCES
+     ========================================================= */
+  const appEl = document.getElementById('app');
+  const canvas = document.getElementById('stage-canvas');
+  const ctx = canvas.getContext('2d');
+
+  const navBtns = Array.from(document.querySelectorAll('.nav-btn'));
+  const views = {
+    play: document.getElementById('view-play'),
+    loadout: document.getElementById('view-loadout'),
+    maps: document.getElementById('view-maps'),
+    settings: document.getElementById('view-settings')
+  };
+
+  const rootStyle = document.documentElement.style;
+  const brandPrismAccent = document.getElementById('brand-prism-accent');
+  const topbarArenaName = document.getElementById('topbar-arena-name');
+  const topbarSquadPips = Array.from(document.querySelectorAll('#topbar-squad-pips .pip-diamond'));
+  const topbarLaunchAlert = document.getElementById('topbar-launch-alert');
+  const topbarLaunchText = document.getElementById('topbar-launch-text');
+  const topbarCancelBtn = document.getElementById('topbar-cancel-btn');
+
+  // Play view elements
+  const squadListEl = document.getElementById('squad-list');
+  const squadReadyCountEl = document.getElementById('squad-ready-count');
+  const playArenaCodeEl = document.getElementById('play-arena-code');
+  const playArenaGridEl = document.getElementById('play-arena-grid');
+  const launchStatusTextEl = document.getElementById('launch-status-text');
+  const launchProgressFillEl = document.getElementById('launch-progress-fill');
+  const btnLaunchMatch = document.getElementById('btn-launch-match');
+  const launchBtnLabel = document.getElementById('launch-btn-label');
+  const launchBtnSub = document.getElementById('launch-btn-sub');
+  const btnPlayToLoadout = document.getElementById('btn-play-to-loadout');
+  const playEquippedSummary = document.getElementById('play-equipped-summary');
+  const stageCaptionKicker = document.getElementById('stage-caption-kicker');
+  const stageCaptionTitle = document.getElementById('stage-caption-title');
+  const stageCaptionDesc = document.getElementById('stage-caption-desc');
+
+  // Loadout view elements
+  const weaponListEl = document.getElementById('weapon-list');
+  const gadgetListEl = document.getElementById('gadget-list');
+  const dropSlotWeapon = document.getElementById('drop-slot-weapon');
+  const dropSlotGadget = document.getElementById('drop-slot-gadget');
+  const equippedWeaponLabel = document.getElementById('equipped-weapon-label');
+  const equippedGadgetLabel = document.getElementById('equipped-gadget-label');
+  const centerpieceClass = document.getElementById('centerpiece-class');
+  const centerpieceTitle = document.getElementById('centerpiece-title');
+  const centerpieceSub = document.getElementById('centerpiece-sub');
+  const stagePromptHint = document.getElementById('stage-prompt-hint');
+  const btnTestFire = document.getElementById('btn-test-fire');
+  const testFireLabel = document.getElementById('test-fire-label');
+  const btnEquipItem = document.getElementById('btn-equip-item');
+  const equipBtnLabel = document.getElementById('equip-btn-label');
+  const statEls = [0, 1, 2].map(i => ({
+    label: document.getElementById(`stat-label-${i}`),
+    common: document.getElementById(`stat-common-${i}`),
+    barDelta: document.getElementById(`stat-bar-delta-${i}`),
+    tick: document.getElementById(`stat-tick-${i}`),
+    num: document.getElementById(`stat-num-${i}`),
+    delta: document.getElementById(`stat-delta-${i}`)
+  }));
+
+  // Maps view elements
+  const mapsDetailListEl = document.getElementById('maps-detail-list');
+  const btnMapsBack = document.getElementById('btn-maps-back');
+  const btnMapsLaunch = document.getElementById('btn-maps-launch');
+  const mapMetricRange = document.getElementById('map-metric-range');
+  const mapMetricLanes = document.getElementById('map-metric-lanes');
+  const mapMetricElev = document.getElementById('map-metric-elev');
+  const mapsStageTitle = document.getElementById('maps-stage-title');
+  const mapsStageDesc = document.getElementById('maps-stage-desc');
+
+  // Settings view elements
+  const settingSens = document.getElementById('setting-sens');
+  const valSens = document.getElementById('val-sens');
+  const settingFov = document.getElementById('setting-fov');
+  const valFov = document.getElementById('val-fov');
+  const valReticle = document.getElementById('val-reticle');
+  const reticlePreviewSvg = document.getElementById('reticle-preview-svg');
+  const reticleBtns = Array.from(document.querySelectorAll('#reticle-seg-group .seg-btn'));
+  const settingVol = document.getElementById('setting-vol');
+  const valVol = document.getElementById('val-vol');
+  const btnReducedMotion = document.getElementById('btn-reduced-motion');
+  const valMotion = document.getElementById('val-motion');
+  const btnResetSettings = document.getElementById('btn-reset-settings');
+  const btnSettingsDone = document.getElementById('btn-settings-done');
+  const dragGhostEl = document.getElementById('drag-ghost');
+
+  /* =========================================================
+     HELPERS
+     ========================================================= */
+  const getMap = (id = state.selectedMapId) => MAPS.find(m => m.id === id) || MAPS[1];
+  const getWeapon = (id = state.equippedWeaponId) => WEAPONS.find(w => w.id === id) || WEAPONS[0];
+  const getGadget = (id = state.equippedGadgetId) => GADGETS.find(g => g.id === id) || GADGETS[0];
+
+  function triggerStageImpulse() {
+    if (state.settings.reducedMotion) return;
+    appEl.classList.remove('impulse');
+    void appEl.offsetWidth;
+    appEl.classList.add('impulse');
+  }
+
+  function hexToRgba(hex, alpha) {
+    const clean = hex.replace('#', '');
+    const num = parseInt(clean, 16);
+    const r = (num >> 16) & 255;
+    const g = (num >> 8) & 255;
+    const b = num & 255;
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  }
+
+  function lerp(a, b, t) {
+    return a + (b - a) * t;
+  }
+
+  /* =========================================================
+     CUSTOM INLINE SVG ICONS
+     ========================================================= */
+  function weaponIconSvg(id) {
+    if (id === 'vex-9') {
+      return `<svg viewBox="0 0 34 20" width="30" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="miter">
+        <path d="M2 12 L9 12 L12 8 L24 8 L26 10 L32 10 M24 10 L24 12 L16 12 L14 17 M18 12 L20 16 M14 8 L15 5 L20 5 L21 8"/>
+      </svg>`;
+    }
+    if (id === 'shard-4') {
+      return `<svg viewBox="0 0 34 20" width="30" height="18" fill="none" stroke="currentColor" stroke-width="1.8">
+        <path d="M2 11 L13 11 L15 8 L33 8 M15 12 L33 12 M10 11 L8 16 M17 8 L19 5 L24 5 L25 8"/>
+      </svg>`;
+    }
+    return `<svg viewBox="0 0 34 20" width="30" height="18" fill="none" stroke="currentColor" stroke-width="1.8">
+      <path d="M4 11 L11 11 L13 8 L25 8 L28 10 L28 12 L19 12 L17 17 M21 12 L23 17 M15 8 L16 6 L20 6"/>
+    </svg>`;
+  }
+
+  function gadgetIconSvg(id) {
+    if (id === 'prism-decoy') {
+      return `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8">
+        <polygon points="12,2 21,12 12,22 3,12"/>
+        <line x1="12" y1="2" x2="12" y2="22"/>
+        <line x1="3" y1="12" x2="21" y2="12"/>
+      </svg>`;
+    }
+    if (id === 'pulse-anchor') {
+      return `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8">
+        <polygon points="12,3 20,8 20,16 12,21 4,16 4,8"/>
+        <polygon points="12,8 16,12 12,16 8,12" fill="currentColor"/>
+      </svg>`;
+    }
+    return `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8">
+      <polygon points="6,3 18,3 22,12 18,21 6,21 2,12"/>
+      <polygon points="9,9 15,9 15,15 9,15"/>
+    </svg>`;
+  }
+
+  function squadGlyphSvg(index) {
+    if (index === 0) {
+      return `<svg viewBox="0 0 22 22" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8">
+        <polygon points="11,2 20,11 11,20 2,11"/>
+        <polygon points="11,7 15,11 11,15 7,11" fill="currentColor"/>
+      </svg>`;
+    }
+    if (index === 1) {
+      return `<svg viewBox="0 0 22 22" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8">
+        <polygon points="11,2 20,18 2,18"/>
+        <line x1="11" y1="8" x2="11" y2="15"/>
+      </svg>`;
+    }
+    return `<svg viewBox="0 0 22 22" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8">
+      <rect x="4" y="4" width="14" height="14"/>
+      <line x1="4" y1="11" x2="18" y2="11"/>
+    </svg>`;
+  }
+
+  /* =========================================================
+     INITIAL STATIC DOM CONSTRUCTION (NO REBUILD TELEPORTATION)
+     ========================================================= */
+  function buildDynamicLists() {
+    // 1. Squad rows (in-place updates only)
+    squadListEl.innerHTML = '';
+    state.squad.forEach((member, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'squad-row';
+      btn.dataset.squadId = member.id;
+      btn.dataset.focusView = 'play';
+      btn.innerHTML = `
+        <span class="squad-glyph">${squadGlyphSvg(idx)}</span>
+        <span class="squad-info">
+          <span class="squad-name-row">
+            <span class="squad-name">${member.name}</span>
+            <span class="squad-tag">${member.tag}</span>
+          </span>
+          <span class="squad-kit" data-kit-for="${member.id}">${member.weapon}</span>
+        </span>
+        <span class="squad-state">
+          <span class="state-label">STANDBY</span>
+          <span class="state-diamond"></span>
+        </span>
+      `;
+      btn.addEventListener('click', () => toggleSquadReady(member.id));
+      squadListEl.appendChild(btn);
+    });
+
+    // 2. Play view compact Arena tiles
+    playArenaGridEl.innerHTML = '';
+    MAPS.forEach(map => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'arena-tile';
+      btn.dataset.mapId = map.id;
+      btn.dataset.focusView = 'play';
+      btn.innerHTML = `
+        <span class="arena-tile-index">${map.index}</span>
+        <span class="arena-tile-name">${map.name}</span>
+        <span class="arena-tile-mood">${map.mood}</span>
+      `;
+      btn.addEventListener('click', () => selectMap(map.id, false));
+      playArenaGridEl.appendChild(btn);
+    });
+
+    // 3. Loadout Weapons list
+    weaponListEl.innerHTML = '';
+    WEAPONS.forEach(w => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'armory-card';
+      btn.dataset.itemType = 'weapon';
+      btn.dataset.itemId = w.id;
+      btn.dataset.focusView = 'loadout';
+      btn.innerHTML = `
+        <span class="armory-icon">${weaponIconSvg(w.id)}</span>
+        <span class="armory-meta">
+          <span class="armory-name">${w.name}</span>
+          <span class="armory-role">${w.role}</span>
+        </span>
+        <span class="armory-equipped-mark">
+          <span>ACTIVE</span>
+          <span class="equipped-dot"></span>
+        </span>
+      `;
+      btn.addEventListener('click', (e) => {
+        if (dragState.justDragged) return;
+        if (e.shiftKey) {
+          inspectItem('weapon', w.id);
+          equipItem('weapon', w.id);
+        } else {
+          inspectItem('weapon', w.id);
+        }
+      });
+      btn.addEventListener('dblclick', () => {
+        inspectItem('weapon', w.id);
+        equipItem('weapon', w.id);
+      });
+      attachDragSource(btn, 'weapon', w.id, w.name);
+      weaponListEl.appendChild(btn);
+    });
+
+    // 4. Loadout Gadgets list
+    gadgetListEl.innerHTML = '';
+    GADGETS.forEach(g => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'armory-card';
+      btn.dataset.itemType = 'gadget';
+      btn.dataset.itemId = g.id;
+      btn.dataset.focusView = 'loadout';
+      btn.innerHTML = `
+        <span class="armory-icon">${gadgetIconSvg(g.id)}</span>
+        <span class="armory-meta">
+          <span class="armory-name">${g.name}</span>
+          <span class="armory-role">${g.role}</span>
+        </span>
+        <span class="armory-equipped-mark">
+          <span>ACTIVE</span>
+          <span class="equipped-dot"></span>
+        </span>
+      `;
+      btn.addEventListener('click', (e) => {
+        if (dragState.justDragged) return;
+        if (e.shiftKey) {
+          inspectItem('gadget', g.id);
+          equipItem('gadget', g.id);
+        } else {
+          inspectItem('gadget', g.id);
+        }
+      });
+      btn.addEventListener('dblclick', () => {
+        inspectItem('gadget', g.id);
+        equipItem('gadget', g.id);
+      });
+      attachDragSource(btn, 'gadget', g.id, g.name);
+      gadgetListEl.appendChild(btn);
+    });
+
+    // 5. Maps dedicated view cards
+    mapsDetailListEl.innerHTML = '';
+    MAPS.forEach(map => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'map-detail-card';
+      btn.dataset.mapId = map.id;
+      btn.dataset.focusView = 'maps';
+      btn.innerHTML = `
+        <span class="map-card-head">
+          <span class="map-card-name">${map.name}</span>
+          <span class="map-card-range">${map.range}</span>
+        </span>
+        <span class="map-card-desc">${map.desc}</span>
+      `;
+      btn.addEventListener('click', () => selectMap(map.id, true));
+      mapsDetailListEl.appendChild(btn);
+    });
+  }
+
+  /* =========================================================
+     STATE ACTIONS
+     ========================================================= */
+  function setView(nextView) {
+    if (!views[nextView] || state.view === nextView) return;
+    cancelDrag();
+    state.view = nextView;
+    state.focusIndex = -1;
+    state.hoveredPart = null;
+    canvas.style.cursor = 'default';
+    clearKbFocus();
+    if (document.activeElement && document.activeElement !== document.body) {
+      document.activeElement.blur();
+    }
+    syncUI();
+  }
+
+  function toggleSquadReady(id) {
+    const member = state.squad.find(s => s.id === id);
+    if (!member) return;
+    member.ready = !member.ready;
+    stageAnim.squadPulse[id] = 1.0;
+
+    if (state.launch.active && !member.ready) {
+      cancelLaunch('Launch cancelled because a squad member stepped down');
+    } else {
+      state.launch.notice = '';
+      state.launch.noticeAlert = false;
+    }
+    syncUI();
+  }
+
+  function selectMap(mapId, impulse = false) {
+    if (state.selectedMapId === mapId) return;
+    state.selectedMapId = mapId;
+    stageAnim.mapMorph = 0;
+    if (state.launch.active) {
+      state.launch.notice = `Arena switched to ${getMap().name}`;
+    }
+    if (impulse) triggerStageImpulse();
+    syncUI();
+  }
+
+  function inspectItem(type, id) {
+    const changed = state.inspectedType !== type || (type === 'weapon' ? state.inspectedWeaponId !== id : state.inspectedGadgetId !== id);
+    state.inspectedType = type;
+    if (type === 'weapon') {
+      state.inspectedWeaponId = id;
+    } else {
+      state.inspectedGadgetId = id;
+    }
+    if (changed) {
+      stageAnim.modelSwap = 0;
+      if (type === 'gadget') {
+        triggerGadgetPulse();
+      }
+    }
+    syncUI();
+  }
+
+  function equipItem(type, id) {
+    let changed = false;
+    if (type === 'weapon' && state.equippedWeaponId !== id) {
+      state.equippedWeaponId = id;
+      state.squad[0].weapon = getWeapon(id).name;
+      changed = true;
+      triggerWeaponFire(true);
+    } else if (type === 'gadget' && state.equippedGadgetId !== id) {
+      state.equippedGadgetId = id;
+      changed = true;
+      triggerGadgetPulse(true);
+    }
+    if (changed) {
+      stageAnim.lockFlash = 1.0;
+      triggerStageImpulse();
+    }
+    syncUI();
+  }
+
+  function toggleLaunchMatch() {
+    if (state.launch.active) {
+      cancelLaunch('Match launch cancelled');
+      return;
+    }
+
+    const readyCount = state.squad.filter(s => s.ready).length;
+    if (readyCount < state.squad.length) {
+      // Auto-ready remaining squad members with tactile feedback & begin launch sequence
+      state.squad.forEach(s => {
+        if (!s.ready) {
+          s.ready = true;
+          stageAnim.squadPulse[s.id] = 1.0;
+        }
+      });
+      state.launch.notice = `All 3 squad members locked in for ${getMap().name}`;
+      state.launch.noticeAlert = false;
+    } else {
+      state.launch.notice = `Squad locked in for ${getMap().name}`;
+      state.launch.noticeAlert = false;
+    }
+
+    state.launch.active = true;
+    state.launch.phase = 'countdown';
+    state.launch.timer = state.launch.duration;
+    triggerStageImpulse();
+    syncUI();
+  }
+
+  function cancelLaunch(reason = '') {
+    state.launch.active = false;
+    state.launch.phase = 'idle';
+    state.launch.timer = 0;
+    state.launch.notice = reason;
+    state.launch.noticeAlert = Boolean(reason);
+    syncUI();
+  }
+
+  function triggerWeaponFire(isLock = false) {
+    const w = getWeapon(state.inspectedWeaponId);
+    stageAnim.fireQueue = isLock ? 1 : w.fireCadence;
+    stageAnim.fireTimer = 0;
+    stageAnim.fireInterval = w.fireInterval / 1000;
+    stageAnim.recoilForce = w.recoilForce;
+  }
+
+  function triggerGadgetPulse(isLock = false) {
+    stageAnim.gadgetPulse = 1.0;
+    if (isLock) stageAnim.lockFlash = 1.0;
+  }
+
+  /* =========================================================
+     UI SYNCHRONIZATION (COUPLED INTEGRITY ACROSS ALL VIEWS)
+     ========================================================= */
+  function renderReticlePreviewSvg(style) {
+    if (!reticlePreviewSvg) return;
+    if (style === 'prism') {
+      reticlePreviewSvg.innerHTML = '<polygon points="0,-8 8,0 0,8 -8,0"/><rect x="-1.5" y="-1.5" width="3" height="3" fill="currentColor" stroke="none"/>';
+    } else if (style === 'chevron') {
+      reticlePreviewSvg.innerHTML = '<polyline points="-7,4 0,-5 7,4"/><line x1="0" y1="4" x2="0" y2="9"/>';
+    } else {
+      reticlePreviewSvg.innerHTML = '<path d="M-8,-3 L-8,-8 L-3,-8 M3,-8 L8,-8 L8,-3 M8,3 L8,8 L3,8 M-3,8 L-8,8 L-8,3"/><rect x="-1.5" y="-1.5" width="3" height="3" fill="currentColor" stroke="none"/>';
+    }
+  }
+
+  function syncLaunchProgress() {
+    if (!state.launch.active) return;
+    const activeMap = getMap();
+    const compact = window.innerWidth <= 920;
+    if (state.launch.phase === 'locked') {
+      launchBtnLabel.textContent = 'MATCH READY';
+      launchBtnSub.textContent = 'CANCEL';
+      launchProgressFillEl.style.width = '100%';
+      topbarLaunchText.textContent = compact ? 'DEPLOYED' : `DEPLOYED ${activeMap.name.toUpperCase()}`;
+    } else {
+      const secs = Math.max(1, Math.ceil(state.launch.timer));
+      const pct = Math.min(100, ((state.launch.duration - state.launch.timer) / state.launch.duration) * 100);
+      const btnText = `LAUNCHING 0${secs}`;
+      if (launchBtnLabel.textContent !== btnText) launchBtnLabel.textContent = btnText;
+      launchProgressFillEl.style.width = `${pct.toFixed(1)}%`;
+      const topText = compact ? `LAUNCH 0${secs}` : btnText;
+      if (topbarLaunchText.textContent !== topText) topbarLaunchText.textContent = topText;
+    }
+  }
+
+  function syncUI() {
+    const activeMap = getMap();
+    const eqWeapon = getWeapon(state.equippedWeaponId);
+    const eqGadget = getGadget(state.equippedGadgetId);
+    const readyCount = state.squad.filter(s => s.ready).length;
+
+    // Coupled arena accent palette across every UI surface
+    rootStyle.setProperty('--accent', activeMap.theme.accent);
+    rootStyle.setProperty('--accent-hover', activeMap.theme.accentHover);
+    rootStyle.setProperty('--accent-tint', activeMap.theme.accentTint);
+    rootStyle.setProperty('--accent-on-dark', activeMap.theme.accentOnDark);
+    if (brandPrismAccent) brandPrismAccent.setAttribute('fill', activeMap.theme.accent);
+
+    // Reduced motion class
+    appEl.classList.toggle('reduced-motion', state.settings.reducedMotion);
+
+    // Topbar nav tabs
+    navBtns.forEach(btn => {
+      const isActive = btn.dataset.nav === state.view;
+      btn.classList.toggle('is-active', isActive);
+      btn.setAttribute('aria-selected', String(isActive));
+    });
+
+    // Views visibility + inert isolation (prevents hidden-view ghost focus/Space triggers)
+    Object.entries(views).forEach(([key, el]) => {
+      const isActive = key === state.view;
+      el.classList.toggle('is-active', isActive);
+      el.inert = !isActive;
+      el.setAttribute('aria-hidden', String(!isActive));
+    });
+
+    // Topbar coupled meta
+    topbarArenaName.textContent = activeMap.name.toUpperCase();
+    topbarSquadPips.forEach((pip, i) => {
+      pip.classList.toggle('is-ready', Boolean(state.squad[i] && state.squad[i].ready));
+    });
+
+    // Launch topbar indicator when viewing another screen during launch
+    const showTopLaunch = state.launch.active && state.view !== 'play';
+    topbarLaunchAlert.classList.toggle('is-visible', showTopLaunch);
+
+    // Play view: Squad rows (in-place updates)
+    squadReadyCountEl.textContent = `${readyCount} / ${state.squad.length} READY`;
+    state.squad.forEach(member => {
+      const row = squadListEl.querySelector(`[data-squad-id="${member.id}"]`);
+      if (!row) return;
+      row.classList.toggle('is-ready', member.ready);
+      row.setAttribute('aria-pressed', String(member.ready));
+      row.querySelector('.state-label').textContent = member.ready ? 'READY' : 'STANDBY';
+      const kitEl = row.querySelector(`[data-kit-for="${member.id}"]`);
+      if (kitEl) kitEl.textContent = member.weapon;
+    });
+
+    // Play view: Arena tiles
+    playArenaCodeEl.textContent = `${activeMap.index} OF 0${MAPS.length}`;
+    playArenaGridEl.querySelectorAll('.arena-tile').forEach(tile => {
+      tile.classList.toggle('is-selected', tile.dataset.mapId === activeMap.id);
+    });
+
+    // Play view: Stage caption
+    stageCaptionKicker.textContent = activeMap.kicker;
+    stageCaptionTitle.textContent = activeMap.name.toUpperCase();
+    stageCaptionDesc.textContent = activeMap.desc;
+
+    // Play view: Launch controls
+    playEquippedSummary.textContent = eqWeapon.shortName;
+    btnLaunchMatch.classList.toggle('is-launching', state.launch.active);
+    if (state.launch.active) {
+      if (state.launch.phase === 'locked') {
+        launchStatusTextEl.textContent = `Deploying 3-player squad to ${activeMap.name}`;
+        launchStatusTextEl.className = 'launch-status-text is-active';
+      } else {
+        launchBtnSub.textContent = 'CANCEL';
+        launchStatusTextEl.textContent = state.launch.notice || `Establishing arena instance for ${activeMap.name}`;
+        launchStatusTextEl.className = 'launch-status-text is-active';
+      }
+      syncLaunchProgress();
+    } else {
+      launchBtnLabel.textContent = 'LAUNCH MATCH';
+      launchBtnSub.textContent = activeMap.name.toUpperCase();
+      launchProgressFillEl.style.width = `${(readyCount / state.squad.length) * 100}%`;
+      if (state.launch.notice) {
+        launchStatusTextEl.textContent = state.launch.notice;
+        launchStatusTextEl.className = `launch-status-text ${state.launch.noticeAlert ? 'is-alert' : ''}`;
+      } else if (readyCount === state.squad.length) {
+        launchStatusTextEl.textContent = `Full squad ready for ${activeMap.name}`;
+        launchStatusTextEl.className = 'launch-status-text is-active';
+      } else {
+        const missing = state.squad.length - readyCount;
+        const noun = missing === 1 ? 'slot' : 'slots';
+        launchStatusTextEl.textContent = `${missing} squad ${noun} on standby — Launch locks all ready`;
+        launchStatusTextEl.className = 'launch-status-text';
+      }
+    }
+
+    // Loadout view: Weapons & Gadgets lists
+    weaponListEl.querySelectorAll('.armory-card').forEach(card => {
+      const id = card.dataset.itemId;
+      card.classList.toggle('is-equipped', id === state.equippedWeaponId);
+      card.classList.toggle('is-inspected', state.inspectedType === 'weapon' && id === state.inspectedWeaponId);
+    });
+    gadgetListEl.querySelectorAll('.armory-card').forEach(card => {
+      const id = card.dataset.itemId;
+      card.classList.toggle('is-equipped', id === state.equippedGadgetId);
+      card.classList.toggle('is-inspected', state.inspectedType === 'gadget' && id === state.inspectedGadgetId);
+    });
+
+    equippedWeaponLabel.textContent = eqWeapon.name;
+    equippedGadgetLabel.textContent = eqGadget.name;
+
+    const applyStatBar = (slot, label, val, base, isComparing, numText, deltaText, deltaSign) => {
+      slot.label.textContent = label;
+      slot.num.textContent = numText;
+      if (!isComparing || val === base) {
+        slot.common.style.width = `${val}%`;
+        slot.barDelta.style.left = `${val}%`;
+        slot.barDelta.style.width = '0%';
+        slot.barDelta.className = 'stat-bar-delta';
+        slot.tick.classList.remove('is-visible');
+        slot.delta.textContent = '';
+        slot.delta.className = 'stat-delta';
+      } else {
+        const lo = Math.min(val, base);
+        const hi = Math.max(val, base);
+        const isGain = deltaSign > 0;
+        slot.common.style.width = `${lo}%`;
+        slot.barDelta.style.left = `${lo}%`;
+        slot.barDelta.style.width = `${hi - lo}%`;
+        slot.barDelta.className = `stat-bar-delta ${isGain ? 'is-gain' : 'is-loss'}`;
+        slot.tick.style.left = `calc(${base}% - 1px)`;
+        slot.tick.classList.add('is-visible');
+        slot.delta.textContent = deltaText;
+        slot.delta.className = `stat-delta ${isGain ? 'pos' : 'neg'}`;
+      }
+    };
+
+    // Loadout view: Centerpiece HUD & 3-segment Comparison Stats
+    if (state.inspectedType === 'weapon') {
+      const w = getWeapon(state.inspectedWeaponId);
+      const isEq = w.id === state.equippedWeaponId;
+      centerpieceClass.textContent = w.cls;
+      centerpieceTitle.textContent = w.name;
+      centerpieceSub.textContent = w.desc;
+      stagePromptHint.textContent = 'CLICK MODEL TO TEST FIRE';
+      testFireLabel.textContent = 'TEST FIRE';
+      btnEquipItem.classList.toggle('is-active-item', isEq);
+      equipBtnLabel.textContent = isEq ? 'EQUIPPED' : 'EQUIP WEAPON';
+
+      const rows = [
+        { label: 'DAMAGE', val: w.stats.damage, base: eqWeapon.stats.damage },
+        { label: 'FIRE RATE', val: w.stats.fireRate, base: eqWeapon.stats.fireRate },
+        { label: 'MOBILITY', val: w.stats.mobility, base: eqWeapon.stats.mobility }
+      ];
+      rows.forEach((r, i) => {
+        const diff = r.val - r.base;
+        const deltaText = diff > 0 ? `+${diff}` : `${diff}`;
+        applyStatBar(statEls[i], r.label, r.val, r.base, !isEq, String(r.val), deltaText, diff);
+      });
+    } else {
+      const g = getGadget(state.inspectedGadgetId);
+      const isEq = g.id === state.equippedGadgetId;
+      centerpieceClass.textContent = g.cls;
+      centerpieceTitle.textContent = g.name;
+      centerpieceSub.textContent = g.desc;
+      stagePromptHint.textContent = 'CLICK MODEL TO TRIGGER';
+      testFireLabel.textContent = 'TRIGGER';
+      btnEquipItem.classList.toggle('is-active-item', isEq);
+      equipBtnLabel.textContent = isEq ? 'EQUIPPED' : 'EQUIP GADGET';
+
+      g.specs.forEach((sp, i) => {
+        const eqSp = eqGadget.specs[i];
+        const rawDiff = sp.num - eqSp.num;
+        const qualitySign = sp.lowerBetter ? -rawDiff : rawDiff;
+        const deltaText = rawDiff === 0 ? '' : `${rawDiff > 0 ? '+' : ''}${rawDiff}${sp.unit}`;
+        applyStatBar(statEls[i], sp.label, sp.val, eqSp.val, !isEq, sp.text, deltaText, qualitySign);
+      });
+    }
+
+    // Maps view sync
+    mapsDetailListEl.querySelectorAll('.map-detail-card').forEach(card => {
+      card.classList.toggle('is-selected', card.dataset.mapId === activeMap.id);
+    });
+    mapMetricRange.textContent = activeMap.range;
+    mapMetricLanes.textContent = activeMap.lanes;
+    mapMetricElev.textContent = activeMap.elev;
+    mapsStageTitle.textContent = activeMap.name.toUpperCase();
+    mapsStageDesc.textContent = activeMap.desc;
+    btnMapsLaunch.textContent = state.launch.active ? 'VIEW LAUNCH' : 'LAUNCH ARENA';
+
+    // Settings view sync
+    settingSens.value = state.settings.sensitivity;
+    valSens.textContent = state.settings.sensitivity.toFixed(2);
+    settingFov.value = state.settings.fov;
+    valFov.textContent = `${state.settings.fov} DEG`;
+    valReticle.textContent = state.settings.reticle.toUpperCase();
+    renderReticlePreviewSvg(state.settings.reticle);
+    reticleBtns.forEach(b => b.classList.toggle('is-active', b.dataset.reticle === state.settings.reticle));
+    settingVol.value = state.settings.volume;
+    valVol.textContent = state.settings.volume === 0 ? 'MUTED' : `${state.settings.volume}%`;
+    btnReducedMotion.classList.toggle('is-on', state.settings.reducedMotion);
+    btnReducedMotion.setAttribute('aria-pressed', String(state.settings.reducedMotion));
+    valMotion.textContent = state.settings.reducedMotion ? 'ON' : 'OFF';
+  }
+
+  /* =========================================================
+     NATIVE POINTER DRAG-AND-DROP (LOADOUT EQUIPPING)
+     ========================================================= */
+  const dragState = {
+    active: false,
+    started: false,
+    justDragged: false,
+    overStage: false,
+    type: null,
+    id: null,
+    label: '',
+    startX: 0,
+    startY: 0,
+    sourceEl: null
+  };
+
+  function cancelDrag() {
+    if (!dragState.active && !dragState.started) return;
+    if (dragState.sourceEl) dragState.sourceEl.classList.remove('is-dragging');
+    dropSlotWeapon.classList.remove('is-drop-ready', 'is-drop-hover');
+    dropSlotGadget.classList.remove('is-drop-ready', 'is-drop-hover');
+    dragGhostEl.classList.remove('is-visible');
+    dragState.active = false;
+    dragState.started = false;
+    dragState.overStage = false;
+    dragState.sourceEl = null;
+  }
+
+  function attachDragSource(el, type, id, label) {
+    el.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      dragState.active = true;
+      dragState.started = false;
+      dragState.overStage = false;
+      dragState.type = type;
+      dragState.id = id;
+      dragState.label = label;
+      dragState.startX = e.clientX;
+      dragState.startY = e.clientY;
+      dragState.sourceEl = el;
+    });
+  }
+
+  window.addEventListener('pointermove', (e) => {
+    // Track subtle stage parallax
+    const nx = (e.clientX / window.innerWidth) * 2 - 1;
+    const ny = (e.clientY / window.innerHeight) * 2 - 1;
+    stageAnim.targetMouseX = nx;
+    stageAnim.targetMouseY = ny;
+
+    // Stage direct hit-testing in Loadout
+    if (state.view === 'loadout' && !dragState.started) {
+      updateCanvasHover(e.clientX, e.clientY);
+    } else if (state.hoveredPart !== null) {
+      state.hoveredPart = null;
+      canvas.style.cursor = 'default';
+    }
+
+    if (!dragState.active) return;
+    const dist = Math.hypot(e.clientX - dragState.startX, e.clientY - dragState.startY);
+    if (!dragState.started && dist > 8) {
+      dragState.started = true;
+      dragState.sourceEl.classList.add('is-dragging');
+      dragGhostEl.textContent = `EQUIP ${dragState.label}`;
+      dragGhostEl.classList.add('is-visible');
+      const targetSlot = dragState.type === 'weapon' ? dropSlotWeapon : dropSlotGadget;
+      targetSlot.classList.add('is-drop-ready');
+      inspectItem(dragState.type, dragState.id);
+    }
+
+    if (dragState.started) {
+      dragGhostEl.style.transform = `translate3d(${e.clientX + 14}px, ${e.clientY - 18}px, 0)`;
+      const targetSlot = dragState.type === 'weapon' ? dropSlotWeapon : dropSlotGadget;
+      const rect = targetSlot.getBoundingClientRect();
+      const overSlot = e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom;
+      const focal = getFocalRect();
+      const overStage = e.clientX >= focal.x && e.clientX <= focal.x + focal.w && e.clientY >= focal.y && e.clientY <= focal.y + focal.h;
+      dragState.overStage = overStage;
+      targetSlot.classList.toggle('is-drop-hover', overSlot);
+      dragGhostEl.textContent = (overSlot || overStage) ? `DROP TO EQUIP ${dragState.label}` : `EQUIP ${dragState.label}`;
+    }
+  });
+
+  window.addEventListener('pointerup', (e) => {
+    if (!dragState.active) return;
+    if (dragState.started) {
+      const targetSlot = dragState.type === 'weapon' ? dropSlotWeapon : dropSlotGadget;
+      const slotRect = targetSlot.getBoundingClientRect();
+      const overSlot = e.clientX >= slotRect.left && e.clientX <= slotRect.right && e.clientY >= slotRect.top && e.clientY <= slotRect.bottom;
+
+      const focal = getFocalRect();
+      const overStage = state.view === 'loadout' && e.clientX >= focal.x && e.clientX <= focal.x + focal.w && e.clientY >= focal.y && e.clientY <= focal.y + focal.h;
+
+      if (overSlot || overStage) {
+        equipItem(dragState.type, dragState.id);
+      }
+
+      cancelDrag();
+      dragState.justDragged = true;
+      setTimeout(() => { dragState.justDragged = false; }, 60);
+    } else {
+      cancelDrag();
+    }
+  });
+
+  window.addEventListener('pointercancel', cancelDrag);
+  window.addEventListener('blur', cancelDrag);
+
+  /* =========================================================
+     WIRE STATIC BUTTONS & SETTINGS
+     ========================================================= */
+  navBtns.forEach(btn => {
+    btn.addEventListener('click', () => setView(btn.dataset.nav));
+  });
+
+  topbarCancelBtn.addEventListener('click', () => cancelLaunch('Match launch cancelled'));
+  btnLaunchMatch.addEventListener('click', toggleLaunchMatch);
+  btnPlayToLoadout.addEventListener('click', () => setView('loadout'));
+
+  dropSlotWeapon.addEventListener('click', () => inspectItem('weapon', state.equippedWeaponId));
+  dropSlotGadget.addEventListener('click', () => inspectItem('gadget', state.equippedGadgetId));
+
+  btnTestFire.addEventListener('click', () => {
+    if (state.inspectedType === 'weapon') {
+      triggerWeaponFire(false);
+    } else {
+      triggerGadgetPulse(false);
+    }
+  });
+
+  btnEquipItem.addEventListener('click', () => {
+    if (state.inspectedType === 'weapon') {
+      equipItem('weapon', state.inspectedWeaponId);
+    } else {
+      equipItem('gadget', state.inspectedGadgetId);
+    }
+  });
+
+  btnMapsBack.addEventListener('click', () => setView('play'));
+  btnMapsLaunch.addEventListener('click', () => {
+    setView('play');
+    if (!state.launch.active) {
+      toggleLaunchMatch();
+    }
+  });
+
+  settingSens.addEventListener('input', () => {
+    state.settings.sensitivity = parseFloat(settingSens.value);
+    syncUI();
+  });
+
+  settingFov.addEventListener('input', () => {
+    state.settings.fov = parseInt(settingFov.value, 10);
+    syncUI();
+  });
+
+  reticleBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.settings.reticle = btn.dataset.reticle;
+      syncUI();
+    });
+  });
+
+  settingVol.addEventListener('input', () => {
+    state.settings.volume = parseInt(settingVol.value, 10);
+    syncUI();
+  });
+
+  btnReducedMotion.addEventListener('click', () => {
+    state.settings.reducedMotion = !state.settings.reducedMotion;
+    syncUI();
+  });
+
+  btnResetSettings.addEventListener('click', () => {
+    state.settings = { ...DEFAULT_SETTINGS };
+    syncUI();
+  });
+
+  btnSettingsDone.addEventListener('click', () => setView('play'));
+
+  /* =========================================================
+     KEYBOARD & MOUSE FOCUS PARITY
+     ========================================================= */
+  const VIEW_ORDER = ['play', 'loadout', 'maps', 'settings'];
+
+  function getFocusableItems() {
+    const viewEl = views[state.view];
+    if (!viewEl) return [];
+    return Array.from(viewEl.querySelectorAll(`[data-focus-view="${state.view}"]`));
+  }
+
+  function clearKbFocus() {
+    document.querySelectorAll('.kb-focus').forEach(el => el.classList.remove('kb-focus'));
+  }
+
+  function applyFocusIndex(nextIdx) {
+    const items = getFocusableItems();
+    if (!items.length) return;
+    const wrapped = ((nextIdx % items.length) + items.length) % items.length;
+    state.focusIndex = wrapped;
+    clearKbFocus();
+    const el = items[wrapped];
+    el.classList.add('kb-focus');
+    el.focus({ preventScroll: true });
+
+    // In Loadout, moving keyboard focus onto a weapon/gadget immediately previews it in the centerpiece!
+    if (state.view === 'loadout' && el.classList.contains('armory-card')) {
+      inspectItem(el.dataset.itemType, el.dataset.itemId);
+    }
+    if (state.view === 'maps' && el.classList.contains('map-detail-card')) {
+      selectMap(el.dataset.mapId, false);
+    }
+  }
+
+  // Hover-to-focus sync so switching between mouse & keyboard is seamless
+  document.addEventListener('mouseover', (e) => {
+    const target = e.target.closest(`[data-focus-view="${state.view}"]`);
+    if (!target) return;
+    const items = getFocusableItems();
+    const idx = items.indexOf(target);
+    if (idx !== -1) {
+      state.focusIndex = idx;
+      clearKbFocus();
+    }
+  });
+
+  window.addEventListener('keydown', (e) => {
+    const key = e.key;
+    const lower = key.toLowerCase();
+
+    // Tab cycles views cleanly
+    if (key === 'Tab') {
+      e.preventDefault();
+      const idx = VIEW_ORDER.indexOf(state.view);
+      const next = e.shiftKey
+        ? VIEW_ORDER[(idx - 1 + VIEW_ORDER.length) % VIEW_ORDER.length]
+        : VIEW_ORDER[(idx + 1) % VIEW_ORDER.length];
+      setView(next);
+      return;
+    }
+
+    // Esc cancels active drag, cancels launch, or returns to Play
+    if (key === 'Escape') {
+      e.preventDefault();
+      if (dragState.started || dragState.active) {
+        cancelDrag();
+      } else if (state.launch.active) {
+        cancelLaunch('Match launch cancelled');
+      } else if (state.view !== 'play') {
+        setView('play');
+      }
+      return;
+    }
+
+    // Vertical navigation: W/S or ArrowUp/ArrowDown
+    if (key === 'ArrowDown' || lower === 's') {
+      e.preventDefault();
+      applyFocusIndex(state.focusIndex < 0 ? 0 : state.focusIndex + 1);
+      return;
+    }
+    if (key === 'ArrowUp' || lower === 'w') {
+      e.preventDefault();
+      const items = getFocusableItems();
+      applyFocusIndex(state.focusIndex < 0 ? items.length - 1 : state.focusIndex - 1);
+      return;
+    }
+
+    // Horizontal stepping: A/D or ArrowLeft/ArrowRight
+    if (key === 'ArrowRight' || lower === 'd' || key === 'ArrowLeft' || lower === 'a') {
+      const dir = (key === 'ArrowRight' || lower === 'd') ? 1 : -1;
+      const items = getFocusableItems();
+      const current = items[state.focusIndex];
+
+      if (current && current.tagName === 'INPUT' && current.type === 'range') {
+        e.preventDefault();
+        const step = parseFloat(current.step) || 1;
+        const min = parseFloat(current.min);
+        const max = parseFloat(current.max);
+        const rawNext = Math.min(max, Math.max(min, parseFloat(current.value) + step * dir));
+        const nextVal = Math.round(rawNext * 100) / 100;
+        current.value = String(nextVal);
+        current.dispatchEvent(new Event('input', { bubbles: true }));
+        return;
+      }
+
+      if (state.view === 'play') {
+        e.preventDefault();
+        if (current === btnLaunchMatch || current === btnPlayToLoadout) {
+          const targetEl = current === btnLaunchMatch ? btnPlayToLoadout : btnLaunchMatch;
+          const tIdx = items.indexOf(targetEl);
+          if (tIdx !== -1) applyFocusIndex(tIdx);
+          return;
+        }
+        const mapIdx = MAPS.findIndex(m => m.id === state.selectedMapId);
+        const nextMap = MAPS[(mapIdx + dir + MAPS.length) % MAPS.length];
+        selectMap(nextMap.id, false);
+        if (current && current.classList.contains('arena-tile')) {
+          const tileBtn = playArenaGridEl.querySelector(`[data-map-id="${nextMap.id}"]`);
+          const mIdx = items.indexOf(tileBtn);
+          if (mIdx !== -1) applyFocusIndex(mIdx);
+        }
+        return;
+      }
+
+      if (state.view === 'loadout') {
+        e.preventDefault();
+        // Jump cleanly between Primary Weapons and Tactical Gadgets
+        if (state.inspectedType === 'weapon') {
+          inspectItem('gadget', state.inspectedGadgetId);
+          const gadgetBtn = gadgetListEl.querySelector(`[data-item-id="${state.inspectedGadgetId}"]`);
+          const gIdx = items.indexOf(gadgetBtn);
+          if (gIdx !== -1) applyFocusIndex(gIdx);
+        } else {
+          inspectItem('weapon', state.inspectedWeaponId);
+          const weaponBtn = weaponListEl.querySelector(`[data-item-id="${state.inspectedWeaponId}"]`);
+          const wIdx = items.indexOf(weaponBtn);
+          if (wIdx !== -1) applyFocusIndex(wIdx);
+        }
+        return;
+      }
+
+      if (state.view === 'maps') {
+        e.preventDefault();
+        const mapIdx = MAPS.findIndex(m => m.id === state.selectedMapId);
+        const nextMap = MAPS[(mapIdx + dir + MAPS.length) % MAPS.length];
+        selectMap(nextMap.id, false);
+        if (current && current.classList.contains('map-detail-card')) {
+          const mapBtn = mapsDetailListEl.querySelector(`[data-map-id="${nextMap.id}"]`);
+          const mIdx = items.indexOf(mapBtn);
+          if (mIdx !== -1) applyFocusIndex(mIdx);
+        }
+        return;
+      }
+
+      if (state.view === 'settings') {
+        e.preventDefault();
+        applyFocusIndex(state.focusIndex < 0 ? 0 : state.focusIndex + dir);
+        return;
+      }
+    }
+
+    // Confirm / Activate: Enter or Space
+    if (key === 'Enter' || key === ' ') {
+      const items = getFocusableItems();
+      const candidate = items[state.focusIndex];
+      const current = candidate && (candidate.classList.contains('kb-focus') || candidate.matches(':hover') || document.activeElement === candidate)
+        ? candidate
+        : null;
+
+      if (!current) {
+        if (key === ' ') {
+          // Prevent stray Space from re-activating a stale topbar tab or inactive control
+          e.preventDefault();
+          return;
+        }
+        if (state.view === 'play' && key === 'Enter') {
+          e.preventDefault();
+          toggleLaunchMatch();
+        } else if (state.view === 'loadout' && key === 'Enter') {
+          e.preventDefault();
+          if (state.inspectedType === 'weapon') {
+            equipItem('weapon', state.inspectedWeaponId);
+          } else {
+            equipItem('gadget', state.inspectedGadgetId);
+          }
+        }
+        return;
+      }
+
+      e.preventDefault();
+      if (state.view === 'loadout' && current.classList.contains('armory-card')) {
+        // Enter on focused weapon/gadget equips it directly
+        equipItem(current.dataset.itemType, current.dataset.itemId);
+      } else {
+        current.click();
+      }
+    }
+  });
+
+  /* =========================================================
+     LIVING ARCHITECTURAL & BALLISTICS CANVAS ENGINE
+     ========================================================= */
+  const stageAnim = {
+    time: 0,
+    mouseX: 0,
+    mouseY: 0,
+    targetMouseX: 0,
+    targetMouseY: 0,
+    viewBlend: { play: 1, loadout: 0, maps: 0, settings: 0 },
+    mapMorph: 1,
+    modelSwap: 1,
+    lockFlash: 0,
+    recoil: 0,
+    recoilVel: 0,
+    recoilForce: 1,
+    muzzleFlash: 0,
+    fireQueue: 0,
+    fireTimer: 0,
+    fireInterval: 0.065,
+    gadgetPulse: 0,
+    squadPulse: { kai: 0, sora: 0, vex: 0 },
+    casings: [],
+    rainDrops: Array.from({ length: 54 }, (_, i) => ({
+      x: ((i * 73) % 100) / 100,
+      y: ((i * 37) % 100) / 100,
+      len: 18 + (i % 5) * 7,
+      spd: 0.75 + (i % 4) * 0.22
+    })),
+    sparks: Array.from({ length: 28 }, (_, i) => ({
+      x: ((i * 59) % 100) / 100,
+      y: ((i * 41) % 100) / 100,
+      size: 2 + (i % 3) * 1.4,
+      spd: 0.07 + (i % 5) * 0.028,
+      drift: (i % 2 === 0 ? 1 : -1) * (0.02 + (i % 3) * 0.015)
+    })),
+    shards: Array.from({ length: 14 }, (_, i) => ({
+      angle: (i / 14) * Math.PI * 2,
+      radius: 0.18 + (i % 5) * 0.085,
+      size: 14 + (i % 4) * 11,
+      speed: (i % 2 === 0 ? 1 : -1) * (0.12 + (i % 3) * 0.06),
+      depth: 0.4 + (i % 5) * 0.16,
+      sides: 3 + (i % 2)
+    }))
+  };
+
+  const hitBounds = {
+    weapon: { x: 0, y: 0, w: 0, h: 0 },
+    gadget: { x: 0, y: 0, w: 0, h: 0 }
+  };
+
+  let canvasW = window.innerWidth;
+  let canvasH = window.innerHeight;
+
+  function resizeCanvas() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvasW = window.innerWidth;
+    canvasH = window.innerHeight;
+    canvas.width = Math.floor(canvasW * dpr);
+    canvas.height = Math.floor(canvasH * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (state.launch.active) syncLaunchProgress();
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  function getFocalRect() {
+    const compact = canvasW <= 920;
+    const topH = compact ? 46 : 56;
+    if (state.view === 'settings') {
+      return { x: 0, y: topH, w: canvasW, h: canvasH - topH };
+    }
+    if (compact) {
+      if (state.view === 'loadout') {
+        const deckEl = document.querySelector('.loadout-rail');
+        const deckH = deckEl ? deckEl.getBoundingClientRect().height : 330;
+        const dockEl = document.querySelector('.loadout-dock');
+        const dockH = dockEl ? dockEl.getBoundingClientRect().height : 96;
+        const topHeadEl = document.querySelector('.loadout-stage-top');
+        const headBottom = topHeadEl ? topHeadEl.getBoundingClientRect().bottom : (topH + 54);
+        const y = Math.max(topH + 34, headBottom - 6);
+        const h = Math.max(130, canvasH - y - deckH - dockH - 20);
+        return { x: 18, y, w: canvasW - 36, h };
+      }
+      if (state.view === 'maps') {
+        const railEl = document.querySelector('.maps-rail');
+        const railH = railEl ? railEl.getBoundingClientRect().height : 240;
+        return { x: 16, y: topH + 10, w: canvasW - 32, h: Math.max(180, canvasH - topH - railH - 20) };
+      }
+      const railEl = document.querySelector('.play-rail');
+      const railH = railEl ? railEl.getBoundingClientRect().height : 310;
+      return { x: 16, y: topH + 10, w: canvasW - 32, h: Math.max(180, canvasH - topH - railH - 16) };
+    }
+
+    // Widescreen (> 920px)
+    const railW = 430;
+    if (state.view === 'loadout') {
+      const dockEl = document.querySelector('.loadout-dock');
+      const dockH = dockEl ? dockEl.getBoundingClientRect().height : 126;
+      const topHeadEl = document.querySelector('.loadout-stage-top');
+      const headBottom = topHeadEl ? topHeadEl.getBoundingClientRect().bottom : (topH + 86);
+      const y = Math.max(topH + 56, headBottom - 8);
+      return {
+        x: railW + 18,
+        y,
+        w: canvasW - railW - 44,
+        h: Math.max(220, canvasH - y - dockH - 36)
+      };
+    }
+    return {
+      x: railW + 10,
+      y: topH + 12,
+      w: canvasW - railW - 36,
+      h: canvasH - topH - 30
+    };
+  }
+
+  function updateCanvasHover(clientX, clientY) {
+    const inBox = (b) => b.w > 0 && clientX >= b.x && clientX <= b.x + b.w && clientY >= b.y && clientY <= b.y + b.h;
+    let part = null;
+    if (inBox(hitBounds.gadget) && state.inspectedType === 'gadget') {
+      part = 'gadget';
+    } else if (inBox(hitBounds.weapon)) {
+      part = 'weapon';
+    } else if (inBox(hitBounds.gadget)) {
+      part = 'gadget';
+    }
+    state.hoveredPart = part;
+    canvas.style.cursor = part ? 'pointer' : 'default';
+  }
+
+  canvas.addEventListener('click', (e) => {
+    if (state.view !== 'loadout' || dragState.justDragged) return;
+    updateCanvasHover(e.clientX, e.clientY);
+    if (state.hoveredPart === 'weapon') {
+      if (state.inspectedType !== 'weapon') inspectItem('weapon', state.inspectedWeaponId);
+      triggerWeaponFire(false);
+    } else if (state.hoveredPart === 'gadget') {
+      if (state.inspectedType !== 'gadget') inspectItem('gadget', state.inspectedGadgetId);
+      triggerGadgetPulse(false);
+    }
+  });
+
+  /* ---------- DRAWING PRIMITIVES ---------- */
+  function drawCornerBrackets(x, y, w, h, len, color, lineWidth = 1.5) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = lineWidth;
+    ctx.beginPath();
+    // TL
+    ctx.moveTo(x, y + len); ctx.lineTo(x, y); ctx.lineTo(x + len, y);
+    // TR
+    ctx.moveTo(x + w - len, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w, y + len);
+    // BR
+    ctx.moveTo(x + w, y + h - len); ctx.lineTo(x + w, y + h); ctx.lineTo(x + w - len, y + h);
+    // BL
+    ctx.moveTo(x + len, y + h); ctx.lineTo(x, y + h); ctx.lineTo(x, y + h - len);
+    ctx.stroke();
+  }
+
+  function drawReticle(cx, cy, radius, color, style) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = 1.5;
+
+    if (style === 'prism') {
+      ctx.beginPath();
+      ctx.moveTo(0, -radius);
+      ctx.lineTo(radius, 0);
+      ctx.lineTo(0, radius);
+      ctx.lineTo(-radius, 0);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.fillRect(-1.5, -1.5, 3, 3);
+    } else if (style === 'chevron') {
+      ctx.beginPath();
+      ctx.moveTo(-radius * 0.9, radius * 0.45);
+      ctx.lineTo(0, -radius * 0.55);
+      ctx.lineTo(radius * 0.9, radius * 0.45);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(0, radius * 0.45);
+      ctx.lineTo(0, radius * 1.1);
+      ctx.stroke();
+    } else {
+      const g = radius * 0.48;
+      ctx.beginPath();
+      ctx.moveTo(-radius, -g); ctx.lineTo(-radius, -radius); ctx.lineTo(-g, -radius);
+      ctx.moveTo(g, -radius); ctx.lineTo(radius, -radius); ctx.lineTo(radius, -g);
+      ctx.moveTo(radius, g); ctx.lineTo(radius, radius); ctx.lineTo(g, radius);
+      ctx.moveTo(-g, radius); ctx.lineTo(-radius, radius); ctx.lineTo(-radius, g);
+      ctx.stroke();
+      ctx.fillRect(-1.5, -1.5, 3, 3);
+    }
+    ctx.restore();
+  }
+
+  /* ---------- ARENA ARCHITECTURAL BACKDROP ---------- */
+  function drawArenaBackdrop(map, focal, motionScale, launchBoost) {
+    const t = stageAnim.time;
+    const theme = map.theme;
+    const fovFactor = (state.settings.fov - 90) / 25; // 0..1
+    const sensGain = 0.55 + (state.settings.sensitivity / 3.0) * 1.1;
+    const px = stageAnim.mouseX * 18 * sensGain * motionScale;
+    const py = stageAnim.mouseY * 12 * sensGain * motionScale;
+
+    // Crisp architectural mineral sky cyclorama
+    const grad = ctx.createLinearGradient(0, 0, canvasW, canvasH);
+    grad.addColorStop(0, theme.skyTop);
+    grad.addColorStop(1, theme.skyBot);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, canvasW, canvasH);
+
+    // Subtle perspective architectural horizon grid
+    const cx = focal.x + focal.w * 0.52 - px * 0.6;
+    const cy = focal.y + focal.h * 0.54 - py * 0.5;
+    const spread = 1.0 + fovFactor * 0.25 + launchBoost * 0.22;
+
+    ctx.save();
+    ctx.strokeStyle = 'rgba(15, 23, 34, 0.055)';
+    ctx.lineWidth = 1;
+    for (let i = -6; i <= 6; i++) {
+      ctx.beginPath();
+      ctx.moveTo(cx + i * 26, cy);
+      ctx.lineTo(cx + i * 260 * spread, canvasH + 40);
+      ctx.stroke();
+    }
+    for (let r = 1; r <= 6; r++) {
+      const y = cy + Math.pow(r / 6, 1.85) * (canvasH - cy + 40);
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(canvasW, y);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Diagonal skylight shafts
+    ctx.save();
+    ctx.fillStyle = theme.beamSoft;
+    for (let i = 0; i < 3; i++) {
+      const sx = focal.x + focal.w * (0.15 + i * 0.32) - px * (0.4 + i * 0.15);
+      ctx.beginPath();
+      ctx.moveTo(sx, 0);
+      ctx.lineTo(sx + 95 + i * 28, 0);
+      ctx.lineTo(sx - 120 + i * 18, canvasH);
+      ctx.lineTo(sx - 235, canvasH);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Map-specific architectural monolith silhouettes (recede cleanly into calibration bay in Loadout)
+    const baseW = focal.w;
+    const baseH = focal.h;
+    const archAlpha = Math.max(0.14, 1 - stageAnim.viewBlend.loadout * 0.84);
+    ctx.save();
+    ctx.globalAlpha = archAlpha;
+
+    if (map.id === 'foundry') {
+      // Canted brutalist smelter towers with industrial furnace ribs & molten slag channel
+      const drawTower = (rx, rw, rh, slant, fill, ribs) => {
+        const x = focal.x + baseW * rx - px * (0.45 + rx * 0.5);
+        const w = baseW * rw;
+        const yBot = focal.y + baseH * 0.96;
+        const yTop = yBot - baseH * rh;
+        ctx.fillStyle = fill;
+        ctx.beginPath();
+        ctx.moveTo(x + slant, yTop);
+        ctx.lineTo(x + w + slant, yTop + 14);
+        ctx.lineTo(x + w, yBot);
+        ctx.lineTo(x, yBot);
+        ctx.closePath();
+        ctx.fill();
+
+        // Crisp sunlit edge chamfer
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(x + slant, yTop);
+        ctx.lineTo(x, yBot);
+        ctx.stroke();
+
+        // Structural concrete ribs / furnace vents
+        ctx.strokeStyle = 'rgba(15, 23, 34, 0.14)';
+        ctx.lineWidth = 1;
+        for (let i = 1; i <= ribs; i++) {
+          const frac = i / (ribs + 1);
+          const ry = lerp(yTop + 10, yBot - 10, frac);
+          const rxOff = lerp(slant, 0, frac);
+          ctx.beginPath();
+          ctx.moveTo(x + rxOff + 8, ry);
+          ctx.lineTo(x + rxOff + w - 8, ry + 5);
+          ctx.stroke();
+        }
+      };
+      drawTower(0.05, 0.24, 0.74, 20, theme.monolithB, 5);
+      drawTower(0.58, 0.29, 0.82, -24, theme.monolithA, 6);
+      drawTower(0.32, 0.2, 0.6, 10, theme.monolithDark, 4);
+
+      // Vertical molten slag pour line + crucible hood
+      const slagX = focal.x + baseW * 0.42 - px * 0.7;
+      const slagW = 6 + Math.sin(t * 2.4) * 1.4;
+      ctx.fillStyle = theme.beam;
+      ctx.fillRect(slagX - slagW / 2, focal.y + baseH * 0.18, slagW, baseH * 0.74);
+      ctx.fillStyle = 'rgba(255, 235, 210, 0.9)';
+      ctx.fillRect(slagX - 1.5, focal.y + baseH * 0.18, 3, baseH * 0.74);
+
+      // Overhead trussed gantry catwalk
+      const gy = focal.y + baseH * 0.21 - py * 0.4;
+      ctx.strokeStyle = 'rgba(15, 23, 34, 0.26)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(focal.x - 30, gy);
+      ctx.lineTo(focal.x + baseW + 30, gy + 16);
+      ctx.moveTo(focal.x - 30, gy + 14);
+      ctx.lineTo(focal.x + baseW + 30, gy + 30);
+      ctx.stroke();
+      ctx.lineWidth = 1;
+      for (let i = 0; i < 12; i++) {
+        const bx = focal.x + (i / 11) * baseW;
+        const by = gy + (i / 11) * 16;
+        ctx.beginPath();
+        ctx.moveTo(bx, by);
+        ctx.lineTo(bx + baseW / 11, by + 15);
+        ctx.stroke();
+      }
+
+      // Rising angular forge sparks
+      stageAnim.sparks.forEach(sp => {
+        const sy = ((sp.y - t * sp.spd * motionScale) % 1 + 1) % 1;
+        const sx = (sp.x + Math.sin(t * 1.4 + sp.y * 8) * sp.drift) % 1;
+        const x = focal.x + sx * baseW;
+        const y = focal.y + sy * baseH;
+        ctx.fillStyle = sy > 0.25 ? theme.beam : 'rgba(15,23,34,0.35)';
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(Math.PI / 4);
+        ctx.fillRect(-sp.size / 2, -sp.size / 2, sp.size, sp.size);
+        ctx.restore();
+      });
+    } else if (map.id === 'glass-atrium') {
+      // Soaring angled skylight curtain-wall towers with crisp glass mullions
+      const bridgeY = focal.y + baseH * 0.62 - py * 0.5;
+
+      const drawGlassWing = (pts, fill, cols, rows) => {
+        ctx.fillStyle = fill;
+        ctx.beginPath();
+        ctx.moveTo(pts[0][0], pts[0][1]);
+        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.52)';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        // Architectural glass curtain-wall mullions
+        ctx.strokeStyle = 'rgba(15, 23, 34, 0.08)';
+        ctx.lineWidth = 1;
+        for (let c = 1; c < cols; c++) {
+          const f = c / cols;
+          ctx.beginPath();
+          ctx.moveTo(lerp(pts[0][0], pts[1][0], f), lerp(pts[0][1], pts[1][1], f));
+          ctx.lineTo(lerp(pts[3][0], pts[2][0], f), lerp(pts[3][1], pts[2][1], f));
+          ctx.stroke();
+        }
+        for (let r = 1; r < rows; r++) {
+          const f = r / rows;
+          ctx.beginPath();
+          ctx.moveTo(lerp(pts[0][0], pts[3][0], f), lerp(pts[0][1], pts[3][1], f));
+          ctx.lineTo(lerp(pts[1][0], pts[2][0], f), lerp(pts[1][1], pts[2][1], f));
+          ctx.stroke();
+        }
+      };
+
+      drawGlassWing([
+        [focal.x + baseW * 0.06 - px * 0.4, focal.y + baseH * 0.08],
+        [focal.x + baseW * 0.35 - px * 0.4, focal.y + baseH * 0.22],
+        [focal.x + baseW * 0.29 - px * 0.4, focal.y + baseH * 0.94],
+        [focal.x + baseW * 0.01 - px * 0.4, focal.y + baseH * 0.94]
+      ], theme.monolithA, 4, 6);
+
+      drawGlassWing([
+        [focal.x + baseW * 0.62 - px * 0.7, focal.y + baseH * 0.05],
+        [focal.x + baseW * 0.94 - px * 0.7, focal.y + baseH * 0.16],
+        [focal.x + baseW * 0.86 - px * 0.7, focal.y + baseH * 0.94],
+        [focal.x + baseW * 0.55 - px * 0.7, focal.y + baseH * 0.94]
+      ], theme.monolithB, 4, 6);
+
+      // Sculpted obsidian architectural spine (framed cleanly in central atrium)
+      const spineX = focal.x + baseW * 0.46 - px * 0.55;
+      ctx.fillStyle = theme.monolithDark;
+      ctx.beginPath();
+      ctx.moveTo(spineX - 20, focal.y + baseH * 0.18);
+      ctx.lineTo(spineX + 18, focal.y + baseH * 0.13);
+      ctx.lineTo(spineX + 26, focal.y + baseH * 0.88);
+      ctx.lineTo(spineX - 12, focal.y + baseH * 0.88);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = hexToRgba(theme.beam, 0.35);
+      ctx.beginPath();
+      ctx.moveTo(spineX + 10, focal.y + baseH * 0.14);
+      ctx.lineTo(spineX + 18, focal.y + baseH * 0.13);
+      ctx.lineTo(spineX + 26, focal.y + baseH * 0.88);
+      ctx.lineTo(spineX + 17, focal.y + baseH * 0.88);
+      ctx.closePath();
+      ctx.fill();
+
+      // Suspended glass skybridge & truss deck
+      const bx0 = focal.x + baseW * 0.06 - px * 0.8;
+      const bw = baseW * 0.88;
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+      ctx.fillRect(bx0, bridgeY, bw, 11);
+      ctx.fillStyle = 'rgba(15, 23, 34, 0.14)';
+      ctx.fillRect(bx0, bridgeY + 11, bw, 4);
+      ctx.strokeStyle = theme.beam;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(bx0, bridgeY);
+      ctx.lineTo(bx0 + bw, bridgeY);
+      ctx.stroke();
+
+      // Refracted skylight louvers
+      ctx.strokeStyle = hexToRgba(theme.beam, 0.28);
+      ctx.lineWidth = 1;
+      for (let i = 0; i < 6; i++) {
+        const lx = focal.x + baseW * (0.14 + i * 0.14) - px * 0.6;
+        ctx.beginPath();
+        ctx.moveTo(lx, focal.y + 8);
+        ctx.lineTo(lx - 42, focal.y + baseH * 0.86);
+        ctx.stroke();
+      }
+    } else {
+      // RAIN PIER: Monolithic concrete piers with pilings, trussed shipping cranes, slanted rain
+      const seaY = focal.y + baseH * 0.72 - py * 0.3;
+
+      // Reflective harbor plane with subtle horizontal ripples
+      ctx.fillStyle = 'rgba(174, 191, 202, 0.52)';
+      ctx.fillRect(0, seaY, canvasW, canvasH - seaY);
+      ctx.strokeStyle = 'rgba(15, 23, 34, 0.22)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(0, seaY);
+      ctx.lineTo(canvasW, seaY);
+      ctx.stroke();
+
+      // Pier monolith blocks receding + structural deck caps
+      const piers = [
+        { rx: 0.06, rw: 0.25, rh: 0.34, fill: theme.monolithA },
+        { rx: 0.38, rw: 0.19, rh: 0.27, fill: theme.monolithDark },
+        { rx: 0.66, rw: 0.26, rh: 0.44, fill: theme.monolithB }
+      ];
+      piers.forEach((p, idx) => {
+        const x = focal.x + baseW * p.rx - px * (0.4 + idx * 0.25);
+        const w = baseW * p.rw;
+        const h = baseH * p.rh;
+        ctx.fillStyle = p.fill;
+        ctx.fillRect(x, seaY - h, w, h);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+        ctx.fillRect(x, seaY - h, w, 4);
+        // Vertical concrete seam lines
+        ctx.strokeStyle = 'rgba(15, 23, 34, 0.12)';
+        ctx.lineWidth = 1;
+        for (let k = 1; k < 4; k++) {
+          ctx.beginPath();
+          ctx.moveTo(x + (w * k) / 4, seaY - h);
+          ctx.lineTo(x + (w * k) / 4, seaY);
+          ctx.stroke();
+        }
+        // Water reflection
+        ctx.fillStyle = hexToRgba(p.fill, 0.22);
+        ctx.fillRect(x, seaY + 2, w, h * 0.44);
+      });
+
+      // Crane silhouette boom + exact hoist cable attachment
+      const crX = focal.x + baseW * 0.74 - px * 0.8;
+      const apexX = crX + 18;
+      const apexY = focal.y + baseH * 0.12;
+      const jibTipX = crX - baseW * 0.44;
+      const jibTipY = focal.y + baseH * 0.24;
+      ctx.strokeStyle = theme.monolithDark;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(crX, seaY - baseH * 0.44);
+      ctx.lineTo(apexX, apexY);
+      ctx.lineTo(jibTipX, jibTipY);
+      ctx.stroke();
+
+      const hoistFrac = 0.44;
+      const hoistX = lerp(apexX, jibTipX, hoistFrac);
+      const hoistY = lerp(apexY, jibTipY, hoistFrac);
+      const hookY = seaY - baseH * 0.28;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(apexX, apexY);
+      ctx.lineTo(crX + baseW * 0.14, focal.y + baseH * 0.26);
+      ctx.moveTo(hoistX, hoistY);
+      ctx.lineTo(hoistX, hookY);
+      ctx.stroke();
+      ctx.fillStyle = theme.monolithDark;
+      ctx.fillRect(hoistX - 8, hookY, 16, 8);
+
+      // Maritime beacon pulse
+      ctx.fillStyle = theme.beam;
+      ctx.fillRect(crX + 14, focal.y + baseH * 0.11, 8, 8);
+
+      // Diagonal rain streaks
+      ctx.strokeStyle = 'rgba(12, 122, 150, 0.28)';
+      ctx.lineWidth = 1;
+      stageAnim.rainDrops.forEach(d => {
+        const ry = ((d.y + t * d.spd * motionScale) % 1);
+        const rx = ((d.x - t * d.spd * 0.24 * motionScale) % 1 + 1) % 1;
+        const x = focal.x - 40 + rx * (baseW + 80);
+        const y = focal.y + ry * (baseH + 40);
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x - d.len * 0.28, y + d.len);
+        ctx.stroke();
+      });
+    }
+
+    ctx.restore();
+
+    // Soft bright architectural calibration studio sweep when in Loadout
+    if (stageAnim.viewBlend.loadout > 0.02) {
+      ctx.save();
+      ctx.globalAlpha = stageAnim.viewBlend.loadout * 0.72;
+      const studioGrad = ctx.createRadialGradient(
+        focal.x + focal.w * 0.5,
+        focal.y + focal.h * 0.48,
+        20,
+        focal.x + focal.w * 0.5,
+        focal.y + focal.h * 0.48,
+        Math.max(focal.w, focal.h) * 0.72
+      );
+      studioGrad.addColorStop(0, '#f9fbfd');
+      studioGrad.addColorStop(0.65, 'rgba(235, 240, 245, 0.85)');
+      studioGrad.addColorStop(1, 'rgba(220, 228, 236, 0.35)');
+      ctx.fillStyle = studioGrad;
+      ctx.fillRect(focal.x - 30, 0, canvasW - focal.x + 60, canvasH);
+      ctx.restore();
+    }
+
+    // Floating kinetic shatterpoint prism shards (present in Play & Maps)
+    const shardAlpha = Math.max(stageAnim.viewBlend.play, stageAnim.viewBlend.maps * 0.75);
+    if (shardAlpha > 0.02) {
+      ctx.save();
+      ctx.globalAlpha = shardAlpha;
+      const centerX = focal.x + focal.w * 0.5 - px * 0.9;
+      const centerY = focal.y + focal.h * 0.47 - py * 0.9;
+      const minDim = Math.min(focal.w, focal.h);
+
+      // Central convergence octahedron
+      const octR = minDim * (0.115 + launchBoost * 0.04);
+      const octRot = t * (0.45 + launchBoost * 3.0) * motionScale;
+      ctx.save();
+      ctx.translate(centerX, centerY);
+      ctx.rotate(octRot * 0.35);
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
+      ctx.strokeStyle = 'rgba(15, 23, 34, 0.42)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(0, -octR);
+      ctx.lineTo(octR * 0.78, 0);
+      ctx.lineTo(0, octR);
+      ctx.lineTo(-octR * 0.78, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Inner split facet
+      ctx.fillStyle = hexToRgba(theme.beam, 0.16 + launchBoost * 0.3);
+      ctx.beginPath();
+      ctx.moveTo(0, -octR);
+      ctx.lineTo(octR * 0.78, 0);
+      ctx.lineTo(0, octR * 0.2);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = theme.beam;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(0, -octR * 1.35);
+      ctx.lineTo(0, octR * 1.35);
+      ctx.stroke();
+      ctx.restore();
+
+      // Orbiting fractured glass shards
+      stageAnim.shards.forEach(s => {
+        const a = s.angle + t * s.speed * (1 + launchBoost * 2.4) * motionScale;
+        const rad = minDim * s.radius * (1 + launchBoost * 0.35);
+        const sx = centerX + Math.cos(a) * rad * 1.25 - px * s.depth;
+        const sy = centerY + Math.sin(a) * rad * 0.65 - py * s.depth;
+
+        ctx.save();
+        ctx.translate(sx, sy);
+        ctx.rotate(a * 1.3);
+        ctx.fillStyle = s.depth > 0.8 ? 'rgba(255, 255, 255, 0.85)' : hexToRgba(theme.monolithDark, 0.16);
+        ctx.strokeStyle = s.depth > 0.8 ? hexToRgba(theme.beam, 0.45) : 'rgba(15, 23, 34, 0.24)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(0, -s.size * 0.6);
+        ctx.lineTo(s.size * 0.45, s.size * 0.1);
+        ctx.lineTo(-s.size * 0.2, s.size * 0.55);
+        if (s.sides === 4) ctx.lineTo(-s.size * 0.52, -s.size * 0.12);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      // Live Reticle aligned to center
+      drawReticle(centerX, centerY, 16 + launchBoost * 10, theme.beam, state.settings.reticle);
+
+      ctx.restore();
+    }
+  }
+
+  /* ---------- PLAY VIEW: 3 DIEGETIC SQUAD FORMATION NODES ---------- */
+  function drawSquadFormationNodes(map, focal, alpha, motionScale) {
+    if (alpha <= 0.02) return;
+    const t = stageAnim.time;
+    const theme = map.theme;
+    const cx = focal.x + focal.w * 0.5 - stageAnim.mouseX * 14 * motionScale;
+    const cy = focal.y + focal.h * 0.47 - stageAnim.mouseY * 9 * motionScale;
+    const minDim = Math.min(focal.w, focal.h);
+
+    const offsets = [
+      { x: -minDim * 0.34, y: -minDim * 0.17 },
+      { x: minDim * 0.33, y: -minDim * 0.11 },
+      { x: -minDim * 0.26, y: minDim * 0.21 }
+    ];
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+
+    state.squad.forEach((member, idx) => {
+      const off = offsets[idx];
+      const bob = Math.sin(t * 1.9 + idx * 2.1) * 4 * motionScale;
+      const nx = cx + off.x;
+      const ny = cy + off.y + bob;
+      const pulse = stageAnim.squadPulse[member.id] || 0;
+
+      // Precision sightline to center convergence prism when ready
+      if (member.ready) {
+        ctx.strokeStyle = hexToRgba(theme.beam, 0.38 + pulse * 0.45);
+        ctx.lineWidth = 1.2;
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        ctx.moveTo(nx, ny);
+        ctx.lineTo(cx, cy);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Shock diamond pulse on state toggle
+      if (pulse > 0.01) {
+        const pr = 12 + (1 - pulse) * 34;
+        ctx.strokeStyle = hexToRgba(theme.beam, pulse * 0.7);
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(nx, ny - pr);
+        ctx.lineTo(nx + pr, ny);
+        ctx.lineTo(nx, ny + pr);
+        ctx.lineTo(nx - pr, ny);
+        ctx.closePath();
+        ctx.stroke();
+      }
+
+      // Node diamond
+      const r = member.ready ? 9 : 7;
+      ctx.fillStyle = member.ready ? theme.beam : 'rgba(247, 249, 251, 0.94)';
+      ctx.strokeStyle = member.ready ? '#ffffff' : 'rgba(15, 23, 34, 0.72)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(nx, ny - r);
+      ctx.lineTo(nx + r, ny);
+      ctx.lineTo(nx, ny + r);
+      ctx.lineTo(nx - r, ny);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Protected localized mineral scrim backing for guaranteed readability over dark monoliths
+      ctx.font = '700 11px "Barlow Condensed", "Bahnschrift", sans-serif';
+      const labelW = ctx.measureText(member.name).width;
+      const tagX = nx + 13;
+      const tagY = ny - 9;
+      const tagW = labelW + 10;
+      const tagH = 18;
+      ctx.fillStyle = 'rgba(247, 249, 251, 0.92)';
+      ctx.fillRect(tagX, tagY, tagW, tagH);
+      ctx.strokeStyle = member.ready ? hexToRgba(theme.beam, 0.5) : 'rgba(15, 23, 34, 0.24)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(tagX, tagY, tagW, tagH);
+
+      ctx.fillStyle = member.ready ? '#0f1722' : '#3a4758';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(member.name, tagX + 5, ny + 0.5);
+    });
+
+    ctx.restore();
+  }
+
+  /* ---------- MAPS VIEW: ARCHITECTURAL FLOORPLAN SCHEMATIC ---------- */
+  function drawMapSchematic(map, focal, alpha, motionScale) {
+    if (alpha <= 0.02) return;
+    const t = stageAnim.time;
+    const theme = map.theme;
+    const cx = focal.x + focal.w * 0.48 - stageAnim.mouseX * 10 * motionScale;
+    const cy = focal.y + focal.h * 0.48 - stageAnim.mouseY * 6 * motionScale;
+    const scale = Math.min(focal.w, focal.h) * 0.34;
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.translate(cx, cy);
+
+    // Subtle isometric rotation
+    const isoTilt = Math.sin(t * 0.35 * motionScale) * 0.08;
+    ctx.transform(1, isoTilt, -0.32, 0.62, 0, 0);
+
+    // Blueprint ground plate
+    ctx.fillStyle = 'rgba(247, 249, 251, 0.76)';
+    ctx.strokeStyle = 'rgba(15, 23, 34, 0.32)';
+    ctx.lineWidth = 1.5;
+    ctx.fillRect(-scale, -scale * 0.72, scale * 2, scale * 1.44);
+    ctx.strokeRect(-scale, -scale * 0.72, scale * 2, scale * 1.44);
+
+    // Architectural walls distinct per map
+    ctx.fillStyle = 'rgba(15, 23, 34, 0.14)';
+    ctx.strokeStyle = '#0f1722';
+    ctx.lineWidth = 2;
+
+    if (map.id === 'foundry') {
+      const blocks = [
+        [-0.78, -0.5, 0.42, 0.35],
+        [-0.2, -0.56, 0.4, 0.24],
+        [0.36, -0.42, 0.44, 0.48],
+        [-0.65, 0.14, 0.55, 0.36],
+        [0.08, 0.18, 0.52, 0.32]
+      ];
+      blocks.forEach(([x, y, w, h]) => {
+        ctx.fillRect(x * scale, y * scale, w * scale, h * scale);
+        ctx.strokeRect(x * scale, y * scale, w * scale, h * scale);
+      });
+    } else if (map.id === 'glass-atrium') {
+      // Symmetric tiered atrium plaza
+      const blocks = [
+        [-0.76, -0.48, 0.32, 0.96],
+        [0.44, -0.48, 0.32, 0.96],
+        [-0.24, -0.24, 0.48, 0.48]
+      ];
+      blocks.forEach(([x, y, w, h]) => {
+        ctx.fillRect(x * scale, y * scale, w * scale, h * scale);
+        ctx.strokeRect(x * scale, y * scale, w * scale, h * scale);
+      });
+      // Diagonal skybridges
+      ctx.strokeStyle = theme.beam;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(-0.44 * scale, -0.42 * scale);
+      ctx.lineTo(0.44 * scale, 0.42 * scale);
+      ctx.moveTo(-0.44 * scale, 0.42 * scale);
+      ctx.lineTo(0.44 * scale, -0.42 * scale);
+      ctx.stroke();
+    } else {
+      // Rain Pier long parallel piers
+      const blocks = [
+        [-0.86, -0.56, 1.72, 0.28],
+        [-0.86, 0.24, 1.72, 0.3],
+        [-0.52, -0.14, 0.32, 0.24],
+        [0.18, -0.14, 0.36, 0.24]
+      ];
+      blocks.forEach(([x, y, w, h]) => {
+        ctx.fillRect(x * scale, y * scale, w * scale, h * scale);
+        ctx.strokeRect(x * scale, y * scale, w * scale, h * scale);
+      });
+    }
+
+    ctx.restore();
+
+    // Upright crisp objective beacons A & B projected from isometric plane
+    const sites = [
+      { lx: -0.62 * scale, ly: -0.02 * scale, lbl: 'A' },
+      { lx: 0.62 * scale, ly: 0.02 * scale, lbl: 'B' }
+    ];
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    sites.forEach(s => {
+      const sx = cx + s.lx - 0.32 * s.ly;
+      const sy = cy + isoTilt * s.lx + 0.62 * s.ly;
+      ctx.fillStyle = theme.beam;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy - 13);
+      ctx.lineTo(sx + 13, sy);
+      ctx.lineTo(sx, sy + 13);
+      ctx.lineTo(sx - 13, sy);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 12px "Barlow Condensed", "Bahnschrift", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(s.lbl, sx, sy + 0.5);
+    });
+    ctx.restore();
+  }
+
+  /* ---------- LOADOUT VIEW: LIVE ANIMATED WEAPON & GADGET CENTERPIECE ---------- */
+  function drawLoadoutCenterpiece(map, focal, alpha, motionScale) {
+    if (alpha <= 0.02) {
+      hitBounds.weapon = { x: 0, y: 0, w: 0, h: 0 };
+      hitBounds.gadget = { x: 0, y: 0, w: 0, h: 0 };
+      return;
+    }
+
+    const t = stageAnim.time;
+    const theme = map.theme;
+    const swapT = Math.min(1, stageAnim.modelSwap);
+    const easeSwap = 1 - Math.pow(1 - swapT, 3);
+    const inspectingGadget = state.inspectedType === 'gadget';
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+
+    // Clean architectural calibration backing plate inside focal space
+    const padX = focal.x + focal.w * 0.5;
+    const padY = focal.y + focal.h * 0.52;
+    const px = stageAnim.mouseX * 14 * motionScale;
+    const py = stageAnim.mouseY * 10 * motionScale;
+
+    // Precision architectural calibration grid lines behind centerpiece
+    ctx.strokeStyle = 'rgba(15, 23, 34, 0.075)';
+    ctx.lineWidth = 1;
+    const gridR = Math.min(focal.w * 0.44, focal.h * 0.48);
+    ctx.beginPath();
+    ctx.moveTo(padX - gridR * 1.15, padY);
+    ctx.lineTo(padX + gridR * 1.15, padY);
+    ctx.moveTo(padX, padY - gridR * 0.88);
+    ctx.lineTo(padX, padY + gridR * 0.88);
+    ctx.stroke();
+
+    // Scale tick marks along horizontal calibration axis
+    for (let i = -6; i <= 6; i++) {
+      if (i === 0) continue;
+      const tx = padX + i * (gridR * 0.18);
+      ctx.beginPath();
+      ctx.moveTo(tx, padY - 4);
+      ctx.lineTo(tx, padY + 4);
+      ctx.stroke();
+    }
+
+    // Determine layout of Weapon vs Gadget (smoothly emphasize whichever is inspected!)
+    const wScaleBase = Math.min(focal.w / 510, focal.h / 235);
+    const weaponScale = wScaleBase * (inspectingGadget ? 0.58 : 0.98) * (0.94 + easeSwap * 0.06);
+    const weaponCx = padX + (inspectingGadget ? -focal.w * 0.23 : -focal.w * 0.09) - px * 0.6;
+    const weaponCy = padY + (inspectingGadget ? focal.h * 0.05 : 0) - py * 0.45 + Math.sin(t * 1.8) * 3 * motionScale;
+
+    const gScaleBase = Math.min(focal.w / 470, focal.h / 245);
+    const gadgetScale = gScaleBase * (inspectingGadget ? 1.18 : 0.72) * (0.92 + easeSwap * 0.08);
+    const gadgetCx = padX + (inspectingGadget ? focal.w * 0.25 : focal.w * 0.36) - px * 0.8;
+    const gadgetCy = padY + (inspectingGadget ? -focal.h * 0.02 : focal.h * 0.14) - py * 0.6 + Math.cos(t * 2.0) * 3.5 * motionScale;
+
+    // Subtle coupling tether line between primary & gadget
+    ctx.strokeStyle = 'rgba(15, 23, 34, 0.14)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(weaponCx + 90 * weaponScale, weaponCy + 24 * weaponScale);
+    ctx.lineTo(gadgetCx - 38 * gadgetScale, gadgetCy);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Exact per-weapon projected hit bounds for honest hover outlines & direct Canvas clicking
+    const weaponLocalBounds = state.inspectedWeaponId === 'shard-4'
+      ? { minX: -184, maxX: 194, minY: -54, maxY: 68 }
+      : state.inspectedWeaponId === 'kite-12'
+        ? { minX: -138, maxX: 138, minY: -38, maxY: 76 }
+        : { minX: -168, maxX: 188, minY: -46, maxY: 68 };
+    hitBounds.weapon = {
+      x: weaponCx + weaponLocalBounds.minX * weaponScale,
+      y: weaponCy + weaponLocalBounds.minY * weaponScale,
+      w: (weaponLocalBounds.maxX - weaponLocalBounds.minX) * weaponScale,
+      h: (weaponLocalBounds.maxY - weaponLocalBounds.minY) * weaponScale
+    };
+
+    const gbS = 112 * gadgetScale;
+    hitBounds.gadget = { x: gadgetCx - gbS * 0.5, y: gadgetCy - gbS * 0.5, w: gbS, h: gbS };
+
+    // Live stage drop-zone frame highlight while dragging an armory card
+    if (dragState.started) {
+      const pad = 10;
+      const dropColor = dragState.overStage ? theme.beam : 'rgba(15, 23, 34, 0.28)';
+      if (dragState.overStage) {
+        ctx.fillStyle = hexToRgba(theme.beam, 0.06);
+        ctx.fillRect(focal.x + pad, focal.y + pad, focal.w - pad * 2, focal.h - pad * 2);
+      }
+      drawCornerBrackets(focal.x + pad, focal.y + pad, focal.w - pad * 2, focal.h - pad * 2, 22, dropColor, dragState.overStage ? 2.4 : 1.5);
+    }
+
+    // Draw Hover Outline Brackets (Affordance Honesty)
+    if (state.hoveredPart === 'weapon') {
+      drawCornerBrackets(hitBounds.weapon.x - 6, hitBounds.weapon.y - 6, hitBounds.weapon.w + 12, hitBounds.weapon.h + 12, 16, theme.beam, 2);
+    }
+    if (state.hoveredPart === 'gadget') {
+      drawCornerBrackets(hitBounds.gadget.x - 6, hitBounds.gadget.y - 6, hitBounds.gadget.w + 12, hitBounds.gadget.h + 12, 14, theme.beam, 2);
+    }
+
+    // Draw Weapon Assembly
+    ctx.save();
+    ctx.globalAlpha = alpha * (inspectingGadget ? 0.4 : 1.0);
+    drawWeaponModel(state.inspectedWeaponId, weaponCx, weaponCy, weaponScale, theme, easeSwap, t);
+    ctx.restore();
+
+    // Draw Gadget Assembly + crisp companion callout label
+    ctx.save();
+    ctx.globalAlpha = alpha * (inspectingGadget ? 1.0 : 0.88);
+    drawGadgetModel(state.inspectedGadgetId, gadgetCx, gadgetCy, gadgetScale, theme, t);
+    const activeGadgetObj = getGadget(state.inspectedGadgetId);
+    ctx.font = '700 11px "Barlow Condensed", sans-serif';
+    ctx.fillStyle = inspectingGadget ? theme.beam : 'rgba(15, 23, 34, 0.58)';
+    ctx.textAlign = 'center';
+    ctx.fillText(activeGadgetObj.name, gadgetCx, gadgetCy + 58 * gadgetScale);
+    ctx.restore();
+
+    // Draw Ejected Ballistic Casings / Kinetic Particles
+    stageAnim.casings.forEach(c => {
+      ctx.save();
+      ctx.translate(c.x, c.y);
+      ctx.rotate(c.rot);
+      ctx.globalAlpha = Math.max(0, c.life);
+      ctx.fillStyle = c.color;
+      ctx.fillRect(-4, -1.6, 8, 3.2);
+      ctx.restore();
+    });
+
+    // Lock-in confirmation geometric pulse
+    if (stageAnim.lockFlash > 0.01) {
+      const f = stageAnim.lockFlash;
+      const box = inspectingGadget ? hitBounds.gadget : hitBounds.weapon;
+      const expand = (1 - f) * 26;
+      drawCornerBrackets(
+        box.x - expand,
+        box.y - expand,
+        box.w + expand * 2,
+        box.h + expand * 2,
+        22,
+        hexToRgba(theme.beam, f * 0.9),
+        2.5
+      );
+    }
+
+    ctx.restore();
+  }
+
+  function drawWeaponModel(weaponId, cx, cy, scale, theme, easeSwap, t) {
+    const recoilKick = stageAnim.recoil * 16 * stageAnim.recoilForce;
+    const recoilPitch = -stageAnim.recoil * 0.048 * stageAnim.recoilForce;
+    const assembleOffset = (1 - easeSwap) * 24;
+
+    ctx.save();
+    ctx.translate(cx - recoilKick + assembleOffset * 0.4, cy);
+    ctx.rotate(recoilPitch + stageAnim.mouseX * 0.025);
+    ctx.scale(scale, scale);
+
+    // Subtle crisp architectural floor shadow plane beneath weapon
+    ctx.fillStyle = 'rgba(15, 23, 34, 0.08)';
+    ctx.beginPath();
+    ctx.moveTo(-150, 74);
+    ctx.lineTo(155, 74);
+    ctx.lineTo(138, 82);
+    ctx.lineTo(-162, 82);
+    ctx.closePath();
+    ctx.fill();
+
+    // Palette for machined titanium / obsidian ballistic hardware with directional metallic shading
+    const metalGrad = ctx.createLinearGradient(0, -28, 0, 26);
+    metalGrad.addColorStop(0, '#ffffff');
+    metalGrad.addColorStop(0.48, '#edf2f7');
+    metalGrad.addColorStop(1, '#c8d4e0');
+    const metalLight = metalGrad;
+    const metalMid = '#c7d2de';
+    const metalShade = '#8293a6';
+    const obsidian = '#131c29';
+    const obsidianMid = '#253347';
+    const accent = theme.beam;
+
+    const drawPoly = (pts, fill, stroke = '#0f1722', lw = 1.35) => {
+      ctx.beginPath();
+      ctx.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+      ctx.closePath();
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+    };
+
+    const drawRailNotches = (xStart, xEnd, y) => {
+      ctx.fillStyle = obsidian;
+      for (let rx = xStart; rx < xEnd; rx += 9) {
+        ctx.fillRect(rx, y - 3, 5, 3);
+      }
+    };
+
+    const drawTriggerGuard = (tx, ty) => {
+      ctx.strokeStyle = obsidian;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(tx, ty);
+      ctx.lineTo(tx + 4, ty + 14);
+      ctx.lineTo(tx + 24, ty + 14);
+      ctx.lineTo(tx + 28, ty);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(tx + 14, ty + 1);
+      ctx.lineTo(tx + 11, ty + 10);
+      ctx.stroke();
+    };
+
+    if (weaponId === 'vex-9') {
+      // === VEX-9 CARBINE (Precision Kinetic Burst Rifle) ===
+      // Stock
+      drawPoly([[-162, -4], [-96, -12], [-96, 18], [-156, 30], [-166, 20]], obsidianMid);
+      drawPoly([[-154, -2], [-104, -8], [-104, 5], [-154, 12]], metalMid);
+
+      // Pistol Grip
+      drawPoly([[-56, 16], [-32, 16], [-44, 62], [-66, 58]], obsidian);
+      drawPoly([[-52, 22], [-39, 22], [-47, 54], [-58, 52]], obsidianMid, null);
+
+      // Angled Magazine
+      drawPoly([[4, 18], [32, 18], [46, 66], [18, 66]], obsidian);
+      drawPoly([[12, 24], [24, 24], [34, 58], [22, 58]], accent, null);
+
+      // Lower Receiver + Trigger Guard
+      drawPoly([[-98, 2], [68, 2], [78, 18], [-98, 18]], obsidian);
+      drawTriggerGuard(-34, 17);
+
+      // Upper Machined Titanium Receiver (slides crisply on assemble)
+      ctx.save();
+      ctx.translate(-assembleOffset * 0.45, -assembleOffset * 0.25);
+      drawPoly([[-102, -22], [76, -22], [92, -10], [82, 5], [-102, 5]], metalLight);
+      drawPoly([[-96, -10], [76, -10], [82, 5], [-96, 5]], metalMid, null);
+      drawRailNotches(-92, 68, -22);
+      // Serial micro-marking
+      ctx.font = '800 10px "Barlow Condensed", sans-serif';
+      ctx.fillStyle = 'rgba(15, 23, 34, 0.48)';
+      ctx.textAlign = 'left';
+      ctx.fillText('09', -88, -11);
+      // Reciprocating bolt carrier
+      const boltX = -32 - stageAnim.recoil * 24;
+      drawPoly([[boltX, -14], [boltX + 34, -14], [boltX + 30, -2], [boltX - 4, -2]], obsidian);
+      drawPoly([[boltX + 6, -11], [boltX + 24, -11], [boltX + 22, -5], [boltX + 4, -5]], '#dc2f1f', null);
+      ctx.restore();
+
+      // Forward Shroud & Vented Barrel Assembly
+      drawPoly([[72, -16], [148, -14], [156, -2], [146, 10], [72, 12]], obsidianMid);
+      drawPoly([[84, -12], [142, -11], [146, -4], [84, -4]], metalLight);
+      for (let v = 0; v < 4; v++) {
+        ctx.fillStyle = obsidian;
+        ctx.fillRect(92 + v * 12, 1, 7, 4);
+      }
+      // Barrel & Compensator
+      drawPoly([[152, -9], [182, -9], [186, -5], [186, 2], [182, 5], [152, 5]], obsidian);
+      ctx.fillStyle = accent;
+      ctx.fillRect(166, -7, 4, 10);
+      ctx.fillRect(174, -7, 4, 10);
+
+      // Prism Holo Optic (slight vertical assemble slide)
+      ctx.save();
+      ctx.translate(0, -assembleOffset * 0.55);
+      drawPoly([[-44, -22], [18, -22], [10, -44], [-34, -44]], obsidian);
+      drawPoly([[-28, -40], [4, -40], [8, -26], [-32, -26]], hexToRgba(accent, 0.24), accent, 1.4);
+      // Animated optic scan gleam
+      const gleamX = -26 + ((t * 36) % 30);
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(gleamX, -39);
+      ctx.lineTo(gleamX - 5, -27);
+      ctx.stroke();
+      ctx.restore();
+
+      // Muzzle flash on fire
+      if (stageAnim.muzzleFlash > 0.04) {
+        drawMuzzleFracture(192, -2, stageAnim.muzzleFlash, accent, 1.0);
+      }
+    } else if (weaponId === 'shard-4') {
+      // === SHARD-4 RAIL (Twin-Rail Electromagnetic Marksman) ===
+      // Heavy Buttstock & Capacitor Cell
+      drawPoly([[-178, -6], [-104, -14], [-104, 24], [-172, 34], [-182, 18]], obsidian);
+      drawPoly([[-164, 0], [-116, -5], [-116, 14], [-164, 20]], metalMid);
+      // Glowing capacitor cells
+      for (let i = 0; i < 3; i++) {
+        ctx.fillStyle = accent;
+        ctx.fillRect(-152 + i * 12, 3, 7, 9);
+      }
+
+      // Grip & Trigger Guard
+      drawPoly([[-74, 20], [-48, 20], [-58, 64], [-80, 60]], obsidian);
+      drawTriggerGuard(-48, 21);
+
+      // Main Breech Housing
+      drawPoly([[-108, -24], [18, -24], [32, -10], [26, 22], [-108, 22]], metalLight);
+      drawPoly([[-100, -4], [24, -4], [26, 22], [-100, 22]], metalMid, null);
+      drawPoly([[-82, -16], [-18, -16], [-12, -2], [-82, -2]], obsidian);
+      drawRailNotches(-100, 12, -24);
+      ctx.font = '800 10px "Barlow Condensed", sans-serif';
+      ctx.fillStyle = 'rgba(15, 23, 34, 0.45)';
+      ctx.textAlign = 'left';
+      ctx.fillText('04', -96, 14);
+
+      // Twin Parallel Magnetic Accelerator Rails (open luminous center gap!)
+      ctx.save();
+      ctx.translate(assembleOffset * 0.5, 0);
+      // Upper rail with magnetic coil notches
+      drawPoly([[18, -21], [186, -17], [192, -9], [18, -7]], metalLight);
+      for (let c = 0; c < 6; c++) {
+        ctx.fillStyle = obsidianMid;
+        ctx.fillRect(36 + c * 24, -17, 10, 4);
+      }
+      // Lower rail
+      drawPoly([[18, 2], [176, 4], [182, 12], [18, 15]], obsidianMid);
+      // Open magnetic gap energy pulse traveling down rails
+      const pulseX = 24 + ((t * 170) % 154);
+      ctx.fillStyle = hexToRgba(accent, 0.22);
+      ctx.fillRect(20, -6, 162, 8);
+      ctx.fillStyle = accent;
+      ctx.fillRect(pulseX, -5, 22, 6);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(pulseX + 6, -3, 10, 2);
+
+      // Folded Bipod Spur
+      drawPoly([[72, 14], [134, 22], [132, 28], [68, 20]], metalShade);
+      ctx.restore();
+
+      // Long-Range Dual-Objective Prism Scope
+      ctx.save();
+      ctx.translate(0, -assembleOffset * 0.6);
+      drawPoly([[-58, -24], [-44, -24], [-44, -34], [-58, -34]], obsidian);
+      drawPoly([[0, -24], [14, -24], [14, -34], [0, -34]], obsidian);
+      drawPoly([[-84, -48], [44, -48], [56, -52], [56, -30], [44, -34], [-84, -34]], obsidian);
+      drawPoly([[-72, -45], [38, -45], [38, -37], [-72, -37]], metalMid, null);
+      // Objective glass lens highlight
+      ctx.fillStyle = accent;
+      ctx.fillRect(52, -49, 4, 16);
+      ctx.restore();
+
+      // Hyper-velocity rail beam discharge
+      if (stageAnim.muzzleFlash > 0.04) {
+        drawMuzzleFracture(196, -2, stageAnim.muzzleFlash, accent, 1.75);
+        ctx.strokeStyle = hexToRgba(accent, stageAnim.muzzleFlash * 0.85);
+        ctx.lineWidth = 4 * stageAnim.muzzleFlash;
+        ctx.beginPath();
+        ctx.moveTo(192, -2);
+        ctx.lineTo(360, -2);
+        ctx.stroke();
+      }
+    } else {
+      // === KITE-12 VECTOR (Ultra-Compact Rapid Flank SMG) ===
+      // Skeletonized Folding Wire Stock
+      drawPoly([[-136, -6], [-72, -12], [-72, -4], [-128, 2], [-128, 18], [-72, 10], [-72, 18], [-136, 26]], obsidianMid);
+
+      // Compact Rear Grip & Trigger Guard
+      drawPoly([[-54, 16], [-30, 16], [-38, 56], [-60, 52]], obsidian);
+      drawTriggerGuard(-30, 16);
+
+      // Forward-Swept Vector Shroud & Steep Magwell
+      drawPoly([[-76, -20], [66, -20], [82, -6], [70, 26], [34, 26], [24, 16], [-76, 16]], metalLight);
+      drawPoly([[-70, -4], [74, -4], [70, 26], [34, 26], [24, 16], [-70, 16]], metalMid, null);
+      drawRailNotches(-68, 56, -20);
+      ctx.font = '800 10px "Barlow Condensed", sans-serif';
+      ctx.fillStyle = 'rgba(15, 23, 34, 0.45)';
+      ctx.textAlign = 'left';
+      ctx.fillText('12', -62, 10);
+
+      // High-Angle Extended SMG Magazine
+      drawPoly([[38, 24], [64, 24], [52, 74], [26, 70]], obsidian);
+      drawPoly([[43, 30], [56, 30], [47, 64], [35, 62]], accent, null);
+
+      // Rapid Reciprocating Side Bolt
+      const boltX = -16 - stageAnim.recoil * 18;
+      drawPoly([[boltX, -15], [boltX + 26, -15], [boltX + 22, -5], [boltX - 4, -5]], obsidian);
+
+      // Stubby Integral Compensator & Suppressor Block
+      drawPoly([[74, -14], [128, -14], [134, -8], [134, 6], [128, 10], [74, 10]], obsidian);
+      ctx.fillStyle = '#dc2f1f';
+      ctx.fillRect(104, -10, 16, 4);
+
+      // Minimalist Micro-Reflex Prism Sight
+      ctx.save();
+      ctx.translate(0, -assembleOffset * 0.45);
+      drawPoly([[-22, -20], [16, -20], [12, -36], [-16, -36]], obsidian);
+      ctx.fillStyle = accent;
+      ctx.fillRect(-6, -31, 6, 6);
+      ctx.restore();
+
+      if (stageAnim.muzzleFlash > 0.04) {
+        drawMuzzleFracture(140, -3, stageAnim.muzzleFlash, '#dc2f1f', 0.85);
+      }
+    }
+
+    // Technical datum reference callout tick
+    ctx.strokeStyle = 'rgba(15, 23, 34, 0.28)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(-160, 78);
+    ctx.lineTo(175, 78);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawMuzzleFracture(x, y, power, color, scale) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale * (0.65 + power * 0.6), scale * (0.65 + power * 0.6));
+    ctx.globalAlpha = Math.min(1, power * 1.15);
+
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(54, -14);
+    ctx.lineTo(28, -3);
+    ctx.lineTo(68, 0);
+    ctx.lineTo(28, 3);
+    ctx.lineTo(54, 14);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(36, -5);
+    ctx.lineTo(44, 0);
+    ctx.lineTo(36, 5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawGadgetModel(gadgetId, cx, cy, scale, theme, t) {
+    const pulse = stageAnim.gadgetPulse;
+    const accent = theme.beam;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(scale, scale);
+
+    // Subtle orbit reference diamond
+    ctx.strokeStyle = 'rgba(15, 23, 34, 0.16)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(0, -48);
+    ctx.lineTo(48, 0);
+    ctx.lineTo(0, 48);
+    ctx.lineTo(-48, 0);
+    ctx.closePath();
+    ctx.stroke();
+
+    if (gadgetId === 'prism-decoy') {
+      // Rotating multi-faceted crystal prism + holographic echo
+      const rot = t * 0.9;
+      const split = 12 + pulse * 26;
+
+      // Echo silhouette
+      ctx.save();
+      ctx.translate(split, -split * 0.35);
+      ctx.strokeStyle = hexToRgba(accent, 0.45 + pulse * 0.45);
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(0, -34);
+      ctx.lineTo(24, 0);
+      ctx.lineTo(0, 34);
+      ctx.lineTo(-24, 0);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.restore();
+
+      // Primary solid prism
+      ctx.save();
+      ctx.rotate(Math.sin(rot) * 0.18);
+      ctx.fillStyle = '#f7f9fb';
+      ctx.strokeStyle = '#0f1722';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(0, -36);
+      ctx.lineTo(26, 0);
+      ctx.lineTo(0, 36);
+      ctx.lineTo(-26, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = hexToRgba(accent, 0.22 + pulse * 0.4);
+      ctx.beginPath();
+      ctx.moveTo(0, -36);
+      ctx.lineTo(26, 0);
+      ctx.lineTo(0, 6);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#141d2a';
+      ctx.beginPath();
+      ctx.moveTo(-26, 0);
+      ctx.lineTo(0, 6);
+      ctx.lineTo(0, 36);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    } else if (gadgetId === 'pulse-anchor') {
+      // Twin magnetic octagonal rings + kinetic core
+      const spread = 1 + pulse * 0.32;
+      const rot = t * 1.1;
+
+      const drawHex = (r, rAngle, stroke, fill) => {
+        ctx.save();
+        ctx.rotate(rAngle);
+        ctx.beginPath();
+        for (let i = 0; i < 6; i++) {
+          const a = (i / 6) * Math.PI * 2;
+          const x = Math.cos(a) * r;
+          const y = Math.sin(a) * r;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+        if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 2; ctx.stroke(); }
+        ctx.restore();
+      };
+
+      drawHex(34 * spread, rot * 0.5, '#0f1722', 'rgba(247, 249, 251, 0.72)');
+      drawHex(22 * (2 - spread * 0.85), -rot * 0.9, accent, 'rgba(20, 29, 42, 0.9)');
+
+      // Core beacon
+      ctx.fillStyle = accent;
+      ctx.fillRect(-6, -6, 12, 12);
+
+      // Tether shockwave lines on trigger
+      if (pulse > 0.05) {
+        ctx.strokeStyle = hexToRgba(accent, pulse);
+        ctx.lineWidth = 1.6;
+        for (let i = 0; i < 4; i++) {
+          const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a) * 14, Math.sin(a) * 14);
+          ctx.lineTo(Math.cos(a) * (40 + (1 - pulse) * 28), Math.sin(a) * (40 + (1 - pulse) * 28));
+          ctx.stroke();
+        }
+      }
+    } else {
+      // BREACH LENS: Hexagonal acoustic aperture emitter
+      const iris = 0.25 + (Math.sin(t * 2.2) * 0.5 + 0.5) * 0.35 + pulse * 0.6;
+
+      // Outer armored casing
+      ctx.fillStyle = '#141d2a';
+      ctx.strokeStyle = '#0f1722';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        const x = Math.cos(a) * 35;
+        const y = Math.sin(a) * 35;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // 6 interlocking machined blades
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2 + iris * 0.35;
+        ctx.save();
+        ctx.rotate(a);
+        ctx.fillStyle = '#e4ebf2';
+        ctx.strokeStyle = '#0f1722';
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.moveTo(8 + iris * 7, -6);
+        ctx.lineTo(29, -9);
+        ctx.lineTo(29, 7);
+        ctx.lineTo(10 + iris * 7, 5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Vermilion acoustic core
+      ctx.fillStyle = '#dc2f1f';
+      ctx.beginPath();
+      ctx.moveTo(0, -(8 + iris * 5));
+      ctx.lineTo(8 + iris * 5, 0);
+      ctx.lineTo(0, 8 + iris * 5);
+      ctx.lineTo(-(8 + iris * 5), 0);
+      ctx.closePath();
+      ctx.fill();
+
+      // Expanding acoustic shock octagon
+      if (pulse > 0.04) {
+        const sr = 38 + (1 - pulse) * 34;
+        ctx.strokeStyle = hexToRgba('#dc2f1f', pulse * 0.85);
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let i = 0; i < 6; i++) {
+          const a = (i / 6) * Math.PI * 2;
+          const x = Math.cos(a) * sr;
+          const y = Math.sin(a) * sr;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        ctx.stroke();
+      }
+    }
+
+    ctx.restore();
+  }
+
+  /* =========================================================
+     MAIN ANIMATION LOOP (60FPS, INTERRUPTIBLE TRANSITIONS)
+     ========================================================= */
+  let lastTime = performance.now();
+
+  function tick(now) {
+    const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+    lastTime = now;
+
+    const motionScale = state.settings.reducedMotion ? 0.12 : 1.0;
+    stageAnim.time += dt;
+
+    // Smooth parallax interpolation
+    const mouseSmooth = 1 - Math.exp(-dt * 9);
+    stageAnim.mouseX = lerp(stageAnim.mouseX, stageAnim.targetMouseX, mouseSmooth);
+    stageAnim.mouseY = lerp(stageAnim.mouseY, stageAnim.targetMouseY, mouseSmooth);
+
+    // Smooth interruptible 190ms view blends
+    const viewRate = 1 - Math.exp(-dt * 15);
+    VIEW_ORDER.forEach(v => {
+      stageAnim.viewBlend[v] = lerp(stageAnim.viewBlend[v], state.view === v ? 1 : 0, viewRate);
+    });
+
+    stageAnim.mapMorph = Math.min(1, stageAnim.mapMorph + dt * 5.2);
+    stageAnim.modelSwap = Math.min(1, stageAnim.modelSwap + dt * 5.4);
+    stageAnim.lockFlash = Math.max(0, stageAnim.lockFlash - dt * 2.8);
+    stageAnim.gadgetPulse = Math.max(0, stageAnim.gadgetPulse - dt * 1.9);
+    stageAnim.muzzleFlash = Math.max(0, stageAnim.muzzleFlash - dt * 11);
+
+    Object.keys(stageAnim.squadPulse).forEach(k => {
+      stageAnim.squadPulse[k] = Math.max(0, stageAnim.squadPulse[k] - dt * 2.4);
+    });
+
+    // Weapon burst fire queue + spring recoil recovery
+    if (stageAnim.fireQueue > 0) {
+      stageAnim.fireTimer -= dt;
+      if (stageAnim.fireTimer <= 0) {
+        stageAnim.fireQueue -= 1;
+        stageAnim.fireTimer = stageAnim.fireInterval;
+        stageAnim.recoil = Math.min(1.3, stageAnim.recoil + 0.85);
+        stageAnim.muzzleFlash = 1.0;
+
+        // Spawn ballistic casing particle from weapon breech
+        const wb = hitBounds.weapon;
+        if (wb.w > 0) {
+          stageAnim.casings.push({
+            x: wb.x + wb.w * 0.45,
+            y: wb.y + wb.h * 0.42,
+            vx: -40 - Math.random() * 55,
+            vy: -130 - Math.random() * 60,
+            rot: Math.random() * Math.PI,
+            vrot: (Math.random() - 0.5) * 14,
+            life: 1.0,
+            color: state.inspectedWeaponId === 'shard-4' ? '#1446f0' : '#0f1722'
+          });
+        }
+      }
+    }
+
+    // Damped recoil recovery
+    stageAnim.recoil = Math.max(0, stageAnim.recoil - dt * 7.2);
+
+    // Update ballistic casings
+    for (let i = stageAnim.casings.length - 1; i >= 0; i--) {
+      const c = stageAnim.casings[i];
+      c.x += c.vx * dt;
+      c.y += c.vy * dt;
+      c.vy += 420 * dt;
+      c.rot += c.vrot * dt;
+      c.life -= dt * 1.65;
+      if (c.life <= 0) stageAnim.casings.splice(i, 1);
+    }
+
+    // Update launch countdown timer (lightweight progress sync; full syncUI only on phase transition)
+    if (state.launch.active && state.launch.phase === 'countdown') {
+      state.launch.timer -= dt;
+      if (state.launch.timer <= 0) {
+        state.launch.timer = 0;
+        state.launch.phase = 'locked';
+        triggerStageImpulse();
+        syncUI();
+      } else {
+        syncLaunchProgress();
+      }
+    }
+
+    // Render Stage
+    const map = getMap();
+    const focal = getFocalRect();
+    const launchBoost = state.launch.active ? (state.launch.phase === 'locked' ? 1.0 : (state.launch.duration - state.launch.timer) / state.launch.duration) : 0;
+
+    drawArenaBackdrop(map, focal, motionScale, launchBoost);
+    drawSquadFormationNodes(map, focal, stageAnim.viewBlend.play, motionScale);
+    drawMapSchematic(map, focal, stageAnim.viewBlend.maps, motionScale);
+    drawLoadoutCenterpiece(map, focal, stageAnim.viewBlend.loadout, motionScale);
+
+    requestAnimationFrame(tick);
+  }
+
+  /* =========================================================
+     BOOT
+     ========================================================= */
+  buildDynamicLists();
+  syncUI();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,4217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SHATTERPOINT</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Azeret+Mono:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ground: #ECEAE4;
+    --ground-lift: #F5F3EE;
+    --ground-deep: #E2DFD7;
+    --ink: #0F1012;
+    --ink-soft: #2D3036;
+    --muted: #656871;
+    --hairline: #C7C4BC;
+    --hairline-strong: #9A978F;
+    --cobalt: #1B3BF5;
+    --cobalt-soft: rgba(27, 59, 245, 0.10);
+    --signal: #DC381C;
+    --signal-soft: rgba(220, 56, 28, 0.11);
+    --font-display: 'Barlow Condensed', 'Arial Narrow', 'Impact', sans-serif;
+    --font-mono: 'Azeret Mono', 'Consolas', 'Courier New', monospace;
+    --ease-snap: cubic-bezier(0.2, 0.9, 0.3, 1);
+    --ease-stage: cubic-bezier(0.22, 1, 0.36, 1);
+    --t-fast: 95ms;
+    --t-stage: 200ms;
+  }
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    border-radius: 0;
+  }
+
+  html, body {
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    background: var(--ground);
+    color: var(--ink);
+    font-family: var(--font-mono);
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+
+  /* Subtle mineral drafting texture overlay (static, zero blur) */
+  .shell {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    display: grid;
+    grid-template-rows: 48px minmax(0, 1fr);
+    overflow: hidden;
+    background: var(--ground);
+    transition: background-color 240ms var(--ease-stage);
+  }
+
+  .shell.recoil-impulse {
+    animation: stageImpulse 140ms var(--ease-snap);
+  }
+
+  @keyframes stageImpulse {
+    0% { transform: translate3d(0, 0, 0) scale(1); }
+    28% { transform: translate3d(0, 2px, 0) scale(0.996); }
+    100% { transform: translate3d(0, 0, 0) scale(1); }
+  }
+
+  /* Full-stage kinetic canvas behind frameless optical layers */
+  #stage-canvas {
+    position: absolute;
+    inset: 48px 0 0 0;
+    width: 100%;
+    height: calc(100vh - 48px);
+    display: block;
+    z-index: 1;
+    cursor: default;
+  }
+
+  #stage-canvas.hit-active {
+    cursor: crosshair;
+  }
+
+  /* Top Architectural Bar */
+  .topbar {
+    position: relative;
+    z-index: 20;
+    display: flex;
+    align-items: stretch;
+    justify-content: space-between;
+    padding: 0 clamp(16px, 2.4vw, 32px);
+    background: var(--ground);
+    border-bottom: 1px solid var(--hairline);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    pointer-events: none;
+  }
+
+  .brand-mark {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+  }
+
+  .brand-word {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: clamp(20px, 2.1vw, 24px);
+    letter-spacing: 0.14em;
+    line-height: 1;
+    color: var(--ink);
+  }
+
+  .topnav {
+    display: flex;
+    align-items: stretch;
+    gap: clamp(8px, 2vw, 28px);
+  }
+
+  .nav-btn {
+    position: relative;
+    appearance: none;
+    background: transparent;
+    border: 0;
+    padding: 0 6px;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: clamp(15px, 1.45vw, 17px);
+    letter-spacing: 0.15em;
+    color: var(--muted);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    transition: color var(--t-fast) var(--ease-snap), transform var(--t-fast) var(--ease-snap);
+    outline: none;
+  }
+
+  .nav-btn::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 2px;
+    background: var(--cobalt);
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform var(--t-fast) var(--ease-snap);
+  }
+
+  .nav-btn .nav-pip {
+    width: 5px;
+    height: 5px;
+    background: transparent;
+    border: 1px solid var(--hairline-strong);
+    transition: background-color var(--t-fast) var(--ease-snap), border-color var(--t-fast) var(--ease-snap), transform var(--t-fast) var(--ease-snap);
+  }
+
+  .nav-btn:hover,
+  .nav-btn:focus-visible {
+    color: var(--ink);
+  }
+
+  .nav-btn:hover .nav-pip,
+  .nav-btn:focus-visible .nav-pip {
+    border-color: var(--cobalt);
+  }
+
+  .nav-btn.is-active {
+    color: var(--ink);
+  }
+
+  .nav-btn.is-active::before {
+    transform: scaleX(1);
+  }
+
+  .nav-btn.is-active .nav-pip {
+    background: var(--cobalt);
+    border-color: var(--cobalt);
+    transform: rotate(45deg);
+  }
+
+  .nav-btn:active {
+    transform: translateY(1px);
+  }
+
+  /* Viewport Layer Host */
+  .views-host {
+    position: relative;
+    z-index: 10;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    pointer-events: none;
+  }
+
+  .view {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    opacity: 0;
+    visibility: hidden;
+    transform: translate3d(0, 8px, 0);
+    transition:
+      opacity var(--t-stage) var(--ease-stage),
+      transform var(--t-stage) var(--ease-stage),
+      visibility 0s linear var(--t-stage);
+    pointer-events: none;
+  }
+
+  .view.is-active {
+    opacity: 1;
+    visibility: visible;
+    transform: translate3d(0, 0, 0);
+    transition:
+      opacity var(--t-stage) var(--ease-stage),
+      transform var(--t-stage) var(--ease-stage),
+      visibility 0s linear 0s;
+  }
+
+  /* Two-Zone Architectural Split (Lobby & Loadout) */
+  .view-split {
+    grid-template-columns: clamp(264px, 36vw, 404px) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  /* Left Frameless Control Rail */
+  .rail {
+    pointer-events: auto;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding: clamp(16px, 2.6vh, 28px) clamp(16px, 2.2vw, 28px);
+    background: rgba(236, 234, 228, 0.88);
+    border-right: 1px solid var(--hairline);
+    overflow: hidden;
+  }
+
+  .rail-section {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .rail-section + .rail-section {
+    margin-top: clamp(16px, 2.8vh, 28px);
+  }
+
+  .section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: clamp(8px, 1.3vh, 12px);
+  }
+
+  .section-title {
+    font-family: var(--font-mono);
+    font-weight: 600;
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  .section-meta {
+    font-family: var(--font-mono);
+    font-weight: 600;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .section-meta.is-full {
+    color: var(--cobalt);
+  }
+
+  /* Frameless Hairline Interactive Rows (Zero Static Left Stripes, Zero Cards) */
+  .list-stack {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .row-item {
+    position: relative;
+    appearance: none;
+    width: 100%;
+    text-align: left;
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid var(--hairline);
+    padding: clamp(8px, 1.35vh, 12px) 6px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    cursor: pointer;
+    color: var(--ink);
+    outline: none;
+    transition:
+      background-color var(--t-fast) var(--ease-snap),
+      color var(--t-fast) var(--ease-snap),
+      transform var(--t-fast) var(--ease-snap);
+  }
+
+  .row-item:first-child {
+    border-top: 1px solid var(--hairline);
+  }
+
+  /* Precision optical underline sweep on hover/focus (not a left stripe) */
+  .row-item::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 1.5px;
+    background: var(--ink);
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform var(--t-fast) var(--ease-snap), background-color var(--t-fast) var(--ease-snap);
+    pointer-events: none;
+  }
+
+  .row-item:hover,
+  .row-item.is-focused {
+    background: var(--ground-lift);
+  }
+
+  .row-item:hover::after,
+  .row-item.is-focused::after {
+    transform: scaleX(1);
+    background: var(--cobalt);
+  }
+
+  .row-item:active {
+    transform: translateY(1px);
+    background: var(--ground-deep);
+  }
+
+  .row-item.is-dimmed .row-primary {
+    color: var(--muted);
+  }
+
+  .row-item.is-focused .row-primary,
+  .row-item:hover .row-primary,
+  .row-item.is-selected .row-primary {
+    color: var(--ink);
+  }
+
+  .row-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .row-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .row-primary {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: clamp(17px, 1.8vw, 21px);
+    letter-spacing: 0.06em;
+    line-height: 1.05;
+    text-transform: uppercase;
+    transition: transform var(--t-fast) var(--ease-snap), color var(--t-fast) var(--ease-snap);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .row-item:hover .row-primary,
+  .row-item.is-focused .row-primary {
+    transform: translateX(3px);
+  }
+
+  .row-secondary {
+    font-family: var(--font-mono);
+    font-weight: 500;
+    font-size: 9.5px;
+    letter-spacing: 0.11em;
+    color: var(--muted);
+    text-transform: uppercase;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .row-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .row-state-label {
+    font-family: var(--font-mono);
+    font-weight: 600;
+    font-size: 9.5px;
+    letter-spacing: 0.13em;
+    color: var(--muted);
+    text-transform: uppercase;
+    transition: color var(--t-fast) var(--ease-snap);
+  }
+
+  .row-item.is-selected .row-state-label {
+    color: var(--cobalt);
+  }
+
+  /* Organic Optical Aperture Indicator (zero rubber-stamp badges) */
+  .aperture-mark {
+    position: relative;
+    width: 12px;
+    height: 12px;
+    flex-shrink: 0;
+    border: 1px solid var(--hairline-strong);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: border-color var(--t-fast) var(--ease-snap), transform var(--t-fast) var(--ease-snap);
+  }
+
+  .aperture-mark::after {
+    content: '';
+    width: 6px;
+    height: 6px;
+    background: var(--cobalt);
+    transform: scale(0);
+    transition: transform var(--t-fast) var(--ease-snap);
+  }
+
+  .row-item.is-selected .aperture-mark {
+    border-color: var(--cobalt);
+  }
+
+  .row-item.is-selected .aperture-mark::after {
+    transform: scale(1);
+  }
+
+  .row-item.is-focused .aperture-mark {
+    border-color: var(--ink);
+  }
+
+  .row-item.is-selected.is-focused .aperture-mark {
+    border-color: var(--cobalt);
+  }
+
+  /* Optical Keyboard Focus Bracket Ticks */
+  .focus-ticks {
+    position: absolute;
+    inset: 2px 0;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity var(--t-fast) var(--ease-snap);
+  }
+
+  .row-item.is-focused .focus-ticks {
+    opacity: 1;
+  }
+
+  .focus-ticks::before,
+  .focus-ticks::after {
+    content: '';
+    position: absolute;
+    width: 5px;
+    height: 5px;
+    border-color: var(--cobalt);
+    border-style: solid;
+  }
+
+  .focus-ticks::before {
+    top: 0;
+    left: 0;
+    border-width: 1.5px 0 0 1.5px;
+  }
+
+  .focus-ticks::after {
+    bottom: 0;
+    right: 0;
+    border-width: 0 1.5px 1.5px 0;
+  }
+
+  /* Launch Match Monumental Action Area */
+  .launch-zone {
+    margin-top: auto;
+    padding-top: clamp(14px, 2vh, 22px);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .launch-status-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 18px;
+  }
+
+  .launch-telemetry {
+    font-family: var(--font-mono);
+    font-weight: 500;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    text-transform: uppercase;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .launch-telemetry.is-live {
+    color: var(--cobalt);
+    font-weight: 600;
+  }
+
+  .launch-telemetry.is-deploy {
+    color: var(--signal);
+    font-weight: 600;
+  }
+
+  .launch-progress-track {
+    width: 100%;
+    height: 2px;
+    background: var(--hairline);
+    overflow: hidden;
+  }
+
+  .launch-progress-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--cobalt);
+    transition: width 120ms linear, background-color 140ms var(--ease-snap);
+  }
+
+  .launch-progress-fill.is-deploy {
+    background: var(--signal);
+  }
+
+  .launch-btn {
+    position: relative;
+    appearance: none;
+    width: 100%;
+    height: clamp(50px, 7.2vh, 60px);
+    padding: 0 16px;
+    gap: 10px;
+    background: var(--ink);
+    color: var(--ground);
+    border: 1px solid var(--ink);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    outline: none;
+    transition:
+      background-color var(--t-fast) var(--ease-snap),
+      border-color var(--t-fast) var(--ease-snap),
+      color var(--t-fast) var(--ease-snap),
+      transform var(--t-fast) var(--ease-snap);
+  }
+
+  .launch-btn:hover,
+  .launch-btn.is-focused {
+    background: var(--cobalt);
+    border-color: var(--cobalt);
+    color: var(--ground-lift);
+  }
+
+  .launch-btn:active {
+    transform: translateY(1.5px);
+  }
+
+  .launch-btn.is-searching {
+    background: var(--ground-lift);
+    color: var(--ink);
+    border-color: var(--cobalt);
+  }
+
+  .launch-btn.is-searching:hover,
+  .launch-btn.is-searching.is-focused {
+    background: var(--signal);
+    border-color: var(--signal);
+    color: var(--ground-lift);
+  }
+
+  .launch-btn.is-deployed {
+    background: var(--signal);
+    border-color: var(--signal);
+    color: var(--ground-lift);
+  }
+
+  .launch-label {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: clamp(17px, 1.85vw, 23px);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .launch-cue {
+    font-family: var(--font-mono);
+    font-weight: 600;
+    font-size: 9.5px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    opacity: 0.84;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  /* Right Stage Overlay Layer (Transparent, Lets Canvas Dominate 55%+) */
+  .stage-pane {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: clamp(16px, 2.8vh, 30px) clamp(18px, 2.8vw, 36px);
+    min-height: 0;
+    pointer-events: none;
+  }
+
+  .stage-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .stage-kicker {
+    font-family: var(--font-mono);
+    font-weight: 600;
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+
+  .stage-headline {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: clamp(32px, 4.4vw, 54px);
+    letter-spacing: 0.04em;
+    line-height: 0.92;
+    color: var(--ink);
+    text-transform: uppercase;
+  }
+
+  .stage-subline {
+    font-family: var(--font-mono);
+    font-weight: 500;
+    font-size: 10.5px;
+    letter-spacing: 0.12em;
+    color: var(--ink-soft);
+    text-transform: uppercase;
+    margin-top: 6px;
+  }
+
+  .stage-corner-readout {
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  .stage-coords {
+    font-family: var(--font-mono);
+    font-weight: 500;
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .stage-footer-bar {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .squad-stage-signals {
+    display: flex;
+    align-items: center;
+    gap: clamp(14px, 2vw, 26px);
+  }
+
+  .stage-signal-unit {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    transition: color var(--t-fast) var(--ease-snap);
+  }
+
+  .stage-signal-unit.is-ready {
+    color: var(--ink);
+  }
+
+  .stage-signal-dot {
+    width: 7px;
+    height: 7px;
+    border: 1px solid var(--hairline-strong);
+    background: transparent;
+    transition: background-color var(--t-fast) var(--ease-snap), border-color var(--t-fast) var(--ease-snap);
+  }
+
+  .stage-signal-unit.is-ready .stage-signal-dot {
+    background: var(--cobalt);
+    border-color: var(--cobalt);
+  }
+
+  .loadout-summary-strip {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    text-align: right;
+    pointer-events: auto;
+  }
+
+  .summary-link {
+    appearance: none;
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid var(--hairline-strong);
+    padding: 2px 0;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    color: var(--ink);
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: border-color var(--t-fast) var(--ease-snap), color var(--t-fast) var(--ease-snap);
+  }
+
+  .summary-link:hover {
+    color: var(--cobalt);
+    border-color: var(--cobalt);
+  }
+
+  /* Loadout View Specifics */
+  .loadout-stage-pane {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: clamp(16px, 2.5vh, 26px) clamp(18px, 2.6vw, 34px);
+    min-height: 0;
+    pointer-events: none;
+  }
+
+  .drop-aperture {
+    position: absolute;
+    inset: 14px;
+    z-index: 6;
+    border: 1.5px dashed var(--cobalt);
+    background: rgba(27, 59, 245, 0.045);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 110ms var(--ease-snap), background-color 110ms var(--ease-snap), border-style 110ms var(--ease-snap);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .drop-aperture.is-dragging {
+    opacity: 0.85;
+    pointer-events: auto;
+  }
+
+  .drop-aperture.is-over {
+    opacity: 1;
+    pointer-events: auto;
+    border-style: solid;
+    background: var(--cobalt-soft);
+  }
+
+  .drop-aperture-text {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 20px;
+    letter-spacing: 0.18em;
+    color: var(--cobalt);
+    background: var(--ground);
+    padding: 6px 14px;
+    border: 1px solid var(--cobalt);
+    pointer-events: none;
+  }
+
+  .loadout-telemetry-deck {
+    pointer-events: auto;
+    border-top: 1px solid var(--hairline);
+    padding-top: clamp(12px, 1.8vh, 16px);
+    background: rgba(236, 234, 228, 0.86);
+    display: flex;
+    flex-direction: column;
+    gap: clamp(9px, 1.3vh, 12px);
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(12px, 2vw, 24px);
+  }
+
+  .stat-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .stat-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .stat-name {
+    font-family: var(--font-mono);
+    font-weight: 600;
+    font-size: 9.5px;
+    letter-spacing: 0.14em;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  .stat-numbers {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .stat-val {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: clamp(20px, 2vw, 24px);
+    line-height: 1;
+    color: var(--ink);
+  }
+
+  .stat-delta {
+    font-family: var(--font-mono);
+    font-weight: 600;
+    font-size: 10px;
+    text-align: right;
+  }
+
+  .stat-delta:empty {
+    display: none;
+  }
+
+  .stat-delta.is-pos {
+    color: var(--cobalt);
+  }
+
+  .stat-delta.is-neg {
+    color: var(--signal);
+  }
+
+  .stat-track {
+    position: relative;
+    height: 7px;
+    background: var(--ground-deep);
+    border-bottom: 1px solid var(--hairline-strong);
+    overflow: hidden;
+  }
+
+  .stat-track::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+      90deg,
+      transparent 0,
+      transparent calc(25% - 1px),
+      rgba(236, 234, 228, 0.55) calc(25% - 1px),
+      rgba(236, 234, 228, 0.55) 25%
+    );
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  .stat-fill {
+    position: absolute;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    background: var(--ink);
+    transition: width 160ms var(--ease-snap);
+  }
+
+  .stat-preview-fill {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    opacity: 0;
+    transition: left 140ms var(--ease-snap), width 140ms var(--ease-snap), opacity 110ms var(--ease-snap);
+  }
+
+  .stat-preview-fill.is-pos {
+    background: var(--cobalt);
+    opacity: 0.9;
+  }
+
+  .stat-preview-fill.is-neg {
+    background: var(--signal);
+    opacity: 0.85;
+  }
+
+  .loadout-actions-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-top: 4px;
+    border-top: 1px solid var(--hairline);
+  }
+
+  .gadget-active-line {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .gadget-active-kicker {
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    color: var(--muted);
+    text-transform: uppercase;
+    flex-shrink: 0;
+  }
+
+  .gadget-active-name {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 17px;
+    letter-spacing: 0.08em;
+    color: var(--ink);
+    text-transform: uppercase;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .loadout-btn-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .util-btn {
+    appearance: none;
+    background: transparent;
+    border: 1px solid var(--ink);
+    color: var(--ink);
+    height: 32px;
+    padding: 0 12px;
+    font-family: var(--font-mono);
+    font-weight: 600;
+    font-size: 10px;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    cursor: pointer;
+    outline: none;
+    transition:
+      background-color var(--t-fast) var(--ease-snap),
+      border-color var(--t-fast) var(--ease-snap),
+      color var(--t-fast) var(--ease-snap),
+      transform var(--t-fast) var(--ease-snap);
+  }
+
+  .util-btn:hover,
+  .util-btn.is-focused {
+    background: var(--ink);
+    color: var(--ground);
+  }
+
+  .util-btn.is-accent {
+    border-color: var(--cobalt);
+    color: var(--cobalt);
+  }
+
+  .util-btn.is-accent:hover,
+  .util-btn.is-accent.is-focused {
+    background: var(--cobalt);
+    color: var(--ground-lift);
+  }
+
+  .util-btn:active {
+    transform: translateY(1px);
+  }
+
+  /* Maps Dedicated Inspection View */
+  .view-maps {
+    grid-template-columns: clamp(232px, 30vw, 330px) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .maps-metrics {
+    margin-top: auto;
+    padding-top: 14px;
+    border-top: 1px solid var(--hairline);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .map-metric-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .map-metric-key {
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    color: var(--muted);
+    text-transform: uppercase;
+    flex-shrink: 0;
+  }
+
+  .map-metric-val {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 17px;
+    letter-spacing: 0.06em;
+    color: var(--ink);
+    text-transform: uppercase;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .back-btn {
+    appearance: none;
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid var(--ink);
+    padding: 4px 0;
+    font-family: var(--font-mono);
+    font-weight: 600;
+    font-size: 10.5px;
+    letter-spacing: 0.14em;
+    color: var(--ink);
+    text-transform: uppercase;
+    cursor: pointer;
+    align-self: flex-start;
+    margin-bottom: 14px;
+    outline: none;
+    transition: color var(--t-fast) var(--ease-snap), border-color var(--t-fast) var(--ease-snap), transform var(--t-fast) var(--ease-snap);
+  }
+
+  .back-btn:hover,
+  .back-btn.is-focused {
+    color: var(--cobalt);
+    border-color: var(--cobalt);
+  }
+
+  .back-btn:active {
+    transform: translateX(-2px);
+  }
+
+  /* Settings Dedicated Full-View Overlay (Exposes Live Stage on Wide Viewports) */
+  .view-settings {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    background: transparent;
+    pointer-events: none;
+  }
+
+  .settings-inner {
+    pointer-events: auto;
+    width: min(600px, 100%);
+    height: 100%;
+    padding: clamp(20px, 4vh, 42px) clamp(20px, 3.6vw, 44px);
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid var(--hairline);
+    background: rgba(236, 234, 228, 0.94);
+    overflow: hidden;
+  }
+
+  .settings-heading {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: clamp(32px, 4vw, 44px);
+    letter-spacing: 0.06em;
+    line-height: 0.95;
+    text-transform: uppercase;
+    margin-bottom: clamp(16px, 3vh, 28px);
+  }
+
+  .settings-list {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .setting-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: clamp(12px, 2vh, 18px) 8px;
+    border-bottom: 1px solid var(--hairline);
+    transition: background-color var(--t-fast) var(--ease-snap);
+  }
+
+  .setting-row:first-child {
+    border-top: 1px solid var(--hairline);
+  }
+
+  .setting-row::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 1.5px;
+    background: var(--cobalt);
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform var(--t-fast) var(--ease-snap);
+    pointer-events: none;
+  }
+
+  .setting-row.is-focused {
+    background: var(--ground-lift);
+  }
+
+  .setting-row.is-focused::after {
+    transform: scaleX(1);
+  }
+
+  .setting-row.is-focused .focus-ticks {
+    opacity: 1;
+  }
+
+  .setting-label-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .setting-name {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: clamp(18px, 1.9vw, 22px);
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+  }
+
+  .setting-desc {
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  .setting-control {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+  }
+
+  .range-input {
+    appearance: none;
+    width: clamp(110px, 16vw, 170px);
+    height: 2px;
+    background: var(--hairline-strong);
+    outline: none;
+    cursor: pointer;
+  }
+
+  .range-input::-webkit-slider-thumb {
+    appearance: none;
+    width: 12px;
+    height: 12px;
+    background: var(--ink);
+    border: 1px solid var(--ink);
+    cursor: pointer;
+    transition: background-color var(--t-fast) var(--ease-snap);
+  }
+
+  .range-input:hover::-webkit-slider-thumb {
+    background: var(--cobalt);
+    border-color: var(--cobalt);
+  }
+
+  .range-val {
+    font-family: var(--font-mono);
+    font-weight: 600;
+    font-size: 11px;
+    min-width: 38px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .seg-group {
+    display: inline-flex;
+    border: 1px solid var(--hairline-strong);
+  }
+
+  .seg-btn {
+    appearance: none;
+    background: transparent;
+    border: 0;
+    border-right: 1px solid var(--hairline-strong);
+    padding: 6px 10px;
+    font-family: var(--font-mono);
+    font-weight: 600;
+    font-size: 9.5px;
+    letter-spacing: 0.11em;
+    color: var(--muted);
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background-color var(--t-fast) var(--ease-snap), color var(--t-fast) var(--ease-snap);
+  }
+
+  .seg-btn:last-child {
+    border-right: 0;
+  }
+
+  .seg-btn:hover {
+    color: var(--ink);
+  }
+
+  .seg-btn.is-active {
+    background: var(--ink);
+    color: var(--ground);
+  }
+
+  /* Compact Split-Pane Precision Adjustments (700x700 & Fallback Fonts) */
+  @media (max-width: 860px) {
+    .view-split {
+      grid-template-columns: 264px minmax(0, 1fr);
+    }
+
+    .view-maps {
+      grid-template-columns: 244px minmax(0, 1fr);
+    }
+
+    .rail {
+      padding: 14px 14px;
+    }
+
+    .row-item {
+      padding: 8px 4px;
+      gap: 6px;
+    }
+
+    .row-left {
+      gap: 8px;
+    }
+
+    .row-primary {
+      font-size: 16px;
+      letter-spacing: 0.04em;
+    }
+
+    .row-secondary {
+      font-size: 8.5px;
+      letter-spacing: 0.07em;
+    }
+
+    .row-state-label {
+      font-size: 8.5px;
+      letter-spacing: 0.09em;
+    }
+
+    .stage-pane,
+    .loadout-stage-pane {
+      padding: 14px 16px;
+    }
+
+    .stats-grid {
+      gap: 10px;
+    }
+
+    .stat-name {
+      font-size: 8.5px;
+      letter-spacing: 0.07em;
+    }
+
+    .stat-numbers {
+      gap: 4px;
+    }
+
+    .stat-val {
+      font-size: 19px;
+    }
+
+    .stat-delta {
+      font-size: 9px;
+    }
+
+    .util-btn {
+      padding: 0 9px;
+      font-size: 9px;
+      letter-spacing: 0.09em;
+    }
+
+    .gadget-active-kicker {
+      display: none;
+    }
+
+    .launch-telemetry {
+      font-size: 9px;
+      letter-spacing: 0.07em;
+    }
+
+    .launch-btn {
+      padding: 0 11px;
+      height: 48px;
+      gap: 6px;
+    }
+
+    .launch-label {
+      font-size: 16px;
+      letter-spacing: 0.08em;
+    }
+
+    .launch-cue {
+      font-size: 8.5px;
+      letter-spacing: 0.07em;
+    }
+
+    .squad-stage-signals {
+      gap: 12px;
+    }
+
+    .maps-metrics {
+      gap: 9px;
+    }
+
+    .map-metric-row {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+    }
+
+    .map-metric-key {
+      font-size: 8.5px;
+      letter-spacing: 0.11em;
+    }
+
+    .map-metric-val {
+      font-size: 15px;
+      letter-spacing: 0.05em;
+      text-align: left;
+    }
+
+    .settings-inner {
+      width: 100%;
+      border-right: 0;
+      background: var(--ground);
+    }
+  }
+</style>
+</head>
+<body>
+<div class="shell" id="app-shell">
+  <canvas id="stage-canvas" aria-label="Interactive tactical stage preview"></canvas>
+
+  <header class="topbar">
+    <div class="brand" aria-label="Shatterpoint">
+      <svg class="brand-mark" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <polygon points="1,1 10,1 6,8 1,8" fill="#0F1012"/>
+        <polygon points="15,15 6,15 10,8 15,8" fill="#1B3BF5"/>
+        <line x1="1" y1="15" x2="15" y2="1" stroke="#0F1012" stroke-width="1.2"/>
+      </svg>
+      <span class="brand-word">SHATTERPOINT</span>
+    </div>
+
+    <nav class="topnav" aria-label="Primary navigation">
+      <button class="nav-btn is-active" data-nav="play" type="button">
+        <span class="nav-pip" aria-hidden="true"></span>
+        <span>PLAY</span>
+      </button>
+      <button class="nav-btn" data-nav="loadout" type="button">
+        <span class="nav-pip" aria-hidden="true"></span>
+        <span>LOADOUT</span>
+      </button>
+      <button class="nav-btn" data-nav="maps" type="button">
+        <span class="nav-pip" aria-hidden="true"></span>
+        <span>MAPS</span>
+      </button>
+      <button class="nav-btn" data-nav="settings" type="button">
+        <span class="nav-pip" aria-hidden="true"></span>
+        <span>SETTINGS</span>
+      </button>
+    </nav>
+  </header>
+
+  <main class="views-host">
+    <!-- VIEW 1: MAIN MENU / LOBBY -->
+    <section class="view view-split is-active" id="view-play" aria-label="Lobby">
+      <div class="rail">
+        <div class="rail-section">
+          <div class="section-head">
+            <span class="section-title">SQUAD</span>
+            <span class="section-meta" id="squad-count" aria-live="polite">2 / 3 READY</span>
+          </div>
+          <div class="list-stack" id="squad-list" role="group" aria-label="Squad readiness"></div>
+        </div>
+
+        <div class="rail-section">
+          <div class="section-head">
+            <span class="section-title">ARENA</span>
+            <span class="section-meta" id="map-index-readout">01 / 03</span>
+          </div>
+          <div class="list-stack" id="lobby-map-list" role="radiogroup" aria-label="Map selection"></div>
+        </div>
+
+        <div class="launch-zone">
+          <div class="launch-status-row">
+            <span class="launch-telemetry" id="launch-telemetry" aria-live="polite">STANDBY</span>
+            <span class="launch-telemetry" id="launch-timer"></span>
+          </div>
+          <div class="launch-progress-track" aria-hidden="true">
+            <div class="launch-progress-fill" id="launch-progress"></div>
+          </div>
+          <button class="launch-btn" id="launch-btn" type="button" data-focus-group="play">
+            <span class="launch-label" id="launch-label">LAUNCH MATCH</span>
+            <span class="launch-cue" id="launch-cue">FOUNDRY</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="stage-pane">
+        <div class="stage-header">
+          <div>
+            <div class="stage-kicker" id="lobby-stage-kicker">ARENA TOPOLOGY</div>
+            <h1 class="stage-headline" id="lobby-stage-title">FOUNDRY</h1>
+            <div class="stage-subline" id="lobby-stage-sub">HEAVY INTERIOR LANES</div>
+          </div>
+          <div class="stage-corner-readout">
+            <div class="stage-coords" id="stage-coords">AZ 042 EL 28</div>
+          </div>
+        </div>
+
+        <div class="stage-footer-bar">
+          <div class="squad-stage-signals" id="stage-squad-signals"></div>
+          <div class="loadout-summary-strip">
+            <button class="summary-link" id="lobby-loadout-jump" type="button">K-7 CARBINE</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: LOADOUT -->
+    <section class="view view-split" id="view-loadout" aria-label="Loadout">
+      <div class="rail">
+        <div class="rail-section">
+          <div class="section-head">
+            <span class="section-title">PRIMARY WEAPON</span>
+            <span class="section-meta" id="weapon-slot-readout">EQUIPPED</span>
+          </div>
+          <div class="list-stack" id="weapon-list" role="radiogroup" aria-label="Primary weapons"></div>
+        </div>
+
+        <div class="rail-section">
+          <div class="section-head">
+            <span class="section-title">TACTICAL GADGET</span>
+            <span class="section-meta" id="gadget-slot-readout">ACTIVE</span>
+          </div>
+          <div class="list-stack" id="gadget-list" role="radiogroup" aria-label="Tactical gadgets"></div>
+        </div>
+      </div>
+
+      <div class="loadout-stage-pane" id="loadout-dropzone">
+        <div class="drop-aperture" id="drop-aperture" aria-hidden="true">
+          <span class="drop-aperture-text">RELEASE TO EQUIP</span>
+        </div>
+
+        <div class="stage-header">
+          <div>
+            <div class="stage-kicker" id="loadout-stage-kicker">EQUIPPED PRIMARY</div>
+            <h2 class="stage-headline" id="loadout-stage-title">K-7 CARBINE</h2>
+            <div class="stage-subline" id="loadout-stage-sub">BALANCED AUTOMATIC RIFLE</div>
+          </div>
+          <div class="stage-corner-readout">
+            <div class="stage-coords" id="loadout-gadget-readout">FRACTURE CHARGE</div>
+          </div>
+        </div>
+
+        <div class="loadout-telemetry-deck">
+          <div class="stats-grid">
+            <div class="stat-cell">
+              <div class="stat-top">
+                <span class="stat-name">DAMAGE</span>
+                <span class="stat-numbers">
+                  <span class="stat-val" id="stat-dmg-val">68</span>
+                  <span class="stat-delta" id="stat-dmg-delta"></span>
+                </span>
+              </div>
+              <div class="stat-track">
+                <div class="stat-fill" id="stat-dmg-fill"></div>
+                <div class="stat-preview-fill" id="stat-dmg-preview"></div>
+              </div>
+            </div>
+
+            <div class="stat-cell">
+              <div class="stat-top">
+                <span class="stat-name">FIRE RATE</span>
+                <span class="stat-numbers">
+                  <span class="stat-val" id="stat-rof-val">76</span>
+                  <span class="stat-delta" id="stat-rof-delta"></span>
+                </span>
+              </div>
+              <div class="stat-track">
+                <div class="stat-fill" id="stat-rof-fill"></div>
+                <div class="stat-preview-fill" id="stat-rof-preview"></div>
+              </div>
+            </div>
+
+            <div class="stat-cell">
+              <div class="stat-top">
+                <span class="stat-name">MOBILITY</span>
+                <span class="stat-numbers">
+                  <span class="stat-val" id="stat-mob-val">72</span>
+                  <span class="stat-delta" id="stat-mob-delta"></span>
+                </span>
+              </div>
+              <div class="stat-track">
+                <div class="stat-fill" id="stat-mob-fill"></div>
+                <div class="stat-preview-fill" id="stat-mob-preview"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="loadout-actions-row">
+            <div class="gadget-active-line">
+              <span class="gadget-active-kicker">GADGET</span>
+              <span class="gadget-active-name" id="loadout-gadget-name">FRACTURE CHARGE</span>
+            </div>
+            <div class="loadout-btn-group">
+              <button class="util-btn" id="btn-swap-prev" type="button">SWAP PREV</button>
+              <button class="util-btn is-accent" id="btn-test-fire" type="button">TEST FIRE</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: MAPS INSPECTION -->
+    <section class="view view-maps" id="view-maps" aria-label="Maps">
+      <div class="rail">
+        <button class="back-btn" id="maps-back-btn" type="button">&larr; BACK</button>
+        <div class="rail-section">
+          <div class="section-head">
+            <span class="section-title">ARENA ROTATION</span>
+            <span class="section-meta" id="maps-view-index">01 / 03</span>
+          </div>
+          <div class="list-stack" id="maps-detail-list" role="radiogroup" aria-label="Arena rotation"></div>
+        </div>
+
+        <div class="maps-metrics">
+          <div class="map-metric-row">
+            <span class="map-metric-key">ENGAGEMENT</span>
+            <span class="map-metric-val" id="map-metric-range">CLOSE TO MID</span>
+          </div>
+          <div class="map-metric-row">
+            <span class="map-metric-key">VERTICALITY</span>
+            <span class="map-metric-val" id="map-metric-vert">HIGH TIERS</span>
+          </div>
+          <div class="map-metric-row">
+            <span class="map-metric-key">BREAKPOINTS</span>
+            <span class="map-metric-val" id="map-metric-break">4 SHATTER WALLS</span>
+          </div>
+          <button class="launch-btn" id="maps-confirm-btn" type="button" style="height:46px;margin-top:6px;">
+            <span class="launch-label" style="font-size:17px;">LOCK ARENA</span>
+            <span class="launch-cue" id="maps-confirm-cue">TO LAUNCH</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="stage-pane">
+        <div class="stage-header">
+          <div>
+            <div class="stage-kicker">TACTICAL ELEVATION</div>
+            <h2 class="stage-headline" id="maps-stage-title">FOUNDRY</h2>
+            <div class="stage-subline" id="maps-stage-sub">HEAVY INTERIOR LANES</div>
+          </div>
+          <div class="stage-corner-readout">
+            <div class="stage-coords" id="maps-stage-coords">LANE SIGHTLINE ACTIVE</div>
+          </div>
+        </div>
+        <div></div>
+      </div>
+    </section>
+
+    <!-- VIEW 4: SETTINGS OVERLAY -->
+    <section class="view view-settings" id="view-settings" aria-label="Settings">
+      <div class="settings-inner">
+        <button class="back-btn" id="settings-back-btn" type="button">&larr; BACK</button>
+        <h2 class="settings-heading">SETTINGS</h2>
+
+        <div class="settings-list" id="settings-list">
+          <div class="setting-row" data-setting-row="0">
+            <span class="focus-ticks" aria-hidden="true"></span>
+            <div class="setting-label-wrap">
+              <span class="setting-name">AIM SENSITIVITY</span>
+              <span class="setting-desc">STAGE PARALLAX AND INPUT RESPONSE</span>
+            </div>
+            <div class="setting-control">
+              <input class="range-input" id="set-sens" type="range" min="1" max="10" step="1" value="6" aria-label="Aim sensitivity">
+              <span class="range-val" id="set-sens-val">0.60</span>
+            </div>
+          </div>
+
+          <div class="setting-row" data-setting-row="1">
+            <span class="focus-ticks" aria-hidden="true"></span>
+            <div class="setting-label-wrap">
+              <span class="setting-name">OPTICAL GRID</span>
+              <span class="setting-desc">CALIBRATION LINE DENSITY ON STAGE</span>
+            </div>
+            <div class="setting-control">
+              <div class="seg-group" data-seg="grid">
+                <button class="seg-btn" type="button" data-val="off">OFF</button>
+                <button class="seg-btn is-active" type="button" data-val="minimal">MINIMAL</button>
+                <button class="seg-btn" type="button" data-val="full">FULL</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="setting-row" data-setting-row="2">
+            <span class="focus-ticks" aria-hidden="true"></span>
+            <div class="setting-label-wrap">
+              <span class="setting-name">STAGE IMPULSE</span>
+              <span class="setting-desc">RECOIL AND MATCH LAUNCH KICK</span>
+            </div>
+            <div class="setting-control">
+              <div class="seg-group" data-seg="impulse">
+                <button class="seg-btn" type="button" data-val="reduced">REDUCED</button>
+                <button class="seg-btn is-active" type="button" data-val="full">FULL</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="setting-row" data-setting-row="3">
+            <span class="focus-ticks" aria-hidden="true"></span>
+            <div class="setting-label-wrap">
+              <span class="setting-name">RETICLE SIGNAL</span>
+              <span class="setting-desc">PRIMARY OPTICAL TELEMETRY TINT</span>
+            </div>
+            <div class="setting-control">
+              <div class="seg-group" data-seg="reticle">
+                <button class="seg-btn is-active" type="button" data-val="cobalt">COBALT</button>
+                <button class="seg-btn" type="button" data-val="signal">VERMILION</button>
+                <button class="seg-btn" type="button" data-val="ink">OBSIDIAN</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ---------------- Core Game Data ---------------- */
+  const MAPS = [
+    {
+      id: 'foundry',
+      name: 'Foundry',
+      tag: 'CLOSE QUARTERS',
+      sub: 'HEAVY INTERIOR LANES',
+      range: 'CLOSE TO MID',
+      vert: 'HIGH GANTRY TIERS',
+      breakpoints: '4 SHATTER WALLS',
+      tint: '#EBE8E1',
+      accent: '#DC381C',
+      elevation: 28,
+      azimuth: 42
+    },
+    {
+      id: 'glass-atrium',
+      name: 'Glass Atrium',
+      tag: 'VERTICAL SIGHTLINES',
+      sub: 'VAULTED PRISM COLONNADE',
+      range: 'MID TO LONG',
+      vert: 'TRIPLE SKYBRIDGE',
+      breakpoints: '6 GLASS PARTITIONS',
+      tint: '#ECECE8',
+      accent: '#1B3BF5',
+      elevation: 34,
+      azimuth: 118
+    },
+    {
+      id: 'rain-pier',
+      name: 'Rain Pier',
+      tag: 'OPEN FLANKS',
+      sub: 'CANTILEVERED CROSSWIND DECKS',
+      range: 'LONG SIGHTLINES',
+      vert: 'DUAL PIER LEVELS',
+      breakpoints: '3 BULKHEAD GATES',
+      tint: '#E7E9E6',
+      accent: '#2845A8',
+      elevation: 22,
+      azimuth: 204
+    }
+  ];
+
+  const WEAPONS = [
+    {
+      id: 'k7-carbine',
+      name: 'K-7 Carbine',
+      role: 'AUTOMATIC RIFLE',
+      sub: 'BALANCED AUTOMATIC RIFLE',
+      stats: { damage: 68, fireRate: 76, mobility: 72 },
+      burstCount: 3,
+      burstInterval: 78,
+      recoilKick: 1.0,
+      spread: 0.05,
+      muzzleU: 0.994,
+      muzzleV: 0.379,
+      ejectU: 0.382,
+      ejectV: 0.367
+    },
+    {
+      id: 'vectra-smg',
+      name: 'Vectra SMG',
+      role: 'SUBMACHINE GUN',
+      sub: 'HIGH VELOCITY CLOSE ASSAULT',
+      stats: { damage: 48, fireRate: 94, mobility: 92 },
+      burstCount: 5,
+      burstInterval: 48,
+      recoilKick: 0.65,
+      spread: 0.09,
+      muzzleU: 0.906,
+      muzzleV: 0.367,
+      ejectU: 0.400,
+      ejectV: 0.344
+    },
+    {
+      id: 'helix-dmr',
+      name: 'Helix DMR',
+      role: 'MARKSMAN RIFLE',
+      sub: 'HIGH CALIBER PRECISION RAIL',
+      stats: { damage: 91, fireRate: 44, mobility: 58 },
+      burstCount: 1,
+      burstInterval: 140,
+      recoilKick: 1.65,
+      spread: 0.014,
+      muzzleU: 1.000,
+      muzzleV: 0.383,
+      ejectU: 0.394,
+      ejectV: 0.375
+    }
+  ];
+
+  const GADGETS = [
+    {
+      id: 'fracture-charge',
+      name: 'Fracture Charge',
+      role: 'BREACH',
+      desc: 'COVER BREACH'
+    },
+    {
+      id: 'prism-decoy',
+      name: 'Prism Decoy',
+      role: 'OPTICAL',
+      desc: 'OPTICAL DECOY'
+    },
+    {
+      id: 'pulse-dart',
+      name: 'Pulse Dart',
+      role: 'RECON',
+      desc: 'RECON PING'
+    }
+  ];
+
+  const INITIAL_SQUAD = [
+    { id: 'vex', name: 'VEX', role: 'POINT', ready: true, pos: [-1.1, 0.2, 0.9] },
+    { id: 'kora', name: 'KORA', role: 'ANCHOR', ready: true, pos: [0.85, 0.65, -0.45] },
+    { id: 'sol', name: 'SOL', role: 'FLANK', ready: false, pos: [-0.25, 0.15, -1.2] }
+  ];
+
+  /* ---------------- Coupled Application State ---------------- */
+  const state = {
+    view: 'play',
+    prevView: 'play',
+    squad: INITIAL_SQUAD.map(p => ({ ...p })),
+    selectedMapId: 'foundry',
+    inspectedMapId: 'foundry',
+    hoveredMapId: null,
+    equippedWeaponId: 'k7-carbine',
+    prevWeaponId: 'vectra-smg',
+    hoveredWeaponId: null,
+    equippedGadgetId: 'fracture-charge',
+    prevGadgetId: 'prism-decoy',
+    hoveredGadgetId: null,
+    activeDragPayload: null,
+    launchPhase: 'idle', // idle | searching | locked | deployed
+    launchProgress: 0,
+    launchCountdown: 3,
+    launchTimerHandle: null,
+    focusIndex: { play: 0, loadout: 0, maps: 0, settings: 0 },
+    settings: {
+      sensitivity: 6,
+      grid: 'minimal',
+      impulse: 'full',
+      reticle: 'cobalt'
+    }
+  };
+
+  /* ---------------- DOM References ---------------- */
+  const shellEl = document.getElementById('app-shell');
+  const canvas = document.getElementById('stage-canvas');
+  const ctx = canvas.getContext('2d');
+
+  const navBtns = Array.from(document.querySelectorAll('[data-nav]'));
+  const viewEls = {
+    play: document.getElementById('view-play'),
+    loadout: document.getElementById('view-loadout'),
+    maps: document.getElementById('view-maps'),
+    settings: document.getElementById('view-settings')
+  };
+
+  const squadListEl = document.getElementById('squad-list');
+  const squadCountEl = document.getElementById('squad-count');
+  const lobbyMapListEl = document.getElementById('lobby-map-list');
+  const mapIndexReadoutEl = document.getElementById('map-index-readout');
+  const launchBtn = document.getElementById('launch-btn');
+  const launchLabelEl = document.getElementById('launch-label');
+  const launchCueEl = document.getElementById('launch-cue');
+  const launchTelemetryEl = document.getElementById('launch-telemetry');
+  const launchTimerEl = document.getElementById('launch-timer');
+  const launchProgressEl = document.getElementById('launch-progress');
+  const lobbyStageTitleEl = document.getElementById('lobby-stage-title');
+  const lobbyStageSubEl = document.getElementById('lobby-stage-sub');
+  const stageCoordsEl = document.getElementById('stage-coords');
+  const stageSquadSignalsEl = document.getElementById('stage-squad-signals');
+  const lobbyLoadoutJumpBtn = document.getElementById('lobby-loadout-jump');
+
+  const weaponListEl = document.getElementById('weapon-list');
+  const gadgetListEl = document.getElementById('gadget-list');
+  const loadoutStageKickerEl = document.getElementById('loadout-stage-kicker');
+  const loadoutStageTitleEl = document.getElementById('loadout-stage-title');
+  const loadoutStageSubEl = document.getElementById('loadout-stage-sub');
+  const loadoutGadgetReadoutEl = document.getElementById('loadout-gadget-readout');
+  const loadoutGadgetNameEl = document.getElementById('loadout-gadget-name');
+  const btnSwapPrev = document.getElementById('btn-swap-prev');
+  const btnTestFire = document.getElementById('btn-test-fire');
+  const loadoutDropzone = document.getElementById('loadout-dropzone');
+  const dropApertureEl = document.getElementById('drop-aperture');
+
+  const statEls = {
+    damage: {
+      val: document.getElementById('stat-dmg-val'),
+      delta: document.getElementById('stat-dmg-delta'),
+      fill: document.getElementById('stat-dmg-fill'),
+      preview: document.getElementById('stat-dmg-preview')
+    },
+    fireRate: {
+      val: document.getElementById('stat-rof-val'),
+      delta: document.getElementById('stat-rof-delta'),
+      fill: document.getElementById('stat-rof-fill'),
+      preview: document.getElementById('stat-rof-preview')
+    },
+    mobility: {
+      val: document.getElementById('stat-mob-val'),
+      delta: document.getElementById('stat-mob-delta'),
+      fill: document.getElementById('stat-mob-fill'),
+      preview: document.getElementById('stat-mob-preview')
+    }
+  };
+
+  const mapsBackBtn = document.getElementById('maps-back-btn');
+  const mapsDetailListEl = document.getElementById('maps-detail-list');
+  const mapsViewIndexEl = document.getElementById('maps-view-index');
+  const mapsStageTitleEl = document.getElementById('maps-stage-title');
+  const mapsStageSubEl = document.getElementById('maps-stage-sub');
+  const mapMetricRangeEl = document.getElementById('map-metric-range');
+  const mapMetricVertEl = document.getElementById('map-metric-vert');
+  const mapMetricBreakEl = document.getElementById('map-metric-break');
+  const mapsConfirmBtn = document.getElementById('maps-confirm-btn');
+
+  const settingsBackBtn = document.getElementById('settings-back-btn');
+  const setSensInput = document.getElementById('set-sens');
+  const setSensValEl = document.getElementById('set-sens-val');
+  const settingRowEls = Array.from(document.querySelectorAll('[data-setting-row]'));
+
+  /* ---------------- Animation & Canvas Choreography State ---------------- */
+  const anim = {
+    time: 0,
+    lastTs: 0,
+    width: 1,
+    height: 1,
+    dpr: 1,
+    pointerX: 0.65,
+    pointerY: 0.5,
+    smoothPointerX: 0.65,
+    smoothPointerY: 0.5,
+    stageZoom: 1,
+    targetZoom: 1,
+    mapMorph: 1,
+    weaponAssemble: 1,
+    gadgetPulse: 0,
+    recoil: 0,
+    recoilVel: 0,
+    shockwaves: [],
+    tracers: [],
+    casings: [],
+    rainDrops: Array.from({ length: 52 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      len: 14 + Math.random() * 24,
+      speed: 0.65 + Math.random() * 0.65
+    })),
+    shards: Array.from({ length: 16 }, (_, i) => ({
+      angle: (i / 16) * Math.PI * 2,
+      radius: 0.8 + (i % 4) * 0.42,
+      yOffset: ((i % 5) - 2) * 0.32,
+      size: 0.14 + (i % 3) * 0.08,
+      speed: 0.25 + (i % 5) * 0.07,
+      tilt: (i * 0.7) % Math.PI
+    })),
+    weaponHitBox: { x: 0, y: 0, w: 0, h: 0 },
+    weaponDrawRect: { x: 0, y: 0, w: 0, h: 0 },
+    weaponHoveredOnCanvas: false,
+    gadgetHitBox: { x: 0, y: 0, w: 0, h: 0 },
+    gadgetHoveredOnCanvas: false,
+    pendingFireTimeouts: []
+  };
+
+  /* Persistent DOM row registries (updated in place for smooth CSS transitions) */
+  const domRows = {
+    squad: [],
+    lobbyMaps: [],
+    stageSquad: [],
+    weapons: [],
+    gadgets: [],
+    mapsDetail: []
+  };
+
+  /* ---------------- Helpers ---------------- */
+  function getMap(id) {
+    return MAPS.find(m => m.id === id) || MAPS[0];
+  }
+
+  function getWeapon(id) {
+    return WEAPONS.find(w => w.id === id) || WEAPONS[0];
+  }
+
+  function getGadget(id) {
+    return GADGETS.find(g => g.id === id) || GADGETS[0];
+  }
+
+  function getReticleColor() {
+    if (state.settings.reticle === 'signal') return '#DC381C';
+    if (state.settings.reticle === 'ink') return '#0F1012';
+    return '#1B3BF5';
+  }
+
+  function triggerStageImpulse() {
+    if (state.settings.impulse === 'reduced') return;
+    shellEl.classList.remove('recoil-impulse');
+    void shellEl.offsetWidth;
+    shellEl.classList.add('recoil-impulse');
+  }
+
+  function spawnShockwave(x, y, maxR, color) {
+    anim.shockwaves.push({
+      x,
+      y,
+      r: 8,
+      maxR,
+      alpha: 0.9,
+      color: color || getReticleColor()
+    });
+  }
+
+  /* ---------------- View Switching & Cleanup ---------------- */
+  const VIEW_ORDER = ['play', 'loadout', 'maps', 'settings'];
+
+  function blurActiveInput() {
+    if (document.activeElement && document.activeElement !== document.body && typeof document.activeElement.blur === 'function') {
+      document.activeElement.blur();
+    }
+  }
+
+  function clearWeaponFireFx() {
+    anim.pendingFireTimeouts.forEach(t => clearTimeout(t));
+    anim.pendingFireTimeouts = [];
+    anim.tracers.length = 0;
+    anim.casings.length = 0;
+    anim.recoil = 0;
+    anim.recoilVel = 0;
+  }
+
+  function endLoadoutDrag() {
+    state.activeDragPayload = null;
+    dropApertureEl.classList.remove('is-dragging', 'is-over');
+  }
+
+  function switchView(nextView) {
+    if (!viewEls[nextView] || nextView === state.view) return;
+    if (state.view === 'play' || state.view === 'loadout') {
+      state.prevView = state.view;
+    }
+    if (state.view === 'loadout') {
+      clearWeaponFireFx();
+      endLoadoutDrag();
+      anim.weaponHoveredOnCanvas = false;
+      anim.gadgetHoveredOnCanvas = false;
+      canvas.classList.remove('hit-active');
+    }
+
+    blurActiveInput();
+    state.view = nextView;
+    state.hoveredMapId = null;
+    state.hoveredWeaponId = null;
+    state.hoveredGadgetId = null;
+
+    navBtns.forEach(btn => {
+      btn.classList.toggle('is-active', btn.dataset.nav === nextView);
+    });
+
+    Object.entries(viewEls).forEach(([key, el]) => {
+      el.classList.toggle('is-active', key === nextView);
+    });
+
+    if (nextView === 'loadout') {
+      anim.weaponAssemble = 0;
+      renderLoadoutTelemetry();
+    } else if (nextView === 'maps') {
+      state.inspectedMapId = state.selectedMapId;
+      state.focusIndex.maps = Math.max(0, MAPS.findIndex(m => m.id === state.selectedMapId));
+      anim.mapMorph = 0.25;
+      anim.targetZoom = 1.07;
+      renderMapsView();
+    } else if (nextView === 'play') {
+      anim.targetZoom = state.launchPhase === 'idle' ? 1.0 : (state.launchPhase === 'deployed' ? 1.12 : 1.08);
+      renderLobby();
+    } else if (nextView === 'settings') {
+      anim.targetZoom = 0.98;
+      renderSettings();
+    }
+
+    syncFocusVisuals();
+  }
+
+  /* ---------------- Build Persistent DOM Lists Once ---------------- */
+  function initStaticLists() {
+    squadListEl.innerHTML = '';
+    domRows.squad = state.squad.map((player, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'row-item';
+      btn.dataset.focusView = 'play';
+      btn.dataset.focusIdx = String(idx);
+      btn.innerHTML = `
+        <span class="focus-ticks" aria-hidden="true"></span>
+        <span class="row-left">
+          <span class="aperture-mark" aria-hidden="true"></span>
+          <span class="row-text">
+            <span class="row-primary">${player.name}</span>
+            <span class="row-secondary">${player.role}</span>
+          </span>
+        </span>
+        <span class="row-right">
+          <span class="row-state-label"></span>
+        </span>
+      `;
+      btn.addEventListener('mouseenter', () => {
+        state.focusIndex.play = idx;
+        state.hoveredMapId = null;
+        updateLobbyStageCopy();
+        syncFocusVisuals();
+      });
+      btn.addEventListener('click', () => {
+        state.focusIndex.play = idx;
+        toggleSquadReady(player.id);
+      });
+      squadListEl.appendChild(btn);
+      return { btn, stateLabel: btn.querySelector('.row-state-label'), id: player.id };
+    });
+
+    lobbyMapListEl.innerHTML = '';
+    domRows.lobbyMaps = MAPS.map((map, idx) => {
+      const focusIdx = state.squad.length + idx;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'row-item';
+      btn.dataset.focusView = 'play';
+      btn.dataset.focusIdx = String(focusIdx);
+      btn.setAttribute('role', 'radio');
+      btn.innerHTML = `
+        <span class="focus-ticks" aria-hidden="true"></span>
+        <span class="row-left">
+          <span class="aperture-mark" aria-hidden="true"></span>
+          <span class="row-text">
+            <span class="row-primary">${map.name}</span>
+            <span class="row-secondary">${map.tag}</span>
+          </span>
+        </span>
+        <span class="row-right">
+          <span class="row-state-label">0${idx + 1}</span>
+        </span>
+      `;
+      btn.addEventListener('mouseenter', () => {
+        state.focusIndex.play = focusIdx;
+        state.hoveredMapId = map.id;
+        updateLobbyStageCopy();
+        syncFocusVisuals();
+      });
+      btn.addEventListener('mouseleave', () => {
+        if (state.hoveredMapId === map.id) {
+          state.hoveredMapId = null;
+          updateLobbyStageCopy();
+        }
+      });
+      btn.addEventListener('click', () => {
+        state.focusIndex.play = focusIdx;
+        selectMap(map.id);
+      });
+      lobbyMapListEl.appendChild(btn);
+      return { btn, id: map.id };
+    });
+
+    launchBtn.dataset.focusView = 'play';
+    launchBtn.dataset.focusIdx = String(state.squad.length + MAPS.length);
+
+    stageSquadSignalsEl.innerHTML = '';
+    domRows.stageSquad = state.squad.map(p => {
+      const span = document.createElement('span');
+      span.className = 'stage-signal-unit';
+      span.innerHTML = `<span class="stage-signal-dot" aria-hidden="true"></span><span>${p.name}</span>`;
+      stageSquadSignalsEl.appendChild(span);
+      return { el: span, id: p.id };
+    });
+
+    weaponListEl.innerHTML = '';
+    domRows.weapons = WEAPONS.map((wep, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.draggable = true;
+      btn.className = 'row-item';
+      btn.dataset.focusView = 'loadout';
+      btn.dataset.focusIdx = String(idx);
+      btn.setAttribute('role', 'radio');
+      btn.innerHTML = `
+        <span class="focus-ticks" aria-hidden="true"></span>
+        <span class="row-left">
+          <span class="aperture-mark" aria-hidden="true"></span>
+          <span class="row-text">
+            <span class="row-primary">${wep.name}</span>
+            <span class="row-secondary">${wep.role}</span>
+          </span>
+        </span>
+        <span class="row-right">
+          <span class="row-state-label"></span>
+        </span>
+      `;
+      btn.addEventListener('mouseenter', () => {
+        state.focusIndex.loadout = idx;
+        state.hoveredWeaponId = wep.id;
+        state.hoveredGadgetId = null;
+        renderLoadoutTelemetry();
+        syncFocusVisuals();
+      });
+      btn.addEventListener('mouseleave', () => {
+        if (state.hoveredWeaponId === wep.id) {
+          state.hoveredWeaponId = null;
+          renderLoadoutTelemetry();
+        }
+      });
+      btn.addEventListener('click', e => {
+        state.focusIndex.loadout = idx;
+        equipWeapon(wep.id);
+        if (e.shiftKey) fireTestBurst();
+      });
+      btn.addEventListener('dragstart', e => {
+        const payload = { kind: 'weapon', id: wep.id };
+        state.activeDragPayload = payload;
+        if (e.dataTransfer) {
+          e.dataTransfer.effectAllowed = 'move';
+          e.dataTransfer.setData('text/plain', JSON.stringify(payload));
+        }
+        dropApertureEl.classList.add('is-dragging');
+      });
+      btn.addEventListener('dragend', endLoadoutDrag);
+      weaponListEl.appendChild(btn);
+      return { btn, stateLabel: btn.querySelector('.row-state-label'), id: wep.id };
+    });
+
+    gadgetListEl.innerHTML = '';
+    domRows.gadgets = GADGETS.map((gad, idx) => {
+      const focusIdx = WEAPONS.length + idx;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.draggable = true;
+      btn.className = 'row-item';
+      btn.dataset.focusView = 'loadout';
+      btn.dataset.focusIdx = String(focusIdx);
+      btn.setAttribute('role', 'radio');
+      btn.innerHTML = `
+        <span class="focus-ticks" aria-hidden="true"></span>
+        <span class="row-left">
+          <span class="aperture-mark" aria-hidden="true"></span>
+          <span class="row-text">
+            <span class="row-primary">${gad.name}</span>
+            <span class="row-secondary">${gad.desc}</span>
+          </span>
+        </span>
+        <span class="row-right">
+          <span class="row-state-label"></span>
+        </span>
+      `;
+      btn.addEventListener('mouseenter', () => {
+        state.focusIndex.loadout = focusIdx;
+        state.hoveredWeaponId = null;
+        state.hoveredGadgetId = gad.id;
+        renderLoadoutTelemetry();
+        syncFocusVisuals();
+      });
+      btn.addEventListener('mouseleave', () => {
+        if (state.hoveredGadgetId === gad.id) {
+          state.hoveredGadgetId = null;
+          renderLoadoutTelemetry();
+        }
+      });
+      btn.addEventListener('click', e => {
+        state.focusIndex.loadout = focusIdx;
+        equipGadget(gad.id, Boolean(e.shiftKey));
+      });
+      btn.addEventListener('dragstart', e => {
+        const payload = { kind: 'gadget', id: gad.id };
+        state.activeDragPayload = payload;
+        if (e.dataTransfer) {
+          e.dataTransfer.effectAllowed = 'move';
+          e.dataTransfer.setData('text/plain', JSON.stringify(payload));
+        }
+        dropApertureEl.classList.add('is-dragging');
+      });
+      btn.addEventListener('dragend', endLoadoutDrag);
+      gadgetListEl.appendChild(btn);
+      return { btn, stateLabel: btn.querySelector('.row-state-label'), id: gad.id };
+    });
+
+    btnSwapPrev.dataset.focusView = 'loadout';
+    btnSwapPrev.dataset.focusIdx = String(WEAPONS.length + GADGETS.length);
+    btnTestFire.dataset.focusView = 'loadout';
+    btnTestFire.dataset.focusIdx = String(WEAPONS.length + GADGETS.length + 1);
+
+    mapsDetailListEl.innerHTML = '';
+    domRows.mapsDetail = MAPS.map((map, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'row-item';
+      btn.dataset.focusView = 'maps';
+      btn.dataset.focusIdx = String(idx);
+      btn.setAttribute('role', 'radio');
+      btn.innerHTML = `
+        <span class="focus-ticks" aria-hidden="true"></span>
+        <span class="row-left">
+          <span class="aperture-mark" aria-hidden="true"></span>
+          <span class="row-text">
+            <span class="row-primary">${map.name}</span>
+            <span class="row-secondary">${map.tag}</span>
+          </span>
+        </span>
+        <span class="row-right">
+          <span class="row-state-label">0${idx + 1}</span>
+        </span>
+      `;
+      btn.addEventListener('mouseenter', () => {
+        state.focusIndex.maps = idx;
+        inspectMap(map.id);
+        syncFocusVisuals();
+      });
+      btn.addEventListener('click', () => {
+        state.focusIndex.maps = idx;
+        selectMap(map.id);
+      });
+      mapsDetailListEl.appendChild(btn);
+      return { btn, id: map.id };
+    });
+
+    mapsConfirmBtn.dataset.focusView = 'maps';
+    mapsConfirmBtn.dataset.focusIdx = String(MAPS.length);
+    mapsBackBtn.dataset.focusView = 'maps';
+    mapsBackBtn.dataset.focusIdx = String(MAPS.length + 1);
+  }
+
+  /* ---------------- Render Lobby (In-Place State Sync) ---------------- */
+  function renderLobby() {
+    const readyCount = state.squad.filter(p => p.ready).length;
+    squadCountEl.textContent = `${readyCount} / ${state.squad.length} READY`;
+    squadCountEl.classList.toggle('is-full', readyCount === state.squad.length);
+
+    domRows.squad.forEach(item => {
+      const player = state.squad.find(p => p.id === item.id);
+      item.btn.classList.toggle('is-selected', player.ready);
+      item.btn.classList.toggle('is-dimmed', !player.ready);
+      item.btn.setAttribute('aria-pressed', String(player.ready));
+      item.stateLabel.textContent = player.ready ? 'READY' : 'STANDBY';
+    });
+
+    const selectedIdx = MAPS.findIndex(m => m.id === state.selectedMapId);
+    mapIndexReadoutEl.textContent = `0${selectedIdx + 1} / 0${MAPS.length}`;
+
+    domRows.lobbyMaps.forEach(item => {
+      const isSelected = item.id === state.selectedMapId;
+      item.btn.classList.toggle('is-selected', isSelected);
+      item.btn.classList.toggle('is-dimmed', !isSelected);
+      item.btn.setAttribute('aria-checked', String(isSelected));
+    });
+
+    domRows.stageSquad.forEach(chip => {
+      const player = state.squad.find(p => p.id === chip.id);
+      chip.el.classList.toggle('is-ready', player.ready);
+    });
+
+    const equippedWep = getWeapon(state.equippedWeaponId);
+    lobbyLoadoutJumpBtn.textContent = equippedWep.name.toUpperCase();
+
+    updateLobbyStageCopy();
+    updateLaunchUI();
+    syncFocusVisuals();
+  }
+
+  function updateLobbyStageCopy() {
+    const map = getMap(state.hoveredMapId || state.selectedMapId);
+    lobbyStageTitleEl.textContent = map.name.toUpperCase();
+    lobbyStageSubEl.textContent = map.sub;
+    stageCoordsEl.textContent = `AZ ${String(map.azimuth).padStart(3, '0')} EL ${map.elevation}`;
+    shellEl.style.backgroundColor = map.tint;
+  }
+
+  function toggleSquadReady(playerId) {
+    const target = state.squad.find(p => p.id === playerId);
+    if (!target) return;
+    target.ready = !target.ready;
+    const cx = getStageCenterX();
+    const cy = anim.height * 0.56;
+    spawnShockwave(cx, cy, Math.min(anim.width, anim.height) * 0.26, target.ready ? getReticleColor() : '#656871');
+    renderLobby();
+  }
+
+  function inspectMap(mapId) {
+    if (state.inspectedMapId !== mapId) {
+      state.inspectedMapId = mapId;
+      anim.mapMorph = 0.15;
+    }
+    renderMapsView();
+  }
+
+  function selectMap(mapId) {
+    const changed = state.selectedMapId !== mapId;
+    state.selectedMapId = mapId;
+    state.inspectedMapId = mapId;
+    state.hoveredMapId = null;
+    if (changed) {
+      anim.mapMorph = 0;
+      spawnShockwave(getStageCenterX(), anim.height * 0.56, Math.min(anim.width, anim.height) * 0.34, getMap(mapId).accent);
+      if (state.launchPhase !== 'idle') {
+        cancelLaunch();
+      }
+    }
+    renderLobby();
+    renderMapsView();
+  }
+
+  /* ---------------- Launch Match Interactive Sequence ---------------- */
+  function clearLaunchTimers() {
+    if (state.launchTimerHandle !== null) {
+      clearInterval(state.launchTimerHandle);
+      state.launchTimerHandle = null;
+    }
+  }
+
+  function cancelLaunch() {
+    clearLaunchTimers();
+    state.launchPhase = 'idle';
+    state.launchProgress = 0;
+    state.launchCountdown = 3;
+    anim.targetZoom = state.view === 'maps' ? 1.07 : 1.0;
+    updateLaunchUI();
+  }
+
+  function handleLaunchAction() {
+    if (state.launchPhase === 'searching' || state.launchPhase === 'locked') {
+      cancelLaunch();
+      return;
+    }
+    if (state.launchPhase === 'deployed') {
+      cancelLaunch();
+      return;
+    }
+
+    triggerStageImpulse();
+    state.launchPhase = 'searching';
+    state.launchProgress = 12;
+    state.launchCountdown = 3;
+    anim.targetZoom = 1.08;
+
+    const map = getMap(state.selectedMapId);
+    spawnShockwave(getStageCenterX(), anim.height * 0.56, Math.min(anim.width, anim.height) * 0.42, map.accent);
+    updateLaunchUI();
+
+    clearLaunchTimers();
+    let tick = 0;
+    state.launchTimerHandle = setInterval(() => {
+      tick += 1;
+      if (state.launchPhase === 'searching') {
+        state.launchProgress = Math.min(54, 12 + tick * 7);
+        if (tick >= 6) {
+          state.launchPhase = 'locked';
+          state.launchCountdown = 3;
+          triggerStageImpulse();
+          spawnShockwave(getStageCenterX(), anim.height * 0.56, Math.min(anim.width, anim.height) * 0.46, '#DC381C');
+        }
+        updateLaunchUI();
+      } else if (state.launchPhase === 'locked') {
+        const subStep = tick - 6;
+        state.launchProgress = Math.min(100, 54 + subStep * 7.7);
+        if (subStep === 2) state.launchCountdown = 2;
+        if (subStep === 4) state.launchCountdown = 1;
+        if (subStep >= 6) {
+          state.launchPhase = 'deployed';
+          state.launchProgress = 100;
+          anim.targetZoom = 1.12;
+          triggerStageImpulse();
+          spawnShockwave(getStageCenterX(), anim.height * 0.56, Math.min(anim.width, anim.height) * 0.52, '#DC381C');
+          clearLaunchTimers();
+        }
+        updateLaunchUI();
+      }
+    }, 320);
+  }
+
+  function updateLaunchUI() {
+    const map = getMap(state.selectedMapId);
+    const readyCount = state.squad.filter(p => p.ready).length;
+
+    launchBtn.classList.remove('is-searching', 'is-deployed');
+    launchTelemetryEl.classList.remove('is-live', 'is-deploy');
+    launchProgressEl.classList.remove('is-deploy');
+
+    if (state.launchPhase === 'idle') {
+      launchLabelEl.textContent = 'LAUNCH MATCH';
+      launchCueEl.textContent = map.name.toUpperCase();
+      launchTelemetryEl.textContent = readyCount === 3
+        ? 'FULL SQUAD READY'
+        : (readyCount === 0 ? 'SOLO QUEUE READY' : `${readyCount} OF 3 READY`);
+      launchTimerEl.textContent = '';
+      launchProgressEl.style.width = `${(readyCount / 3) * 100}%`;
+    } else if (state.launchPhase === 'searching') {
+      launchBtn.classList.add('is-searching');
+      launchLabelEl.textContent = 'CANCEL QUEUE';
+      launchCueEl.textContent = 'SEARCHING';
+      launchTelemetryEl.textContent = `QUEUE ${map.name.toUpperCase()}`;
+      launchTelemetryEl.classList.add('is-live');
+      launchTimerEl.textContent = `${Math.round(state.launchProgress)}%`;
+      launchProgressEl.style.width = `${state.launchProgress}%`;
+    } else if (state.launchPhase === 'locked') {
+      launchBtn.classList.add('is-searching');
+      launchLabelEl.textContent = 'ABORT LAUNCH';
+      launchCueEl.textContent = `0${state.launchCountdown}S`;
+      launchTelemetryEl.textContent = `LOCKED ${map.name.toUpperCase()}`;
+      launchTelemetryEl.classList.add('is-deploy');
+      launchTimerEl.textContent = `T-0${state.launchCountdown}`;
+      launchProgressEl.style.width = `${state.launchProgress}%`;
+      launchProgressEl.classList.add('is-deploy');
+    } else if (state.launchPhase === 'deployed') {
+      launchBtn.classList.add('is-deployed');
+      launchLabelEl.textContent = 'DEPLOYING';
+      launchCueEl.textContent = 'RESET';
+      launchTelemetryEl.textContent = `ENTER ${map.name.toUpperCase()}`;
+      launchTelemetryEl.classList.add('is-deploy');
+      launchTimerEl.textContent = 'LIVE';
+      launchProgressEl.style.width = '100%';
+      launchProgressEl.classList.add('is-deploy');
+    }
+  }
+
+  /* ---------------- Render Loadout (In-Place State Sync) ---------------- */
+  function renderLoadoutLists() {
+    domRows.weapons.forEach(item => {
+      const isEquipped = item.id === state.equippedWeaponId;
+      item.btn.classList.toggle('is-selected', isEquipped);
+      item.btn.classList.toggle('is-dimmed', !isEquipped);
+      item.btn.setAttribute('aria-checked', String(isEquipped));
+      item.stateLabel.textContent = isEquipped ? 'ACTIVE' : 'SWAP';
+    });
+
+    domRows.gadgets.forEach(item => {
+      const isEquipped = item.id === state.equippedGadgetId;
+      item.btn.classList.toggle('is-selected', isEquipped);
+      item.btn.classList.toggle('is-dimmed', !isEquipped);
+      item.btn.setAttribute('aria-checked', String(isEquipped));
+      item.stateLabel.textContent = isEquipped ? 'ACTIVE' : 'SWAP';
+    });
+
+    renderLoadoutTelemetry();
+    syncFocusVisuals();
+  }
+
+  function renderLoadoutTelemetry() {
+    const equippedWep = getWeapon(state.equippedWeaponId);
+    const previewWep = state.hoveredWeaponId ? getWeapon(state.hoveredWeaponId) : equippedWep;
+    const isComparing = previewWep.id !== equippedWep.id;
+
+    const activeGad = getGadget(state.hoveredGadgetId || state.equippedGadgetId);
+
+    loadoutStageKickerEl.textContent = isComparing ? 'PREVIEWING COMPARISON' : 'EQUIPPED PRIMARY';
+    loadoutStageTitleEl.textContent = previewWep.name.toUpperCase();
+    loadoutStageSubEl.textContent = previewWep.sub;
+    loadoutGadgetReadoutEl.textContent = activeGad.name.toUpperCase();
+    loadoutGadgetNameEl.textContent = activeGad.name.toUpperCase();
+
+    ['damage', 'fireRate', 'mobility'].forEach(key => {
+      const baseVal = equippedWep.stats[key];
+      const nextVal = previewWep.stats[key];
+      const diff = nextVal - baseVal;
+      const el = statEls[key];
+
+      el.val.textContent = String(nextVal);
+      el.fill.style.width = `${Math.min(baseVal, nextVal)}%`;
+
+      el.delta.classList.remove('is-pos', 'is-neg');
+      el.preview.classList.remove('is-pos', 'is-neg');
+
+      if (isComparing && diff !== 0) {
+        el.delta.textContent = diff > 0 ? `+${diff}` : String(diff);
+        el.delta.classList.add(diff > 0 ? 'is-pos' : 'is-neg');
+        el.preview.style.left = `${Math.min(baseVal, nextVal)}%`;
+        el.preview.style.width = `${Math.abs(diff)}%`;
+        el.preview.classList.add(diff > 0 ? 'is-pos' : 'is-neg');
+      } else {
+        el.delta.textContent = '';
+        el.preview.style.width = '0%';
+      }
+    });
+  }
+
+  function equipWeapon(id) {
+    if (state.equippedWeaponId !== id) {
+      state.prevWeaponId = state.equippedWeaponId;
+      state.equippedWeaponId = id;
+      anim.weaponAssemble = 0;
+      triggerStageImpulse();
+      const stageCenterX = getStageCenterX();
+      spawnShockwave(stageCenterX, anim.height * 0.45, Math.min(anim.width, anim.height) * 0.25, getReticleColor());
+    }
+    state.hoveredWeaponId = null;
+    renderLoadoutLists();
+    renderLobby();
+  }
+
+  function equipGadget(id, forcePulse = false) {
+    const changed = state.equippedGadgetId !== id;
+    if (changed) {
+      state.prevGadgetId = state.equippedGadgetId;
+      state.equippedGadgetId = id;
+    }
+    if (changed || forcePulse) {
+      triggerGadgetPulse();
+    }
+    state.hoveredGadgetId = null;
+    renderLoadoutLists();
+  }
+
+  function triggerGadgetPulse() {
+    anim.gadgetPulse = 1;
+    const gb = anim.gadgetHitBox;
+    const gx = gb.w > 0 ? gb.x + gb.w * 0.5 : getStageCenterX() + anim.width * 0.14;
+    const gy = gb.h > 0 ? gb.y + gb.h * 0.5 : anim.height * 0.28;
+    spawnShockwave(gx, gy, 88, getReticleColor());
+  }
+
+  function swapPreviousWeapon() {
+    const nextId = state.prevWeaponId || WEAPONS.find(w => w.id !== state.equippedWeaponId).id;
+    equipWeapon(nextId);
+  }
+
+  function fireTestBurst() {
+    anim.pendingFireTimeouts.forEach(t => clearTimeout(t));
+    anim.pendingFireTimeouts = [];
+
+    const wep = getWeapon(state.hoveredWeaponId || state.equippedWeaponId);
+    const shots = wep.burstCount;
+
+    const triggerShot = (idx) => {
+      if (state.view !== 'loadout') return;
+      anim.recoilVel += wep.recoilKick * 16;
+      anim.gadgetPulse = Math.max(anim.gadgetPulse, 0.45);
+      if (idx === 0) triggerStageImpulse();
+
+      const dr = anim.weaponDrawRect.w > 0 ? anim.weaponDrawRect : anim.weaponHitBox;
+      const muzzleX = dr.x + dr.w * wep.muzzleU;
+      const muzzleY = dr.y + dr.h * wep.muzzleV;
+      const ejectX = dr.x + dr.w * wep.ejectU;
+      const ejectY = dr.y + dr.h * wep.ejectV;
+      const spreadAngle = (Math.random() - 0.5) * wep.spread * 2;
+
+      anim.tracers.push({
+        x: muzzleX,
+        y: muzzleY,
+        angle: spreadAngle,
+        life: 1,
+        heavy: wep.id === 'helix-dmr',
+        color: getReticleColor()
+      });
+
+      anim.casings.push({
+        x: ejectX,
+        y: ejectY,
+        vx: -2.4 - Math.random() * 2.2,
+        vy: -3.2 - Math.random() * 2.0,
+        rot: Math.random() * Math.PI,
+        vrot: 0.28 + Math.random() * 0.22,
+        life: 1
+      });
+    };
+
+    for (let i = 0; i < shots; i++) {
+      if (i === 0) {
+        triggerShot(0);
+      } else {
+        const handle = setTimeout(() => triggerShot(i), i * wep.burstInterval);
+        anim.pendingFireTimeouts.push(handle);
+      }
+    }
+  }
+
+  /* ---------------- Render Maps Inspection View (In-Place State Sync) ---------------- */
+  function renderMapsView() {
+    const shownMap = getMap(state.inspectedMapId || state.selectedMapId);
+    const shownIdx = MAPS.findIndex(m => m.id === shownMap.id);
+    mapsViewIndexEl.textContent = `0${shownIdx + 1} / 0${MAPS.length}`;
+    mapsStageTitleEl.textContent = shownMap.name.toUpperCase();
+    mapsStageSubEl.textContent = shownMap.sub;
+    mapMetricRangeEl.textContent = shownMap.range;
+    mapMetricVertEl.textContent = shownMap.vert;
+    mapMetricBreakEl.textContent = shownMap.breakpoints;
+    if (state.view === 'maps') {
+      shellEl.style.backgroundColor = shownMap.tint;
+    }
+
+    domRows.mapsDetail.forEach(item => {
+      const isSelected = item.id === state.selectedMapId;
+      item.btn.classList.toggle('is-selected', isSelected);
+      item.btn.classList.toggle('is-dimmed', !isSelected && item.id !== state.inspectedMapId);
+      item.btn.setAttribute('aria-checked', String(isSelected));
+    });
+
+    syncFocusVisuals();
+  }
+
+  /* ---------------- Render Settings ---------------- */
+  function renderSettings() {
+    setSensInput.value = String(state.settings.sensitivity);
+    setSensValEl.textContent = (state.settings.sensitivity / 10).toFixed(2);
+
+    document.querySelectorAll('[data-seg]').forEach(group => {
+      const key = group.dataset.seg;
+      group.querySelectorAll('.seg-btn').forEach(btn => {
+        btn.classList.toggle('is-active', btn.dataset.val === state.settings[key]);
+      });
+    });
+
+    syncFocusVisuals();
+  }
+
+  /* ---------------- Focus Manager (Mouse + Keyboard Parity) ---------------- */
+  function getFocusTargets(viewName) {
+    if (viewName === 'play') {
+      return [
+        ...Array.from(squadListEl.querySelectorAll('.row-item')),
+        ...Array.from(lobbyMapListEl.querySelectorAll('.row-item')),
+        launchBtn
+      ];
+    }
+    if (viewName === 'loadout') {
+      return [
+        ...Array.from(weaponListEl.querySelectorAll('.row-item')),
+        ...Array.from(gadgetListEl.querySelectorAll('.row-item')),
+        btnSwapPrev,
+        btnTestFire
+      ];
+    }
+    if (viewName === 'maps') {
+      return [
+        ...Array.from(mapsDetailListEl.querySelectorAll('.row-item')),
+        mapsConfirmBtn,
+        mapsBackBtn
+      ];
+    }
+    if (viewName === 'settings') {
+      return [...settingRowEls, settingsBackBtn];
+    }
+    return [];
+  }
+
+  function syncFocusVisuals() {
+    document.querySelectorAll('.is-focused').forEach(el => el.classList.remove('is-focused'));
+    const targets = getFocusTargets(state.view);
+    if (!targets.length) return;
+    let idx = state.focusIndex[state.view] || 0;
+    if (idx < 0) idx = targets.length - 1;
+    if (idx >= targets.length) idx = 0;
+    state.focusIndex[state.view] = idx;
+    targets[idx].classList.add('is-focused');
+  }
+
+  function syncPreviewFromFocus() {
+    const idx = state.focusIndex[state.view] || 0;
+    if (state.view === 'play') {
+      if (idx >= state.squad.length && idx < state.squad.length + MAPS.length) {
+        state.hoveredMapId = MAPS[idx - state.squad.length].id;
+      } else {
+        state.hoveredMapId = null;
+      }
+      updateLobbyStageCopy();
+    } else if (state.view === 'loadout') {
+      if (idx < WEAPONS.length) {
+        state.hoveredWeaponId = WEAPONS[idx].id;
+        state.hoveredGadgetId = null;
+      } else if (idx < WEAPONS.length + GADGETS.length) {
+        state.hoveredWeaponId = null;
+        state.hoveredGadgetId = GADGETS[idx - WEAPONS.length].id;
+      } else {
+        state.hoveredWeaponId = null;
+        state.hoveredGadgetId = null;
+      }
+      renderLoadoutTelemetry();
+    } else if (state.view === 'maps') {
+      if (idx < MAPS.length) {
+        inspectMap(MAPS[idx].id);
+      }
+    }
+  }
+
+  function moveFocus(delta) {
+    const targets = getFocusTargets(state.view);
+    if (!targets.length) return;
+    blurActiveInput();
+    const len = targets.length;
+    const next = ((state.focusIndex[state.view] || 0) + delta + len) % len;
+    state.focusIndex[state.view] = next;
+    syncPreviewFromFocus();
+    syncFocusVisuals();
+  }
+
+  function activateFocused() {
+    const targets = getFocusTargets(state.view);
+    const idx = state.focusIndex[state.view] || 0;
+    const el = targets[idx];
+    if (!el) return;
+
+    if (state.view === 'settings') {
+      if (el === settingsBackBtn) {
+        switchView(state.prevView);
+      } else {
+        adjustSettingRow(idx, 1);
+      }
+      return;
+    }
+
+    el.click();
+  }
+
+  function adjustSettingRow(rowIdx, dir) {
+    if (rowIdx === 0) {
+      state.settings.sensitivity = Math.max(1, Math.min(10, state.settings.sensitivity + dir));
+    } else if (rowIdx === 1) {
+      const opts = ['off', 'minimal', 'full'];
+      const cur = opts.indexOf(state.settings.grid);
+      state.settings.grid = opts[(cur + dir + opts.length) % opts.length];
+    } else if (rowIdx === 2) {
+      const opts = ['reduced', 'full'];
+      const cur = opts.indexOf(state.settings.impulse);
+      state.settings.impulse = opts[(cur + dir + opts.length) % opts.length];
+      if (state.settings.impulse === 'full') triggerStageImpulse();
+    } else if (rowIdx === 3) {
+      const opts = ['cobalt', 'signal', 'ink'];
+      const cur = opts.indexOf(state.settings.reticle);
+      state.settings.reticle = opts[(cur + dir + opts.length) % opts.length];
+      spawnShockwave(getStageCenterX(), anim.height * 0.56, Math.min(anim.width, anim.height) * 0.24, getReticleColor());
+    }
+    renderSettings();
+  }
+
+  /* ---------------- Event Wiring ---------------- */
+  navBtns.forEach(btn => {
+    btn.addEventListener('click', () => switchView(btn.dataset.nav));
+  });
+
+  launchBtn.addEventListener('mouseenter', () => {
+    state.focusIndex.play = state.squad.length + MAPS.length;
+    state.hoveredMapId = null;
+    updateLobbyStageCopy();
+    syncFocusVisuals();
+  });
+  launchBtn.addEventListener('click', handleLaunchAction);
+
+  lobbyLoadoutJumpBtn.addEventListener('click', () => switchView('loadout'));
+
+  btnSwapPrev.addEventListener('mouseenter', () => {
+    state.focusIndex.loadout = WEAPONS.length + GADGETS.length;
+    state.hoveredWeaponId = null;
+    state.hoveredGadgetId = null;
+    renderLoadoutTelemetry();
+    syncFocusVisuals();
+  });
+  btnSwapPrev.addEventListener('click', swapPreviousWeapon);
+
+  btnTestFire.addEventListener('mouseenter', () => {
+    state.focusIndex.loadout = WEAPONS.length + GADGETS.length + 1;
+    state.hoveredWeaponId = null;
+    state.hoveredGadgetId = null;
+    renderLoadoutTelemetry();
+    syncFocusVisuals();
+  });
+  btnTestFire.addEventListener('click', fireTestBurst);
+
+  mapsBackBtn.addEventListener('mouseenter', () => {
+    state.focusIndex.maps = MAPS.length + 1;
+    syncFocusVisuals();
+  });
+  mapsBackBtn.addEventListener('click', () => switchView(state.prevView));
+
+  mapsConfirmBtn.addEventListener('mouseenter', () => {
+    state.focusIndex.maps = MAPS.length;
+    syncFocusVisuals();
+  });
+  mapsConfirmBtn.addEventListener('click', () => {
+    if (state.inspectedMapId && state.inspectedMapId !== state.selectedMapId) {
+      selectMap(state.inspectedMapId);
+    }
+    state.focusIndex.play = state.squad.length + MAPS.length;
+    switchView('play');
+  });
+
+  settingsBackBtn.addEventListener('mouseenter', () => {
+    state.focusIndex.settings = settingRowEls.length;
+    syncFocusVisuals();
+  });
+  settingsBackBtn.addEventListener('click', () => switchView(state.prevView));
+
+  setSensInput.addEventListener('input', () => {
+    state.settings.sensitivity = Number(setSensInput.value);
+    renderSettings();
+  });
+
+  document.querySelectorAll('[data-seg]').forEach(group => {
+    const key = group.dataset.seg;
+    group.querySelectorAll('.seg-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        blurActiveInput();
+        state.settings[key] = btn.dataset.val;
+        if (key === 'impulse' && btn.dataset.val === 'full') triggerStageImpulse();
+        if (key === 'reticle') {
+          spawnShockwave(getStageCenterX(), anim.height * 0.56, Math.min(anim.width, anim.height) * 0.24, getReticleColor());
+        }
+        renderSettings();
+      });
+    });
+  });
+
+  settingRowEls.forEach((row, idx) => {
+    row.addEventListener('mouseenter', () => {
+      if (idx !== 0 && document.activeElement === setSensInput) {
+        blurActiveInput();
+      }
+      state.focusIndex.settings = idx;
+      syncFocusVisuals();
+    });
+  });
+
+  /* Drag-and-Drop onto Full Loadout Stage (Aperture + Deck + Canvas Fallback) */
+  function handleLoadoutDragOver(e) {
+    if (state.view !== 'loadout') return;
+    e.preventDefault();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+    dropApertureEl.classList.add('is-dragging', 'is-over');
+  }
+
+  function handleLoadoutDrop(e) {
+    if (state.view !== 'loadout') return;
+    e.preventDefault();
+    let payload = state.activeDragPayload;
+    if (!payload && e.dataTransfer) {
+      try {
+        payload = JSON.parse(e.dataTransfer.getData('text/plain'));
+      } catch (_) {
+        payload = null;
+      }
+    }
+    endLoadoutDrag();
+    if (!payload) return;
+    if (payload.kind === 'weapon') equipWeapon(payload.id);
+    if (payload.kind === 'gadget') equipGadget(payload.id, true);
+  }
+
+  [dropApertureEl, loadoutDropzone, canvas].forEach(target => {
+    target.addEventListener('dragenter', handleLoadoutDragOver);
+    target.addEventListener('dragover', handleLoadoutDragOver);
+    target.addEventListener('drop', handleLoadoutDrop);
+  });
+
+  dropApertureEl.addEventListener('dragleave', e => {
+    if (!dropApertureEl.contains(e.relatedTarget)) {
+      dropApertureEl.classList.remove('is-over');
+    }
+  });
+  window.addEventListener('blur', endLoadoutDrag);
+
+  /* Canvas Pointer Tracking & Exact Weapon + Gadget Hitboxes */
+  window.addEventListener('mousemove', e => {
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    anim.pointerX = Math.max(0, Math.min(1, x / Math.max(1, rect.width)));
+    anim.pointerY = Math.max(0, Math.min(1, y / Math.max(1, rect.height)));
+
+    if (state.view === 'loadout') {
+      const hb = anim.weaponHitBox;
+      const gb = anim.gadgetHitBox;
+      const inWeapon = x >= hb.x && x <= hb.x + hb.w && y >= hb.y && y <= hb.y + hb.h;
+      const inGadget = x >= gb.x && x <= gb.x + gb.w && y >= gb.y && y <= gb.y + gb.h;
+      anim.weaponHoveredOnCanvas = inWeapon;
+      anim.gadgetHoveredOnCanvas = !inWeapon && inGadget;
+      canvas.classList.toggle('hit-active', inWeapon || inGadget);
+    } else {
+      anim.weaponHoveredOnCanvas = false;
+      anim.gadgetHoveredOnCanvas = false;
+      canvas.classList.remove('hit-active');
+    }
+  });
+
+  canvas.addEventListener('click', e => {
+    if (state.view !== 'loadout') return;
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    const hb = anim.weaponHitBox;
+    const gb = anim.gadgetHitBox;
+    if (x >= hb.x && x <= hb.x + hb.w && y >= hb.y && y <= hb.y + hb.h) {
+      fireTestBurst();
+    } else if (x >= gb.x && x <= gb.x + gb.w && y >= gb.y && y <= gb.y + gb.h) {
+      triggerGadgetPulse();
+    }
+  });
+
+  /* Global Keyboard Controller (W/S, Arrows, Enter, Esc, Tab) */
+  window.addEventListener('keydown', e => {
+    const key = e.key;
+
+    if (key === 'Tab') {
+      e.preventDefault();
+      const idx = VIEW_ORDER.indexOf(state.view);
+      const nextIdx = (idx + (e.shiftKey ? -1 : 1) + VIEW_ORDER.length) % VIEW_ORDER.length;
+      switchView(VIEW_ORDER[nextIdx]);
+      return;
+    }
+
+    if (key === 'Escape') {
+      e.preventDefault();
+      if (state.view === 'settings' || state.view === 'maps') {
+        switchView(state.prevView);
+      } else if (state.view === 'loadout') {
+        switchView('play');
+      } else if (state.launchPhase !== 'idle') {
+        cancelLaunch();
+      }
+      return;
+    }
+
+    if (key === 'ArrowDown' || key === 's' || key === 'S') {
+      e.preventDefault();
+      moveFocus(1);
+      return;
+    }
+
+    if (key === 'ArrowUp' || key === 'w' || key === 'W') {
+      e.preventDefault();
+      moveFocus(-1);
+      return;
+    }
+
+    if (key === 'ArrowRight' || key === 'd' || key === 'D') {
+      if (state.view === 'settings') {
+        e.preventDefault();
+        adjustSettingRow(state.focusIndex.settings, 1);
+      } else if (state.view === 'loadout') {
+        e.preventDefault();
+        const cur = state.focusIndex.loadout;
+        const swapIdx = WEAPONS.length + GADGETS.length;
+        const fireIdx = swapIdx + 1;
+        if (cur < WEAPONS.length) {
+          state.focusIndex.loadout = WEAPONS.length;
+        } else if (cur < swapIdx) {
+          state.focusIndex.loadout = swapIdx;
+        } else if (cur === swapIdx) {
+          state.focusIndex.loadout = fireIdx;
+        } else {
+          state.focusIndex.loadout = 0;
+        }
+        syncPreviewFromFocus();
+        syncFocusVisuals();
+      } else if (state.view === 'play') {
+        e.preventDefault();
+        const cur = state.focusIndex.play;
+        if (cur < state.squad.length) {
+          state.focusIndex.play = state.squad.length;
+        } else if (cur < state.squad.length + MAPS.length) {
+          state.focusIndex.play = state.squad.length + MAPS.length;
+        } else {
+          state.focusIndex.play = 0;
+        }
+        syncPreviewFromFocus();
+        syncFocusVisuals();
+      }
+      return;
+    }
+
+    if (key === 'ArrowLeft' || key === 'a' || key === 'A') {
+      if (state.view === 'settings') {
+        e.preventDefault();
+        adjustSettingRow(state.focusIndex.settings, -1);
+      } else if (state.view === 'loadout') {
+        e.preventDefault();
+        const cur = state.focusIndex.loadout;
+        const swapIdx = WEAPONS.length + GADGETS.length;
+        if (cur === swapIdx + 1) {
+          state.focusIndex.loadout = swapIdx;
+        } else if (cur === swapIdx) {
+          state.focusIndex.loadout = WEAPONS.length;
+        } else if (cur >= WEAPONS.length) {
+          state.focusIndex.loadout = 0;
+        } else {
+          state.focusIndex.loadout = WEAPONS.length;
+        }
+        syncPreviewFromFocus();
+        syncFocusVisuals();
+      } else if (state.view === 'play') {
+        e.preventDefault();
+        const cur = state.focusIndex.play;
+        if (cur >= state.squad.length + MAPS.length) {
+          state.focusIndex.play = state.squad.length;
+        } else if (cur >= state.squad.length) {
+          state.focusIndex.play = 0;
+        } else {
+          state.focusIndex.play = state.squad.length + MAPS.length;
+        }
+        syncPreviewFromFocus();
+        syncFocusVisuals();
+      }
+      return;
+    }
+
+    if (key === 'Enter' || key === ' ') {
+      if (state.view === 'settings' && state.focusIndex.settings === 0 && document.activeElement === setSensInput) {
+        return;
+      }
+      e.preventDefault();
+      activateFocused();
+      return;
+    }
+
+    if ((key === 'q' || key === 'Q') && state.view === 'loadout') {
+      e.preventDefault();
+      swapPreviousWeapon();
+    } else if ((key === 'f' || key === 'F') && state.view === 'loadout') {
+      e.preventDefault();
+      fireTestBurst();
+    }
+  });
+
+  /* ---------------- Canvas Architectural Engine ---------------- */
+  function resizeCanvas() {
+    const rect = canvas.getBoundingClientRect();
+    anim.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    anim.width = Math.max(1, rect.width);
+    anim.height = Math.max(1, rect.height);
+    canvas.width = Math.round(anim.width * anim.dpr);
+    canvas.height = Math.round(anim.height * anim.dpr);
+    ctx.setTransform(anim.dpr, 0, 0, anim.dpr, 0, 0);
+  }
+
+  function getRailWidth() {
+    if (state.view === 'settings') {
+      return anim.width <= 860 ? anim.width : Math.min(600, anim.width);
+    }
+    if (state.view === 'maps') {
+      return anim.width <= 860 ? 244 : Math.max(232, Math.min(330, anim.width * 0.30));
+    }
+    return anim.width <= 860 ? 264 : Math.max(264, Math.min(404, anim.width * 0.36));
+  }
+
+  function getStageCenterX() {
+    const railW = getRailWidth();
+    if (railW >= anim.width) return anim.width * 0.5;
+    return railW + (anim.width - railW) * 0.5;
+  }
+
+  /* Elevated Top-Down 3D Axonometric Projection for Architectural Arenas */
+  const CAM_DIST = 5.4 / 0.55;
+
+  function project3D(p, yaw, pitch, scale, cx, cy) {
+    const cosY = Math.cos(yaw);
+    const sinY = Math.sin(yaw);
+    const cosP = Math.cos(pitch);
+    const sinP = Math.sin(pitch);
+
+    const x1 = p[0] * cosY - p[2] * sinY;
+    const z1 = p[0] * sinY + p[2] * cosY;
+    const y2 = p[1] * cosP + z1 * sinP;
+    const z2 = -p[1] * sinP + z1 * cosP;
+
+    const persp = 5.4 / (5.4 + z2 * 0.55);
+    return {
+      x: cx + x1 * scale * persp,
+      y: cy - y2 * scale * persp,
+      z: z2,
+      vx: x1,
+      vy: y2,
+      vz: z2
+    };
+  }
+
+  function rotateNormal3D(n, yaw, pitch) {
+    const cosY = Math.cos(yaw);
+    const sinY = Math.sin(yaw);
+    const cosP = Math.cos(pitch);
+    const sinP = Math.sin(pitch);
+
+    const x1 = n[0] * cosY - n[2] * sinY;
+    const z1 = n[0] * sinY + n[2] * cosY;
+    const y2 = n[1] * cosP + z1 * sinP;
+    const z2 = -n[1] * sinP + z1 * cosP;
+    return [x1, y2, z2];
+  }
+
+  function getMapGeometry(mapId) {
+    if (mapId === 'foundry') {
+      return {
+        blocks: [
+          { x: -1.4, y: 0.0, z: -0.9, w: 0.9, h: 1.15, d: 0.85, fill: '#DDD9D0', accent: false },
+          { x: 0.75, y: 0.0, z: -0.85, w: 0.95, h: 1.55, d: 0.75, fill: '#D5D1C7', accent: false },
+          { x: -0.2, y: 0.55, z: -0.05, w: 2.1, h: 0.16, d: 0.42, fill: '#191B1F', accent: true },
+          { x: -1.15, y: 0.0, z: 0.85, w: 0.75, h: 0.65, d: 0.85, fill: '#E4E0D8', accent: false },
+          { x: 0.9, y: 0.0, z: 0.75, w: 0.85, h: 0.9, d: 0.8, fill: '#DCD8CF', accent: false },
+          { x: 0.0, y: 0.0, z: 0.0, w: 0.44, h: 0.44, d: 0.44, fill: '#DC381C', accent: true }
+        ],
+        sightlines: [
+          [[-1.6, 0.28, 1.0], [1.4, 0.28, -1.0]],
+          [[-1.1, 0.72, -0.05], [1.1, 0.72, -0.05]],
+          [[0.0, 0.22, -1.45], [0.0, 0.22, 1.45]]
+        ]
+      };
+    }
+
+    if (mapId === 'glass-atrium') {
+      return {
+        blocks: [
+          { x: -1.25, y: 0.0, z: -1.0, w: 0.26, h: 1.48, d: 0.26, fill: '#F4F3EE', accent: false },
+          { x: 1.25, y: 0.0, z: -1.0, w: 0.26, h: 1.48, d: 0.26, fill: '#F4F3EE', accent: false },
+          { x: -1.25, y: 0.0, z: 1.0, w: 0.26, h: 1.48, d: 0.26, fill: '#F4F3EE', accent: false },
+          { x: 1.25, y: 0.0, z: 1.0, w: 0.26, h: 1.48, d: 0.26, fill: '#F4F3EE', accent: false },
+          { x: 0.0, y: 0.84, z: -0.6, w: 2.6, h: 0.09, d: 0.36, fill: 'rgba(27,59,245,0.18)', accent: true },
+          { x: 0.0, y: 0.44, z: 0.55, w: 2.2, h: 0.09, d: 0.36, fill: 'rgba(27,59,245,0.14)', accent: true },
+          { x: 0.0, y: 0.0, z: 0.0, w: 0.72, h: 1.22, d: 0.08, fill: 'rgba(27,59,245,0.24)', accent: true }
+        ],
+        sightlines: [
+          [[-1.3, 1.0, -0.6], [1.3, 1.0, -0.6]],
+          [[-1.1, 0.52, 0.55], [1.1, 0.52, 0.55]],
+          [[-1.3, 0.2, 1.1], [1.3, 1.3, -1.1]]
+        ]
+      };
+    }
+
+    // rain-pier
+    return {
+      blocks: [
+        { x: -0.85, y: 0.0, z: 0.0, w: 1.45, h: 0.24, d: 2.3, fill: '#D7D9D5', accent: false, layer: 0 },
+        { x: 0.95, y: 0.14, z: -0.25, w: 1.15, h: 0.2, d: 1.7, fill: '#E0E2DE', accent: false, layer: 0 },
+        { x: 0.1, y: 0.14, z: 0.65, w: 1.0, h: 0.1, d: 0.42, fill: '#C9CCC7', accent: false, layer: 0 },
+        { x: -1.15, y: 0.24, z: -0.75, w: 0.55, h: 0.85, d: 0.5, fill: '#191C21', accent: true, layer: 1 },
+        { x: 1.1, y: 0.34, z: 0.2, w: 0.24, h: 1.32, d: 0.24, fill: '#2845A8', accent: true, layer: 1 }
+      ],
+      sightlines: [
+        [[-0.85, 0.32, -1.15], [-0.85, 0.32, 1.15]],
+        [[-1.15, 0.42, 0.65], [1.15, 0.42, 0.65]],
+        [[1.1, 1.56, 0.2], [-0.9, 0.3, -0.6]]
+      ]
+    };
+  }
+
+  function drawCalibrationGrid(cx, cy) {
+    const mode = state.settings.grid;
+    if (mode === 'off') return;
+
+    const sensFactor = (state.settings.sensitivity / 6) * 10;
+    const ox = (anim.smoothPointerX - 0.5) * -sensFactor;
+    const oy = (anim.smoothPointerY - 0.5) * -sensFactor;
+    const step = mode === 'full' ? 44 : 88;
+
+    ctx.save();
+    ctx.strokeStyle = 'rgba(15, 16, 18, 0.065)';
+    ctx.lineWidth = 1;
+
+    const startX = ((cx + ox) % step) - step;
+    const startY = ((cy + oy) % step) - step;
+
+    ctx.beginPath();
+    for (let x = startX; x < anim.width + step; x += step) {
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, anim.height);
+    }
+    for (let y = startY; y < anim.height + step; y += step) {
+      ctx.moveTo(0, y);
+      ctx.lineTo(anim.width, y);
+    }
+    ctx.stroke();
+
+    // Precision optical registration crosses
+    ctx.strokeStyle = 'rgba(15, 16, 18, 0.18)';
+    const crossStep = step * 2;
+    const csx = ((cx + ox) % crossStep) - crossStep;
+    const csy = ((cy + oy) % crossStep) - crossStep;
+    ctx.beginPath();
+    for (let x = csx; x < anim.width + crossStep; x += crossStep) {
+      for (let y = csy; y < anim.height + crossStep; y += crossStep) {
+        ctx.moveTo(x - 3.5, y);
+        ctx.lineTo(x + 3.5, y);
+        ctx.moveTo(x, y - 3.5);
+        ctx.lineTo(x, y + 3.5);
+      }
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function shadeHex(color, factor) {
+    if (!color || color[0] !== '#' || color.length !== 7) return color;
+    const r = Math.max(0, Math.min(255, Math.round(parseInt(color.slice(1, 3), 16) * factor)));
+    const g = Math.max(0, Math.min(255, Math.round(parseInt(color.slice(3, 5), 16) * factor)));
+    const b = Math.max(0, Math.min(255, Math.round(parseInt(color.slice(5, 7), 16) * factor)));
+    return `rgb(${r},${g},${b})`;
+  }
+
+  function drawArenaStage(dt) {
+    const activeMapId = state.view === 'maps'
+      ? (state.inspectedMapId || state.selectedMapId)
+      : (state.hoveredMapId || state.selectedMapId);
+    const map = getMap(activeMapId);
+    const geom = getMapGeometry(map.id);
+    const railW = getRailWidth();
+    const stageW = Math.max(220, anim.width - railW);
+    const cx = railW >= anim.width ? anim.width * 0.5 : railW + stageW * 0.5;
+    const cy = anim.height * 0.625;
+
+    drawCalibrationGrid(cx, cy);
+
+    const sens = state.settings.sensitivity / 6;
+    const baseYaw = map.azimuth * (Math.PI / 180) + anim.time * 0.12;
+    const yaw = baseYaw + (anim.smoothPointerX - 0.65) * 0.55 * sens;
+    const pitch = 0.54 + (anim.smoothPointerY - 0.5) * 0.18 * sens;
+    const morphEase = 1 - Math.pow(1 - anim.mapMorph, 3);
+    const baseScale = Math.min(stageW * 0.172, anim.height * 0.198) * anim.stageZoom * (0.86 + 0.14 * morphEase);
+    const retColor = getReticleColor();
+
+    // Ground datum calibration ring + cardinal axis ticks
+    ctx.save();
+    ctx.strokeStyle = 'rgba(15, 16, 18, 0.14)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let i = 0; i <= 56; i++) {
+      const a = (i / 56) * Math.PI * 2;
+      const pt = project3D([Math.cos(a) * 2.05, 0, Math.sin(a) * 2.05], yaw, pitch, baseScale, cx, cy);
+      if (i === 0) ctx.moveTo(pt.x, pt.y);
+      else ctx.lineTo(pt.x, pt.y);
+    }
+    ctx.stroke();
+
+    // Ground orthogonal grid plate
+    ctx.strokeStyle = 'rgba(15, 16, 18, 0.095)';
+    for (let g = -1.6; g <= 1.61; g += 0.8) {
+      const a1 = project3D([g, 0, -1.6], yaw, pitch, baseScale, cx, cy);
+      const a2 = project3D([g, 0, 1.6], yaw, pitch, baseScale, cx, cy);
+      const b1 = project3D([-1.6, 0, g], yaw, pitch, baseScale, cx, cy);
+      const b2 = project3D([1.6, 0, g], yaw, pitch, baseScale, cx, cy);
+      ctx.beginPath();
+      ctx.moveTo(a1.x, a1.y);
+      ctx.lineTo(a2.x, a2.y);
+      ctx.moveTo(b1.x, b1.y);
+      ctx.lineTo(b2.x, b2.y);
+      ctx.stroke();
+    }
+
+    // Cast architectural ground shadows beneath grounded monoliths
+    geom.blocks.forEach(b => {
+      if (b.y > 0.25) return;
+      const hw = b.w * 0.5;
+      const hd = b.d * 0.5;
+      const sh = 0.20 * b.h;
+      const sPts = [
+        [b.x - hw + sh, 0.002, b.z - hd + sh * 0.65],
+        [b.x + hw + sh, 0.002, b.z - hd + sh * 0.65],
+        [b.x + hw + sh, 0.002, b.z + hd + sh * 0.65],
+        [b.x - hw + sh, 0.002, b.z + hd + sh * 0.65]
+      ].map(v => project3D(v, yaw, pitch, baseScale, cx, cy));
+      ctx.beginPath();
+      ctx.moveTo(sPts[0].x, sPts[0].y);
+      for (let i = 1; i < 4; i++) ctx.lineTo(sPts[i].x, sPts[i].y);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(15, 16, 18, 0.075)';
+      ctx.fill();
+    });
+
+    // Build, back-face cull, and depth-sort 3D architectural prisms with directional lighting
+    const faces = [];
+    const faceDefs = [
+      { idx: [0, 1, 2, 3], n: [0, -1, 0], shade: 0.78 }, // bottom
+      { idx: [4, 5, 6, 7], n: [0, 1, 0], shade: 1.07 },  // top (lit mineral plane)
+      { idx: [0, 1, 5, 4], n: [0, 0, -1], shade: 0.94 }, // north
+      { idx: [2, 3, 7, 6], n: [0, 0, 1], shade: 0.86 },  // south
+      { idx: [1, 2, 6, 5], n: [1, 0, 0], shade: 0.82 },  // east (shadow face)
+      { idx: [3, 0, 4, 7], n: [-1, 0, 0], shade: 1.00 }  // west
+    ];
+
+    geom.blocks.forEach(b => {
+      const hAnim = b.h * (0.2 + 0.8 * morphEase);
+      const hw = b.w / 2;
+      const hd = b.d / 2;
+      const y0 = b.y;
+      const y1 = b.y + hAnim;
+      const verts = [
+        [b.x - hw, y0, b.z - hd],
+        [b.x + hw, y0, b.z - hd],
+        [b.x + hw, y0, b.z + hd],
+        [b.x - hw, y0, b.z + hd],
+        [b.x - hw, y1, b.z - hd],
+        [b.x + hw, y1, b.z - hd],
+        [b.x + hw, y1, b.z + hd],
+        [b.x - hw, y1, b.z + hd]
+      ].map(v => project3D(v, yaw, pitch, baseScale, cx, cy));
+
+      const blockLayer = b.layer !== undefined ? b.layer : 0;
+
+      faceDefs.forEach(fd => {
+        const pts = fd.idx.map(i => verts[i]);
+        const fx = (pts[0].vx + pts[1].vx + pts[2].vx + pts[3].vx) * 0.25;
+        const fy = (pts[0].vy + pts[1].vy + pts[2].vy + pts[3].vy) * 0.25;
+        const fz = (pts[0].vz + pts[1].vz + pts[2].vz + pts[3].vz) * 0.25;
+        const rn = rotateNormal3D(fd.n, yaw, pitch);
+        const facingDot = rn[0] * (-fx) + rn[1] * (-fy) + rn[2] * (-CAM_DIST - fz);
+        if (facingDot <= 0) return;
+
+        faces.push({
+          pts,
+          z: fz,
+          layer: blockLayer,
+          fill: shadeHex(b.fill, fd.shade),
+          accent: b.accent,
+          stroke: b.accent ? '#0F1012' : 'rgba(15, 16, 18, 0.72)'
+        });
+      });
+    });
+
+    faces.sort((a, b) => (a.layer - b.layer) || (b.z - a.z));
+
+    faces.forEach(f => {
+      ctx.beginPath();
+      ctx.moveTo(f.pts[0].x, f.pts[0].y);
+      for (let i = 1; i < f.pts.length; i++) ctx.lineTo(f.pts[i].x, f.pts[i].y);
+      ctx.closePath();
+      ctx.fillStyle = f.fill;
+      ctx.fill();
+      ctx.strokeStyle = f.stroke;
+      ctx.lineWidth = f.accent ? 1.25 : 0.9;
+      ctx.stroke();
+    });
+
+    // Tactical sightline vectors
+    ctx.save();
+    ctx.setLineDash([5, 5]);
+    ctx.lineWidth = state.view === 'maps' ? 1.5 : 1.15;
+    ctx.strokeStyle = map.id === 'foundry' ? '#DC381C' : retColor;
+    geom.sightlines.forEach(line => {
+      const p1 = project3D(line[0], yaw, pitch, baseScale, cx, cy);
+      const p2 = project3D(line[1], yaw, pitch, baseScale, cx, cy);
+      ctx.beginPath();
+      ctx.moveTo(p1.x, p1.y);
+      ctx.lineTo(p2.x, p2.y);
+      ctx.stroke();
+
+      ctx.setLineDash([]);
+      ctx.fillStyle = ctx.strokeStyle;
+      ctx.fillRect(p1.x - 2.5, p1.y - 2.5, 5, 5);
+      ctx.fillRect(p2.x - 2.5, p2.y - 2.5, 5, 5);
+      ctx.setLineDash([5, 5]);
+    });
+    ctx.restore();
+
+    // Floating kinetic "Shatterpoint" fractured crystalline shards
+    const speedBoost = state.launchPhase === 'idle' ? 1 : 3.2;
+    anim.shards.forEach((s, idx) => {
+      const a = s.angle + anim.time * s.speed * speedBoost;
+      const r = s.radius * (state.launchPhase === 'deployed' ? 0.72 : 1.0);
+      const y = 0.85 + s.yOffset + Math.sin(anim.time * 1.4 + idx) * 0.12;
+      const center = project3D([Math.cos(a) * r, y, Math.sin(a) * r], yaw, pitch, baseScale, cx, cy);
+      const sz = s.size * baseScale * 0.42;
+
+      ctx.save();
+      ctx.translate(center.x, center.y);
+      ctx.rotate(s.tilt + anim.time * 0.5 * (idx % 2 === 0 ? 1 : -1));
+      ctx.beginPath();
+      ctx.moveTo(0, -sz);
+      ctx.lineTo(sz * 0.65, 0);
+      ctx.lineTo(0, sz * 0.85);
+      ctx.lineTo(-sz * 0.42, -sz * 0.15);
+      ctx.closePath();
+
+      if (idx % 4 === 0) {
+        ctx.fillStyle = retColor;
+        ctx.fill();
+      } else {
+        ctx.fillStyle = '#0F1012';
+        ctx.fill();
+      }
+      ctx.restore();
+    });
+
+    // Coupled 3-Player Squad Optical Position Markers on Map (with localized contrast backing)
+    state.squad.forEach(player => {
+      const pt = project3D(player.pos, yaw, pitch, baseScale, cx, cy);
+      const topPt = project3D([player.pos[0], player.pos[1] + 0.42, player.pos[2]], yaw, pitch, baseScale, cx, cy);
+
+      ctx.save();
+      ctx.strokeStyle = player.ready ? retColor : 'rgba(15, 16, 18, 0.36)';
+      ctx.lineWidth = player.ready ? 1.5 : 1;
+      ctx.beginPath();
+      ctx.moveTo(pt.x, pt.y);
+      ctx.lineTo(topPt.x, topPt.y);
+      ctx.stroke();
+
+      if (player.ready) {
+        ctx.fillStyle = retColor;
+        ctx.fillRect(topPt.x - 4, topPt.y - 4, 8, 8);
+      } else {
+        ctx.fillStyle = '#ECEAE4';
+        ctx.fillRect(topPt.x - 3.5, topPt.y - 3.5, 7, 7);
+        ctx.strokeRect(topPt.x - 3.5, topPt.y - 3.5, 7, 7);
+      }
+
+      ctx.font = '600 9px "Azeret Mono", monospace';
+      const labelW = ctx.measureText(player.name).width;
+      const lx = topPt.x + 7;
+      const ly = topPt.y - 6.5;
+      ctx.fillStyle = 'rgba(236, 234, 228, 0.92)';
+      ctx.fillRect(lx - 2, ly, labelW + 6, 13);
+      ctx.strokeStyle = player.ready ? retColor : 'rgba(15, 16, 18, 0.25)';
+      ctx.lineWidth = 0.85;
+      ctx.strokeRect(lx - 2, ly, labelW + 6, 13);
+      ctx.fillStyle = player.ready ? '#0F1012' : '#454850';
+      ctx.fillText(player.name, lx + 1, topPt.y + 3);
+      ctx.restore();
+    });
+
+    // Map-specific environmental kinetic finish
+    if (map.id === 'rain-pier') {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(27, 59, 245, 0.20)';
+      ctx.lineWidth = 1;
+      anim.rainDrops.forEach(drop => {
+        drop.y += drop.speed * dt * 1.4;
+        drop.x -= drop.speed * dt * 0.25;
+        if (drop.y > 1.1) { drop.y = -0.1; drop.x = Math.random() * 1.2; }
+        if (drop.x < 0) drop.x = 1.1;
+        const rx = railW + drop.x * stageW;
+        const ry = drop.y * anim.height;
+        ctx.beginPath();
+        ctx.moveTo(rx, ry);
+        ctx.lineTo(rx - drop.len * 0.22, ry + drop.len);
+        ctx.stroke();
+      });
+      ctx.restore();
+    } else if (map.id === 'glass-atrium') {
+      ctx.save();
+      const beamX = cx + Math.sin(anim.time * 0.45) * stageW * 0.14;
+      ctx.fillStyle = 'rgba(27, 59, 245, 0.045)';
+      ctx.beginPath();
+      ctx.moveTo(beamX - 42, 0);
+      ctx.lineTo(beamX + 24, 0);
+      ctx.lineTo(beamX - 90, anim.height);
+      ctx.lineTo(beamX - 156, anim.height);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  /* ---------------- Loadout Live Centerpiece Canvas ---------------- */
+  function drawLoadoutStage(dt) {
+    const railW = getRailWidth();
+    const stageW = anim.width - railW;
+    const cx = railW + stageW * 0.5;
+    const cy = anim.height * 0.45;
+    const retColor = getReticleColor();
+
+    drawCalibrationGrid(cx, cy);
+
+    const wep = getWeapon(state.hoveredWeaponId || state.equippedWeaponId);
+    const gad = getGadget(state.hoveredGadgetId || state.equippedGadgetId);
+    const isComparing = Boolean(state.hoveredWeaponId && state.hoveredWeaponId !== state.equippedWeaponId);
+
+    // Recoil spring physics
+    const recoilForce = -anim.recoil * 180 - anim.recoilVel * 16;
+    anim.recoilVel += recoilForce * dt;
+    anim.recoil += anim.recoilVel * dt;
+    if (Math.abs(anim.recoil) < 0.001 && Math.abs(anim.recoilVel) < 0.001) {
+      anim.recoil = 0;
+      anim.recoilVel = 0;
+    }
+
+    const asm = 1 - Math.pow(1 - anim.weaponAssemble, 3);
+    const sens = state.settings.sensitivity / 6;
+    const px = (anim.smoothPointerX - 0.65) * 14 * sens;
+    const py = (anim.smoothPointerY - 0.5) * 10 * sens;
+
+    const unit = Math.min(stageW * 0.00235, anim.height * 0.0033);
+    const drawW = 340 * unit;
+    const drawH = 128 * unit;
+    const recoilShift = -anim.recoil * 16 * unit;
+    const rx = cx - drawW * 0.52 + px + recoilShift;
+    const ry = cy - drawH * 0.5 + py + Math.sin(anim.time * 1.8) * 2.5;
+
+    // Store exact projected weapon draw rect and hit-box for direct click-to-test-fire
+    anim.weaponDrawRect = { x: rx, y: ry, w: drawW, h: drawH };
+    anim.weaponHitBox = {
+      x: rx - 16,
+      y: ry - 16,
+      w: drawW + 32,
+      h: drawH + 32
+    };
+
+    // Optical framing axis behind weapon
+    ctx.save();
+    ctx.strokeStyle = 'rgba(15, 16, 18, 0.14)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(railW + 24, cy + py * 0.4);
+    ctx.lineTo(anim.width - 24, cy + py * 0.4);
+    ctx.stroke();
+
+    // Precision hover lock brackets when pointer is directly on weapon silhouette
+    if (anim.weaponHoveredOnCanvas) {
+      const hb = anim.weaponHitBox;
+      const b = 12;
+      ctx.strokeStyle = retColor;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(hb.x, hb.y + b); ctx.lineTo(hb.x, hb.y); ctx.lineTo(hb.x + b, hb.y);
+      ctx.moveTo(hb.x + hb.w - b, hb.y); ctx.lineTo(hb.x + hb.w, hb.y); ctx.lineTo(hb.x + hb.w, hb.y + b);
+      ctx.moveTo(hb.x, hb.y + hb.h - b); ctx.lineTo(hb.x, hb.y + hb.h); ctx.lineTo(hb.x + b, hb.y + hb.h);
+      ctx.moveTo(hb.x + hb.w - b, hb.y + hb.h); ctx.lineTo(hb.x + hb.w, hb.y + hb.h); ctx.lineTo(hb.x + hb.w, hb.y + hb.h - b);
+      ctx.stroke();
+
+      ctx.font = '600 9px "Azeret Mono", monospace';
+      ctx.fillStyle = retColor;
+      ctx.fillText('CLICK TO TEST FIRE', hb.x + 2, hb.y - 6);
+    }
+
+    // Draw selected weapon parametric architecture + calibration datum line
+    ctx.save();
+    ctx.translate(rx, ry);
+    ctx.scale(unit, unit);
+    drawWeaponSchematic(ctx, wep.id, asm, anim.recoil, retColor, isComparing);
+
+    // Subtle precision architectural dimension baseline beneath weapon
+    ctx.strokeStyle = 'rgba(15, 16, 18, 0.26)';
+    ctx.lineWidth = 0.85;
+    ctx.beginPath();
+    ctx.moveTo(8, 128);
+    ctx.lineTo(334, 128);
+    ctx.moveTo(8, 123);
+    ctx.lineTo(8, 132);
+    ctx.moveTo(334, 123);
+    ctx.lineTo(334, 132);
+    for (let tick = 48; tick < 320; tick += 36) {
+      ctx.moveTo(tick, 126);
+      ctx.lineTo(tick, 130);
+    }
+    ctx.stroke();
+    ctx.restore();
+
+    // Draw docked animated Tactical Gadget schematic in upper-right stage aperture
+    const gadR = Math.min(stageW * 0.095, anim.height * 0.105, 48);
+    const gadX = anim.width - gadR - clampVal(stageW * 0.06, 20, 44);
+    const safeGadY = Math.max(106, Math.min(cy - drawH * 0.56, 146));
+
+    anim.gadgetHitBox = {
+      x: gadX - gadR - 6,
+      y: safeGadY - gadR - 6,
+      w: gadR * 2 + 12,
+      h: gadR * 2 + 12
+    };
+
+    drawGadgetSchematic(ctx, gad.id, gadX, safeGadY, gadR, retColor);
+
+    if (anim.gadgetHoveredOnCanvas) {
+      const gb = anim.gadgetHitBox;
+      const b = 9;
+      ctx.strokeStyle = retColor;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(gb.x, gb.y + b); ctx.lineTo(gb.x, gb.y); ctx.lineTo(gb.x + b, gb.y);
+      ctx.moveTo(gb.x + gb.w - b, gb.y); ctx.lineTo(gb.x + gb.w, gb.y); ctx.lineTo(gb.x + gb.w, gb.y + b);
+      ctx.moveTo(gb.x, gb.y + gb.h - b); ctx.lineTo(gb.x, gb.y + gb.h); ctx.lineTo(gb.x + b, gb.y + gb.h);
+      ctx.moveTo(gb.x + gb.w - b, gb.y + gb.h); ctx.lineTo(gb.x + gb.w, gb.y + gb.h); ctx.lineTo(gb.x + gb.w, gb.y + gb.h - b);
+      ctx.stroke();
+
+      ctx.font = '600 8.5px "Azeret Mono", monospace';
+      ctx.fillStyle = retColor;
+      ctx.textAlign = 'right';
+      ctx.fillText('PULSE', gb.x + gb.w - 1, gb.y - 5);
+      ctx.textAlign = 'left';
+    }
+
+    // Ballistic tracers from test fire
+    for (let i = anim.tracers.length - 1; i >= 0; i--) {
+      const t = anim.tracers[i];
+      t.life -= dt * (t.heavy ? 3.2 : 5.2);
+      if (t.life <= 0) {
+        anim.tracers.splice(i, 1);
+        continue;
+      }
+      const len = (t.heavy ? stageW * 0.65 : stageW * 0.45) * (1.25 - t.life * 0.45);
+      const ex = t.x + Math.cos(t.angle) * len;
+      const ey = t.y + Math.sin(t.angle) * len;
+
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, t.life);
+      ctx.strokeStyle = t.color;
+      ctx.lineWidth = t.heavy ? 2.8 : 1.7;
+      ctx.beginPath();
+      ctx.moveTo(t.x, t.y);
+      ctx.lineTo(ex, ey);
+      ctx.stroke();
+
+      // Muzzle geometric flash cross
+      if (t.life > 0.62) {
+        const fz = t.heavy ? 18 : 11;
+        ctx.strokeStyle = '#0F1012';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(t.x - fz * 0.4, t.y - fz * 0.6);
+        ctx.lineTo(t.x + fz, t.y);
+        ctx.lineTo(t.x - fz * 0.4, t.y + fz * 0.6);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Ejected shell casings
+    for (let i = anim.casings.length - 1; i >= 0; i--) {
+      const c = anim.casings[i];
+      c.x += c.vx * dt * 60;
+      c.y += c.vy * dt * 60;
+      c.vy += 0.24 * dt * 60;
+      c.rot += c.vrot * dt * 60;
+      c.life -= dt * 1.4;
+      if (c.life <= 0) {
+        anim.casings.splice(i, 1);
+        continue;
+      }
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, c.life);
+      ctx.translate(c.x, c.y);
+      ctx.rotate(c.rot);
+      ctx.fillStyle = '#0F1012';
+      ctx.fillRect(-4, -1.5, 8, 3);
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  function clampVal(v, min, max) {
+    return Math.max(min, Math.min(max, v));
+  }
+
+  function drawWeaponSchematic(c, id, asm, recoil, accent, isPreview) {
+    const slideOffset = (1 - asm) * 28;
+    const magDrop = (1 - asm) * 24;
+    const opticDrop = (1 - asm) * -18;
+    const boltBack = Math.min(18, Math.abs(recoil) * 18);
+
+    const bodyFill = isPreview ? '#353942' : '#0F1012';
+    const midMetal = isPreview ? '#4C515E' : '#262930';
+    const lightMetal = '#D7D4CC';
+    const subFill = '#ECEAE4';
+
+    c.lineJoin = 'miter';
+    c.lineWidth = 1.2;
+
+    if (id === 'k7-carbine') {
+      // Sculpted Skeletonized Stock
+      c.save();
+      c.translate(-slideOffset * 0.6, 0);
+      c.beginPath();
+      c.moveTo(8, 42);
+      c.lineTo(78, 42);
+      c.lineTo(78, 56);
+      c.lineTo(66, 78);
+      c.lineTo(8, 86);
+      c.closePath();
+      c.fillStyle = bodyFill;
+      c.fill();
+      c.beginPath();
+      c.moveTo(22, 54);
+      c.lineTo(64, 54);
+      c.lineTo(57, 70);
+      c.lineTo(22, 74);
+      c.closePath();
+      c.fillStyle = subFill;
+      c.fill();
+      c.fillStyle = accent;
+      c.fillRect(8, 42, 4, 44);
+      c.restore();
+
+      // Machined Upper & Lower Receiver
+      c.beginPath();
+      c.moveTo(76, 35);
+      c.lineTo(212, 35);
+      c.lineTo(212, 68);
+      c.lineTo(192, 74);
+      c.lineTo(136, 74);
+      c.lineTo(126, 68);
+      c.lineTo(76, 68);
+      c.closePath();
+      c.fillStyle = bodyFill;
+      c.fill();
+
+      // Top Picatinny Rail Notches
+      c.fillStyle = lightMetal;
+      for (let r = 82; r < 204; r += 10) c.fillRect(r, 32, 6, 3);
+
+      // Reciprocating Ejection Port & Bolt Carrier
+      c.fillStyle = lightMetal;
+      c.fillRect(108, 42, 44, 11);
+      c.fillStyle = subFill;
+      c.fillRect(110 + boltBack, 44, 24, 7);
+      c.fillStyle = midMetal;
+      c.fillRect(86, 57, 42, 5);
+
+      // Fluted Handguard Shroud
+      c.save();
+      c.translate(slideOffset * 0.4, 0);
+      c.beginPath();
+      c.moveTo(212, 37);
+      c.lineTo(298, 39);
+      c.lineTo(294, 62);
+      c.lineTo(212, 64);
+      c.closePath();
+      c.fillStyle = midMetal;
+      c.fill();
+      c.fillStyle = subFill;
+      for (let slot = 0; slot < 4; slot++) {
+        c.fillRect(220 + slot * 18, 45, 11, 7);
+      }
+      // Angled Foregrip Fin
+      c.beginPath();
+      c.moveTo(234, 64);
+      c.lineTo(266, 64);
+      c.lineTo(256, 75);
+      c.lineTo(238, 72);
+      c.closePath();
+      c.fillStyle = bodyFill;
+      c.fill();
+      c.restore();
+
+      // Precision Barrel + Ported Muzzle Brake
+      c.fillStyle = bodyFill;
+      c.fillRect(296 + slideOffset, 44, 30, 9);
+      c.fillStyle = accent;
+      c.fillRect(322 + slideOffset, 40, 16, 17);
+      c.fillStyle = subFill;
+      c.fillRect(327 + slideOffset, 44, 3, 9);
+      c.fillRect(333 + slideOffset, 44, 3, 9);
+
+      // Curved High-Capacity Magazine
+      c.save();
+      c.translate(168, 72 + magDrop);
+      c.beginPath();
+      c.moveTo(0, 0);
+      c.lineTo(25, 0);
+      c.lineTo(36, 46);
+      c.lineTo(13, 52);
+      c.closePath();
+      c.fillStyle = bodyFill;
+      c.fill();
+      c.strokeStyle = lightMetal;
+      c.lineWidth = 1;
+      c.beginPath();
+      c.moveTo(10, 6);
+      c.lineTo(19, 44);
+      c.stroke();
+      c.fillStyle = accent;
+      c.fillRect(14, 39, 16, 5);
+      c.restore();
+
+      // Ergonomic Pistol Grip + Trigger Guard
+      c.beginPath();
+      c.moveTo(96, 68);
+      c.lineTo(118, 68);
+      c.lineTo(106, 110);
+      c.lineTo(86, 108);
+      c.closePath();
+      c.fillStyle = bodyFill;
+      c.fill();
+      c.strokeStyle = bodyFill;
+      c.lineWidth = 2.2;
+      c.beginPath();
+      c.moveTo(116, 70);
+      c.lineTo(116, 86);
+      c.lineTo(142, 86);
+      c.lineTo(146, 73);
+      c.stroke();
+
+      // Holographic Optical Housing
+      c.save();
+      c.translate(0, opticDrop);
+      c.beginPath();
+      c.moveTo(114, 32);
+      c.lineTo(120, 14);
+      c.lineTo(168, 14);
+      c.lineTo(172, 32);
+      c.closePath();
+      c.fillStyle = bodyFill;
+      c.fill();
+      c.fillStyle = accent;
+      c.fillRect(162, 17, 6, 12);
+      c.fillStyle = subFill;
+      c.fillRect(126, 19, 18, 5);
+      c.restore();
+    } else if (id === 'vectra-smg') {
+      // Compact Folding PDW Buttstock
+      c.save();
+      c.translate(-slideOffset * 0.5, 0);
+      c.beginPath();
+      c.moveTo(38, 40);
+      c.lineTo(82, 40);
+      c.lineTo(82, 50);
+      c.lineTo(50, 50);
+      c.lineTo(50, 76);
+      c.lineTo(38, 76);
+      c.closePath();
+      c.fillStyle = bodyFill;
+      c.fill();
+      c.fillStyle = accent;
+      c.fillRect(38, 40, 4, 36);
+      c.restore();
+
+      // Monolithic High-Velocity PDW Receiver
+      c.beginPath();
+      c.moveTo(80, 32);
+      c.lineTo(246, 32);
+      c.lineTo(252, 42);
+      c.lineTo(244, 68);
+      c.lineTo(180, 74);
+      c.lineTo(80, 68);
+      c.closePath();
+      c.fillStyle = bodyFill;
+      c.fill();
+
+      // Bolt Recess & Heat Vent Channels
+      c.fillStyle = lightMetal;
+      c.fillRect(118, 39, 36, 10);
+      c.fillStyle = subFill;
+      c.fillRect(120 + boltBack * 0.9, 41, 20, 6);
+      c.fillStyle = accent;
+      c.fillRect(194, 40, 36, 4);
+      c.fillStyle = subFill;
+      c.fillRect(194, 49, 36, 4);
+      c.fillRect(194, 57, 24, 3);
+
+      // Integral Suppressor Barrel Shroud
+      c.save();
+      c.translate(slideOffset * 0.8, 0);
+      c.fillStyle = midMetal;
+      c.fillRect(246, 37, 62, 20);
+      c.fillStyle = accent;
+      c.fillRect(298, 37, 10, 20);
+      c.fillStyle = lightMetal;
+      c.fillRect(254, 45, 36, 4);
+      c.restore();
+
+      // Extended Canted Stick Magazine
+      c.save();
+      c.translate(182, 72 + magDrop);
+      c.beginPath();
+      c.moveTo(0, 0);
+      c.lineTo(19, 0);
+      c.lineTo(29, 54);
+      c.lineTo(10, 56);
+      c.closePath();
+      c.fillStyle = bodyFill;
+      c.fill();
+      c.fillStyle = accent;
+      c.fillRect(12, 42, 12, 6);
+      c.restore();
+
+      // Foregrip + Trigger Guard + Pistol Grip
+      c.fillStyle = bodyFill;
+      c.beginPath();
+      c.moveTo(220, 68);
+      c.lineTo(238, 68);
+      c.lineTo(234, 94);
+      c.lineTo(222, 94);
+      c.closePath();
+      c.fill();
+
+      c.beginPath();
+      c.moveTo(102, 68);
+      c.lineTo(122, 68);
+      c.lineTo(112, 106);
+      c.lineTo(94, 106);
+      c.closePath();
+      c.fill();
+
+      c.strokeStyle = bodyFill;
+      c.lineWidth = 2.2;
+      c.beginPath();
+      c.moveTo(122, 70);
+      c.lineTo(122, 85);
+      c.lineTo(152, 85);
+      c.lineTo(156, 72);
+      c.stroke();
+
+      // Open Micro-Reflex Sight Frame
+      c.save();
+      c.translate(0, opticDrop);
+      c.strokeStyle = bodyFill;
+      c.lineWidth = 3;
+      c.strokeRect(130, 15, 34, 16);
+      c.fillStyle = accent;
+      c.fillRect(145, 21, 5, 5);
+      c.restore();
+    } else {
+      // HELIX DMR: Precision Adjustable Cheek-Rest Stock
+      c.save();
+      c.translate(-slideOffset * 0.6, 0);
+      c.beginPath();
+      c.moveTo(4, 38);
+      c.lineTo(80, 42);
+      c.lineTo(80, 66);
+      c.lineTo(54, 72);
+      c.lineTo(4, 78);
+      c.closePath();
+      c.fillStyle = bodyFill;
+      c.fill();
+      c.fillStyle = subFill;
+      c.fillRect(18, 52, 44, 11);
+      c.fillStyle = lightMetal;
+      c.fillRect(18, 36, 40, 5);
+      c.fillStyle = accent;
+      c.fillRect(4, 38, 4, 40);
+      c.restore();
+
+      // Heavy Billet Receiver
+      c.beginPath();
+      c.moveTo(80, 36);
+      c.lineTo(202, 36);
+      c.lineTo(202, 70);
+      c.lineTo(80, 70);
+      c.closePath();
+      c.fillStyle = bodyFill;
+      c.fill();
+      c.fillStyle = lightMetal;
+      c.fillRect(112, 43, 44, 11);
+      c.fillStyle = subFill;
+      c.fillRect(114 + boltBack * 1.15, 45, 24, 7);
+
+      // Twin Magnetic Stabilization Rail + Floating Precision Barrel
+      c.save();
+      c.translate(slideOffset * 0.4, 0);
+      c.fillStyle = midMetal;
+      c.fillRect(202, 36, 108, 10);
+      c.fillRect(202, 54, 96, 10);
+      c.fillStyle = accent;
+      c.fillRect(204, 48, 122, 4);
+      c.fillStyle = subFill;
+      for (let g = 214; g < 292; g += 22) {
+        c.fillRect(g, 39, 10, 4);
+        c.fillRect(g, 57, 10, 4);
+      }
+      c.restore();
+
+      // Heavy Ported Match Compensator
+      c.fillStyle = bodyFill;
+      c.fillRect(318 + slideOffset, 38, 22, 22);
+      c.fillStyle = subFill;
+      c.fillRect(323 + slideOffset, 43, 4, 12);
+      c.fillRect(331 + slideOffset, 43, 4, 12);
+
+      // Low-Profile Match Box Magazine
+      c.fillStyle = bodyFill;
+      c.fillRect(160, 70 + magDrop, 34, 28);
+      c.fillStyle = accent;
+      c.fillRect(164, 91 + magDrop, 26, 4);
+
+      // Grip + Match Trigger Guard
+      c.beginPath();
+      c.moveTo(92, 70);
+      c.lineTo(114, 70);
+      c.lineTo(100, 110);
+      c.lineTo(80, 108);
+      c.closePath();
+      c.fillStyle = bodyFill;
+      c.fill();
+      c.strokeStyle = bodyFill;
+      c.lineWidth = 2.2;
+      c.beginPath();
+      c.moveTo(114, 70);
+      c.lineTo(114, 86);
+      c.lineTo(142, 86);
+      c.lineTo(146, 70);
+      c.stroke();
+
+      // Long Telescopic Variable Optic with Rings
+      c.save();
+      c.translate(0, opticDrop);
+      c.fillStyle = bodyFill;
+      c.fillRect(102, 13, 94, 15);
+      c.beginPath();
+      c.moveTo(186, 8);
+      c.lineTo(214, 8);
+      c.lineTo(214, 32);
+      c.lineTo(186, 28);
+      c.closePath();
+      c.fill();
+      c.fillStyle = accent;
+      c.fillRect(209, 10, 5, 20);
+      c.fillStyle = lightMetal;
+      c.fillRect(142, 8, 12, 5);
+      c.fillStyle = bodyFill;
+      c.fillRect(122, 28, 9, 8);
+      c.fillRect(166, 28, 9, 8);
+      c.restore();
+    }
+  }
+
+  function drawGadgetSchematic(c, id, gx, gy, r, accent) {
+    c.save();
+    c.translate(gx, gy);
+
+    // Outer optical registration frame
+    c.strokeStyle = 'rgba(15, 16, 18, 0.22)';
+    c.lineWidth = 1;
+    c.strokeRect(-r, -r, r * 2, r * 2);
+
+    const pulse = 1 + anim.gadgetPulse * 0.25;
+
+    if (id === 'fracture-charge') {
+      // Faceted directional fracture lattice
+      const rot = anim.time * 0.65;
+      c.rotate(rot);
+      c.strokeStyle = '#0F1012';
+      c.lineWidth = 1.4;
+      for (let i = 0; i < 4; i++) {
+        c.rotate(Math.PI / 2);
+        const off = 8 + Math.sin(anim.time * 2.4) * 3 + anim.gadgetPulse * 8;
+        c.beginPath();
+        c.moveTo(off, -8);
+        c.lineTo(off + r * 0.45, 0);
+        c.lineTo(off, 8);
+        c.closePath();
+        c.stroke();
+      }
+      c.fillStyle = accent;
+      c.fillRect(-5 * pulse, -5 * pulse, 10 * pulse, 10 * pulse);
+    } else if (id === 'prism-decoy') {
+      // Offset refracting holographic diamonds
+      const drift = Math.sin(anim.time * 2.0) * (r * 0.24);
+      [-drift, 0, drift].forEach((ox, idx) => {
+        c.beginPath();
+        c.moveTo(ox, -r * 0.62);
+        c.lineTo(ox + r * 0.42, 0);
+        c.lineTo(ox, r * 0.62);
+        c.lineTo(ox - r * 0.42, 0);
+        c.closePath();
+        if (idx === 1) {
+          c.fillStyle = '#0F1012';
+          c.fill();
+        } else {
+          c.strokeStyle = accent;
+          c.lineWidth = 1.25;
+          c.stroke();
+        }
+      });
+    } else {
+      // Pulse Dart: concentric acoustic sweep rings + finned probe
+      const ringPhase = (anim.time * 0.85) % 1;
+      for (let k = 0; k < 2; k++) {
+        const p = (ringPhase + k * 0.5) % 1;
+        c.beginPath();
+        c.arc(0, 0, p * r * 0.88, 0, Math.PI * 2);
+        c.strokeStyle = accent;
+        c.globalAlpha = 1 - p;
+        c.lineWidth = 1.3;
+        c.stroke();
+      }
+      c.globalAlpha = 1;
+      c.fillStyle = '#0F1012';
+      c.beginPath();
+      c.moveTo(0, -r * 0.45);
+      c.lineTo(r * 0.16, r * 0.38);
+      c.lineTo(0, r * 0.22);
+      c.lineTo(-r * 0.16, r * 0.38);
+      c.closePath();
+      c.fill();
+    }
+
+    c.restore();
+  }
+
+  function drawShockwaves(dt) {
+    for (let i = anim.shockwaves.length - 1; i >= 0; i--) {
+      const sw = anim.shockwaves[i];
+      sw.r += (sw.maxR - sw.r) * Math.min(1, dt * 8.5);
+      sw.alpha -= dt * 2.2;
+      if (sw.alpha <= 0.01) {
+        anim.shockwaves.splice(i, 1);
+        continue;
+      }
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, sw.alpha);
+      ctx.strokeStyle = sw.color;
+      ctx.lineWidth = 1.4;
+      ctx.strokeRect(sw.x - sw.r * 0.72, sw.y - sw.r * 0.72, sw.r * 1.44, sw.r * 1.44);
+      ctx.beginPath();
+      ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  function renderFrame(ts) {
+    const dt = anim.lastTs ? Math.min(0.05, (ts - anim.lastTs) / 1000) : 0.016;
+    anim.lastTs = ts;
+    anim.time += dt;
+
+    anim.smoothPointerX += (anim.pointerX - anim.smoothPointerX) * Math.min(1, dt * 10);
+    anim.smoothPointerY += (anim.pointerY - anim.smoothPointerY) * Math.min(1, dt * 10);
+    anim.stageZoom += (anim.targetZoom - anim.stageZoom) * Math.min(1, dt * 7);
+    anim.mapMorph = Math.min(1, anim.mapMorph + dt * 4.5);
+    anim.weaponAssemble = Math.min(1, anim.weaponAssemble + dt * 5.2);
+    anim.gadgetPulse = Math.max(0, anim.gadgetPulse - dt * 3.0);
+
+    ctx.clearRect(0, 0, anim.width, anim.height);
+
+    if (state.view === 'loadout') {
+      drawLoadoutStage(dt);
+    } else {
+      drawArenaStage(dt);
+    }
+
+    drawShockwaves(dt);
+    requestAnimationFrame(renderFrame);
+  }
+
+  /* ---------------- Bootstrap ---------------- */
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+  initStaticLists();
+  renderLobby();
+  renderLoadoutLists();
+  renderMapsView();
+  renderSettings();
+  requestAnimationFrame(renderFrame);
+})();
+</script>
+</body>
+</html>

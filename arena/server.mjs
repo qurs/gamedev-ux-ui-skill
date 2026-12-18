@@ -131,6 +131,25 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { ok: true, savedAt: existing[payload.packId].updatedAt });
     }
 
+    if (pathname === '/api/battles/reset' && req.method === 'POST') {
+      await ensureDirs();
+      const raw = await readBody(req);
+      const payload = JSON.parse(raw || '{}');
+      const packId = typeof payload.packId === 'string' ? payload.packId.trim() : '';
+      if (!packId) {
+        return sendJson(res, 400, { ok: false, error: 'Missing packId' });
+      }
+      const existing = await readJsonSafe(BATTLE_RESULTS_FILE, {});
+      if (existing[packId]) {
+        const safeSlug = packId.replace(/[^a-zA-Z0-9_-]/g, '_');
+        const archiveName = `battle-archive-${safeSlug}-${Date.now()}.json`;
+        await writeJsonAtomic(path.join(DATA_DIR, archiveName), existing[packId]);
+        delete existing[packId];
+        await writeJsonAtomic(BATTLE_RESULTS_FILE, existing);
+      }
+      return sendJson(res, 200, { ok: true });
+    }
+
     // Static file serving confined strictly to arena/
     const relPath = pathname === '/' ? 'index.html' : pathname.replace(/^\/+/, '');
     const safePath = path.resolve(__dirname, relPath);

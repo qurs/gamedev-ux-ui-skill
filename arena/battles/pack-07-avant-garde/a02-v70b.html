@@ -1,0 +1,3978 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VELOCIDRIFT</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #0d0e12;
+    --ink-soft: #2b2e38;
+    --paper: #f5f1e9;
+    --paper-glass: rgba(246, 242, 234, 0.92);
+    --paper-solid: #f7f4ec;
+    --accent: #d62f00;
+    --accent-hi: #ffb800;
+    --accent-ink: #ffffff;
+    --dyno-accent: #d62f00;
+    --dyno-text: #d62f00;
+    --dyno-accent-hi: #ffb800;
+    --dyno-accent-ink: #ffffff;
+    --grid-line: rgba(13, 14, 18, 0.14);
+    --spine-w: 58px;
+    --font-display: 'Big Shoulders Display', Impact, 'Arial Narrow', sans-serif;
+    --font-ui: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', 'Consolas', monospace;
+    --ease-snap: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-cut: cubic-bezier(0.77, 0, 0.18, 1);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-ui);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* LIVE FULL-BLEED STAGE CANVAS */
+  #stage {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    display: block;
+    z-index: 1;
+    cursor: default;
+  }
+  #stage.is-hover-craft {
+    cursor: grab;
+  }
+  #stage.is-dragging-craft {
+    cursor: grabbing;
+  }
+
+  /* KINETIC SHUTTER TRANSITION BLADE */
+  .shutter {
+    position: fixed;
+    inset: -12vh -18vw;
+    z-index: 90;
+    pointer-events: none;
+    display: flex;
+    transform: translateX(-115%) skewX(-14deg);
+    opacity: 0;
+  }
+  .shutter-bar-main {
+    flex: 1;
+    background: var(--ink);
+  }
+  .shutter-bar-edge {
+    width: 48px;
+    background: var(--accent);
+  }
+  .shutter.sweep-left {
+    animation: shutterLeft 380ms var(--ease-cut) forwards;
+  }
+  .shutter.sweep-right {
+    animation: shutterRight 380ms var(--ease-cut) forwards;
+  }
+  @keyframes shutterLeft {
+    0%   { transform: translateX(115%) skewX(-14deg); opacity: 1; }
+    46%  { transform: translateX(0%) skewX(-14deg); opacity: 1; }
+    54%  { transform: translateX(0%) skewX(-14deg); opacity: 1; }
+    100% { transform: translateX(-115%) skewX(-14deg); opacity: 1; }
+  }
+  @keyframes shutterRight {
+    0%   { transform: translateX(-115%) skewX(-14deg); opacity: 1; }
+    46%  { transform: translateX(0%) skewX(-14deg); opacity: 1; }
+    54%  { transform: translateX(0%) skewX(-14deg); opacity: 1; }
+    100% { transform: translateX(115%) skewX(-14deg); opacity: 1; }
+  }
+
+  /* SHARED VIEW LAYERS */
+  .view {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transform: scale(1.015);
+    transition: opacity 220ms var(--ease-snap), transform 280ms var(--ease-snap), visibility 0s linear 220ms;
+  }
+  .view.is-active {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    transition: opacity 240ms var(--ease-snap) 90ms, transform 300ms var(--ease-snap) 90ms, visibility 0s linear 0s;
+  }
+  .view.is-active .interactive-layer {
+    pointer-events: auto;
+  }
+  .view.is-launching-dim {
+    opacity: 0.16;
+    transition: opacity 220ms ease;
+  }
+  .view.is-launching-dim .interactive-layer {
+    pointer-events: none;
+  }
+
+  /* FOCUS BRACKET SYSTEM (never override element positioning) */
+  .k-focusable {
+    outline: none;
+  }
+  .k-focusable:focus-visible,
+  .k-focusable.is-focused {
+    box-shadow: 0 0 0 2.5px var(--paper-solid), 0 0 0 5px var(--accent);
+    z-index: 6;
+  }
+  .launch-btn.is-focused,
+  .launch-btn:focus-visible,
+  .track-station.is-selected.is-focused,
+  .track-station.is-selected:focus-visible,
+  .act-confirm.is-focused,
+  .act-confirm:focus-visible {
+    box-shadow: 0 0 0 2.5px var(--paper-solid), 0 0 0 5px var(--ink);
+  }
+  #viewGarage .k-focusable:focus-visible,
+  #viewGarage .k-focusable.is-focused {
+    box-shadow: 0 0 0 2.5px var(--paper-solid), 0 0 0 5px var(--dyno-accent);
+  }
+  #viewGarage .act-confirm.is-focused,
+  #viewGarage .act-confirm:focus-visible {
+    box-shadow: 0 0 0 2.5px var(--paper-solid), 0 0 0 5px var(--ink);
+  }
+
+  /* ARCHITECTURAL APERTURE SPINE (EDGE VIEW SWITCHER) */
+  .aperture-spine {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    height: 100vh;
+    width: var(--spine-w);
+    border: none;
+    background: var(--ink);
+    color: var(--paper-solid);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 0;
+    z-index: 35;
+    transition: width 180ms var(--ease-snap), background 160ms ease, transform 120ms ease;
+    outline: none;
+  }
+  .aperture-spine.spine-right {
+    left: auto;
+    right: 0;
+    border-left: 3px solid var(--accent);
+  }
+  .aperture-spine.spine-left {
+    right: auto;
+    left: 0;
+    border-right: 3px solid var(--dyno-accent);
+  }
+  .aperture-spine:hover,
+  .aperture-spine.is-focused {
+    background: var(--accent);
+    color: var(--accent-ink);
+    width: calc(var(--spine-w) + 10px);
+    box-shadow: none;
+  }
+  #viewGarage .aperture-spine:hover,
+  #viewGarage .aperture-spine.is-focused {
+    background: var(--dyno-accent);
+    color: var(--dyno-accent-ink);
+    box-shadow: none;
+  }
+  .aperture-spine:active {
+    transform: scaleX(0.94);
+  }
+  .spine-chevron {
+    width: 24px;
+    height: 24px;
+    flex-shrink: 0;
+    transition: transform 180ms var(--ease-snap);
+  }
+  .aperture-spine.spine-right:hover .spine-chevron,
+  .aperture-spine.spine-right.is-focused .spine-chevron {
+    transform: translateX(4px);
+  }
+  .aperture-spine.spine-left:hover .spine-chevron,
+  .aperture-spine.spine-left.is-focused .spine-chevron {
+    transform: translateX(-4px);
+  }
+  .spine-label {
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    font-family: var(--font-display);
+    font-size: 26px;
+    font-weight: 900;
+    letter-spacing: 0.14em;
+    line-height: 1;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .spine-right .spine-label {
+    transform: none;
+  }
+  .spine-key {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    padding: 4px 6px;
+    border: 1.5px solid currentColor;
+    line-height: 1;
+    opacity: 0.92;
+  }
+
+  /* =========================================================
+     VIEW 1: TITLE / RACE ENTRY
+     ========================================================= */
+  .race-shell {
+    position: absolute;
+    inset: 0 var(--spine-w) 0 0;
+    padding: 20px 26px 22px 26px;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    grid-template-columns: 1fr auto;
+    gap: 12px 20px;
+    pointer-events: none;
+  }
+
+  /* MONUMENTAL MASTHEAD */
+  .masthead {
+    grid-row: 1;
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    pointer-events: none;
+  }
+  .brand-plate {
+    display: inline-flex;
+    flex-direction: column;
+    gap: 4px;
+    background: var(--paper-glass);
+    border: 2.5px solid var(--ink);
+    box-shadow: 6px 6px 0 var(--ink);
+    padding: 8px 18px 10px 16px;
+    transform: skewX(-8deg);
+  }
+  .brand-plate > * {
+    transform: skewX(8deg);
+  }
+  .brand-wordmark {
+    font-family: var(--font-display);
+    font-size: clamp(46px, 6.2vw, 82px);
+    font-weight: 900;
+    line-height: 0.86;
+    letter-spacing: 0.03em;
+    color: var(--ink);
+    text-transform: uppercase;
+  }
+  .brand-wordmark span {
+    color: var(--accent);
+  }
+  .brand-sub-strip {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ink);
+    border-top: 2px solid var(--ink);
+    padding-top: 5px;
+    margin-top: 2px;
+  }
+  .brand-sub-pill {
+    background: var(--ink);
+    color: var(--paper-solid);
+    padding: 2px 7px;
+  }
+
+  /* LIVE SPEED / DRIFT TELEMETRY PLATE (TOP RIGHT OF ENTRY) */
+  .live-telemetry {
+    display: flex;
+    align-items: stretch;
+    background: var(--ink);
+    color: var(--paper-solid);
+    border: 2.5px solid var(--ink);
+    box-shadow: 5px 5px 0 var(--accent);
+    transform: skewX(-8deg);
+    overflow: hidden;
+  }
+  .live-tel-cell {
+    padding: 8px 15px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    transform: skewX(8deg);
+  }
+  .live-tel-cell + .live-tel-cell {
+    border-left: 1.5px solid rgba(245, 241, 233, 0.22);
+  }
+  .tel-k {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: rgba(245, 241, 233, 0.65);
+  }
+  .tel-v {
+    font-family: var(--font-display);
+    font-size: 32px;
+    font-weight: 900;
+    line-height: 0.95;
+    letter-spacing: 0.04em;
+    font-variant-numeric: tabular-nums;
+  }
+  .tel-v.accent-v {
+    color: var(--accent-hi);
+  }
+
+  /* KINETIC MODE GATE (CANTILEVERED DRIFT-VECTOR CHEVRONS) */
+  .mode-stage {
+    grid-row: 2;
+    grid-column: 1;
+    align-self: center;
+    justify-self: start;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    pointer-events: auto;
+    max-width: 390px;
+  }
+  .section-index {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--paper-solid);
+    background: var(--ink);
+    padding: 3px 10px;
+    width: fit-content;
+    transform: skewX(-8deg);
+  }
+  .section-index span {
+    transform: skewX(8deg);
+  }
+  .mode-gate-list {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+  .mode-wedge {
+    position: relative;
+    border: 2.5px solid var(--ink);
+    background: var(--paper-glass);
+    color: var(--ink);
+    padding: 11px 18px 11px 16px;
+    cursor: pointer;
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    text-align: left;
+    transform: skewX(-10deg) translateX(0);
+    box-shadow: 4px 4px 0 var(--ink);
+    transition: transform 170ms var(--ease-snap), background 140ms ease, color 140ms ease, box-shadow 170ms var(--ease-snap);
+    min-width: 320px;
+  }
+  .mode-wedge > * {
+    transform: skewX(10deg);
+  }
+  .mode-wedge[data-idx="1"] {
+    margin-left: 14px;
+  }
+  .mode-wedge[data-idx="2"] {
+    margin-left: 28px;
+  }
+  .mode-wedge:hover {
+    transform: skewX(-10deg) translateX(10px);
+    background: var(--paper-solid);
+    box-shadow: 7px 7px 0 var(--accent);
+  }
+  .mode-wedge.is-selected {
+    background: var(--ink);
+    color: var(--paper-solid);
+    transform: skewX(-10deg) translateX(16px);
+    box-shadow: 8px 8px 0 var(--accent);
+  }
+  .mode-wedge:active {
+    transform: skewX(-10deg) translateX(12px) translateY(2px);
+    box-shadow: 3px 3px 0 var(--accent);
+  }
+  .mode-num {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--accent);
+  }
+  .mode-wedge.is-selected .mode-num {
+    color: var(--accent-hi);
+  }
+  .mode-name {
+    font-family: var(--font-display);
+    font-size: 29px;
+    font-weight: 900;
+    letter-spacing: 0.03em;
+    line-height: 0.94;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .mode-cue {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    opacity: 0.82;
+    padding: 3px 7px;
+    border: 1.5px solid currentColor;
+    white-space: nowrap;
+  }
+
+  /* LOWER DECK: TOPOGRAPHIC TRACK RIBBON + LAUNCH ACTUATOR */
+  .entry-deck {
+    grid-row: 3;
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 20px;
+    pointer-events: none;
+  }
+
+  /* TOPOGRAPHIC CIRCUIT RIBBON */
+  .track-ribbon {
+    pointer-events: auto;
+    background: var(--paper-glass);
+    border: 2.5px solid var(--ink);
+    box-shadow: 6px 6px 0 var(--ink);
+    display: grid;
+    grid-template-columns: 184px minmax(0, 1fr);
+    min-height: 126px;
+    max-width: 780px;
+    overflow: hidden;
+  }
+  .circuit-viewport {
+    background: var(--ink);
+    color: var(--paper-solid);
+    position: relative;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    border-right: 2.5px solid var(--ink);
+  }
+  .circuit-svg {
+    width: 100%;
+    height: 76px;
+    overflow: visible;
+  }
+  .circuit-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: rgba(245, 241, 233, 0.8);
+  }
+  .circuit-meta strong {
+    color: var(--accent-hi);
+    font-size: 11px;
+  }
+  .track-stations {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .track-station {
+    border: none;
+    border-right: 2px solid var(--ink);
+    background: transparent;
+    color: var(--ink);
+    padding: 12px 14px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: flex-start;
+    text-align: left;
+    transition: background 150ms ease, color 150ms ease, transform 120ms ease;
+    position: relative;
+  }
+  .track-station:last-child {
+    border-right: none;
+  }
+  .track-station::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 5px;
+    background: transparent;
+    transition: background 150ms ease;
+  }
+  .track-station:hover {
+    background: rgba(13, 14, 18, 0.08);
+  }
+  .track-station:hover::before {
+    background: var(--accent);
+  }
+  .track-station.is-selected {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+  .track-station.is-selected::before {
+    background: var(--ink);
+  }
+  .track-station:active {
+    transform: translateY(2px);
+  }
+  .track-idx {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    opacity: 0.8;
+  }
+  .track-title {
+    font-family: var(--font-display);
+    font-size: clamp(22px, 2vw, 30px);
+    font-weight: 900;
+    line-height: 0.94;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    margin: 5px 0;
+  }
+  .track-stat {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    opacity: 0.85;
+  }
+
+  /* CANTILEVERED LAUNCH ACTUATOR */
+  .launch-wrap {
+    pointer-events: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+  }
+  .launch-btn {
+    position: relative;
+    border: 3px solid var(--ink);
+    background: var(--accent);
+    color: var(--accent-ink);
+    padding: 18px 34px 18px 28px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    transform: skewX(-10deg);
+    box-shadow: 8px 8px 0 var(--ink);
+    transition: transform 160ms var(--ease-snap), box-shadow 160ms var(--ease-snap), background 140ms ease;
+    overflow: hidden;
+  }
+  .launch-btn::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 10px;
+    background: repeating-linear-gradient(
+      -45deg,
+      var(--ink),
+      var(--ink) 6px,
+      var(--accent-hi) 6px,
+      var(--accent-hi) 12px
+    );
+  }
+  .launch-btn > * {
+    transform: skewX(10deg);
+  }
+  .launch-btn:hover {
+    transform: skewX(-10deg) translate(-4px, -4px);
+    box-shadow: 12px 12px 0 var(--ink);
+    background: var(--ink);
+    color: var(--paper-solid);
+  }
+  .launch-btn:active {
+    transform: skewX(-10deg) translate(4px, 4px);
+    box-shadow: 3px 3px 0 var(--ink);
+  }
+  .launch-text-col {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding-left: 6px;
+  }
+  .launch-kicker {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    opacity: 0.88;
+  }
+  .launch-label {
+    font-family: var(--font-display);
+    font-size: clamp(36px, 3.6vw, 48px);
+    font-weight: 900;
+    line-height: 0.88;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .launch-arrow {
+    width: 30px;
+    height: 30px;
+    transition: transform 180ms var(--ease-snap);
+  }
+  .launch-btn:hover .launch-arrow {
+    transform: translateX(6px);
+  }
+
+  /* LAUNCH SEQUENCE OVERLAY */
+  .launch-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 200ms ease, visibility 0s linear 200ms;
+  }
+  .launch-overlay.is-active {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transition: opacity 180ms ease, visibility 0s linear 0s;
+  }
+  .launch-count-ring {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    background: var(--ink);
+    color: var(--paper-solid);
+    border: 4px solid var(--accent);
+    box-shadow: 12px 12px 0 var(--ink);
+    padding: 18px 44px 22px;
+    transform: skewX(-10deg);
+  }
+  .launch-count-ring > * {
+    transform: skewX(10deg);
+  }
+  .launch-stage-tag {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--accent-hi);
+  }
+  .launch-big-num {
+    font-family: var(--font-display);
+    font-size: clamp(82px, 14vw, 150px);
+    font-weight: 900;
+    line-height: 0.82;
+    letter-spacing: 0.06em;
+    color: var(--paper-solid);
+  }
+  .launch-big-num.pulse {
+    animation: countPop 260ms var(--ease-snap);
+  }
+  @keyframes countPop {
+    0% { transform: skewX(10deg) scale(1.45); color: var(--accent); }
+    100% { transform: skewX(10deg) scale(1); color: var(--paper-solid); }
+  }
+  .launch-summary {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: rgba(245, 241, 233, 0.9);
+  }
+  .launch-summary span {
+    padding: 3px 8px;
+    border: 1.5px solid rgba(245, 241, 233, 0.32);
+  }
+  .launch-abort-btn {
+    margin-top: 22px;
+    border: 2.5px solid var(--ink);
+    background: var(--paper-solid);
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 10px 22px;
+    cursor: pointer;
+    box-shadow: 5px 5px 0 var(--accent);
+    transform: skewX(-8deg);
+    transition: transform 140ms var(--ease-snap), background 120ms ease, color 120ms ease;
+  }
+  .launch-abort-btn:hover {
+    background: var(--accent);
+    color: var(--accent-ink);
+    transform: skewX(-8deg) translate(-2px, -2px);
+  }
+  .launch-abort-btn:active {
+    transform: skewX(-8deg) translate(2px, 2px);
+  }
+
+  /* =========================================================
+     VIEW 2: GARAGE / CRAFT TUNER
+     ========================================================= */
+  .garage-shell {
+    position: absolute;
+    inset: 0 0 0 var(--spine-w);
+    padding: 18px 24px 20px 24px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(340px, 33vw, 420px);
+    grid-template-rows: auto 1fr auto;
+    gap: 14px 22px;
+    pointer-events: none;
+  }
+
+  /* TOP-LEFT HANGAR CHASSIS BAY RAIL */
+  .bay-rail {
+    grid-row: 1;
+    grid-column: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    pointer-events: auto;
+  }
+  .garage-header-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .garage-title {
+    font-family: var(--font-display);
+    font-size: clamp(36px, 4vw, 52px);
+    font-weight: 900;
+    line-height: 0.88;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--ink);
+    background: var(--paper-glass);
+    border: 2.5px solid var(--ink);
+    box-shadow: 5px 5px 0 var(--ink);
+    padding: 5px 14px 6px;
+    transform: skewX(-8deg);
+  }
+  .garage-title span {
+    display: inline-block;
+    transform: skewX(8deg);
+  }
+  .garage-title em {
+    font-style: normal;
+    color: var(--dyno-text);
+  }
+  .bay-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .chassis-bay {
+    border: 2.5px solid var(--ink);
+    background: var(--paper-glass);
+    color: var(--ink);
+    padding: 8px 10px 9px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    text-align: left;
+    box-shadow: 4px 4px 0 var(--ink);
+    transition: transform 150ms var(--ease-snap), background 140ms ease, color 140ms ease, box-shadow 150ms var(--ease-snap);
+    position: relative;
+    min-width: 0;
+  }
+  .chassis-bay:hover {
+    transform: translateY(-3px);
+    box-shadow: 5px 7px 0 var(--dyno-accent);
+    background: var(--paper-solid);
+  }
+  .chassis-bay.is-selected {
+    background: var(--ink);
+    color: var(--paper-solid);
+    transform: translateY(-3px);
+    box-shadow: 6px 6px 0 var(--dyno-accent);
+  }
+  .chassis-bay:active {
+    transform: translateY(1px);
+    box-shadow: 2px 2px 0 var(--dyno-accent);
+  }
+  .bay-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .bay-num {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--dyno-text);
+  }
+  .chassis-bay.is-selected .bay-num {
+    color: var(--dyno-accent-hi);
+  }
+  .bay-svg {
+    width: 54px;
+    height: 22px;
+    flex-shrink: 0;
+  }
+  .bay-name {
+    font-family: var(--font-display);
+    font-size: clamp(20px, 1.9vw, 27px);
+    font-weight: 900;
+    line-height: 0.94;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .bay-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+  }
+  .bay-spec {
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    opacity: 0.78;
+    white-space: nowrap;
+  }
+  .bay-grid-dot {
+    width: 7px;
+    height: 7px;
+    background: #52ff9a;
+    border: 1.5px solid var(--ink);
+    flex-shrink: 0;
+    opacity: 0;
+    transform: scale(0.5);
+    transition: opacity 150ms ease, transform 150ms var(--ease-snap);
+  }
+  .chassis-bay.is-grid-locked .bay-grid-dot {
+    opacity: 1;
+    transform: scale(1);
+  }
+  .chassis-bay.is-selected.is-grid-locked .bay-grid-dot {
+    border-color: var(--paper-solid);
+  }
+
+  /* WIND-TUNNEL BOTTOM-LEFT CHASSIS SPEC CALLOUT */
+  .tunnel-footer {
+    grid-row: 3;
+    grid-column: 1;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    pointer-events: none;
+  }
+  .active-chassis-plaque {
+    background: var(--paper-glass);
+    border: 2.5px solid var(--ink);
+    box-shadow: 5px 5px 0 var(--ink);
+    padding: 8px 16px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    transform: skewX(-8deg);
+  }
+  .active-chassis-plaque > * {
+    transform: skewX(8deg);
+  }
+  .plaque-name {
+    font-family: var(--font-display);
+    font-size: 32px;
+    font-weight: 900;
+    line-height: 0.9;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .plaque-role {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--dyno-text);
+  }
+  .rev-status-readout {
+    background: var(--ink);
+    color: var(--paper-solid);
+    border: 2px solid var(--ink);
+    padding: 6px 12px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    transition: background 140ms ease, color 140ms ease;
+  }
+  .rev-status-readout.is-revving {
+    background: var(--dyno-accent);
+    color: var(--dyno-accent-ink);
+  }
+
+  /* RIGHT-SIDE SCULPTED AERO DYNO CONSOLE */
+  .dyno-console {
+    grid-row: 1 / 4;
+    grid-column: 2;
+    pointer-events: auto;
+    background: var(--paper-glass);
+    border: 3px solid var(--ink);
+    box-shadow: 8px 8px 0 var(--ink);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
+    position: relative;
+  }
+  .dyno-console.confirm-flash {
+    animation: confirmPulse 380ms var(--ease-snap);
+  }
+  @keyframes confirmPulse {
+    0% { box-shadow: 8px 8px 0 var(--dyno-accent); border-color: var(--dyno-accent); }
+    100% { box-shadow: 8px 8px 0 var(--ink); border-color: var(--ink); }
+  }
+
+  /* DYNO PERFORMANCE SECTION (TRI-VECTOR RADAR + METRICS) */
+  .dyno-perf {
+    background: var(--ink);
+    color: var(--paper-solid);
+    padding: 14px 16px;
+    border-bottom: 3px solid var(--ink);
+    display: grid;
+    grid-template-columns: 128px minmax(0, 1fr);
+    gap: 14px;
+    align-items: center;
+  }
+  .radar-box {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+  .radar-svg {
+    width: 124px;
+    height: 118px;
+    overflow: visible;
+  }
+  .perf-metrics {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+  .perf-row {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .perf-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 6px;
+  }
+  .perf-label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: rgba(245, 241, 233, 0.72);
+    white-space: nowrap;
+  }
+  .perf-val-group {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    white-space: nowrap;
+  }
+  .perf-val {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--paper-solid);
+    white-space: nowrap;
+  }
+  .perf-delta {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    min-width: 34px;
+    text-align: right;
+    white-space: nowrap;
+  }
+  .perf-delta.pos { color: #52ff9a; }
+  .perf-delta.neg { color: #ff6b4a; }
+  .perf-delta.zero { color: rgba(245, 241, 233, 0.4); }
+  .perf-bar-track {
+    height: 7px;
+    background: rgba(245, 241, 233, 0.14);
+    position: relative;
+    overflow: hidden;
+  }
+  .perf-bar-base {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    background: rgba(245, 241, 233, 0.32);
+    transition: width 160ms var(--ease-snap);
+  }
+  .perf-bar-fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    background: var(--dyno-accent);
+    transition: width 160ms var(--ease-snap);
+  }
+
+  /* TACTILE SCRUBBABLE VERNIER FADERS */
+  .vernier-bank {
+    padding: 18px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    flex: 1;
+    justify-content: space-evenly;
+  }
+  .vernier-unit {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .vernier-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 8px;
+  }
+  .vernier-label-col {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+  .vernier-title {
+    font-family: var(--font-display);
+    font-size: 28px;
+    font-weight: 900;
+    line-height: 0.92;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--ink);
+  }
+  .vernier-sub {
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    opacity: 0.72;
+  }
+  .vernier-num {
+    font-family: var(--font-mono);
+    font-size: 16px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    background: var(--ink);
+    color: var(--paper-solid);
+    padding: 3px 9px;
+    min-width: 46px;
+    text-align: center;
+  }
+  .vernier-control-row {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr) 32px;
+    gap: 6px;
+    align-items: center;
+  }
+  .vernier-step {
+    height: 44px;
+    border: 2.5px solid var(--ink);
+    background: var(--paper-solid);
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 18px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 120ms ease, color 120ms ease, transform 90ms ease;
+  }
+  .vernier-step:hover {
+    background: var(--ink);
+    color: var(--paper-solid);
+  }
+  .vernier-step:active {
+    transform: scale(0.92);
+  }
+  .vernier-track {
+    position: relative;
+    height: 44px;
+    border: 2.5px solid var(--ink);
+    background: var(--paper-solid);
+    cursor: ew-resize;
+    overflow: hidden;
+    touch-action: none;
+  }
+  .vernier-ticks {
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+      90deg,
+      transparent 0,
+      transparent calc(10% - 1px),
+      rgba(13, 14, 18, 0.22) calc(10% - 1px),
+      rgba(13, 14, 18, 0.22) 10%
+    );
+    pointer-events: none;
+    z-index: 2;
+  }
+  .vernier-fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    background: var(--dyno-accent);
+    pointer-events: none;
+    z-index: 1;
+    transition: width 45ms linear;
+  }
+  .vernier-caliper {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 12px;
+    margin-left: -6px;
+    background: var(--ink);
+    border-left: 2px solid var(--paper-solid);
+    border-right: 2px solid var(--paper-solid);
+    pointer-events: none;
+    z-index: 3;
+    transition: left 45ms linear, transform 110ms var(--ease-snap);
+  }
+  .vernier-track.is-scrubbing .vernier-caliper {
+    background: var(--dyno-accent-hi);
+    transform: scaleX(1.3);
+  }
+  .vernier-track.is-focused {
+    border-color: var(--dyno-accent);
+  }
+
+  /* GARAGE DUAL ACTUATORS: TEST REV + CONFIRM BUILD */
+  .dyno-actions {
+    display: grid;
+    grid-template-columns: 1fr 1.25fr;
+    border-top: 3px solid var(--ink);
+  }
+  .act-btn {
+    border: none;
+    padding: 15px 12px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    transition: background 140ms ease, color 140ms ease, transform 100ms ease;
+    position: relative;
+  }
+  .act-btn:active {
+    transform: scale(0.97);
+  }
+  .act-rev {
+    background: var(--paper-solid);
+    color: var(--ink);
+    border-right: 3px solid var(--ink);
+  }
+  .act-rev:hover,
+  .act-rev.is-revving {
+    background: var(--ink);
+    color: var(--dyno-accent-hi);
+    border-right-color: rgba(245, 241, 233, 0.25);
+  }
+  .act-confirm {
+    background: var(--dyno-accent);
+    color: var(--dyno-accent-ink);
+  }
+  .act-confirm:hover {
+    background: var(--ink);
+    color: var(--paper-solid);
+  }
+  .act-confirm.is-confirmed {
+    background: #143625;
+    color: #52ff9a;
+  }
+  .act-confirm.is-confirmed:hover {
+    background: #1a4731;
+    color: #84ffba;
+  }
+  .act-main {
+    font-family: var(--font-display);
+    font-size: clamp(24px, 2.2vw, 30px);
+    font-weight: 900;
+    line-height: 0.9;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .act-sub {
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    opacity: 0.88;
+    white-space: nowrap;
+  }
+
+  /* =========================================================
+     INTERMEDIATE COMPACT DESKTOP (961px - 1180px)
+     PREVENTS ORPHAN WRAPS ON CHASSIS BAY AND DYNO METRICS
+     ========================================================= */
+  @media (max-width: 1180px) and (min-width: 961px) {
+    .garage-shell {
+      padding: 14px 16px 16px 16px;
+      grid-template-columns: minmax(0, 1fr) clamp(350px, 38vw, 405px);
+      gap: 12px 16px;
+    }
+    .chassis-bay {
+      padding: 7px 8px 8px;
+    }
+    .bay-svg {
+      width: 38px;
+      height: 16px;
+    }
+    .bay-name {
+      font-size: 18px;
+      letter-spacing: 0.02em;
+    }
+    .bay-spec {
+      font-size: 8.5px;
+    }
+    .dyno-perf {
+      grid-template-columns: 102px minmax(0, 1fr);
+      gap: 10px;
+      padding: 12px 12px;
+    }
+    .radar-svg {
+      width: 100px;
+      height: 96px;
+    }
+    .perf-label {
+      font-size: 9px;
+      letter-spacing: 0.05em;
+    }
+    .perf-val {
+      font-size: 11px;
+    }
+    .perf-delta {
+      font-size: 9.5px;
+      min-width: 32px;
+    }
+    .act-main {
+      font-size: 24px;
+    }
+  }
+
+  /* =========================================================
+     RESPONSIVE SPLIT-PANE / SQUARE LAYOUT (<= 960px)
+     ========================================================= */
+  @media (max-width: 960px) {
+    :root {
+      --spine-w: 42px;
+    }
+    .aperture-spine:hover,
+    .aperture-spine.is-focused {
+      width: calc(var(--spine-w) + 5px);
+    }
+    .spine-label {
+      font-size: 22px;
+      letter-spacing: 0.12em;
+    }
+    .spine-key {
+      font-size: 9px;
+      padding: 3px 4px;
+    }
+
+    /* COMPACT RACE ENTRY */
+    .race-shell {
+      padding: 12px 14px 14px 14px;
+      grid-template-rows: auto 1fr auto auto;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+    .brand-plate {
+      padding: 6px 12px 7px 11px;
+      box-shadow: 4px 4px 0 var(--ink);
+    }
+    .brand-wordmark {
+      font-size: 46px;
+    }
+    .brand-sub-strip {
+      font-size: 9.5px;
+      gap: 8px;
+    }
+    .live-tel-cell {
+      padding: 6px 10px;
+    }
+    .tel-v {
+      font-size: 24px;
+    }
+
+    /* Mode gate shifts cleanly to a punchy horizontal 3-wedge bar above bottom deck */
+    .mode-stage {
+      grid-row: 3;
+      grid-column: 1;
+      max-width: 100%;
+      width: 100%;
+      gap: 6px;
+    }
+    .mode-gate-list {
+      flex-direction: row;
+      gap: 8px;
+      width: 100%;
+    }
+    .mode-wedge {
+      flex: 1;
+      min-width: 0;
+      margin-left: 0 !important;
+      padding: 8px 10px;
+      grid-template-columns: auto 1fr;
+      gap: 4px 7px;
+      transform: skewX(-8deg);
+    }
+    .mode-wedge > * {
+      transform: skewX(8deg);
+    }
+    .mode-wedge:hover {
+      transform: skewX(-8deg) translateY(-3px);
+    }
+    .mode-wedge.is-selected {
+      transform: skewX(-8deg) translateY(-4px);
+    }
+    .mode-name {
+      font-size: 21px;
+    }
+    .mode-cue {
+      grid-column: 1 / -1;
+      width: fit-content;
+      font-size: 9px;
+      padding: 1px 5px;
+    }
+
+    .entry-deck {
+      grid-row: 4;
+      grid-column: 1;
+      grid-template-columns: minmax(0, 1fr) 186px;
+      gap: 12px;
+      align-items: stretch;
+    }
+    .track-ribbon {
+      grid-template-columns: 1fr;
+      grid-template-rows: 58px auto;
+      min-height: 0;
+      box-shadow: 5px 5px 0 var(--ink);
+    }
+    .circuit-viewport {
+      flex-direction: row;
+      align-items: center;
+      border-right: none;
+      border-bottom: 2px solid var(--ink);
+      padding: 6px 10px;
+      gap: 10px;
+    }
+    .circuit-svg {
+      width: 108px;
+      height: 44px;
+      flex-shrink: 0;
+    }
+    .circuit-meta {
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 2px;
+    }
+    .track-station {
+      padding: 8px 8px 9px;
+    }
+    .track-title {
+      font-size: 21px;
+      margin: 3px 0;
+    }
+    .track-stat {
+      font-size: 9px;
+    }
+    .launch-wrap {
+      align-items: stretch;
+      justify-content: stretch;
+    }
+    .launch-btn {
+      flex: 1;
+      padding: 12px 10px 12px 16px;
+      gap: 6px;
+      justify-content: space-between;
+      transform: skewX(-6deg);
+      box-shadow: 5px 5px 0 var(--ink);
+    }
+    .launch-btn > * {
+      transform: skewX(6deg);
+    }
+    .launch-btn:hover {
+      transform: skewX(-6deg) translate(-2px, -2px);
+      box-shadow: 7px 7px 0 var(--ink);
+    }
+    .launch-text-col {
+      padding-left: 4px;
+    }
+    .launch-kicker {
+      font-size: 9px;
+      letter-spacing: 0.1em;
+    }
+    .launch-label {
+      font-size: 25px;
+      letter-spacing: 0.03em;
+    }
+    .launch-arrow {
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
+    }
+
+    /* COMPACT GARAGE: UPPER WIND-TUNNEL + LOWER 2-COL DYNO CONSOLE */
+    .garage-shell {
+      padding: 10px 12px 12px 14px;
+      grid-template-columns: 1fr;
+      grid-template-rows: auto 1fr auto;
+      gap: 10px;
+    }
+    .bay-rail {
+      grid-row: 1;
+      grid-column: 1;
+      gap: 6px;
+    }
+    .garage-title {
+      font-size: 30px;
+      padding: 3px 10px 4px;
+      box-shadow: 4px 4px 0 var(--ink);
+    }
+    .bay-grid {
+      gap: 6px;
+    }
+    .chassis-bay {
+      padding: 6px 7px;
+      box-shadow: 3px 3px 0 var(--ink);
+    }
+    .bay-svg {
+      width: 40px;
+      height: 16px;
+    }
+    .bay-name {
+      font-size: 18px;
+    }
+    .bay-spec {
+      font-size: 8.5px;
+    }
+    .tunnel-footer {
+      grid-row: 2;
+      grid-column: 1;
+      align-items: flex-end;
+      padding-bottom: 2px;
+    }
+    .active-chassis-plaque {
+      padding: 5px 10px;
+      gap: 10px;
+      box-shadow: 4px 4px 0 var(--ink);
+    }
+    .plaque-name {
+      font-size: 24px;
+    }
+    .plaque-role {
+      font-size: 9.5px;
+    }
+    .rev-status-readout {
+      padding: 4px 8px;
+      font-size: 10px;
+    }
+
+    .dyno-console {
+      grid-row: 3;
+      grid-column: 1;
+      display: grid;
+      grid-template-columns: 0.95fr 1.05fr;
+      grid-template-rows: 1fr auto;
+      box-shadow: 6px 6px 0 var(--ink);
+    }
+    .dyno-perf {
+      grid-row: 1 / 3;
+      grid-column: 1;
+      border-bottom: none;
+      border-right: 3px solid var(--ink);
+      grid-template-columns: 1fr;
+      grid-template-rows: auto 1fr;
+      padding: 10px 12px;
+      gap: 8px;
+    }
+    .radar-svg {
+      width: 112px;
+      height: 100px;
+    }
+    .perf-metrics {
+      gap: 7px;
+    }
+    .perf-label {
+      font-size: 9px;
+    }
+    .perf-val {
+      font-size: 11.5px;
+    }
+    .perf-delta {
+      font-size: 9.5px;
+      min-width: 30px;
+    }
+    .vernier-bank {
+      grid-row: 1;
+      grid-column: 2;
+      padding: 10px 12px;
+      gap: 7px;
+      justify-content: space-between;
+    }
+    .vernier-title {
+      font-size: 20px;
+    }
+    .vernier-sub {
+      display: none;
+    }
+    .vernier-num {
+      font-size: 12px;
+      padding: 1px 6px;
+      min-width: 36px;
+    }
+    .vernier-control-row {
+      grid-template-columns: 24px minmax(0, 1fr) 24px;
+      gap: 5px;
+    }
+    .vernier-step,
+    .vernier-track {
+      height: 28px;
+      font-size: 14px;
+    }
+    .dyno-actions {
+      grid-row: 2;
+      grid-column: 2;
+    }
+    .act-btn {
+      padding: 10px 8px;
+    }
+    .act-main {
+      font-size: 24px;
+    }
+    .act-sub {
+      font-size: 8.5px;
+    }
+  }
+</style>
+</head>
+<body>
+  <canvas id="stage" aria-label="Live anti-gravity race track and wind tunnel"></canvas>
+
+  <!-- KINETIC DIAGONAL SHUTTER WIPE -->
+  <div class="shutter" id="shutter" aria-hidden="true">
+    <div class="shutter-bar-main"></div>
+    <div class="shutter-bar-edge"></div>
+  </div>
+
+  <!-- =========================================================
+       VIEW 1: TITLE / RACE ENTRY
+       ========================================================= -->
+  <section class="view is-active" id="viewRace" aria-label="Race Entry">
+    <button
+      type="button"
+      class="aperture-spine spine-right interactive-layer k-focusable"
+      id="btnToGarage"
+      aria-label="Open Garage and Craft Tuner"
+    >
+      <svg class="spine-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square">
+        <path d="M9 5l7 7-7 7"/>
+      </svg>
+      <span class="spine-label">GARAGE TUNER</span>
+      <span class="spine-key">TAB</span>
+    </button>
+
+    <div class="race-shell">
+      <!-- TOP MASTHEAD + LIVE SPEED TELEMETRY -->
+      <header class="masthead">
+        <div class="brand-plate">
+          <h1 class="brand-wordmark">VELOCI<span>DRIFT</span></h1>
+          <div class="brand-sub-strip">
+            <span class="brand-sub-pill" id="entryCraftBadge">KESTREL-01</span>
+            <span id="entryModeEcho">TIME ATTACK</span>
+            <span id="entryTrackEcho">SOLAR SPILLWAY</span>
+          </div>
+        </div>
+
+        <div class="live-telemetry" aria-live="off">
+          <div class="live-tel-cell">
+            <span class="tel-k">VELOCITY</span>
+            <span class="tel-v" id="liveSpeedVal">918</span>
+          </div>
+          <div class="live-tel-cell">
+            <span class="tel-k">SLIP DEG</span>
+            <span class="tel-v accent-v" id="liveSlipVal">14.2</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- CANTILEVERED MODE GATE -->
+      <nav class="mode-stage interactive-layer" aria-label="Race Mode">
+        <div class="section-index"><span>RACE FORMAT</span></div>
+        <div class="mode-gate-list" id="modeList">
+          <button type="button" class="mode-wedge k-focusable is-selected" data-mode="time" data-idx="0" aria-pressed="true">
+            <span class="mode-num">01</span>
+            <span class="mode-name">Time Attack</span>
+            <span class="mode-cue">PACE GHOST</span>
+          </button>
+          <button type="button" class="mode-wedge k-focusable" data-mode="drift" data-idx="1" aria-pressed="false">
+            <span class="mode-num">02</span>
+            <span class="mode-name">Drift Chain</span>
+            <span class="mode-cue">APEX MULT</span>
+          </button>
+          <button type="button" class="mode-wedge k-focusable" data-mode="elim" data-idx="2" aria-pressed="false">
+            <span class="mode-num">03</span>
+            <span class="mode-name">Elimination</span>
+            <span class="mode-cue">LAST OUT</span>
+          </button>
+        </div>
+      </nav>
+
+      <!-- LOWER DECK: TOPOGRAPHIC TRACK RIBBON + LAUNCH ACTUATOR -->
+      <div class="entry-deck">
+        <div class="track-ribbon interactive-layer" role="region" aria-label="Circuit Selector">
+          <div class="circuit-viewport">
+            <svg class="circuit-svg" id="circuitSvg" viewBox="0 0 180 80" aria-hidden="true">
+              <path id="circuitShadow" d="" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+              <path id="circuitPath" d="" fill="none" stroke="#ff3b00" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+              <circle id="circuitDot" cx="0" cy="0" r="5" fill="#ffb800" stroke="#0d0e12" stroke-width="2"/>
+            </svg>
+            <div class="circuit-meta">
+              <span id="circuitSurface">HIGH BANK</span>
+              <strong id="circuitLen">6.4 KM</strong>
+            </div>
+          </div>
+
+          <div class="track-stations" id="trackList">
+            <button type="button" class="track-station k-focusable is-selected" data-track="solar" aria-pressed="true">
+              <span class="track-idx">01</span>
+              <span class="track-title">Solar Spillway</span>
+              <span class="track-stat">6.4 KM CHUTE</span>
+            </button>
+            <button type="button" class="track-station k-focusable" data-track="monolith" aria-pressed="false">
+              <span class="track-idx">02</span>
+              <span class="track-title">Monolith Loop</span>
+              <span class="track-stat">5.1 KM CAMBER</span>
+            </button>
+            <button type="button" class="track-station k-focusable" data-track="salt" aria-pressed="false">
+              <span class="track-idx">03</span>
+              <span class="track-title">Salt Flats&nbsp;9</span>
+              <span class="track-stat">9.8 KM BASIN</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="launch-wrap interactive-layer">
+          <button type="button" class="launch-btn k-focusable" id="btnStartRace">
+            <div class="launch-text-col">
+              <span class="launch-kicker" id="launchKicker">GRID READY</span>
+              <span class="launch-label">Start Race</span>
+            </div>
+            <svg class="launch-arrow" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="square">
+              <path d="M4 14h18M15 6l8 8-8 8"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- LAUNCH IGNITION OVERLAY -->
+  <div class="launch-overlay" id="launchOverlay" aria-live="assertive" aria-hidden="true">
+    <div class="launch-count-ring">
+      <div class="launch-stage-tag" id="launchStageTag">IGNITION SEQUENCE</div>
+      <div class="launch-big-num" id="launchBigNum">3</div>
+      <div class="launch-summary" id="launchSummary">
+        <span id="launchCraftSpan">KESTREL-01</span>
+        <span id="launchTrackSpan">SOLAR SPILLWAY</span>
+        <span id="launchModeSpan">TIME ATTACK</span>
+      </div>
+    </div>
+    <button type="button" class="launch-abort-btn k-focusable" id="btnAbortLaunch">ABORT TO GRID (ESC)</button>
+  </div>
+
+  <!-- =========================================================
+       VIEW 2: GARAGE / CRAFT TUNER
+       ========================================================= -->
+  <section class="view" id="viewGarage" aria-label="Garage and Craft Tuner" aria-hidden="true">
+    <button
+      type="button"
+      class="aperture-spine spine-left interactive-layer k-focusable"
+      id="btnToRace"
+      aria-label="Return to Race Entry"
+    >
+      <svg class="spine-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square">
+        <path d="M15 5l-7 7 7 7"/>
+      </svg>
+      <span class="spine-label">RACE ENTRY</span>
+      <span class="spine-key">TAB</span>
+    </button>
+
+    <div class="garage-shell">
+      <!-- CHASSIS BAY SELECTOR RAIL -->
+      <header class="bay-rail interactive-layer">
+        <div class="garage-header-row">
+          <h2 class="garage-title"><span>AERO <em>DYNO</em> GARAGE</span></h2>
+        </div>
+
+        <div class="bay-grid" id="chassisList" role="group" aria-label="Craft Chassis">
+          <button type="button" class="chassis-bay k-focusable is-selected is-grid-locked" data-chassis="kestrel" aria-pressed="true">
+            <div class="bay-top">
+              <span class="bay-num">01</span>
+              <svg class="bay-svg" viewBox="0 0 60 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M4 12L56 8L46 12L56 16L4 12Z" fill="currentColor" fill-opacity="0.18"/>
+                <path d="M14 5L26 10M14 19L26 14"/>
+              </svg>
+            </div>
+            <span class="bay-name">KESTREL-01</span>
+            <div class="bay-foot">
+              <span class="bay-spec">SPEED SPEC</span>
+              <span class="bay-grid-dot" title="Confirmed on grid" aria-hidden="true"></span>
+            </div>
+          </button>
+
+          <button type="button" class="chassis-bay k-focusable" data-chassis="mantis" aria-pressed="false">
+            <div class="bay-top">
+              <span class="bay-num">02</span>
+              <svg class="bay-svg" viewBox="0 0 60 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M8 12L30 3L54 12L30 21L8 12Z" fill="currentColor" fill-opacity="0.18"/>
+                <path d="M22 6L12 2M22 18L12 22"/>
+              </svg>
+            </div>
+            <span class="bay-name">MANTIS-X</span>
+            <div class="bay-foot">
+              <span class="bay-spec">DRIFT SPEC</span>
+              <span class="bay-grid-dot" title="Confirmed on grid" aria-hidden="true"></span>
+            </div>
+          </button>
+
+          <button type="button" class="chassis-bay k-focusable" data-chassis="anvil" aria-pressed="false">
+            <div class="bay-top">
+              <span class="bay-num">03</span>
+              <svg class="bay-svg" viewBox="0 0 60 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M6 5H46L54 9V15L46 19H6V14H22V10H6V5Z" fill="currentColor" fill-opacity="0.18"/>
+              </svg>
+            </div>
+            <span class="bay-name">ANVIL-7</span>
+            <div class="bay-foot">
+              <span class="bay-spec">TORQUE SPEC</span>
+              <span class="bay-grid-dot" title="Confirmed on grid" aria-hidden="true"></span>
+            </div>
+          </button>
+
+          <button type="button" class="chassis-bay k-focusable" data-chassis="phantom" aria-pressed="false">
+            <div class="bay-top">
+              <span class="bay-num">04</span>
+              <svg class="bay-svg" viewBox="0 0 60 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M8 12L24 4H42L54 12L42 20H24L8 12Z" fill="currentColor" fill-opacity="0.18"/>
+                <circle cx="32" cy="12" r="4"/>
+              </svg>
+            </div>
+            <span class="bay-name">PHANTOM-V</span>
+            <div class="bay-foot">
+              <span class="bay-spec">FLUX SPEC</span>
+              <span class="bay-grid-dot" title="Confirmed on grid" aria-hidden="true"></span>
+            </div>
+          </button>
+        </div>
+      </header>
+
+      <!-- BOTTOM-LEFT WIND-TUNNEL CHASSIS CALLOUT -->
+      <div class="tunnel-footer">
+        <div class="active-chassis-plaque">
+          <div>
+            <div class="plaque-name" id="plaqueName">KESTREL-01</div>
+            <div class="plaque-role" id="plaqueRole">NEEDLE INTERCEPTOR</div>
+          </div>
+        </div>
+        <div class="rev-status-readout" id="revReadout">TUNNEL IDLE 420 KM/H</div>
+      </div>
+
+      <!-- RIGHT-SIDE SCULPTED AERO DYNO CONSOLE -->
+      <aside class="dyno-console interactive-layer" id="dynoConsole" aria-label="Tuning and Dyno Telemetry">
+        <!-- TRI-VECTOR DYNO RADAR + PERFORMANCE READOUTS -->
+        <div class="dyno-perf">
+          <div class="radar-box">
+            <svg class="radar-svg" viewBox="0 0 140 132" aria-hidden="true">
+              <!-- Outer Triangle & Mid Grid -->
+              <polygon points="70,16 124,108 16,108" fill="none" stroke="rgba(245,241,233,0.22)" stroke-width="1.5"/>
+              <polygon points="70,45 97,91 43,91" fill="none" stroke="rgba(245,241,233,0.14)" stroke-width="1"/>
+              <line x1="70" y1="74" x2="70" y2="16" stroke="rgba(245,241,233,0.16)" stroke-width="1"/>
+              <line x1="70" y1="74" x2="124" y2="108" stroke="rgba(245,241,233,0.16)" stroke-width="1"/>
+              <line x1="70" y1="74" x2="16" y2="108" stroke="rgba(245,241,233,0.16)" stroke-width="1"/>
+              <!-- Stock Baseline Polygon -->
+              <polygon id="radarBase" points="70,30 108,98 32,98" fill="rgba(245,241,233,0.12)" stroke="rgba(245,241,233,0.5)" stroke-width="1.2" stroke-dasharray="3 3"/>
+              <!-- Tuned Live Polygon -->
+              <polygon id="radarLive" points="70,24 114,102 26,102" fill="rgba(255,59,0,0.34)" stroke="#ff3b00" stroke-width="2.5"/>
+              <circle id="dotSpd" cx="70" cy="24" r="3.5" fill="#ffb800"/>
+              <circle id="dotDrf" cx="114" cy="102" r="3.5" fill="#ffb800"/>
+              <circle id="dotAcc" cx="26" cy="102" r="3.5" fill="#ffb800"/>
+              <text x="70" y="10" text-anchor="middle" fill="#f5f1e9" font-family="JetBrains Mono, monospace" font-size="9" font-weight="700">SPD</text>
+              <text x="128" y="122" text-anchor="end" fill="#f5f1e9" font-family="JetBrains Mono, monospace" font-size="9" font-weight="700">DRF</text>
+              <text x="12" y="122" text-anchor="start" fill="#f5f1e9" font-family="JetBrains Mono, monospace" font-size="9" font-weight="700">ACC</text>
+            </svg>
+          </div>
+
+          <div class="perf-metrics">
+            <div class="perf-row">
+              <div class="perf-head">
+                <span class="perf-label">Top Speed</span>
+                <div class="perf-val-group">
+                  <span class="perf-val" id="perfSpeedVal">1024 KM/H</span>
+                  <span class="perf-delta zero" id="perfSpeedDelta">0</span>
+                </div>
+              </div>
+              <div class="perf-bar-track">
+                <div class="perf-bar-base" id="barSpeedBase" style="width:86%"></div>
+                <div class="perf-bar-fill" id="barSpeedLive" style="width:86%"></div>
+              </div>
+            </div>
+
+            <div class="perf-row">
+              <div class="perf-head">
+                <span class="perf-label">Drift Control</span>
+                <div class="perf-val-group">
+                  <span class="perf-val" id="perfDriftVal">58 INDEX</span>
+                  <span class="perf-delta zero" id="perfDriftDelta">0</span>
+                </div>
+              </div>
+              <div class="perf-bar-track">
+                <div class="perf-bar-base" id="barDriftBase" style="width:58%"></div>
+                <div class="perf-bar-fill" id="barDriftLive" style="width:58%"></div>
+              </div>
+            </div>
+
+            <div class="perf-row">
+              <div class="perf-head">
+                <span class="perf-label">Acceleration</span>
+                <div class="perf-val-group">
+                  <span class="perf-val" id="perfAccelVal">2.16 S</span>
+                  <span class="perf-delta zero" id="perfAccelDelta">0</span>
+                </div>
+              </div>
+              <div class="perf-bar-track">
+                <div class="perf-bar-base" id="barAccelBase" style="width:68%"></div>
+                <div class="perf-bar-fill" id="barAccelLive" style="width:68%"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3 TACTILE SCRUBBABLE VERNIER FADERS -->
+        <div class="vernier-bank" id="vernierBank">
+          <div class="vernier-unit" data-param="boost">
+            <div class="vernier-head">
+              <div class="vernier-label-col">
+                <span class="vernier-title">Boost</span>
+                <span class="vernier-sub">THRUST NOZZLE PRESSURE</span>
+              </div>
+              <span class="vernier-num" id="valBoost">62</span>
+            </div>
+            <div class="vernier-control-row">
+              <button type="button" class="vernier-step" data-step="-5" data-param="boost" aria-label="Decrease Boost">-</button>
+              <div
+                class="vernier-track k-focusable"
+                id="sliderBoost"
+                role="slider"
+                tabindex="0"
+                aria-label="Boost"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                aria-valuenow="62"
+                data-param="boost"
+              >
+                <div class="vernier-fill" id="fillBoost" style="width:62%"></div>
+                <div class="vernier-ticks"></div>
+                <div class="vernier-caliper" id="caliperBoost" style="left:62%"></div>
+              </div>
+              <button type="button" class="vernier-step" data-step="5" data-param="boost" aria-label="Increase Boost">+</button>
+            </div>
+          </div>
+
+          <div class="vernier-unit" data-param="grip">
+            <div class="vernier-head">
+              <div class="vernier-label-col">
+                <span class="vernier-title">Drift Grip</span>
+                <span class="vernier-sub">MAGNETIC SLIP LOCK</span>
+              </div>
+              <span class="vernier-num" id="valGrip">54</span>
+            </div>
+            <div class="vernier-control-row">
+              <button type="button" class="vernier-step" data-step="-5" data-param="grip" aria-label="Decrease Drift Grip">-</button>
+              <div
+                class="vernier-track k-focusable"
+                id="sliderGrip"
+                role="slider"
+                tabindex="0"
+                aria-label="Drift Grip"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                aria-valuenow="54"
+                data-param="grip"
+              >
+                <div class="vernier-fill" id="fillGrip" style="width:54%"></div>
+                <div class="vernier-ticks"></div>
+                <div class="vernier-caliper" id="caliperGrip" style="left:54%"></div>
+              </div>
+              <button type="button" class="vernier-step" data-step="5" data-param="grip" aria-label="Increase Drift Grip">+</button>
+            </div>
+          </div>
+
+          <div class="vernier-unit" data-param="aero">
+            <div class="vernier-head">
+              <div class="vernier-label-col">
+                <span class="vernier-title">Aero Balance</span>
+                <span class="vernier-sub">CANARD DOWNFORCE RAKE</span>
+              </div>
+              <span class="vernier-num" id="valAero">58</span>
+            </div>
+            <div class="vernier-control-row">
+              <button type="button" class="vernier-step" data-step="-5" data-param="aero" aria-label="Decrease Aero Balance">-</button>
+              <div
+                class="vernier-track k-focusable"
+                id="sliderAero"
+                role="slider"
+                tabindex="0"
+                aria-label="Aero Balance"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                aria-valuenow="58"
+                data-param="aero"
+              >
+                <div class="vernier-fill" id="fillAero" style="width:58%"></div>
+                <div class="vernier-ticks"></div>
+                <div class="vernier-caliper" id="caliperAero" style="left:58%"></div>
+              </div>
+              <button type="button" class="vernier-step" data-step="5" data-param="aero" aria-label="Increase Aero Balance">+</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- DUAL ACTUATORS: TEST REV + CONFIRM BUILD -->
+        <div class="dyno-actions">
+          <button type="button" class="act-btn act-rev k-focusable" id="btnTestRev">
+            <span class="act-main">Test Rev</span>
+            <span class="act-sub" id="revSubLabel">DYNO PULSE</span>
+          </button>
+          <button type="button" class="act-btn act-confirm k-focusable" id="btnConfirmBuild">
+            <span class="act-main" id="confirmMainLabel">Confirm Build</span>
+            <span class="act-sub" id="confirmSubLabel">LOCK TO GRID</span>
+          </button>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================
+     GAME DATA MODEL (MODES, TRACKS, 4 CHASSIS)
+     ========================================================= */
+  const MODES = {
+    time:  { id: 'time',  name: 'TIME ATTACK', cue: 'PACE GHOST', driftBias: 0.25 },
+    drift: { id: 'drift', name: 'DRIFT CHAIN', cue: 'APEX MULT',  driftBias: 1.0  },
+    elim:  { id: 'elim',  name: 'ELIMINATION', cue: 'LAST OUT',   driftBias: 0.55 }
+  };
+
+  const TRACKS = {
+    solar: {
+      id: 'solar',
+      name: 'SOLAR SPILLWAY',
+      surface: 'HIGH BANK',
+      length: '6.4 KM',
+      accent: '#d62f00',
+      accentHi: '#ffb800',
+      accentInk: '#ffffff',
+      skyTop: '#f7f1e6',
+      skyBot: '#ecdcc3',
+      sunColor: '#e83e00',
+      ground: '#dfd2bc',
+      road: '#17181d',
+      curbA: '#faf6ee',
+      curbB: '#e63600',
+      rail: '#ffb800',
+      pylon: '#14151a',
+      pathD: 'M 22 60 C 12 28, 52 10, 96 18 C 138 26, 168 16, 164 44 C 160 72, 112 46, 86 62 C 60 76, 30 76, 22 60 Z'
+    },
+    monolith: {
+      id: 'monolith',
+      name: 'MONOLITH LOOP',
+      surface: 'MAG CAMBER',
+      length: '5.1 KM',
+      accent: '#2540ff',
+      accentHi: '#00d4ff',
+      accentInk: '#ffffff',
+      skyTop: '#e7ede8',
+      skyBot: '#cad6d1',
+      sunColor: '#2540ff',
+      ground: '#b9c6c1',
+      road: '#11141e',
+      curbA: '#f0f5f2',
+      curbB: '#2540ff',
+      rail: '#00d4ff',
+      pylon: '#0c0f17',
+      pathD: 'M 28 56 C 14 22, 68 12, 92 34 C 116 56, 162 12, 160 46 C 158 72, 98 68, 74 56 C 50 44, 42 74, 28 56 Z'
+    },
+    salt: {
+      id: 'salt',
+      name: 'SALT FLATS 9',
+      surface: 'HEAT BASIN',
+      length: '9.8 KM',
+      accent: '#d60047',
+      accentHi: '#ff9500',
+      accentInk: '#ffffff',
+      skyTop: '#faf8f3',
+      skyBot: '#ebe3d6',
+      sunColor: '#e0004a',
+      ground: '#edeae2',
+      road: '#1b1a1f',
+      curbA: '#ffffff',
+      curbB: '#d60047',
+      rail: '#ff9500',
+      pylon: '#18161a',
+      pathD: 'M 18 46 C 20 18, 78 16, 128 20 C 168 24, 170 58, 134 62 C 94 66, 62 46, 40 62 C 20 74, 16 62, 18 46 Z'
+    }
+  };
+
+  const CHASSIS = {
+    kestrel: {
+      id: 'kestrel',
+      name: 'KESTREL-01',
+      role: 'NEEDLE INTERCEPTOR',
+      base: { speed: 86, drift: 58, accel: 68 },
+      defaults: { boost: 62, grip: 54, aero: 58 },
+      hullMain: '#14151a',
+      hullLight: '#f5f2eb',
+      hullStripe: '#e63600',
+      dynoAccent: '#d62f00',
+      dynoText: '#d62f00',
+      dynoAccentHi: '#ffb800',
+      dynoAccentInk: '#ffffff'
+    },
+    mantis: {
+      id: 'mantis',
+      name: 'MANTIS-X',
+      role: 'CRESCENT DRIFT BLADE',
+      base: { speed: 72, drift: 90, accel: 70 },
+      defaults: { boost: 52, grip: 76, aero: 66 },
+      hullMain: '#161922',
+      hullLight: '#eef2ee',
+      hullStripe: '#00b894',
+      dynoAccent: '#007a5a',
+      dynoText: '#007a5a',
+      dynoAccentHi: '#52ff9a',
+      dynoAccentInk: '#ffffff'
+    },
+    anvil: {
+      id: 'anvil',
+      name: 'ANVIL-7',
+      role: 'TWIN-BOOM TORQUE SLED',
+      base: { speed: 76, drift: 64, accel: 88 },
+      defaults: { boost: 78, grip: 50, aero: 44 },
+      hullMain: '#1a1715',
+      hullLight: '#f2ece1',
+      hullStripe: '#ff9f00',
+      dynoAccent: '#ff9f00',
+      dynoText: '#b55a00',
+      dynoAccentHi: '#ffd000',
+      dynoAccentInk: '#0d0e12'
+    },
+    phantom: {
+      id: 'phantom',
+      name: 'PHANTOM-V',
+      role: 'RING-WING FLUX RAIL',
+      base: { speed: 80, drift: 78, accel: 78 },
+      defaults: { boost: 64, grip: 64, aero: 72 },
+      hullMain: '#12131c',
+      hullLight: '#f4f4fa',
+      hullStripe: '#2540ff',
+      dynoAccent: '#2540ff',
+      dynoText: '#2540ff',
+      dynoAccentHi: '#00d4ff',
+      dynoAccentInk: '#ffffff'
+    }
+  };
+
+  const state = {
+    view: 'race',
+    mode: 'time',
+    track: 'solar',
+    chassis: 'kestrel',
+    tunings: {
+      kestrel: { ...CHASSIS.kestrel.defaults },
+      mantis:  { ...CHASSIS.mantis.defaults },
+      anvil:   { ...CHASSIS.anvil.defaults },
+      phantom: { ...CHASSIS.phantom.defaults }
+    },
+    confirmedBuild: { chassis: 'kestrel', ...CHASSIS.kestrel.defaults },
+    activeParamHighlight: null,
+    isLaunching: false,
+    launchPhase: 0,
+    launchLiveStart: 0,
+    launchTimers: [],
+    revEnergy: 0,
+    revActive: false,
+    revTimeout: null,
+    shutterTimeout: null,
+    chassisSwapAnim: 0,
+    trackWhipAnim: 0,
+    pointerX: 0,
+    pointerY: 0,
+    manualYaw: 0,
+    manualRoll: 0,
+    craftDrag: null,
+    tunnelCenter: { x: 480, y: 380, r: 150 },
+    focusedEl: null,
+    time: 0
+  };
+
+  function getActiveTuning() {
+    return state.tunings[state.chassis];
+  }
+
+  function isCurrentBuildConfirmed() {
+    const t = getActiveTuning();
+    const c = state.confirmedBuild;
+    return c.chassis === state.chassis && c.boost === t.boost && c.grip === t.grip && c.aero === t.aero;
+  }
+
+  /* =========================================================
+     DOM REFERENCES
+     ========================================================= */
+  const canvas = document.getElementById('stage');
+  const ctx = canvas.getContext('2d');
+  const shutterEl = document.getElementById('shutter');
+  const viewRace = document.getElementById('viewRace');
+  const viewGarage = document.getElementById('viewGarage');
+  const launchOverlay = document.getElementById('launchOverlay');
+
+  const btnToGarage = document.getElementById('btnToGarage');
+  const btnToRace = document.getElementById('btnToRace');
+  const btnStartRace = document.getElementById('btnStartRace');
+  const btnAbortLaunch = document.getElementById('btnAbortLaunch');
+  const btnTestRev = document.getElementById('btnTestRev');
+  const btnConfirmBuild = document.getElementById('btnConfirmBuild');
+
+  const modeButtons = Array.from(document.querySelectorAll('.mode-wedge'));
+  const trackButtons = Array.from(document.querySelectorAll('.track-station'));
+  const chassisButtons = Array.from(document.querySelectorAll('.chassis-bay'));
+  const vernierUnits = Array.from(document.querySelectorAll('.vernier-unit'));
+  const sliderTracks = Array.from(document.querySelectorAll('.vernier-track'));
+  const stepButtons = Array.from(document.querySelectorAll('.vernier-step'));
+  const sliderByParam = Object.fromEntries(sliderTracks.map((el) => [el.dataset.param, el]));
+
+  const circuitPathEl = document.getElementById('circuitPath');
+  const circuitShadowEl = document.getElementById('circuitShadow');
+  const circuitDotEl = document.getElementById('circuitDot');
+  const circuitSurfaceEl = document.getElementById('circuitSurface');
+  const circuitLenEl = document.getElementById('circuitLen');
+
+  const entryCraftBadge = document.getElementById('entryCraftBadge');
+  const entryModeEcho = document.getElementById('entryModeEcho');
+  const entryTrackEcho = document.getElementById('entryTrackEcho');
+  const liveSpeedVal = document.getElementById('liveSpeedVal');
+  const liveSlipVal = document.getElementById('liveSlipVal');
+  const launchKicker = document.getElementById('launchKicker');
+  const launchStageTag = document.getElementById('launchStageTag');
+  const launchBigNum = document.getElementById('launchBigNum');
+  const launchCraftSpan = document.getElementById('launchCraftSpan');
+  const launchTrackSpan = document.getElementById('launchTrackSpan');
+  const launchModeSpan = document.getElementById('launchModeSpan');
+
+  const plaqueName = document.getElementById('plaqueName');
+  const plaqueRole = document.getElementById('plaqueRole');
+  const revReadout = document.getElementById('revReadout');
+  const revSubLabel = document.getElementById('revSubLabel');
+  const confirmMainLabel = document.getElementById('confirmMainLabel');
+  const confirmSubLabel = document.getElementById('confirmSubLabel');
+  const dynoConsole = document.getElementById('dynoConsole');
+
+  /* =========================================================
+     UTILITY & PERFORMANCE CALCULATION
+     ========================================================= */
+  function clamp(v, min, max) {
+    return v < min ? min : (v > max ? max : v);
+  }
+
+  function lerp(a, b, t) {
+    return a + (b - a) * t;
+  }
+
+  function computePerf(chassisId, tuning) {
+    const chData = CHASSIS[chassisId];
+    const base = chData.base;
+    const def = chData.defaults;
+    const b = (tuning.boost - def.boost) / 50;
+    const g = (tuning.grip - def.grip) / 50;
+    const a = (tuning.aero - def.aero) / 50;
+
+    const speed = Math.round(clamp(base.speed + b * 14 - a * 7 - g * 3, 20, 100));
+    const drift = Math.round(clamp(base.drift + g * 16 + a * 8 - b * 5, 20, 100));
+    const accel = Math.round(clamp(base.accel + b * 11 + g * 5 + a * 4, 20, 100));
+
+    const baseKmh = Math.round(720 + base.speed * 4.4);
+    const kmh = Math.round(720 + speed * 4.4);
+    const baseZero600 = Number((3.65 - base.accel * 0.022).toFixed(2));
+    const zero600Num = Number((3.65 - accel * 0.022).toFixed(2));
+
+    return {
+      base,
+      speed,
+      drift,
+      accel,
+      kmh,
+      kmhDelta: kmh - baseKmh,
+      driftDelta: drift - base.drift,
+      zero600: zero600Num.toFixed(2),
+      zero600Delta: Number((zero600Num - baseZero600).toFixed(2))
+    };
+  }
+
+  function applyTrackTheme(trackId) {
+    const t = TRACKS[trackId];
+    const root = document.documentElement.style;
+    root.setProperty('--accent', t.accent);
+    root.setProperty('--accent-hi', t.accentHi);
+    root.setProperty('--accent-ink', t.accentInk);
+    circuitPathEl.setAttribute('d', t.pathD);
+    circuitShadowEl.setAttribute('d', t.pathD);
+    circuitPathEl.setAttribute('stroke', t.accent);
+    circuitDotEl.setAttribute('fill', t.accentHi);
+    circuitSurfaceEl.textContent = t.surface;
+    circuitLenEl.textContent = t.length;
+  }
+
+  function applyChassisTheme(chassisId) {
+    const chData = CHASSIS[chassisId];
+    const root = document.documentElement.style;
+    root.setProperty('--dyno-accent', chData.dynoAccent);
+    root.setProperty('--dyno-text', chData.dynoText);
+    root.setProperty('--dyno-accent-hi', chData.dynoAccentHi);
+    root.setProperty('--dyno-accent-ink', chData.dynoAccentInk);
+    document.getElementById('radarLive').setAttribute('stroke', chData.hullStripe);
+    document.getElementById('radarLive').setAttribute('fill', hexToRgba(chData.hullStripe, 0.34));
+    ['dotSpd', 'dotDrf', 'dotAcc'].forEach((id) => {
+      document.getElementById(id).setAttribute('fill', chData.dynoAccentHi);
+    });
+  }
+
+  function hexToRgba(hex, alpha) {
+    const clean = hex.replace('#', '');
+    const num = parseInt(clean, 16);
+    const r = (num >> 16) & 255;
+    const g = (num >> 8) & 255;
+    const b = num & 255;
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  }
+
+  /* =========================================================
+     UI STATE SYNC
+     ========================================================= */
+  function syncEntryUI() {
+    modeButtons.forEach((btn) => {
+      const sel = btn.dataset.mode === state.mode;
+      btn.classList.toggle('is-selected', sel);
+      btn.setAttribute('aria-pressed', String(sel));
+    });
+    trackButtons.forEach((btn) => {
+      const sel = btn.dataset.track === state.track;
+      btn.classList.toggle('is-selected', sel);
+      btn.setAttribute('aria-pressed', String(sel));
+    });
+
+    const ch = CHASSIS[state.chassis];
+    entryCraftBadge.textContent = ch.name;
+    entryModeEcho.textContent = MODES[state.mode].name;
+    entryTrackEcho.textContent = TRACKS[state.track].name;
+    launchKicker.textContent = isCurrentBuildConfirmed() ? `${ch.name} GRID LOCKED` : `${ch.name} READY`;
+    applyTrackTheme(state.track);
+  }
+
+  function syncConfirmButton() {
+    const ch = CHASSIS[state.chassis];
+    const locked = isCurrentBuildConfirmed();
+    btnConfirmBuild.classList.toggle('is-confirmed', locked);
+    if (locked) {
+      confirmMainLabel.textContent = 'Build Locked';
+      confirmSubLabel.textContent = `${ch.name} ON GRID`;
+    } else {
+      confirmMainLabel.textContent = 'Confirm Build';
+      confirmSubLabel.textContent = `LOCK ${ch.name}`;
+    }
+  }
+
+  function syncGarageUI() {
+    const tuning = getActiveTuning();
+    chassisButtons.forEach((btn) => {
+      const sel = btn.dataset.chassis === state.chassis;
+      const isGrid = btn.dataset.chassis === state.confirmedBuild.chassis;
+      btn.classList.toggle('is-selected', sel);
+      btn.classList.toggle('is-grid-locked', isGrid);
+      btn.setAttribute('aria-pressed', String(sel));
+    });
+
+    const ch = CHASSIS[state.chassis];
+    plaqueName.textContent = ch.name;
+    plaqueRole.textContent = ch.role;
+    applyChassisTheme(state.chassis);
+
+    const params = [
+      { key: 'boost', valId: 'valBoost', fillId: 'fillBoost', calId: 'caliperBoost', slId: 'sliderBoost' },
+      { key: 'grip',  valId: 'valGrip',  fillId: 'fillGrip',  calId: 'caliperGrip',  slId: 'sliderGrip'  },
+      { key: 'aero',  valId: 'valAero',  fillId: 'fillAero',  calId: 'caliperAero',  slId: 'sliderAero'  }
+    ];
+    for (const p of params) {
+      const v = tuning[p.key];
+      document.getElementById(p.valId).textContent = String(v);
+      document.getElementById(p.fillId).style.width = `${v}%`;
+      document.getElementById(p.calId).style.left = `clamp(6px, ${v}%, calc(100% - 6px))`;
+      document.getElementById(p.slId).setAttribute('aria-valuenow', String(v));
+    }
+
+    const perf = computePerf(state.chassis, tuning);
+    document.getElementById('perfSpeedVal').textContent = `${perf.kmh} KM/H`;
+    document.getElementById('perfDriftVal').textContent = `${perf.drift} IDX`;
+    document.getElementById('perfAccelVal').textContent = `${perf.zero600} S`;
+
+    updateDelta('perfSpeedDelta', perf.kmhDelta, false, '');
+    updateDelta('perfDriftDelta', perf.driftDelta, false, '');
+    updateDelta('perfAccelDelta', perf.zero600Delta, true, 's');
+
+    document.getElementById('barSpeedBase').style.width = `${perf.base.speed}%`;
+    document.getElementById('barSpeedLive').style.width = `${perf.speed}%`;
+    document.getElementById('barDriftBase').style.width = `${perf.base.drift}%`;
+    document.getElementById('barDriftLive').style.width = `${perf.drift}%`;
+    document.getElementById('barAccelBase').style.width = `${perf.base.accel}%`;
+    document.getElementById('barAccelLive').style.width = `${perf.accel}%`;
+
+    updateRadarPolygon('radarBase', perf.base.speed, perf.base.drift, perf.base.accel, false);
+    updateRadarPolygon('radarLive', perf.speed, perf.drift, perf.accel, true);
+    syncConfirmButton();
+  }
+
+  function updateDelta(elId, diff, lowerIsBetter, suffix) {
+    const el = document.getElementById(elId);
+    el.classList.remove('pos', 'neg', 'zero');
+    if (diff === 0) {
+      el.textContent = suffix ? `0.00${suffix}` : '0';
+      el.classList.add('zero');
+      return;
+    }
+    const isGood = lowerIsBetter ? diff < 0 : diff > 0;
+    const formatted = suffix ? `${diff > 0 ? '+' : ''}${diff.toFixed(2)}${suffix}` : `${diff > 0 ? '+' : ''}${diff}`;
+    el.textContent = formatted;
+    el.classList.add(isGood ? 'pos' : 'neg');
+  }
+
+  function updateRadarPolygon(polyId, spd, drf, acc, updateDots) {
+    const cx = 70;
+    const cy = 74;
+    const rMax = 58;
+    const toPt = (angleDeg, pct) => {
+      const rad = (angleDeg * Math.PI) / 180;
+      const r = (pct / 100) * rMax;
+      return [cx + Math.cos(rad) * r, cy + Math.sin(rad) * r];
+    };
+    const pSpd = toPt(-90, spd);
+    const pDrf = toPt(32, drf);
+    const pAcc = toPt(148, acc);
+    document.getElementById(polyId).setAttribute(
+      'points',
+      `${pSpd[0].toFixed(1)},${pSpd[1].toFixed(1)} ${pDrf[0].toFixed(1)},${pDrf[1].toFixed(1)} ${pAcc[0].toFixed(1)},${pAcc[1].toFixed(1)}`
+    );
+    if (updateDots) {
+      document.getElementById('dotSpd').setAttribute('cx', pSpd[0].toFixed(1));
+      document.getElementById('dotSpd').setAttribute('cy', pSpd[1].toFixed(1));
+      document.getElementById('dotDrf').setAttribute('cx', pDrf[0].toFixed(1));
+      document.getElementById('dotDrf').setAttribute('cy', pDrf[1].toFixed(1));
+      document.getElementById('dotAcc').setAttribute('cx', pAcc[0].toFixed(1));
+      document.getElementById('dotAcc').setAttribute('cy', pAcc[1].toFixed(1));
+    }
+  }
+
+  /* =========================================================
+     VIEW SWITCHING (INTERRUPTIBLE KINETIC SHUTTER)
+     ========================================================= */
+  function switchView(targetView) {
+    if (state.view === targetView) return;
+    if (state.isLaunching) abortLaunch();
+    endActiveScrub();
+    state.craftDrag = null;
+    canvas.classList.remove('is-hover-craft', 'is-dragging-craft');
+
+    clearTimeout(state.shutterTimeout);
+    shutterEl.classList.remove('sweep-left', 'sweep-right');
+    void shutterEl.offsetWidth;
+    shutterEl.classList.add(targetView === 'garage' ? 'sweep-left' : 'sweep-right');
+
+    state.view = targetView;
+    const isGarage = targetView === 'garage';
+
+    viewRace.classList.toggle('is-active', !isGarage);
+    viewRace.setAttribute('aria-hidden', String(isGarage));
+    viewRace.inert = isGarage;
+    viewGarage.classList.toggle('is-active', isGarage);
+    viewGarage.setAttribute('aria-hidden', String(!isGarage));
+    viewGarage.inert = !isGarage;
+
+    if (isGarage) {
+      state.chassisSwapAnim = 1;
+      syncGarageUI();
+      setKeyboardFocus(chassisButtons.find((b) => b.dataset.chassis === state.chassis) || chassisButtons[0], false);
+    } else {
+      state.trackWhipAnim = 0.85;
+      state.activeParamHighlight = null;
+      syncEntryUI();
+      setKeyboardFocus(btnStartRace, false);
+    }
+
+    state.shutterTimeout = setTimeout(() => {
+      shutterEl.classList.remove('sweep-left', 'sweep-right');
+    }, 400);
+  }
+
+  /* =========================================================
+     ACTIONS: MODE, TRACK, LAUNCH, CHASSIS, TUNING, REV, CONFIRM
+     ========================================================= */
+  function selectMode(modeId) {
+    if (!MODES[modeId]) return;
+    state.mode = modeId;
+    syncEntryUI();
+  }
+
+  function selectTrack(trackId) {
+    if (!TRACKS[trackId]) return;
+    if (state.track !== trackId) {
+      state.track = trackId;
+      state.trackWhipAnim = 1;
+    }
+    syncEntryUI();
+  }
+
+  function selectChassis(chassisId) {
+    if (!CHASSIS[chassisId]) return;
+    if (state.chassis !== chassisId) {
+      state.chassis = chassisId;
+      state.chassisSwapAnim = 1;
+    }
+    syncGarageUI();
+    syncEntryUI();
+  }
+
+  function setTuningParam(param, value) {
+    const clamped = Math.round(clamp(value, 0, 100));
+    state.tunings[state.chassis][param] = clamped;
+    state.activeParamHighlight = param;
+    syncGarageUI();
+    syncEntryUI();
+  }
+
+  function triggerTestRev() {
+    clearTimeout(state.revTimeout);
+    state.revActive = true;
+    state.revEnergy = 1;
+    btnTestRev.classList.add('is-revving');
+    revReadout.classList.add('is-revving');
+    revSubLabel.textContent = 'MACH SURGE';
+
+    state.revTimeout = setTimeout(() => {
+      state.revActive = false;
+      btnTestRev.classList.remove('is-revving');
+      revReadout.classList.remove('is-revving');
+      revSubLabel.textContent = 'DYNO PULSE';
+    }, 1500);
+  }
+
+  function triggerConfirmBuild() {
+    const t = getActiveTuning();
+    state.confirmedBuild = {
+      chassis: state.chassis,
+      boost: t.boost,
+      grip: t.grip,
+      aero: t.aero
+    };
+    syncGarageUI();
+    syncEntryUI();
+
+    dynoConsole.classList.remove('confirm-flash');
+    void dynoConsole.offsetWidth;
+    dynoConsole.classList.add('confirm-flash');
+    state.revEnergy = Math.max(state.revEnergy, 0.72);
+  }
+
+  function startLaunchSequence() {
+    if (state.isLaunching) return;
+    state.isLaunching = true;
+    state.launchPhase = 3;
+    state.launchLiveStart = 0;
+
+    launchCraftSpan.textContent = CHASSIS[state.chassis].name;
+    launchTrackSpan.textContent = TRACKS[state.track].name;
+    launchModeSpan.textContent = MODES[state.mode].name;
+    btnAbortLaunch.textContent = 'ABORT TO GRID (ESC)';
+    viewRace.classList.add('is-launching-dim');
+    launchOverlay.classList.add('is-active');
+    launchOverlay.setAttribute('aria-hidden', 'false');
+    setLaunchStep('IGNITION SEQUENCE', '3');
+    setKeyboardFocus(btnAbortLaunch, false);
+
+    state.launchTimers.forEach(clearTimeout);
+    state.launchTimers = [
+      setTimeout(() => {
+        state.launchPhase = 2;
+        setLaunchStep('THRUSTERS PRIMED', '2');
+      }, 620),
+      setTimeout(() => {
+        state.launchPhase = 1;
+        setLaunchStep('MAG-LOCK RELEASE', '1');
+      }, 1240),
+      setTimeout(() => {
+        state.launchPhase = 4;
+        state.launchLiveStart = state.time;
+        btnAbortLaunch.textContent = 'RETURN TO GRID (ESC)';
+        setLaunchStep('RACE LIVE 00:00.00', 'LAUNCH');
+      }, 1860)
+    ];
+  }
+
+  function setLaunchStep(tag, text) {
+    launchStageTag.textContent = tag;
+    launchBigNum.textContent = text;
+    launchBigNum.classList.remove('pulse');
+    void launchBigNum.offsetWidth;
+    launchBigNum.classList.add('pulse');
+  }
+
+  function abortLaunch() {
+    state.launchTimers.forEach(clearTimeout);
+    state.launchTimers = [];
+    state.isLaunching = false;
+    state.launchPhase = 0;
+    state.launchLiveStart = 0;
+    btnAbortLaunch.textContent = 'ABORT TO GRID (ESC)';
+    viewRace.classList.remove('is-launching-dim');
+    launchOverlay.classList.remove('is-active');
+    launchOverlay.setAttribute('aria-hidden', 'true');
+    setKeyboardFocus(btnStartRace, false);
+  }
+
+  /* =========================================================
+     POINTER EVENTS, BULLETPROOF SCRUBBING & WIND-TUNNEL DRAG
+     ========================================================= */
+  btnToGarage.addEventListener('click', () => switchView('garage'));
+  btnToRace.addEventListener('click', () => switchView('race'));
+  btnStartRace.addEventListener('click', () => startLaunchSequence());
+  btnAbortLaunch.addEventListener('click', () => abortLaunch());
+  btnTestRev.addEventListener('click', () => triggerTestRev());
+  btnConfirmBuild.addEventListener('click', () => triggerConfirmBuild());
+
+  modeButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      selectMode(btn.dataset.mode);
+      setKeyboardFocus(btn, false);
+    });
+  });
+
+  trackButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      selectTrack(btn.dataset.track);
+      setKeyboardFocus(btn, false);
+    });
+  });
+
+  chassisButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      selectChassis(btn.dataset.chassis);
+      setKeyboardFocus(btn, false);
+    });
+  });
+
+  stepButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const p = btn.dataset.param;
+      const delta = Number(btn.dataset.step);
+      setTuningParam(p, getActiveTuning()[p] + delta);
+      if (sliderByParam[p]) {
+        setKeyboardFocus(sliderByParam[p], false);
+      }
+    });
+  });
+
+  vernierUnits.forEach((unit) => {
+    const param = unit.dataset.param;
+    unit.addEventListener('pointerenter', () => {
+      state.activeParamHighlight = param;
+    });
+    unit.addEventListener('pointerleave', () => {
+      const isThisScrub = activeScrub && activeScrub.param === param;
+      const isThisFocused = state.focusedEl && state.focusedEl.dataset && state.focusedEl.dataset.param === param && state.focusedEl.classList.contains('is-focused');
+      if (!isThisScrub && !isThisFocused) {
+        state.activeParamHighlight = null;
+      }
+    });
+  });
+
+  let activeScrub = null;
+
+  function updateScrubFromX(track, param, clientX) {
+    const rect = track.getBoundingClientRect();
+    if (rect.width <= 0) return;
+    const ratio = clamp((clientX - rect.left) / rect.width, 0, 1);
+    setTuningParam(param, Math.round(ratio * 100));
+  }
+
+  function endActiveScrub() {
+    if (!activeScrub) return;
+    activeScrub.track.classList.remove('is-scrubbing');
+    activeScrub = null;
+  }
+
+  sliderTracks.forEach((track) => {
+    const param = track.dataset.param;
+    track.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      try {
+        track.setPointerCapture(e.pointerId);
+      } catch {}
+      endActiveScrub();
+      activeScrub = { track, param, pointerId: e.pointerId };
+      track.classList.add('is-scrubbing');
+      setKeyboardFocus(track, false);
+      updateScrubFromX(track, param, e.clientX);
+    });
+
+    track.addEventListener('lostpointercapture', () => {
+      if (activeScrub && activeScrub.track === track) {
+        endActiveScrub();
+      }
+    });
+  });
+
+  function isPointNearTunnelCraft(x, y) {
+    const dx = x - state.tunnelCenter.x;
+    const dy = y - state.tunnelCenter.y;
+    return Math.hypot(dx, dy) <= state.tunnelCenter.r;
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    if (state.view === 'garage' && isPointNearTunnelCraft(e.clientX, e.clientY)) {
+      state.craftDrag = {
+        startX: e.clientX,
+        startY: e.clientY,
+        baseYaw: state.manualYaw,
+        baseRoll: state.manualRoll,
+        moved: false
+      };
+      canvas.classList.add('is-dragging-craft');
+    } else if (state.view === 'race' && !state.isLaunching) {
+      state.trackWhipAnim = Math.max(state.trackWhipAnim, 0.55);
+    }
+  });
+
+  window.addEventListener('pointermove', (e) => {
+    state.pointerX = (e.clientX / window.innerWidth) * 2 - 1;
+    state.pointerY = (e.clientY / window.innerHeight) * 2 - 1;
+
+    if (activeScrub) {
+      if (e.pointerType === 'mouse' && e.buttons === 0) {
+        endActiveScrub();
+      } else {
+        updateScrubFromX(activeScrub.track, activeScrub.param, e.clientX);
+      }
+      return;
+    }
+
+    if (state.craftDrag) {
+      const dx = e.clientX - state.craftDrag.startX;
+      const dy = e.clientY - state.craftDrag.startY;
+      if (Math.hypot(dx, dy) > 6) state.craftDrag.moved = true;
+      state.manualYaw = clamp(state.craftDrag.baseYaw + dx * 0.16, -28, 28);
+      state.manualRoll = clamp(state.craftDrag.baseRoll + dy * 0.18, -22, 22);
+      return;
+    }
+
+    if (state.view === 'garage') {
+      const overCanvas = e.target === canvas && isPointNearTunnelCraft(e.clientX, e.clientY);
+      canvas.classList.toggle('is-hover-craft', overCanvas);
+    } else {
+      canvas.classList.remove('is-hover-craft');
+    }
+  });
+
+  function handleWindowPointerRelease() {
+    endActiveScrub();
+    if (state.craftDrag) {
+      const wasClick = !state.craftDrag.moved;
+      state.craftDrag = null;
+      canvas.classList.remove('is-dragging-craft');
+      if (wasClick && state.view === 'garage') {
+        triggerTestRev();
+      }
+    }
+  }
+
+  window.addEventListener('pointerup', handleWindowPointerRelease);
+  window.addEventListener('pointercancel', handleWindowPointerRelease);
+  window.addEventListener('blur', handleWindowPointerRelease);
+
+  /* =========================================================
+     2D SPATIAL KEYBOARD NAVIGATION (W/S, ARROWS, ENTER, ESC, TAB)
+     ========================================================= */
+  function setKeyboardFocus(el, showRing = true) {
+    if (state.focusedEl && state.focusedEl !== el) {
+      state.focusedEl.classList.remove('is-focused');
+    }
+    state.focusedEl = el;
+    if (el) {
+      el.classList.toggle('is-focused', showRing);
+      el.focus({ preventScroll: true });
+      if (el.classList.contains('vernier-track')) {
+        state.activeParamHighlight = el.dataset.param;
+      } else {
+        state.activeParamHighlight = null;
+      }
+    }
+  }
+
+  // Hover-to-focus sync cleanly tracks pointer without locking focus ring
+  document.querySelectorAll('.k-focusable').forEach((el) => {
+    el.addEventListener('pointerenter', () => {
+      if (state.focusedEl) state.focusedEl.classList.remove('is-focused');
+      state.focusedEl = el;
+    });
+  });
+
+  function getSelectedModeBtn() {
+    return modeButtons.find((b) => b.dataset.mode === state.mode) || modeButtons[0];
+  }
+  function getSelectedTrackBtn() {
+    return trackButtons.find((b) => b.dataset.track === state.track) || trackButtons[0];
+  }
+  function getSelectedChassisBtn() {
+    return chassisButtons.find((b) => b.dataset.chassis === state.chassis) || chassisButtons[0];
+  }
+
+  function navigateRace(dir) {
+    const isNarrow = window.innerWidth <= 960;
+    const cur = state.focusedEl;
+
+    if (!cur || !viewRace.contains(cur)) {
+      if (dir === 'up') return btnStartRace;
+      if (dir === 'right') return btnStartRace;
+      return getSelectedModeBtn();
+    }
+
+    const mIdx = modeButtons.indexOf(cur);
+    const tIdx = trackButtons.indexOf(cur);
+
+    if (mIdx !== -1) {
+      if (isNarrow) {
+        if (dir === 'left') return modeButtons[(mIdx + 2) % 3];
+        if (dir === 'right') return mIdx < 2 ? modeButtons[mIdx + 1] : btnToGarage;
+        if (dir === 'down') return trackButtons[mIdx];
+        if (dir === 'up') return btnStartRace;
+      } else {
+        if (dir === 'down') return mIdx < 2 ? modeButtons[mIdx + 1] : getSelectedTrackBtn();
+        if (dir === 'up') return mIdx > 0 ? modeButtons[mIdx - 1] : btnStartRace;
+        if (dir === 'right') return btnStartRace;
+        if (dir === 'left') return btnToGarage;
+      }
+    }
+
+    if (tIdx !== -1) {
+      if (dir === 'left') return tIdx > 0 ? trackButtons[tIdx - 1] : btnToGarage;
+      if (dir === 'right') return tIdx < 2 ? trackButtons[tIdx + 1] : btnStartRace;
+      if (dir === 'up') return isNarrow ? modeButtons[tIdx] : getSelectedModeBtn();
+      if (dir === 'down') return btnStartRace;
+    }
+
+    if (cur === btnStartRace) {
+      if (dir === 'left') return trackButtons[2];
+      if (dir === 'right') return btnToGarage;
+      if (dir === 'up') return isNarrow ? modeButtons[2] : getSelectedModeBtn();
+      if (dir === 'down') return modeButtons[0];
+    }
+
+    if (cur === btnToGarage) {
+      if (dir === 'left') return btnStartRace;
+      if (dir === 'right') return getSelectedModeBtn();
+      if (dir === 'up') return btnStartRace;
+      if (dir === 'down') return getSelectedModeBtn();
+    }
+
+    return btnStartRace;
+  }
+
+  function navigateGarage(dir, shiftKey) {
+    const cur = state.focusedEl;
+
+    if (!cur || !viewGarage.contains(cur)) {
+      return getSelectedChassisBtn();
+    }
+
+    // Sliders: Left/Right adjusts value directly; Up/Down moves cleanly across vertical stack
+    const sIdx = sliderTracks.indexOf(cur);
+    if (sIdx !== -1) {
+      if (dir === 'left' || dir === 'right') {
+        const step = (shiftKey ? 1 : 5) * (dir === 'right' ? 1 : -1);
+        setTuningParam(cur.dataset.param, getActiveTuning()[cur.dataset.param] + step);
+        return cur;
+      }
+      if (dir === 'up') return sIdx > 0 ? sliderTracks[sIdx - 1] : getSelectedChassisBtn();
+      if (dir === 'down') return sIdx < sliderTracks.length - 1 ? sliderTracks[sIdx + 1] : btnTestRev;
+    }
+
+    // Chassis horizontal row: Left/Right switches chassis live; Down jumps directly to Boost without touching other chassis
+    const cIdx = chassisButtons.indexOf(cur);
+    if (cIdx !== -1) {
+      if (dir === 'left') {
+        if (cIdx === 0) return btnToRace;
+        const nextC = chassisButtons[cIdx - 1];
+        selectChassis(nextC.dataset.chassis);
+        return nextC;
+      }
+      if (dir === 'right') {
+        const nextC = chassisButtons[(cIdx + 1) % chassisButtons.length];
+        selectChassis(nextC.dataset.chassis);
+        return nextC;
+      }
+      if (dir === 'down') return sliderTracks[0];
+      if (dir === 'up') return btnConfirmBuild;
+    }
+
+    // Bottom dyno actions row
+    if (cur === btnTestRev) {
+      if (dir === 'left') return btnToRace;
+      if (dir === 'right') return btnConfirmBuild;
+      if (dir === 'up') return sliderTracks[sliderTracks.length - 1];
+      if (dir === 'down') return getSelectedChassisBtn();
+    }
+    if (cur === btnConfirmBuild) {
+      if (dir === 'left') return btnTestRev;
+      if (dir === 'right') return btnToRace;
+      if (dir === 'up') return sliderTracks[sliderTracks.length - 1];
+      if (dir === 'down') return getSelectedChassisBtn();
+    }
+
+    // Left aperture spine
+    if (cur === btnToRace) {
+      if (dir === 'right') return getSelectedChassisBtn();
+      if (dir === 'left') return btnConfirmBuild;
+      if (dir === 'down') return sliderTracks[0];
+      if (dir === 'up') return btnTestRev;
+    }
+
+    return getSelectedChassisBtn();
+  }
+
+  window.addEventListener('keydown', (e) => {
+    const key = e.key;
+
+    if (key === 'Tab') {
+      e.preventDefault();
+      switchView(state.view === 'race' ? 'garage' : 'race');
+      return;
+    }
+
+    if (key === 'Escape') {
+      e.preventDefault();
+      if (state.isLaunching) {
+        abortLaunch();
+      } else if (state.view === 'garage') {
+        switchView('race');
+      } else {
+        setKeyboardFocus(btnStartRace, true);
+      }
+      return;
+    }
+
+    // Modal focus lock during Launch Overlay
+    if (state.isLaunching) {
+      if (key === 'Enter' || key === ' ') {
+        e.preventDefault();
+        abortLaunch();
+      } else if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'w', 'W', 'a', 'A', 's', 'S', 'd', 'D'].includes(key)) {
+        e.preventDefault();
+        setKeyboardFocus(btnAbortLaunch, true);
+      }
+      return;
+    }
+
+    const dirMap = {
+      ArrowDown: 'down', s: 'down', S: 'down',
+      ArrowUp: 'up', w: 'up', W: 'up',
+      ArrowRight: 'right', d: 'right', D: 'right',
+      ArrowLeft: 'left', a: 'left', A: 'left'
+    };
+
+    if (dirMap[key]) {
+      e.preventDefault();
+      const target = state.view === 'race'
+        ? navigateRace(dirMap[key])
+        : navigateGarage(dirMap[key], e.shiftKey);
+      if (target) setKeyboardFocus(target, true);
+      return;
+    }
+
+    if (key === 'Enter' || key === ' ') {
+      e.preventDefault();
+      const cur = state.focusedEl;
+      if (state.view === 'race') {
+        if (!cur || cur === btnStartRace || !viewRace.contains(cur)) {
+          startLaunchSequence();
+        } else if (cur === btnToGarage) {
+          switchView('garage');
+        } else if (cur.dataset.mode) {
+          selectMode(cur.dataset.mode);
+          setKeyboardFocus(cur, true);
+        } else if (cur.dataset.track) {
+          selectTrack(cur.dataset.track);
+          setKeyboardFocus(cur, true);
+        }
+      } else {
+        if (!cur || !viewGarage.contains(cur)) {
+          triggerConfirmBuild();
+        } else if (cur === btnToRace) {
+          switchView('race');
+        } else if (cur === btnTestRev) {
+          triggerTestRev();
+        } else if (cur === btnConfirmBuild) {
+          triggerConfirmBuild();
+        } else if (cur.dataset.chassis) {
+          selectChassis(cur.dataset.chassis);
+          setKeyboardFocus(sliderTracks[0], true);
+        } else if (cur.classList.contains('vernier-track')) {
+          triggerTestRev();
+        }
+      }
+    }
+  });
+
+  /* =========================================================
+     HIGH-SPEED CANVAS RENDERER (RACE TRACK + WIND-TUNNEL DYNO)
+     ========================================================= */
+  let cw = window.innerWidth || 1280;
+  let ch = window.innerHeight || 720;
+  let dpr = 1;
+
+  function resizeCanvas() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cw = window.innerWidth;
+    ch = window.innerHeight;
+    canvas.width = Math.round(cw * dpr);
+    canvas.height = Math.round(ch * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  // Persistent particle pool for sparks & salt/speed debris
+  const sparks = Array.from({ length: 42 }, (_, i) => ({
+    x: 0, y: 0, vx: 0, vy: 0, life: (i / 42), size: 2 + (i % 3)
+  }));
+
+  function drawAntiGravCraft(cx, cy, scale, yawDeg, rollDeg, chassisId, tuning, revBoost, isGarage) {
+    const chData = CHASSIS[chassisId];
+    const trackAccent = TRACKS[state.track].accent;
+    const accent = isGarage ? chData.hullStripe : trackAccent;
+    const boostNorm = tuning.boost / 100;
+    const gripNorm = tuning.grip / 100;
+    const aeroNorm = tuning.aero / 100;
+
+    const flameLen = (26 + boostNorm * 58 + revBoost * 85) * scale;
+    const wingAngle = (aeroNorm - 0.5) * 0.34;
+    const vaneFlare = (0.3 + gripNorm * 0.9) * scale;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate((yawDeg * Math.PI) / 180);
+    ctx.scale(scale, scale);
+
+    // Subtle chassis vibration under rev or launch
+    if (revBoost > 0.05) {
+      const jitter = revBoost * 2.4;
+      ctx.translate((Math.random() - 0.5) * jitter, (Math.random() - 0.5) * jitter);
+    }
+
+    // Hover ground shadow
+    ctx.save();
+    ctx.translate(isGarage ? 8 : 6, isGarage ? 54 : 34);
+    ctx.scale(1.06, 0.34);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 118, 52, 0, 0, Math.PI * 2);
+    ctx.fillStyle = isGarage ? 'rgba(13, 14, 18, 0.16)' : 'rgba(10, 10, 14, 0.42)';
+    ctx.fill();
+    // Repulsor magnetic floor ring
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 82 + gripNorm * 22, 34 + gripNorm * 10, 0, 0, Math.PI * 2);
+    ctx.strokeStyle = hexToRgba(accent, 0.35 + gripNorm * 0.45 + revBoost * 0.25);
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.restore();
+
+    // Bank / Roll perspective skew
+    ctx.transform(1, rollDeg * 0.008, -rollDeg * 0.005, 1, 0, 0);
+
+    // PLASMA THRUSTER CONES (Rear is at -X, Nose is at +X in Garage; Tail is facing viewer/left-down)
+    const plumeHi = isGarage ? chData.dynoAccentHi : TRACKS[state.track].accentHi;
+    const drawPlume = (px, py, radius) => {
+      const grad = ctx.createLinearGradient(px, py, px - flameLen / scale, py);
+      grad.addColorStop(0, '#ffffff');
+      grad.addColorStop(0.28, plumeHi);
+      grad.addColorStop(0.68, accent);
+      grad.addColorStop(1, hexToRgba(accent, 0));
+
+      ctx.beginPath();
+      ctx.moveTo(px, py - radius);
+      ctx.lineTo(px - (flameLen / scale) * (0.92 + Math.sin(state.time * 42 + py) * 0.1), py);
+      ctx.lineTo(px, py + radius);
+      ctx.closePath();
+      ctx.fillStyle = grad;
+      ctx.fill();
+
+      // Shock diamond inside plume on high boost / rev
+      if (boostNorm > 0.45 || revBoost > 0.2) {
+        ctx.beginPath();
+        ctx.ellipse(px - 18 - revBoost * 16, py, 9 + revBoost * 8, radius * 0.42, 0, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255,255,255,0.85)';
+        ctx.fill();
+      }
+    };
+
+    if (chassisId === 'kestrel') {
+      // KESTREL-01: Ultra-sleek split-fork needle interceptor
+      drawPlume(-88, -14, 9 + boostNorm * 4);
+      drawPlume(-88, 14, 9 + boostNorm * 4);
+
+      // Rear articulated aero fins
+      ctx.save();
+      ctx.translate(-74, 0);
+      ctx.rotate(wingAngle * 0.6);
+      ctx.fillStyle = chData.hullMain;
+      ctx.beginPath();
+      ctx.moveTo(-16, -42); ctx.lineTo(14, -22); ctx.lineTo(6, -12); ctx.lineTo(-22, -32); ctx.closePath();
+      ctx.moveTo(-16, 42); ctx.lineTo(14, 22); ctx.lineTo(6, 12); ctx.lineTo(-22, 32); ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // Lateral magnetic drift-vanes (scaled by Drift Grip)
+      ctx.fillStyle = accent;
+      ctx.fillRect(-38, -28 - vaneFlare * 10, 46, 5);
+      ctx.fillRect(-38, 23 + vaneFlare * 10, 46, 5);
+
+      // Split needle main fuselage
+      ctx.beginPath();
+      ctx.moveTo(-92, -18);
+      ctx.lineTo(-26, -26);
+      ctx.lineTo(124, -6);
+      ctx.lineTo(74, 0);
+      ctx.lineTo(124, 6);
+      ctx.lineTo(-26, 26);
+      ctx.lineTo(-92, 18);
+      ctx.closePath();
+      ctx.fillStyle = chData.hullMain;
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = '#0d0e12';
+      ctx.stroke();
+
+      // Ceramic upper cowl plating
+      ctx.beginPath();
+      ctx.moveTo(-66, -13);
+      ctx.lineTo(52, -10);
+      ctx.lineTo(94, -4);
+      ctx.lineTo(58, 0);
+      ctx.lineTo(94, 4);
+      ctx.lineTo(52, 10);
+      ctx.lineTo(-66, 13);
+      ctx.closePath();
+      ctx.fillStyle = chData.hullLight;
+      ctx.fill();
+
+      // Racing stripe & canopy
+      ctx.fillStyle = accent;
+      ctx.fillRect(-52, -3.5, 96, 7);
+      ctx.beginPath();
+      ctx.moveTo(-20, -9); ctx.lineTo(28, -5); ctx.lineTo(36, 0); ctx.lineTo(28, 5); ctx.lineTo(-20, 9); ctx.closePath();
+      ctx.fillStyle = '#0d0e12';
+      ctx.fill();
+
+      // Nose canards driven by Aero Balance
+      ctx.save();
+      ctx.translate(72, 0);
+      ctx.rotate(-wingAngle);
+      ctx.fillStyle = accent;
+      ctx.fillRect(-8, -22, 18, 6);
+      ctx.fillRect(-8, 16, 18, 6);
+      ctx.restore();
+    } else if (chassisId === 'mantis') {
+      // MANTIS-X: Wide crescent delta-wing drift blade
+      drawPlume(-74, -22, 10 + boostNorm * 4);
+      drawPlume(-74, 22, 10 + boostNorm * 4);
+
+      // Swept crescent delta wings
+      ctx.beginPath();
+      ctx.moveTo(108, 0);
+      ctx.lineTo(18, -56);
+      ctx.lineTo(-76, -68 - vaneFlare * 10);
+      ctx.lineTo(-50, -24);
+      ctx.lineTo(-74, -14);
+      ctx.lineTo(-74, 14);
+      ctx.lineTo(-50, 24);
+      ctx.lineTo(-76, 68 + vaneFlare * 10);
+      ctx.lineTo(18, 56);
+      ctx.closePath();
+      ctx.fillStyle = chData.hullMain;
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = '#0d0e12';
+      ctx.stroke();
+
+      // White sculptural wing plates
+      ctx.beginPath();
+      ctx.moveTo(86, 0);
+      ctx.lineTo(14, -40);
+      ctx.lineTo(-44, -46);
+      ctx.lineTo(-32, 0);
+      ctx.lineTo(-44, 46);
+      ctx.lineTo(14, 40);
+      ctx.closePath();
+      ctx.fillStyle = chData.hullLight;
+      ctx.fill();
+
+      // Articulated outer drift-rudders
+      ctx.save();
+      ctx.translate(-56, -54);
+      ctx.rotate(wingAngle);
+      ctx.fillStyle = accent;
+      ctx.fillRect(-16, -6, 36, 9);
+      ctx.restore();
+      ctx.save();
+      ctx.translate(-56, 54);
+      ctx.rotate(-wingAngle);
+      ctx.fillStyle = accent;
+      ctx.fillRect(-16, -3, 36, 9);
+      ctx.restore();
+
+      // Central cockpit & signal spine
+      ctx.beginPath();
+      ctx.moveTo(-28, -12); ctx.lineTo(44, -6); ctx.lineTo(58, 0); ctx.lineTo(44, 6); ctx.lineTo(-28, 12); ctx.closePath();
+      ctx.fillStyle = '#0d0e12';
+      ctx.fill();
+      ctx.fillStyle = accent;
+      ctx.fillRect(-62, -4, 44, 8);
+    } else if (chassisId === 'anvil') {
+      // ANVIL-7: Brutalist catamaran twin-boom torque sled
+      drawPlume(-92, -26, 13 + boostNorm * 5);
+      drawPlume(-92, 26, 13 + boostNorm * 5);
+      drawPlume(-82, 0, 9 + boostNorm * 4);
+
+      // Twin heavy booms
+      ctx.fillStyle = chData.hullMain;
+      ctx.strokeStyle = '#0d0e12';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(-94, -42); ctx.lineTo(98, -32); ctx.lineTo(112, -18); ctx.lineTo(86, -12);
+      ctx.lineTo(-20, -14); ctx.lineTo(-20, 14);
+      ctx.lineTo(86, 12); ctx.lineTo(112, 18); ctx.lineTo(98, 32); ctx.lineTo(-94, 42);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Armored ceramic cowls on both booms
+      ctx.fillStyle = chData.hullLight;
+      ctx.fillRect(-68, -35, 140, 15);
+      ctx.fillRect(-68, 20, 140, 15);
+
+      // Central bridge & intake scoop
+      ctx.fillStyle = accent;
+      ctx.fillRect(-58, -14, 72, 28);
+      ctx.fillStyle = '#0d0e12';
+      ctx.fillRect(-34, -9, 40, 18);
+
+      // Heavy rear aero wing bridging both booms
+      ctx.save();
+      ctx.translate(-74, 0);
+      ctx.rotate(wingAngle * 0.45);
+      ctx.fillStyle = accent;
+      ctx.fillRect(-10, -48 - vaneFlare * 6, 20, 96 + vaneFlare * 12);
+      ctx.strokeRect(-10, -48 - vaneFlare * 6, 20, 96 + vaneFlare * 12);
+      ctx.restore();
+    } else {
+      // PHANTOM-V: Razor angular split-wing experimental flux interceptor
+      drawPlume(-88, 0, 14 + boostNorm * 6);
+      drawPlume(-72, -32, 7 + boostNorm * 3);
+      drawPlume(-72, 32, 7 + boostNorm * 3);
+
+      // Swept outer carbon X-blades
+      ctx.beginPath();
+      ctx.moveTo(118, 0);
+      ctx.lineTo(44, -22);
+      ctx.lineTo(14, -52 - vaneFlare * 8);
+      ctx.lineTo(-74, -44 - vaneFlare * 6);
+      ctx.lineTo(-56, -18);
+      ctx.lineTo(-92, 0);
+      ctx.lineTo(-56, 18);
+      ctx.lineTo(-74, 44 + vaneFlare * 6);
+      ctx.lineTo(14, 52 + vaneFlare * 8);
+      ctx.lineTo(44, 22);
+      ctx.closePath();
+      ctx.fillStyle = chData.hullMain;
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = '#0d0e12';
+      ctx.stroke();
+
+      // Ceramic upper wing strakes
+      ctx.beginPath();
+      ctx.moveTo(96, 0);
+      ctx.lineTo(36, -14);
+      ctx.lineTo(-42, -32);
+      ctx.lineTo(-24, -10);
+      ctx.lineTo(-24, 10);
+      ctx.lineTo(-42, 32);
+      ctx.lineTo(36, 14);
+      ctx.closePath();
+      ctx.fillStyle = chData.hullLight;
+      ctx.fill();
+
+      // Exposed hexagonal magnetic flux reactor chamber
+      ctx.beginPath();
+      ctx.moveTo(16, 0); ctx.lineTo(-4, -14); ctx.lineTo(-34, -14); ctx.lineTo(-48, 0); ctx.lineTo(-34, 14); ctx.lineTo(-4, 14);
+      ctx.closePath();
+      ctx.fillStyle = '#0d0e12';
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = accent;
+      ctx.stroke();
+
+      // Pulsing flux core bar
+      const coreW = 28 + revBoost * 10;
+      ctx.fillStyle = accent;
+      ctx.fillRect(-32, -5, coreW, 10);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(-26, -2, coreW * 0.55, 4);
+
+      // Forward articulating aero canards
+      ctx.save();
+      ctx.translate(52, 0);
+      ctx.rotate(wingAngle);
+      ctx.fillStyle = accent;
+      ctx.fillRect(-8, -34, 16, 8);
+      ctx.fillRect(-8, 26, 16, 8);
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  /* =========================================================
+     SCENE 1: LIVE HIGH-SPEED ANTI-GRAVITY TRACK BACKDROP
+     ========================================================= */
+  function renderRaceScene(dt) {
+    const tr = TRACKS[state.track];
+    const tuning = getActiveTuning();
+    const perf = computePerf(state.chassis, tuning);
+    const isNarrow = cw <= 960;
+
+    const launchSurge = state.isLaunching
+      ? (state.launchPhase === 4 ? 1.85 : 0.45 + (4 - state.launchPhase) * 0.25)
+      : 0;
+    const speedFactor = (0.85 + (perf.speed / 100) * 0.75 + launchSurge);
+    const curveSweep = Math.sin(state.time * 0.72) * 190 + state.pointerX * 42;
+    const horizonY = isNarrow ? ch * 0.34 : ch * 0.41;
+
+    // 1. High-Key Sun-Scorched Sky
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY + 40);
+    skyGrad.addColorStop(0, tr.skyTop);
+    skyGrad.addColorStop(1, tr.skyBot);
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, cw, horizonY + 40);
+
+    // Graphic Architectural Sun / Horizon Disc
+    const sunX = cw * (isNarrow ? 0.56 : 0.64) - curveSweep * 0.18;
+    const sunY = horizonY - (isNarrow ? 48 : 82);
+    const sunR = isNarrow ? 54 : 88;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(sunX, sunY, sunR, 0, Math.PI * 2);
+    ctx.fillStyle = tr.sunColor;
+    ctx.globalAlpha = state.track === 'monolith' ? 0.18 : 0.85;
+    ctx.fill();
+    // Graphic horizontal sun slices (poster cut)
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = tr.skyBot;
+    for (let s = 0; s < 4; s++) {
+      const sy = sunY + sunR * 0.2 + s * (sunR * 0.19);
+      ctx.fillRect(sunX - sunR - 4, sy, sunR * 2 + 8, 2 + s * 2.2);
+    }
+    ctx.restore();
+
+    // Distant Track-Specific Skyline Silhouette
+    ctx.fillStyle = hexToRgba(tr.pylon, 0.12);
+    if (state.track === 'solar') {
+      // Angled parabolic solar megastructures
+      for (let i = 0; i < 6; i++) {
+        const bx = ((i * 290 - curveSweep * 0.28 + cw * 2) % (cw + 280)) - 140;
+        ctx.beginPath();
+        ctx.moveTo(bx, horizonY);
+        ctx.lineTo(bx + 36, horizonY - 88 - (i % 3) * 28);
+        ctx.lineTo(bx + 68, horizonY - 88 - (i % 3) * 28);
+        ctx.lineTo(bx + 18, horizonY);
+        ctx.closePath();
+        ctx.fill();
+      }
+    } else if (state.track === 'monolith') {
+      // Towering brutalist obsidian slabs
+      for (let i = 0; i < 8; i++) {
+        const bx = ((i * 210 - curveSweep * 0.3 + cw * 2) % (cw + 240)) - 120;
+        const bh = 95 + ((i * 53) % 120);
+        ctx.fillRect(bx, horizonY - bh, 46 + (i % 3) * 18, bh);
+      }
+    } else {
+      // Salt Flats mirage shimmer ribbons
+      ctx.fillStyle = hexToRgba(tr.accent, 0.22);
+      ctx.fillRect(0, horizonY - 12, cw, 3);
+      ctx.fillRect(0, horizonY - 5, cw, 2);
+    }
+
+    // 2. Ground Expanse
+    ctx.fillStyle = tr.ground;
+    ctx.fillRect(0, horizonY, cw, ch - horizonY);
+
+    // 3. Perspective Sweeping Anti-Grav Track Segments
+    const numSegs = 44;
+    const baseRoadW = isNarrow ? cw * 0.88 : cw * 0.68;
+    const vanishX = cw * (isNarrow ? 0.50 : 0.57) + curveSweep * 0.55;
+    const scrollZ = (state.time * 16 * speedFactor) % 2;
+
+    const segPoints = [];
+    for (let i = 0; i <= numSegs; i++) {
+      const t = i / numSegs;
+      const persp = Math.pow(t, 2.15);
+      const y = lerp(horizonY, ch + 40, persp);
+      const roadW = lerp(16, baseRoadW, persp);
+      const bend = curveSweep * Math.pow(1 - t, 2.2);
+      const cx = lerp(vanishX, cw * (isNarrow ? 0.50 : 0.56), persp) + bend * 0.42;
+      segPoints.push({ x: cx, y, w: roadW, t, persp });
+    }
+
+    for (let i = 0; i < numSegs; i++) {
+      const a = segPoints[i];
+      const b = segPoints[i + 1];
+      const band = Math.floor(i * 0.65 - scrollZ * 3);
+      const alt = ((band % 2) + 2) % 2 === 0;
+
+      // Trackside ground grid stripes
+      if (alt) {
+        ctx.fillStyle = 'rgba(13, 14, 18, 0.045)';
+        ctx.fillRect(0, a.y, cw, b.y - a.y + 1);
+      }
+
+      // Main dark racing surface
+      ctx.beginPath();
+      ctx.moveTo(a.x - a.w * 0.5, a.y);
+      ctx.lineTo(a.x + a.w * 0.5, a.y);
+      ctx.lineTo(b.x + b.w * 0.5, b.y + 1);
+      ctx.lineTo(b.x - b.w * 0.5, b.y + 1);
+      ctx.closePath();
+      ctx.fillStyle = alt ? tr.road : '#1f2129';
+      ctx.fill();
+
+      // High-contrast banking curbs
+      const curbA = a.w * 0.07;
+      const curbB = b.w * 0.07;
+      ctx.fillStyle = alt ? tr.curbA : tr.curbB;
+      // Left curb
+      ctx.beginPath();
+      ctx.moveTo(a.x - a.w * 0.5 - curbA, a.y);
+      ctx.lineTo(a.x - a.w * 0.5, a.y);
+      ctx.lineTo(b.x - b.w * 0.5, b.y + 1);
+      ctx.lineTo(b.x - b.w * 0.5 - curbB, b.y + 1);
+      ctx.closePath();
+      ctx.fill();
+      // Right curb
+      ctx.beginPath();
+      ctx.moveTo(a.x + a.w * 0.5, a.y);
+      ctx.lineTo(a.x + a.w * 0.5 + curbA, a.y);
+      ctx.lineTo(b.x + b.w * 0.5 + curbB, b.y + 1);
+      ctx.lineTo(b.x + b.w * 0.5, b.y + 1);
+      ctx.closePath();
+      ctx.fill();
+
+      // Twin Magnetic Induction Rails
+      ctx.strokeStyle = hexToRgba(tr.rail, 0.45 + a.t * 0.45);
+      ctx.lineWidth = Math.max(1, a.persp * 4.5);
+      for (const side of [-0.22, 0.22]) {
+        ctx.beginPath();
+        ctx.moveTo(a.x + a.w * side, a.y);
+        ctx.lineTo(b.x + b.w * side, b.y);
+        ctx.stroke();
+      }
+    }
+
+    // 4. Rushing Trackside Pylons / Overhead Speed Gantries (Painter's Z-Sorted Around Craft!)
+    const craftBaseX = cw * (isNarrow ? 0.50 : 0.57) + Math.sin(state.time * 1.4) * (isNarrow ? 18 : 34);
+    const craftBaseY = isNarrow ? ch * 0.46 : ch * 0.58;
+    const modeBias = MODES[state.mode].driftBias;
+    const driftDeg = (Math.sin(state.time * 1.15) * 18 + 14) * modeBias * (0.7 + (tuning.grip / 100) * 0.5);
+
+    const drawGate = (z) => {
+      const persp = Math.pow(z, 2.35);
+      if (persp < 0.03) return;
+      const y = lerp(horizonY, ch + 40, persp);
+      const w = lerp(16, baseRoadW, persp);
+      const bend = curveSweep * Math.pow(1 - z, 2.2);
+      const cx = lerp(vanishX, cw * (isNarrow ? 0.50 : 0.56), persp) + bend * 0.42;
+      const pH = w * (state.track === 'monolith' ? 0.72 : (state.track === 'salt' ? 0.54 : 0.44));
+      const pW = Math.max(3, w * 0.038);
+      const gateAlpha = z > 0.76 ? clamp(1 - (z - 0.76) / 0.22, 0.14, 1) : 1;
+
+      ctx.save();
+      ctx.globalAlpha = gateAlpha;
+      ctx.fillStyle = tr.pylon;
+      if (state.track === 'solar') {
+        ctx.beginPath();
+        ctx.moveTo(cx - w * 0.64, y);
+        ctx.lineTo(cx - w * 0.52, y - pH);
+        ctx.lineTo(cx - w * 0.46, y - pH);
+        ctx.lineTo(cx - w * 0.58, y);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.moveTo(cx + w * 0.64, y);
+        ctx.lineTo(cx + w * 0.52, y - pH);
+        ctx.lineTo(cx + w * 0.46, y - pH);
+        ctx.lineTo(cx + w * 0.58, y);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = tr.accent;
+        ctx.fillRect(cx - w * 0.52, y - pH, pW * 1.4, pW * 0.8);
+        ctx.fillRect(cx + w * 0.46, y - pH, pW * 1.4, pW * 0.8);
+      } else if (state.track === 'monolith') {
+        ctx.fillRect(cx - w * 0.62, y - pH, pW * 1.6, pH);
+        ctx.fillRect(cx + w * 0.62 - pW * 1.6, y - pH, pW * 1.6, pH);
+        ctx.fillStyle = tr.accent;
+        ctx.fillRect(cx - w * 0.62, y - pH, w * 1.24, Math.max(2, pW * 0.46));
+      } else {
+        ctx.fillRect(cx - w * 0.6, y - pH * 0.92, pW, pH * 0.92);
+        ctx.fillRect(cx + w * 0.6 - pW, y - pH * 0.92, pW, pH * 0.92);
+        ctx.fillStyle = tr.accent;
+        ctx.fillRect(cx - w * 0.62, y - pH * 0.92, w * 1.24, Math.max(2.5, pW * 0.55));
+      }
+      ctx.restore();
+    };
+
+    const gateCount = 7;
+    const gateZs = [];
+    for (let g = 0; g < gateCount; g++) {
+      gateZs.push((g / gateCount + (state.time * 0.72 * speedFactor)) % 1);
+    }
+    gateZs.sort((a, b) => a - b);
+    const craftSplitZ = isNarrow ? 0.56 : 0.68;
+
+    // Draw far gates behind the craft
+    for (const z of gateZs) {
+      if (z <= craftSplitZ) drawGate(z);
+    }
+
+    // 5. Mode-Specific Live World Cues (Ghost Line / Drift Ribbon / Rival Craft)
+
+    if (state.mode === 'time') {
+      // Projected translucent pace-ghost apex line
+      ctx.save();
+      ctx.beginPath();
+      for (let i = 4; i < numSegs; i += 2) {
+        const s = segPoints[i];
+        const gx = s.x + Math.sin(s.t * 4.2 + state.time * 2) * s.w * 0.14;
+        if (i === 4) ctx.moveTo(gx, s.y);
+        else ctx.lineTo(gx, s.y);
+      }
+      ctx.strokeStyle = hexToRgba(tr.accentHi, 0.78);
+      ctx.lineWidth = 4;
+      ctx.setLineDash([14, 10]);
+      ctx.stroke();
+      ctx.restore();
+    } else if (state.mode === 'drift') {
+      // Sweeping Drift Chain tire/plasma slip ribbon behind craft
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(craftBaseX - 18, craftBaseY + 20);
+      ctx.quadraticCurveTo(
+        craftBaseX - 120 - driftDeg * 2,
+        craftBaseY + 75,
+        craftBaseX - 240,
+        ch + 20
+      );
+      ctx.strokeStyle = hexToRgba(tr.accent, 0.65);
+      ctx.lineWidth = 14;
+      ctx.stroke();
+      ctx.restore();
+    } else if (state.mode === 'elim') {
+      // Two rival silhouettes ahead on track with tense proximity lock-brackets
+      const rivals = [
+        { seg: 17, offset: -0.18 },
+        { seg: 23, offset: 0.21 }
+      ];
+      for (const rv of rivals) {
+        const s = segPoints[rv.seg];
+        const rx = s.x + s.w * rv.offset + Math.sin(state.time * 2.2 + rv.seg) * 14;
+        const ry = s.y - 10;
+        const rs = 0.22 + s.persp * 0.35;
+        ctx.save();
+        ctx.translate(rx, ry);
+        ctx.scale(rs, rs);
+        ctx.fillStyle = '#0d0e12';
+        ctx.beginPath();
+        ctx.moveTo(-40, 8); ctx.lineTo(0, -18); ctx.lineTo(40, 8); ctx.lineTo(0, 14); ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = tr.accent;
+        ctx.fillRect(-16, 4, 32, 6);
+        ctx.restore();
+
+        // Crisp target-lock brackets
+        const bsz = 14 + s.persp * 12;
+        ctx.strokeStyle = tr.accent;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(rx - bsz, ry - bsz * 0.7, bsz * 2, bsz * 1.4);
+      }
+    }
+
+    // 6. Live Player Anti-Grav Craft tearing through the bend!
+    const craftScale = (isNarrow ? 0.64 : 0.92) * (1 - launchSurge * 0.14);
+    const craftYBob = Math.sin(state.time * 5.2) * 5;
+    const craftPitchForward = -launchSurge * 64;
+
+    drawAntiGravCraft(
+      craftBaseX,
+      craftBaseY + craftYBob + craftPitchForward,
+      craftScale,
+      -18 + driftDeg * 0.85,
+      -curveSweep * 0.045,
+      state.chassis,
+      tuning,
+      launchSurge * 0.9,
+      false
+    );
+
+    // Draw near foreground gates sweeping over/past the craft
+    for (const z of gateZs) {
+      if (z > craftSplitZ) drawGate(z);
+    }
+
+    // 7. Sparks & High-Velocity Streaks
+    ctx.save();
+    for (const sp of sparks) {
+      sp.life -= dt * (1.2 + speedFactor * 0.9);
+      if (sp.life <= 0) {
+        sp.life = 0.7 + Math.random() * 0.5;
+        sp.x = craftBaseX - 30 + (Math.random() - 0.5) * 40;
+        sp.y = craftBaseY + 18 + (Math.random() - 0.5) * 20;
+        sp.vx = -220 - Math.random() * 340 * speedFactor;
+        sp.vy = 60 + Math.random() * 140;
+      }
+      sp.x += sp.vx * dt;
+      sp.y += sp.vy * dt;
+      ctx.strokeStyle = hexToRgba(tr.accentHi, sp.life);
+      ctx.lineWidth = sp.size * 0.8;
+      ctx.beginPath();
+      ctx.moveTo(sp.x, sp.y);
+      ctx.lineTo(sp.x - sp.vx * 0.035, sp.y - sp.vy * 0.035);
+      ctx.stroke();
+    }
+
+    // Launch velocity hyperspace edge lines
+    if (launchSurge > 0.2) {
+      ctx.strokeStyle = hexToRgba(tr.accent, Math.min(0.8, launchSurge * 0.55));
+      ctx.lineWidth = 2.5;
+      for (let l = 0; l < 18; l++) {
+        const ang = (l / 18) * Math.PI * 2 + state.time * 0.3;
+        const r1 = Math.min(cw, ch) * (0.28 + ((l * 17 + state.time * 90) % 24) * 0.01);
+        const r2 = Math.max(cw, ch) * 0.85;
+        ctx.beginPath();
+        ctx.moveTo(cw * 0.5 + Math.cos(ang) * r1, ch * 0.5 + Math.sin(ang) * r1);
+        ctx.lineTo(cw * 0.5 + Math.cos(ang) * r2, ch * 0.5 + Math.sin(ang) * r2);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+
+    // Track whip flash decay
+    if (state.trackWhipAnim > 0) {
+      ctx.fillStyle = hexToRgba(tr.accent, state.trackWhipAnim * 0.16);
+      ctx.fillRect(0, 0, cw, ch);
+      state.trackWhipAnim = Math.max(0, state.trackWhipAnim - dt * 3.8);
+    }
+
+    // Live Telemetry Numbers Update
+    const liveKmh = Math.round(perf.kmh * (0.86 + Math.sin(state.time * 2.1) * 0.035 + launchSurge * 0.38));
+    liveSpeedVal.textContent = String(liveKmh);
+    liveSlipVal.textContent = Math.abs(driftDeg).toFixed(1);
+
+    if (state.isLaunching && state.launchPhase === 4) {
+      const elapsed = Math.max(0, state.time - state.launchLiveStart);
+      const mins = Math.floor(elapsed / 60);
+      const secs = Math.floor(elapsed % 60);
+      const cs = Math.floor((elapsed % 1) * 100);
+      const pad2 = (n) => String(n).padStart(2, '0');
+      launchStageTag.textContent = `RACE LIVE ${pad2(mins)}:${pad2(secs)}.${pad2(cs)}`;
+    }
+
+    // Animate SVG Circuit Marker Dot smoothly along the live circuit path
+    if (circuitPathEl && typeof circuitPathEl.getTotalLength === 'function') {
+      const total = circuitPathEl.getTotalLength();
+      if (total > 0) {
+        const pt = circuitPathEl.getPointAtLength(((state.time * 38 * speedFactor) % total));
+        circuitDotEl.setAttribute('cx', pt.x.toFixed(1));
+        circuitDotEl.setAttribute('cy', pt.y.toFixed(1));
+      }
+    }
+  }
+
+  /* =========================================================
+     SCENE 2: LIVE HIGH-KEY WIND-TUNNEL & DYNO TEST CHAMBER
+     ========================================================= */
+  function renderGarageScene(dt) {
+    const isNarrow = cw <= 960;
+    const isMid = !isNarrow && cw <= 1180;
+    const chData = CHASSIS[state.chassis];
+    const tuning = getActiveTuning();
+    const accent = chData.hullStripe;
+
+    // Smooth decay of rev energy, chassis swap slide, and manual bank spring-back
+    if (!state.revActive) {
+      state.revEnergy = Math.max(0, state.revEnergy - dt * 1.4);
+    } else {
+      state.revEnergy = lerp(state.revEnergy, 1, dt * 8);
+    }
+    state.chassisSwapAnim = Math.max(0, state.chassisSwapAnim - dt * 3.4);
+    if (!state.craftDrag) {
+      state.manualYaw = lerp(state.manualYaw, 0, Math.min(1, dt * 6));
+      state.manualRoll = lerp(state.manualRoll, 0, Math.min(1, dt * 6));
+    }
+
+    // Center of the open wind-tunnel chamber derived from active layout margins
+    const consoleW = isNarrow ? 0 : (isMid ? clamp(cw * 0.38, 350, 405) : clamp(cw * 0.33, 340, 420));
+    const spineW = isNarrow ? 42 : 58;
+    const safeLeft = spineW + 14;
+    const safeRight = isNarrow ? cw - 14 : cw - consoleW - 34;
+    const safeTop = isNarrow ? 142 : 154;
+    const safeBottom = isNarrow ? ch * 0.50 : ch - 82;
+
+    const tunnelX = (safeLeft + safeRight) * 0.5;
+    const tunnelY = isNarrow ? ch * 0.34 : ch * 0.54;
+    const craftScale = isNarrow ? 0.90 : clamp((safeRight - safeLeft) / 620, 0.96, 1.38);
+    const ringR = isNarrow ? 102 : Math.min(198, Math.min(ch * 0.27, (safeRight - safeLeft) * 0.34));
+    state.tunnelCenter = { x: tunnelX, y: tunnelY, r: ringR * 0.92 };
+
+    // 1. Sunlit Architectural Wind-Tunnel Backdrop
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, ch);
+    bgGrad.addColorStop(0, '#f4f0e8');
+    bgGrad.addColorStop(0.65, '#ece6db');
+    bgGrad.addColorStop(1, '#dfd7c9');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, cw, ch);
+
+    // Orthographic Technical Grid Lines
+    ctx.strokeStyle = 'rgba(13, 14, 18, 0.075)';
+    ctx.lineWidth = 1;
+    const step = isNarrow ? 34 : 44;
+    ctx.beginPath();
+    for (let x = 0; x < cw; x += step) {
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, ch);
+    }
+    for (let y = 0; y < ch; y += step) {
+      ctx.moveTo(0, y);
+      ctx.lineTo(cw, y);
+    }
+    ctx.stroke();
+
+    // 2. Monumental Rotating Wind-Tunnel Turbine Ring + Tachometer Arc
+    ctx.save();
+    ctx.translate(tunnelX, tunnelY);
+
+    // Outer architectural datum circle
+    ctx.beginPath();
+    ctx.arc(0, 0, ringR, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(13, 14, 18, 0.16)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Rotating turbine blades behind craft
+    ctx.save();
+    const spinSpeed = 0.7 + state.revEnergy * 7.5;
+    ctx.rotate(state.time * spinSpeed);
+    const bladeCount = 12;
+    for (let b = 0; b < bladeCount; b++) {
+      ctx.rotate((Math.PI * 2) / bladeCount);
+      ctx.fillStyle = b % 3 === 0 ? hexToRgba(accent, 0.12 + state.revEnergy * 0.16) : 'rgba(13, 14, 18, 0.05)';
+      ctx.beginPath();
+      ctx.moveTo(18, -5);
+      ctx.lineTo(ringR - 8, -16);
+      ctx.lineTo(ringR - 8, 6);
+      ctx.lineTo(18, 5);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Live RPM / G-LOAD Tachometer Arc around the top-left of the ring
+    const rpmFrac = clamp(0.32 + (tuning.boost / 100) * 0.24 + state.revEnergy * 0.44 + (state.revEnergy > 0.5 ? Math.sin(state.time * 48) * 0.025 : 0), 0.1, 1);
+    const startAng = Math.PI * 0.8;
+    const endAng = Math.PI * 2.2;
+    ctx.beginPath();
+    ctx.arc(0, 0, ringR + 12, startAng, endAng);
+    ctx.strokeStyle = 'rgba(13, 14, 18, 0.14)';
+    ctx.lineWidth = 7;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(0, 0, ringR + 12, startAng, lerp(startAng, endAng, rpmFrac));
+    ctx.strokeStyle = state.revEnergy > 0.25 ? accent : '#0d0e12';
+    ctx.lineWidth = 7;
+    ctx.stroke();
+
+    // Crosshair Datum Axes
+    ctx.strokeStyle = 'rgba(13, 14, 18, 0.22)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(-ringR - 26, 0); ctx.lineTo(-ringR + 8, 0);
+    ctx.moveTo(ringR - 8, 0);   ctx.lineTo(ringR + 26, 0);
+    ctx.moveTo(0, -ringR - 22); ctx.lineTo(0, -ringR + 8);
+    ctx.moveTo(0, ringR - 8);   ctx.lineTo(0, ringR + 22);
+    ctx.stroke();
+    ctx.restore();
+
+    // 3. Live Aerodynamic Streamlines Bending Around Hull (Responsive to Aero Balance & Rev!)
+    const aeroNorm = tuning.aero / 100;
+    const streamCount = isNarrow ? 13 : 19;
+    const flowSpeed = 240 + (tuning.boost * 2.4) + state.revEnergy * 680;
+    const tunnelSpanY = isNarrow ? 176 : 310;
+    const startX = spineW;
+    const endX = isNarrow ? cw : cw - consoleW;
+
+    ctx.save();
+    for (let s = 0; s < streamCount; s++) {
+      const frac = s / (streamCount - 1) - 0.5;
+      const baseY = tunnelY + frac * tunnelSpanY;
+      const distFromCenter = Math.abs(frac) * 2;
+
+      ctx.beginPath();
+      const segs = 34;
+      for (let i = 0; i <= segs; i++) {
+        const px = lerp(startX, endX, i / segs);
+        const dx = px - tunnelX;
+        const hullEnvelope = Math.exp(-(dx * dx) / (2 * Math.pow(120 * craftScale, 2)));
+        const deflectionSign = frac >= 0 ? 1 : -1;
+        const deflectAmp = (56 + (1 - aeroNorm) * 24) * craftScale * (1 - distFromCenter * 0.72);
+        const wakeCurl = dx < 0 ? Math.sin(dx * 0.045 - state.time * (8 + state.revEnergy * 24)) * (6 + state.revEnergy * 10) * (1 - distFromCenter) : 0;
+        const py = baseY + deflectionSign * deflectAmp * hullEnvelope + wakeCurl - (dx < 0 ? (aeroNorm - 0.5) * 24 * hullEnvelope : 0);
+
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+
+      const isClose = distFromCenter < 0.42;
+      ctx.strokeStyle = state.revEnergy > 0.15 && isClose
+        ? hexToRgba(accent, 0.35 + state.revEnergy * 0.55)
+        : (isClose ? 'rgba(13, 14, 18, 0.28)' : 'rgba(13, 14, 18, 0.12)');
+      ctx.lineWidth = isClose ? (1.8 + state.revEnergy * 1.4) : 1.1;
+      ctx.setLineDash([28 + state.revEnergy * 42, 18]);
+      ctx.lineDashOffset = -(state.time * flowSpeed) + s * 23;
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // 4. Live Interactive Anti-Grav Craft in the Wind Tunnel
+    const swapSlideX = -Math.pow(state.chassisSwapAnim, 2) * 190;
+    const hoverY = Math.sin(state.time * 3.4) * 6;
+    const gripYaw = (tuning.grip - 50) * 0.26;
+    const pointerYaw = state.pointerX * 7;
+    const pointerRoll = state.pointerY * 8;
+    const aeroRake = (tuning.aero - 50) * -0.09;
+
+    drawAntiGravCraft(
+      tunnelX + swapSlideX,
+      tunnelY + hoverY,
+      craftScale,
+      gripYaw + pointerYaw + aeroRake + state.manualYaw,
+      pointerRoll + state.manualRoll + Math.sin(state.time * 2.2) * 2.5,
+      state.chassis,
+      tuning,
+      state.revEnergy,
+      true
+    );
+
+    // 5. Focused Diegetic Engineering Callout Hairline (Appears ONLY when scrubbing/focusing a tuning parameter)
+    if (state.activeParamHighlight) {
+      const targetMap = {
+        boost: { dx: -95 * craftScale, dy: 0, label: `THRUST ${tuning.boost}%` },
+        grip:  { dx: -12 * craftScale, dy: 44 * craftScale, label: `SLIP GRIP ${tuning.grip}%` },
+        aero:  { dx: 76 * craftScale,  dy: -16 * craftScale, label: `DOWNFORCE ${tuning.aero}%` }
+      };
+      const t = targetMap[state.activeParamHighlight];
+      if (t) {
+        const px = tunnelX + t.dx;
+        const py = tunnelY + hoverY + t.dy;
+
+        ctx.save();
+        ctx.font = '700 10.5px "JetBrains Mono", monospace';
+        const tw = ctx.measureText(t.label).width;
+        const padX = 7;
+        const boxW = tw + padX * 2;
+        const boxH = 20;
+
+        const rawLx = px + (t.dx < 0 ? -36 : 36);
+        const rawLy = py - 32;
+        const rawBx = t.dx < 0 ? (rawLx - 14 - boxW) : (rawLx + 14);
+        const bx = clamp(rawBx, safeLeft, safeRight - boxW);
+        const by = clamp(rawLy - boxH * 0.5, safeTop, safeBottom - boxH);
+        const ly = by + boxH * 0.5;
+        const elbowX = t.dx < 0 ? (bx + boxW + 10) : (bx - 10);
+
+        ctx.beginPath();
+        ctx.arc(px, py, 6, 0, Math.PI * 2);
+        ctx.fillStyle = accent;
+        ctx.fill();
+        ctx.strokeStyle = '#0d0e12';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(px, py);
+        ctx.lineTo(elbowX, ly);
+        ctx.lineTo(t.dx < 0 ? (bx + boxW) : bx, ly);
+        ctx.strokeStyle = '#0d0e12';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.fillStyle = '#0d0e12';
+        ctx.fillRect(bx, by, boxW, boxH);
+        ctx.fillStyle = accent;
+        ctx.fillRect(bx, by, 3, boxH);
+        ctx.fillStyle = '#f5f1e9';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(t.label, bx + padX + 1, ly + 0.5);
+        ctx.restore();
+      }
+    }
+
+    // Update Wind-Tunnel Speed / Rev Readout
+    const tunnelSpeed = Math.round(380 + tuning.boost * 3.1 + state.revEnergy * 640);
+    revReadout.textContent = state.revEnergy > 0.15
+      ? `DYNO SURGE ${tunnelSpeed} KM/H`
+      : `TUNNEL FLOW ${tunnelSpeed} KM/H`;
+  }
+
+  /* =========================================================
+     MAIN 60FPS ANIMATION LOOP
+     ========================================================= */
+  let lastTs = performance.now();
+  function frame(ts) {
+    const dt = Math.min((ts - lastTs) / 1000, 0.05);
+    lastTs = ts;
+    state.time += dt;
+
+    if (state.view === 'race') {
+      renderRaceScene(dt);
+    } else {
+      renderGarageScene(dt);
+    }
+
+    requestAnimationFrame(frame);
+  }
+
+  // Initialize cleanly
+  viewRace.inert = false;
+  viewGarage.inert = true;
+  syncEntryUI();
+  syncGarageUI();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

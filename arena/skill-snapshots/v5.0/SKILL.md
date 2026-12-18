@@ -1,0 +1,46 @@
+---
+name: gamedev-ui-ux-v50
+description: Frozen snapshot of Skill v5.0 for blind A/B benchmarking.
+---
+
+# Gamedev UX & UI Craft (Anti-Slop Core v5.0)
+
+Build interfaces that feel **unmistakably handcrafted for THIS specific game** — bold, tactile, breathable, and alive — NEVER a SaaS web app and NEVER one of the 4 repetitive AI visual monocultures.
+
+## 1. Step 0 — First-Principles Art Direction (Zero Presets, Zero AI Monocultures)
+
+Never pick a style from a canned preset list and never recycle a house CSS template across different games. Before writing a single line of style or layout code, think like a human game art director and **invent a fresh visual identity directly from THIS game's world, era, lighting, and physical artifacts**:
+
+1. **Physical World Anchor**: What tangible material or artifact belongs to this world (weathered stone, painted timber, glass optics, silk/vellum, stamped aerospace aluminum, sunlit botanical paper, carved bone, CRT phosphor, etc.)? Let that determine how surfaces, edges, and depth are constructed — whether completely frameless over atmosphere, sculpted/beveled, cut-silhouette, or tactile object-based.
+2. **Deliberate Polarity & Original Palette**: Choose light, dark, or richly atmospheric polarity strictly for this game's mood and biome. Build a cohesive palette (ground, surface, ink, muted, and 1–2 earned accents) from scratch — **never reusing canned swatches**.
+3. **Unified Typographic Voice**: Select a typographic voice whose era, proportions, and stroke character genuinely fit the world, and keep **strict typographic DNA unity** across Main Menu, Settings, Controls, Tooltips, Modals, and numeric counters (max 2 closely related faces — never dropping into an unrelated office sans in Settings or Tooltips).
+4. **Focal Art Dominance**: Dedicate **45–55% of the viewport** to bespoke world artwork, character/object silhouette, or living environment that reacts naturally to player focus and action.
+
+### Explicitly Reject All 4 Repetitive LLM Visual Monocultures
+Never let your design drift into ANY of these default AI clichés:
+1. **Cyber-Neon Glass Slop**: Dark navy + purple/cyan gradients + `backdrop-filter: blur` + `Inter`/`Roboto`/`Poppins` + `999px` pills.
+2. **Tactical Dark-Box Mono Slop**: Flat dark charcoal boxes + `1px` gray border + colored side-stripe + `//` / `·` metadata + fake `BUILD 0.9` / `SECTOR 04` / `ONLINE` eyebrows.
+3. **Muddy Coffee-Shop Slop**: Dark espresso brown + dull amber-gold + `Fraunces`/`Crimson Pro`.
+4. **Beige-Terracotta Neobrutalist Slop**: Warm cream/beige paper + terracotta orange-red + marigold yellow + thick `3px` black borders + `4px 4px 0` comic boxes stamped onto every panel and button.
+
+## 2. Non-Negotiable Anti-Slop Laws
+
+Breaking any rule below is an immediate failure:
+1. **No SaaS, E-Commerce, or Cyber-Neon Defaults**: No `Inter`/`Roboto`/`Poppins`, no `999px` pill buttons, no Shopify promo chips (`20% OFF`, `SALE`, `HOT` — show shop discounts via struck-through base price -> reduced price), no raw emojis (`🔥`, `⚔️`), **strictly `0px` `backdrop-filter: blur`**, no neon glow halos, no mushy oversized web drop shadows (`0 24px 50px rgba(...)`).
+2. **No Decorative AI Punctuation**: NEVER concatenate metadata with middle dots (`·`) or decorative double slashes (`//`) in headings, HUD labels, cards, or footers.
+3. **No Static Accent Stripes & No Rubber-Stamp Badges**: Ban flat boxes with `border-left`/`border-top` colored stripes on panels, tooltips, or idle rows; ban tilted/boxed sticker stamps (`CLAIMED`, `RECIPE`, `ARMED`, `EQUIPPED`) and cheesy stamp-slam animations; express states organically through surface illumination, iconography, and quiet dimming of unselected items.
+4. **No Fake Chrome or Harsh Synth Beeps**: Ban unsolicited corner status pills (`ONLINE`, `BUILD 0.x`), redundant bottom keybind strips, walls of text, unwired hotkey hints, and raw `createOscillator()` buzzing browser beeps.
+5. **Strict Anti-Clutter Budget (`<= 2` Focal Zones, Cut 30% Before Shipping)**: Never crowd 3 heavy columns or pack Overview + Devlog + Press Kit into one cluttered viewport. Give the living focal artwork / world stage **45–55% breathing room**. Cap list rows to `<= 3` scannable data points.
+6. **Clean View Architecture & Coupled State Integrity**:
+   - Articles, Devlogs, and Deploy summaries MUST open in a **dedicated clean full-view page/reader overlay** with clear `← Back` navigation — NEVER squeezed inline inside a card grid.
+   - Switching a global context (e.g., Game/District A <-> B on a site) MUST coherently update ALL coupled sections (Hero, palette, Devlog entries/filter, Press Kit facts & swatches).
+
+## 3. Core Game UX & Tactility Laws
+
+1. **Snappy Arcade Tactility & Reactive Stage Choreography**:
+   - Interactive controls: crisp **`85–115ms`** deceleration (`cubic-bezier(0.2, 0.9, 0.3, 1)`), decisive physical hover/focus displacement (`3–8px` shift or elevation tailored to the chosen paradigm), unmistakable `:active` press detent, and subtle `140ms` whole-stage micro-impulse on major confirms (`Deploy`, `Infuse`, `Buy`, `Launch`).
+   - View transitions (`Menu <-> Loadout`, `Talk <-> Trade`, `Pause`): smooth **`170–230ms`** interruptible stage choreography where backdrop geometry, lighting, and centerpiece respond in sync.
+2. **Affordance Honesty, Exact Hitboxes & Zero Duplicate Controls**: Never style a static logo/brand like a clickable tab; never ship duplicate buttons for one action (`Rotate` + `SE/SW View`); only make canvas/model parts clickable with exact projected hit bounds + clear hover outline highlight.
+3. **Zero Mid-Interaction Row Teleportation**: Never immediately re-sort or teleport a row out from under the cursor when toggling Favorite, Pin, or Enable — update state **in place**; re-order only on explicit Sort, filter switch, or tab re-entry.
+4. **Direct Manipulation & Idempotent Utility Controls**: Inventories, forges, and pack lists MUST use native pointer **Drag-and-Drop** + **`Shift+Click`** quick-transfer (single click strictly selects/inspects). Utility controls (`Sort`) cycle clear modes idempotently and NEVER re-flash unchanged slots. Show rarity, durability, and equipped/enchanted state directly on slots/cards; anchor non-jumping tooltips in the parent window's exact material language.
+5. **Readability Over Live Gameplay & Input Parity**: Protect floating HUD numbers over daylight/bright gameplay via localized scrims or solid contrast backing; support full mouse + keyboard (`W/S`/`Arrows`/`Enter`/`Esc`/`Tab`) + controller parity with hover-to-focus sync and complete cohesive sub-flows (`Settings`, `Controls`, `Title`).

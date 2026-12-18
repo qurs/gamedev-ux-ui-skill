@@ -8,8 +8,8 @@ Assign every HUD element to a strict urgency tier before placing a single pixel:
 
 ## 2. Dynamic Backdrop Readability
 - Always validate HUD readability against BOTH bright daylight/explosion frames and dark cave frames.
-- Prefer floating crisp typography + localized directional scrims over heavy boxes; switch to solid high-opacity matte contrast backing whenever gameplay luminance spikes behind critical numbers.
-- Keep one unified typography and color system across all corners of the HUD.
+- Protect critical HUD numerals and icons with whatever authored contrast mechanism fits THIS game's visual language (directional scrims, solid plates, diegetic housings, optical frames, or crisp outlines) so legibility never collapses when scene luminance spikes.
+- Keep an intentional, unified typographic and visual system across all corners of the HUD.
 
 ## 3. Menu Information Architecture
 - **Shallow Depth**: Maximum 3 levels deep (`Root -> Category -> Setting/Action`).

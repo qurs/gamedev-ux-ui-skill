@@ -24,24 +24,15 @@ async function collectFiles(entry) {
   return out;
 }
 
+// Strictly style-agnostic anti-slop & craft hygiene rules.
+// ZERO visual styles (blur, neon/cyan/magenta, glow, shadows, diagonal cuts, corners, springs) are banned here.
 const RULES = [
-  {
-    id: 'no-backdrop-blur',
-    severity: 'ERROR',
-    regex: /backdrop-filter\s*:\s*[^;]*blur\s*\(/gi,
-    message: 'Glassmorphism blur detected (strict 0px backdrop-filter blur policy).',
-  },
   {
     id: 'no-saas-default-fonts',
     severity: 'ERROR',
-    regex: /font-family\s*:[^;]*(?:\bInter\b|\bRoboto\b|\bPoppins\b)/gi,
-    message: 'Default SaaS font family (Inter/Roboto/Poppins) detected. Pick a world-native typeface.',
-  },
-  {
-    id: 'no-cyber-neon-gradient',
-    severity: 'ERROR',
-    regex: /linear-gradient\([^)]*(?:#(?:a855f7|9333ea|ec4899|06b6d4|22d3ee|38d6f5|00f0ff|ff00ff)|cyan|magenta)[^)]*\)/gi,
-    message: 'Cyber-neon gradient detected.',
+    regex:
+      /(?:font-family|--[a-z0-9_-]*font[a-z0-9_-]*)\s*:[^;]*(?:\bInter\b|\bRoboto\b|\bPoppins\b)|family=(?:Inter|Roboto|Poppins)(?=$|[:&"'|\s])/gi,
+    message: 'Default SaaS font family (Inter/Roboto/Poppins) detected. Pick an authored game-native typeface.',
   },
   {
     id: 'no-middle-dot-slop',
@@ -58,7 +49,8 @@ const RULES = [
   {
     id: 'no-cliche-ai-kicker',
     severity: 'WARN',
-    regex: />[^<>{}\n]*(?:SECTOR\s*0\d|BUILD\s*0\.\d|SYSTEM\s+(?:ONLINE|READY)|OPERATIONAL\s+STATUS|STATUS\s*:\s*ONLINE|SERVER\s+ONLINE)[^<>{}\n]*</gi,
+    regex:
+      />[^<>{}\n]*(?:SECTOR\s*0\d|BUILD\s*0\.\d|SYSTEM\s+(?:ONLINE|READY)|OPERATIONAL\s+STATUS|STATUS\s*:\s*ONLINE|SERVER\s+ONLINE)[^<>{}\n]*</gi,
     message: 'Cliché AI sci-fi/status filler chrome detected. Remove unsolicited decorative telemetry.',
   },
   {
@@ -74,40 +66,19 @@ const RULES = [
     message: 'Raw emoji used in UI. Replace with custom SVG/canvas/atlas iconography.',
   },
   {
-    id: 'no-pill-buttons',
-    severity: 'WARN',
-    regex: /border-radius\s*:\s*(?:999px|9999px|50rem)/gi,
-    message: 'Pill border-radius (999px) detected — verify this is not a SaaS button/badge cliché.',
-  },
-  {
-    id: 'no-heavy-neon-glow',
-    severity: 'WARN',
-    regex: /(?:box-shadow|text-shadow)\s*:[^;]*0\s+0\s+(?:1[2-9]|[2-9]\d)px\s+rgba?\(/gi,
-    message: 'Large glowing halo shadow detected. Avoid neon bloom on UI elements.',
-  },
-  {
-    id: 'no-mushy-web-shadow',
-    severity: 'WARN',
-    regex: /box-shadow\s*:\s*[^;]*0\s+(?:1[6-9]|[2-9]\d)px\s+(?:2[8-9]|[3-9]\d)px\s+rgba?\(/gi,
-    message: 'Large diffuse web-app drop shadow detected. Use world-native framing instead of soft modal shadows.',
-  },
-  {
-    id: 'no-sluggish-spring-bounce',
-    severity: 'WARN',
-    regex: /cubic-bezier\([^)]*,\s*1\.[3-9]\d*,/gi,
-    message: 'Exaggerated spring overshoot curve detected; default game feel prefers crisp mechanical ease-out.',
-  },
-  {
     id: 'no-ecommerce-promo-pill',
     severity: 'ERROR',
-    regex: /(?:>|['"`])\s*(?:(?:\d{1,2}|\$\{[^}]+\})\s*%\s*OFF|SALE|HOT\s+DEAL|BESTSELLER)\s*(?:<|['"`])|discount-(?:chip|pill|badge)/gi,
-    message: 'E-commerce promo badge ("20% OFF" / discount-chip / "SALE") detected in game UI. Express merchant discounts via struck-through base price -> reduced price.',
+    regex:
+      /(?:>|['"`])\s*(?:(?:\d{1,2}|\$\{[^}]+\})\s*%\s*OFF|SALE|HOT\s+DEAL|BESTSELLER)\s*(?:<|['"`])|discount-(?:chip|pill|badge)/gi,
+    message:
+      'E-commerce promo badge ("20% OFF" / discount-chip / "SALE") detected in game UI. Express merchant discounts via struck-through base price -> reduced price.',
   },
   {
     id: 'no-rubber-stamp-badge',
     severity: 'WARN',
     regex: /(?:claimed-(?:stamp|seal|badge)|stamp-?badge|wax-?stamp|recipe-?stamp|@keyframes\s+\w*stamp\w*)/gi,
-    message: 'Rubber-stamp badge or stamp-slam animation detected. Express claimed/recipe states organically through surface craft instead of sticker stamps.',
+    message:
+      'Rubber-stamp badge or stamp-slam animation detected. Express claimed/recipe states organically through surface craft instead of sticker stamps.',
   },
 ];
 
@@ -115,18 +86,85 @@ function getLineNumber(content, index) {
   return content.slice(0, index).split('\n').length;
 }
 
+function extractGoogleFontFamilies(content) {
+  const families = new Set();
+  const linkMatches = content.matchAll(/fonts\.googleapis\.com\/css2?\?([^"'<>)\s]+)/gi);
+  for (const lm of linkMatches) {
+    const query = lm[1].replace(/&amp;/gi, '&');
+    for (const fm of query.matchAll(/(?:^|&)family=([^&]+)/gi)) {
+      // Support both CSS2 (multiple family= params) and CSS1 (pipe-separated families)
+      const parts = fm[1].split('|');
+      for (const part of parts) {
+        const name = part.split(':')[0].trim();
+        if (name) families.add(name);
+      }
+    }
+  }
+  return [...families];
+}
+
+function extractLocalStylesheetHrefs(htmlContent) {
+  const hrefs = [];
+  for (const m of htmlContent.matchAll(/<link\b[^>]*rel=["']stylesheet["'][^>]*>/gi)) {
+    const hrefMatch = m[0].match(/href=["']([^"']+)["']/i);
+    if (!hrefMatch) continue;
+    const href = hrefMatch[1].trim();
+    if (!href || /^(?:https?:)?\/\//i.test(href) || href.startsWith('data:')) continue;
+    hrefs.push(href.split(/[?#]/)[0]);
+  }
+  return hrefs;
+}
+
+async function resolveLinkedCss(htmlFile, htmlContent, cssCache) {
+  const hrefs = extractLocalStylesheetHrefs(htmlContent);
+  let combined = '';
+  for (const href of hrefs) {
+    const resolved = path.resolve(path.dirname(htmlFile), href);
+    if (cssCache.has(resolved)) {
+      combined += '\n' + cssCache.get(resolved);
+      continue;
+    }
+    try {
+      const css = await fs.readFile(resolved, 'utf-8');
+      cssCache.set(resolved, css);
+      combined += '\n' + css;
+    } catch {
+      // ignore unresolvable stylesheet paths
+    }
+  }
+  return { hasLocalLinks: hrefs.length > 0, combinedCss: combined };
+}
+
 async function main() {
-  const files = await collectFiles(path.resolve(TARGET));
+  const resolvedTarget = path.resolve(TARGET);
+  const files = await collectFiles(resolvedTarget);
   if (!files.length) {
     console.log('No supported web UI files found.');
     process.exit(0);
   }
 
+  const loaded = await Promise.all(
+    files.map(async (file) => ({
+      file,
+      ext: path.extname(file).toLowerCase(),
+      content: await fs.readFile(file, 'utf-8'),
+    }))
+  );
+
+  const cssCache = new Map();
+  let projectCssCombined = '';
+  for (const item of loaded) {
+    if (item.ext === '.css') {
+      cssCache.set(item.file, item.content);
+      projectCssCombined += '\n' + item.content;
+    }
+  }
+
   let errorCount = 0;
   let warnCount = 0;
 
-  for (const file of files) {
-    const content = await fs.readFile(file, 'utf-8');
+  for (const item of loaded) {
+    const { file, ext, content } = item;
     const rel = path.relative(process.cwd(), file);
     const findings = [];
 
@@ -144,10 +182,23 @@ async function main() {
       }
     }
 
-    const ext = path.extname(file).toLowerCase();
-    if (ext === '.html' || ext === '.css') {
-      if (/<button|cursor\s*:\s*pointer/i.test(content)) {
-        if (!/:focus(?:-visible)?\b/i.test(content)) {
+    if (ext === '.html' || ext === '.htm' || ext === '.css' || ext === '.vue' || ext === '.svelte') {
+      const isHtml = ext === '.html' || ext === '.htm';
+      const hasInteractive = /<button\b|role\s*=\s*["']button["']|cursor\s*:\s*pointer/i.test(content);
+
+      if (hasInteractive) {
+        let styleScope = content;
+        if (isHtml) {
+          const hasInlineStyle = /<style\b/i.test(content);
+          const { hasLocalLinks, combinedCss } = await resolveLinkedCss(file, content, cssCache);
+          if (hasLocalLinks && combinedCss) {
+            styleScope = content + '\n' + combinedCss;
+          } else if (!hasInlineStyle && projectCssCombined) {
+            styleScope = content + '\n' + projectCssCombined;
+          }
+        }
+
+        if (!/:focus(?:-visible)?\b/i.test(styleScope)) {
           findings.push({
             line: 1,
             severity: 'WARN',
@@ -156,7 +207,7 @@ async function main() {
             snippet: 'missing :focus-visible',
           });
         }
-        if (!/:active\b/i.test(content)) {
+        if (!/:active\b/i.test(styleScope)) {
           findings.push({
             line: 1,
             severity: 'WARN',
@@ -167,79 +218,15 @@ async function main() {
         }
       }
 
-      // Static accent stripe spam
-      const stripeMatches = [
-        ...content.matchAll(/(?:border-(?:left|top)\s*:\s*[2-6]px\s+solid\s+(?!transparent)[^;]+;|inset\s+[2-6]px\s+0\s+0\s+[^,;]+)/gi),
-      ];
-      if (stripeMatches.length > 3) {
-        findings.push({
-          line: getLineNumber(content, stripeMatches[0].index),
-          severity: 'WARN',
-          id: 'excessive-accent-stripes',
-          message: `${stripeMatches.length} accent stripe borders/shadows detected. Avoid dark-box-with-stripe AI clichés on panels/tooltips/idle rows.`,
-          snippet: stripeMatches[0][0].slice(0, 64),
-        });
-      }
-
-      // Monoculture 4 detector: Beige-Terracotta Neobrutalist Gumroad box spam
-      const hasBeige = /#f[2-7]e[5-f][c-e][0-9a-f]/i.test(content);
-      const hasTerracotta = /#[cd][0-9a-f][3-5][0-9a-f][1-3][0-9a-f]/i.test(content);
-      const hardBoxShadows = [...content.matchAll(/(?:box-shadow|--shadow[^:]*)\s*:[^;]*\b[3-8]px\s+[3-8]px\s+0(?:px)?\b/gi)];
-      if (hasBeige && hasTerracotta) {
-        findings.push({
-          line: 1,
-          severity: 'WARN',
-          id: 'beige-terracotta-monoculture',
-          message: 'Beige (#F4ECE0-family) + Terracotta (#D63614-family) AI monoculture palette detected. Invent a fresh world-specific palette.',
-          snippet: 'beige + terracotta monoculture',
-        });
-      }
-      if (hardBoxShadows.length > 6) {
-        findings.push({
-          line: getLineNumber(content, hardBoxShadows[0].index),
-          severity: 'WARN',
-          id: 'neobrutalist-box-spam',
-          message: `${hardBoxShadows.length} hard offset 0-blur box-shadows detected. Avoid stamping identical neobrutalist comic boxes onto every element.`,
-          snippet: hardBoxShadows[0][0].slice(0, 64),
-        });
-      }
-
-      // Monoculture 5 detector: Light-mode SaaS / Wellness-app pure white rounded cards
-      const pureWhiteCardBg = [...content.matchAll(/background(?:-color)?\s*:\s*(?:#fff(?:fff)?\b|linear-gradient\([^)]*#fff(?:fff)?)/gi)];
-      const softRoundedCards = [...content.matchAll(/border-radius\s*:\s*(?:[6-9]|1[0-4])px/gi)];
-      if (pureWhiteCardBg.length >= 4 && softRoundedCards.length >= 6) {
-        findings.push({
-          line: getLineNumber(content, pureWhiteCardBg[0].index),
-          severity: 'WARN',
-          id: 'light-mode-saas-cards',
-          message: `${pureWhiteCardBg.length} pure-white surfaces + ${softRoundedCards.length} rounded (6-14px) web cards detected. Avoid Notion/wellness-app SaaS card styling in light-mode games.`,
-          snippet: pureWhiteCardBg[0][0].slice(0, 64),
-        });
-      }
-
-      // Monoculture 6 detector: Generic "Stylized Indie" diagonal-slash / skewed-panel cliché
-      const skewTransforms = [...content.matchAll(/\bskew[XY]?\s*\([^)]+\)/gi)];
-      const polygonClips = [...content.matchAll(/clip-path\s*:\s*polygon\s*\([^)]+\)/gi)];
-      if (skewTransforms.length >= 3 && polygonClips.length >= 3) {
-        findings.push({
-          line: getLineNumber(content, skewTransforms[0].index),
-          severity: 'WARN',
-          id: 'diagonal-slash-indie-cliche',
-          message: `${skewTransforms.length} skew transforms + ${polygonClips.length} polygon clip-paths detected. Avoid reflexively defaulting to generic diagonal-slash "Indie" clichés unless explicitly approved for this game.`,
-          snippet: skewTransforms[0][0].slice(0, 64),
-        });
-      }
-
-      // Font-family fragmentation (> 2 distinct loaded webfont families)
-      const gfFamilies = [...content.matchAll(/family=([A-Za-z0-9+]+)/g)].map((m) => m[1]);
-      const uniqueGf = new Set(gfFamilies);
-      if (uniqueGf.size > 2) {
+      // Font-family fragmentation (> 3 distinct loaded webfont families in a single file)
+      const uniqueGf = extractGoogleFontFamilies(content);
+      if (uniqueGf.length > 3) {
         findings.push({
           line: 1,
           severity: 'WARN',
           id: 'font-family-fragmentation',
-          message: `${uniqueGf.size} distinct webfont families loaded (${[...uniqueGf].join(', ')}). Enforce strict typographic unity (max 2 closely related faces).`,
-          snippet: [...uniqueGf].join(', '),
+          message: `${uniqueGf.length} distinct webfont families loaded (${uniqueGf.join(', ')}). Enforce intentional typographic unity (typically 1–3 families).`,
+          snippet: uniqueGf.join(', '),
         });
       }
     }

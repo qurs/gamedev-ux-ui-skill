@@ -1,0 +1,4023 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VELOCIDRIFT</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ground: #E9EEF1;
+    --surface: #F6F8F9;
+    --surface-muted: #E3E9ED;
+    --ink: #111820;
+    --ink-soft: #4F5E6C;
+    --ink-faint: #7E8D9B;
+    --line: rgba(17, 24, 32, 0.14);
+    --line-strong: rgba(17, 24, 32, 0.28);
+    --accent: #DF2B1E;
+    --accent-press: #B81F14;
+    --slip: #145CC8;
+    --surface-inv: #111820;
+    --ink-inv: #F4F7F9;
+    --ink-inv-soft: #9AA8B6;
+    --font-display: 'Syne', 'Bahnschrift', 'Segoe UI', sans-serif;
+    --font-mono: 'IBM Plex Mono', 'Consolas', monospace;
+    --ease-snap: cubic-bezier(0.2, 0.9, 0.3, 1);
+    --ease-stage: cubic-bezier(0.22, 0.85, 0.28, 1);
+  }
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body {
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    background: var(--ground);
+    color: var(--ink);
+    font-family: var(--font-mono);
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+
+  #app {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    transform-origin: center center;
+    transition: transform 140ms var(--ease-snap);
+  }
+
+  #app.impulse {
+    animation: stage-impulse 140ms var(--ease-snap);
+  }
+
+  @keyframes stage-impulse {
+    0% { transform: scale(1) translate3d(0, 0, 0); }
+    35% { transform: scale(1.006) translate3d(0, 2px, 0); }
+    100% { transform: scale(1) translate3d(0, 0, 0); }
+  }
+
+  #stage-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    display: block;
+    z-index: 1;
+  }
+
+  #stage-canvas.orbitable {
+    cursor: grab;
+  }
+
+  #stage-canvas.orbiting {
+    cursor: grabbing;
+  }
+
+  /* Top Architectural Rail */
+  .top-rail {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 54px;
+    padding: 0 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    z-index: 20;
+    pointer-events: none;
+    transition: opacity 190ms var(--ease-stage), transform 190ms var(--ease-stage);
+  }
+
+  .top-rail.hidden-for-race {
+    opacity: 0;
+    transform: translateY(-16px);
+  }
+
+  .brand-mark {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    pointer-events: none;
+  }
+
+  .brand-emblem {
+    width: 24px;
+    height: 24px;
+    flex-shrink: 0;
+  }
+
+  .brand-wordmark {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 20px;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    line-height: 1;
+    white-space: nowrap;
+    background: var(--surface);
+    padding: 6px 12px 5px 10px;
+    border: 1px solid var(--line);
+    clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
+  }
+
+  .view-switcher {
+    display: flex;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    padding: 3px;
+    gap: 3px;
+    pointer-events: auto;
+    clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+  }
+
+  .view-tab {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: var(--ink-soft);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    padding: 7px 16px;
+    cursor: pointer;
+    transition: background 95ms var(--ease-snap), color 95ms var(--ease-snap), transform 95ms var(--ease-snap);
+    clip-path: polygon(5px 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%, 0 5px);
+  }
+
+  .view-tab:focus,
+  .mode-btn:focus,
+  .track-card:focus,
+  .chassis-card:focus,
+  .action-btn:focus {
+    outline: none;
+  }
+
+  .view-tab:focus-visible {
+    box-shadow: inset 0 0 0 1.5px var(--accent);
+  }
+
+  .view-tab:hover {
+    color: var(--ink);
+    background: var(--surface-muted);
+  }
+
+  .view-tab.active {
+    background: var(--surface-inv);
+    color: var(--ink-inv);
+  }
+
+  .view-tab:active {
+    transform: translateY(1px);
+  }
+
+  /* View Containers */
+  .view-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    pointer-events: none;
+    opacity: 0;
+    transform: translate3d(-16px, 0, 0);
+    transition: opacity 200ms var(--ease-stage), transform 200ms var(--ease-stage);
+    visibility: hidden;
+  }
+
+  .view-layer.active {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    visibility: visible;
+  }
+
+  /* Left Command Decks */
+  .command-deck {
+    position: absolute;
+    top: 66px;
+    left: 28px;
+    bottom: 24px;
+    width: 392px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 14px;
+    pointer-events: none;
+  }
+
+  .deck-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    pointer-events: auto;
+  }
+
+  .deck-footer {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    pointer-events: auto;
+  }
+
+  .plate {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    padding: 14px 16px;
+    box-shadow: 0 2px 6px rgba(17, 24, 32, 0.06);
+    clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
+  }
+
+  .section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+
+  .section-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+  }
+
+  .section-meta {
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    color: var(--ink-faint);
+  }
+
+  /* Mode Selector */
+  .mode-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+
+  .mode-btn {
+    appearance: none;
+    border: 1px solid var(--line);
+    background: var(--ground);
+    color: var(--ink-soft);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    padding: 10px 6px;
+    text-align: center;
+    cursor: pointer;
+    position: relative;
+    transition: background 95ms var(--ease-snap), color 95ms var(--ease-snap), transform 95ms var(--ease-snap), border-color 95ms var(--ease-snap);
+    clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 0 100%);
+  }
+
+  .mode-btn:hover,
+  .mode-btn.is-focused {
+    color: var(--ink);
+    border-color: var(--ink);
+    transform: translateY(-2px);
+  }
+
+  .mode-btn.is-selected {
+    background: var(--surface-inv);
+    color: var(--ink-inv);
+    border-color: var(--surface-inv);
+  }
+
+  .mode-btn.is-selected.is-focused {
+    box-shadow: inset 0 0 0 1px var(--accent);
+  }
+
+  .mode-btn:active {
+    transform: translateY(1px);
+  }
+
+  .mode-rule {
+    margin-top: 9px;
+    font-size: 11px;
+    line-height: 1.35;
+    color: var(--ink-soft);
+    min-height: 16px;
+  }
+
+  /* Track Selector */
+  .track-list {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .track-card {
+    appearance: none;
+    width: 100%;
+    border: 1px solid var(--line);
+    background: var(--ground);
+    color: var(--ink);
+    padding: 10px 12px;
+    display: grid;
+    grid-template-columns: 54px 1fr auto;
+    align-items: center;
+    gap: 12px;
+    text-align: left;
+    cursor: pointer;
+    transition: background 95ms var(--ease-snap), color 95ms var(--ease-snap), transform 95ms var(--ease-snap), border-color 95ms var(--ease-snap);
+    clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 0 100%);
+  }
+
+  .track-card:hover,
+  .track-card.is-focused {
+    border-color: var(--ink);
+    transform: translateX(4px);
+  }
+
+  .track-card.is-selected {
+    background: var(--surface-inv);
+    color: var(--ink-inv);
+    border-color: var(--surface-inv);
+    transform: translateX(4px);
+  }
+
+  .track-card.is-selected.is-focused {
+    box-shadow: inset 0 0 0 1px var(--accent);
+  }
+
+  .track-card:active {
+    transform: translateX(2px) translateY(1px);
+  }
+
+  .track-map {
+    width: 54px;
+    height: 36px;
+    display: block;
+    flex-shrink: 0;
+  }
+
+  .track-map path {
+    fill: none;
+    stroke: var(--ink-soft);
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: stroke 95ms var(--ease-snap);
+  }
+
+  .track-card.is-selected .track-map path {
+    stroke: var(--accent);
+    stroke-width: 2.6;
+  }
+
+  .track-name {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 14px;
+    letter-spacing: -0.015em;
+    line-height: 1.15;
+    white-space: nowrap;
+    display: block;
+  }
+
+  .track-trait {
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    margin-top: 3px;
+    display: block;
+  }
+
+  .track-card.is-selected .track-trait {
+    color: var(--ink-inv-soft);
+  }
+
+  .track-dist {
+    font-size: 11px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-soft);
+    text-align: right;
+  }
+
+  .track-card.is-selected .track-dist {
+    color: var(--ink-inv);
+  }
+
+  /* Entry Launch Footer */
+  .entry-craft-summary {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
+  }
+
+  .summary-left {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .summary-kicker {
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+  }
+
+  .summary-name {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--ink);
+  }
+
+  .summary-stats {
+    display: flex;
+    gap: 14px;
+    font-size: 11px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-soft);
+  }
+
+  .summary-stat strong {
+    color: var(--ink);
+    font-weight: 700;
+  }
+
+  /* Primary & Secondary Machined Action Buttons */
+  .action-btn {
+    appearance: none;
+    border: 1px solid transparent;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 14px;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    padding: 15px 18px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: background 95ms var(--ease-snap), color 95ms var(--ease-snap), transform 95ms var(--ease-snap), border-color 95ms var(--ease-snap);
+    clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
+  }
+
+  .action-btn.primary {
+    background: var(--accent);
+    color: #FFFFFF;
+    border-color: var(--accent);
+  }
+
+  .action-btn.primary:hover,
+  .action-btn.primary.is-focused {
+    background: #C92317;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 10px rgba(17, 24, 32, 0.16);
+  }
+
+  .action-btn.primary.is-focused {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+
+  .action-btn.primary:active {
+    background: var(--accent-press);
+    transform: translateY(1px);
+  }
+
+  .action-btn.secondary {
+    background: var(--surface-inv);
+    color: var(--ink-inv);
+    border-color: var(--surface-inv);
+  }
+
+  .action-btn.secondary:hover,
+  .action-btn.secondary.is-focused {
+    background: #1F2B38;
+    transform: translateY(-2px);
+  }
+
+  .action-btn.secondary.is-focused {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .action-btn.secondary:active {
+    transform: translateY(1px);
+  }
+
+  .action-btn.secondary.revving,
+  .action-btn.secondary.revving:hover,
+  .action-btn.secondary.revving.is-focused {
+    background: var(--slip);
+    border-color: var(--slip);
+    color: #FFFFFF;
+  }
+
+  .action-sub {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    opacity: 0.86;
+  }
+
+  /* Entry Stage Corner Anchor */
+  .stage-anchor {
+    position: absolute;
+    right: 28px;
+    bottom: 24px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    padding: 12px 16px;
+    display: flex;
+    align-items: flex-end;
+    gap: 22px;
+    pointer-events: none;
+    clip-path: polygon(10px 0, 100% 0, 100% 100%, 0 100%, 0 10px);
+  }
+
+  .anchor-track {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .anchor-label {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+  }
+
+  .anchor-title {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 17px;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .anchor-speed {
+    text-align: right;
+  }
+
+  .anchor-speed-val {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 26px;
+    line-height: 0.95;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+  }
+
+  .anchor-speed-unit {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: var(--accent);
+    margin-left: 3px;
+  }
+
+  /* GARAGE VIEW */
+  .chassis-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+  }
+
+  .chassis-card {
+    appearance: none;
+    border: 1px solid var(--line);
+    background: var(--ground);
+    color: var(--ink);
+    padding: 10px 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    text-align: left;
+    cursor: pointer;
+    position: relative;
+    transition: background 95ms var(--ease-snap), color 95ms var(--ease-snap), transform 95ms var(--ease-snap), border-color 95ms var(--ease-snap);
+    clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
+  }
+
+  .chassis-card:hover,
+  .chassis-card.is-focused {
+    border-color: var(--ink);
+    transform: translateY(-2px);
+  }
+
+  .chassis-card.is-selected {
+    background: var(--surface-inv);
+    color: var(--ink-inv);
+    border-color: var(--surface-inv);
+  }
+
+  .chassis-card.is-selected.is-focused {
+    box-shadow: inset 0 0 0 1px var(--accent);
+  }
+
+  .chassis-card:active {
+    transform: translateY(1px);
+  }
+
+  .chassis-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .chassis-svg {
+    width: 34px;
+    height: 22px;
+  }
+
+  .chassis-svg path,
+  .chassis-svg polygon {
+    fill: var(--ink-soft);
+    transition: fill 95ms var(--ease-snap);
+  }
+
+  .chassis-card.is-selected .chassis-svg path,
+  .chassis-card.is-selected .chassis-svg polygon {
+    fill: var(--ink-inv);
+  }
+
+  .chassis-dot {
+    width: 6px;
+    height: 6px;
+    background: transparent;
+    border: 1px solid var(--line-strong);
+    transition: background 95ms var(--ease-snap), border-color 95ms var(--ease-snap);
+  }
+
+  .chassis-card.is-confirmed .chassis-dot {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+
+  .chassis-name {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 13px;
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+
+  .chassis-role {
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+  }
+
+  .chassis-card.is-selected .chassis-role {
+    color: var(--ink-inv-soft);
+  }
+
+  /* Vernier Calibration Sliders */
+  .tuner-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .tuner-row {
+    padding: 8px 10px;
+    background: var(--ground);
+    border: 1px solid var(--line);
+    transition: border-color 95ms var(--ease-snap), background 95ms var(--ease-snap), transform 95ms var(--ease-snap);
+    clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%);
+  }
+
+  .tuner-row.is-focused,
+  .tuner-row:hover {
+    border-color: var(--ink);
+    background: #FFFFFF;
+    transform: translateX(3px);
+  }
+
+  .tuner-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+
+  .tuner-name {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink);
+  }
+
+  .tuner-val {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+  }
+
+  .vernier-track {
+    position: relative;
+    height: 22px;
+    display: flex;
+    align-items: center;
+    cursor: ew-resize;
+    touch-action: none;
+  }
+
+  .vernier-rail {
+    position: relative;
+    width: 100%;
+    height: 6px;
+    background: var(--surface-muted);
+    border: 1px solid var(--line);
+    overflow: hidden;
+  }
+
+  .vernier-fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    background: var(--surface-inv);
+    transition: width 45ms linear;
+  }
+
+  .vernier-ticks {
+    position: absolute;
+    inset: 0;
+    background-image: repeating-linear-gradient(
+      90deg,
+      rgba(17, 24, 32, 0.22) 0,
+      rgba(17, 24, 32, 0.22) 1px,
+      transparent 1px,
+      transparent 10%
+    );
+    pointer-events: none;
+  }
+
+  .vernier-thumb {
+    position: absolute;
+    top: 50%;
+    width: 12px;
+    height: 18px;
+    background: var(--accent);
+    border: 1px solid var(--ink);
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    transition: transform 85ms var(--ease-snap), background 85ms var(--ease-snap);
+  }
+
+  .tuner-row.is-focused .vernier-thumb {
+    transform: translate(-50%, -50%) scaleY(1.12);
+  }
+
+  .tuner-poles {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 4px;
+    font-size: 9px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+  }
+
+  /* Garage Action Buttons */
+  .garage-actions {
+    display: grid;
+    grid-template-columns: 0.88fr 1.32fr;
+    gap: 8px;
+  }
+
+  .garage-actions .action-btn {
+    padding: 13px 10px;
+    font-size: 12px;
+    letter-spacing: 0.025em;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  /* Garage Right Telemetry Deck (Focal Zone B lower dock) */
+  .perf-dock {
+    position: absolute;
+    right: 28px;
+    bottom: 24px;
+    width: min(560px, calc(100vw - 472px));
+    background: var(--surface);
+    border: 1px solid var(--line);
+    padding: 14px 18px;
+    box-shadow: 0 2px 6px rgba(17, 24, 32, 0.06);
+    pointer-events: none;
+    clip-path: polygon(12px 0, 100% 0, 100% 100%, 0 100%, 0 12px);
+  }
+
+  .perf-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+
+  .perf-craft-title {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 17px;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+
+  .perf-status {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    transition: color 120ms var(--ease-snap);
+  }
+
+  .perf-status.is-locked {
+    color: var(--slip);
+  }
+
+  .perf-status.is-revving {
+    color: var(--accent);
+  }
+
+  .perf-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+  }
+
+  .perf-metric {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .perf-label-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px;
+  }
+
+  .perf-label {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--ink-soft);
+  }
+
+  .perf-delta {
+    font-size: 10px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    text-align: right;
+  }
+
+  .perf-delta.pos { color: var(--slip); }
+  .perf-delta.neg { color: var(--accent); }
+  .perf-delta.zero { color: transparent; }
+
+  .perf-value {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 20px;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    color: var(--ink);
+  }
+
+  .perf-unit {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--ink-faint);
+    margin-left: 3px;
+  }
+
+  .perf-bar {
+    height: 6px;
+    background: var(--surface-muted);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .perf-bar-fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    background: var(--surface-inv);
+    transition: width 140ms var(--ease-snap), background 140ms var(--ease-snap);
+  }
+
+  .perf-bar-fill.surge {
+    background: var(--accent);
+  }
+
+  .perf-bar-ref {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: var(--slip);
+    opacity: 0.75;
+    transition: left 140ms var(--ease-snap);
+  }
+
+  /* Race Launch / Active Run Overlay */
+  .race-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 200ms var(--ease-stage);
+  }
+
+  .race-overlay.active {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .race-top {
+    position: absolute;
+    top: 20px;
+    left: 28px;
+    right: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .race-back-btn {
+    pointer-events: auto;
+    appearance: none;
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 10px 16px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: background 95ms var(--ease-snap), color 95ms var(--ease-snap), transform 95ms var(--ease-snap);
+    clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
+  }
+
+  .race-back-btn:hover,
+  .race-back-btn:focus-visible {
+    background: var(--surface-inv);
+    color: var(--ink-inv);
+    outline: none;
+    transform: translateX(-3px);
+  }
+
+  .race-header-readout {
+    background: var(--surface-inv);
+    color: var(--ink-inv);
+    padding: 9px 16px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    clip-path: polygon(8px 0, 100% 0, 100% 100%, 0 100%, 0 8px);
+  }
+
+  .race-meta-block {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .race-meta-k {
+    font-size: 9px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-inv-soft);
+  }
+
+  .race-meta-v {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .race-countdown {
+    position: absolute;
+    top: 34%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    transition: opacity 180ms var(--ease-snap), transform 180ms var(--ease-snap);
+  }
+
+  .race-countdown.gone {
+    opacity: 0;
+    transform: translate(-50%, -62%) scale(1.06);
+  }
+
+  .gantry-lights {
+    display: flex;
+    gap: 10px;
+    background: var(--surface-inv);
+    padding: 8px 14px;
+    clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 100%, 0 100%);
+  }
+
+  .gantry-lamp {
+    width: 24px;
+    height: 10px;
+    background: #2C3946;
+    transition: background 85ms var(--ease-snap);
+  }
+
+  .gantry-lamp.lit { background: var(--accent); }
+  .gantry-lamp.go { background: #14C878; }
+
+  .countdown-word {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: clamp(32px, 5vw, 56px);
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    background: var(--surface);
+    padding: 6px 22px;
+    border: 1px solid var(--line-strong);
+    clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+  }
+
+  .race-hud-bottom {
+    position: absolute;
+    left: 28px;
+    right: 28px;
+    bottom: 24px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+  }
+
+  .race-speedo {
+    background: var(--surface-inv);
+    color: var(--ink-inv);
+    padding: 12px 20px;
+    min-width: 196px;
+    clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
+  }
+
+  .race-speed-num {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 38px;
+    line-height: 0.95;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .race-speed-sub {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 6px;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-inv-soft);
+  }
+
+  .race-drift-meter {
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    padding: 12px 16px;
+    min-width: 186px;
+    text-align: right;
+    clip-path: polygon(12px 0, 100% 0, 100% 100%, 0 100%, 0 12px);
+  }
+
+  .race-drift-val {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 26px;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+  }
+
+  .race-drift-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-top: 4px;
+  }
+
+  /* Transient Confirm Ribbon (inside Garage dock, zero clutter) */
+  .confirm-flash {
+    position: absolute;
+    top: 66px;
+    right: 28px;
+    background: var(--surface-inv);
+    color: var(--ink-inv);
+    padding: 9px 14px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(-6px);
+    transition: opacity 150ms var(--ease-snap), transform 150ms var(--ease-snap);
+    clip-path: polygon(8px 0, 100% 0, 100% 100%, 0 100%, 0 8px);
+    z-index: 25;
+  }
+
+  .confirm-flash.show {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* Compact / Split-Pane Viewport Adaptation (700x700 and narrower) */
+  @media (max-width: 960px), (max-height: 715px) {
+    .top-rail {
+      height: 46px;
+      padding: 0 16px;
+    }
+
+    .brand-wordmark {
+      font-size: 16px;
+      padding: 5px 10px 4px 8px;
+    }
+
+    .brand-emblem {
+      width: 20px;
+      height: 20px;
+    }
+
+    .view-tab {
+      font-size: 10px;
+      padding: 6px 12px;
+    }
+
+    .command-deck {
+      top: 54px;
+      left: 16px;
+      bottom: 16px;
+      width: 282px;
+      gap: 10px;
+    }
+
+    .deck-stack {
+      gap: 10px;
+    }
+
+    .deck-footer {
+      gap: 8px;
+    }
+
+    .plate {
+      padding: 11px 11px;
+    }
+
+    .section-head {
+      margin-bottom: 7px;
+    }
+
+    .mode-grid {
+      gap: 4px;
+    }
+
+    .mode-btn {
+      font-size: 9.5px;
+      letter-spacing: 0.01em;
+      padding: 8px 3px;
+    }
+
+    .mode-rule {
+      margin-top: 7px;
+      font-size: 10px;
+    }
+
+    .track-list {
+      gap: 5px;
+    }
+
+    .track-card {
+      padding: 8px 8px;
+      grid-template-columns: 40px 1fr auto;
+      gap: 8px;
+    }
+
+    .track-map {
+      width: 40px;
+      height: 28px;
+    }
+
+    .track-name {
+      font-size: 12px;
+    }
+
+    .track-trait {
+      font-size: 9px;
+    }
+
+    .track-dist {
+      font-size: 10px;
+    }
+
+    .entry-craft-summary {
+      padding: 8px 10px;
+    }
+
+    .summary-name {
+      font-size: 12px;
+    }
+
+    .summary-stats {
+      gap: 10px;
+      font-size: 10px;
+    }
+
+    .action-btn {
+      padding: 12px 12px;
+      font-size: 12px;
+    }
+
+    .stage-anchor {
+      right: 16px;
+      bottom: 16px;
+      padding: 9px 12px;
+      gap: 14px;
+    }
+
+    .anchor-title {
+      font-size: 13px;
+    }
+
+    .anchor-speed-val {
+      font-size: 19px;
+    }
+
+    .chassis-grid {
+      gap: 6px;
+    }
+
+    .chassis-card {
+      padding: 9px 8px;
+      gap: 5px;
+    }
+
+    .chassis-svg {
+      width: 28px;
+      height: 18px;
+    }
+
+    .chassis-name {
+      font-size: 11px;
+    }
+
+    .chassis-role {
+      font-size: 9px;
+    }
+
+    .tuner-list {
+      gap: 10px;
+    }
+
+    .tuner-row {
+      padding: 8px 9px;
+    }
+
+    .tuner-head {
+      margin-bottom: 6px;
+    }
+
+    .tuner-name {
+      font-size: 10px;
+    }
+
+    .tuner-val {
+      font-size: 11px;
+    }
+
+    .vernier-track {
+      height: 20px;
+    }
+
+    .vernier-thumb {
+      width: 10px;
+      height: 16px;
+    }
+
+    .tuner-poles {
+      margin-top: 3px;
+      font-size: 8px;
+    }
+
+    .garage-actions {
+      grid-template-columns: 0.85fr 1.35fr;
+      gap: 6px;
+    }
+
+    .garage-actions .action-btn {
+      padding: 11px 6px;
+      font-size: 10px;
+      letter-spacing: 0.015em;
+    }
+
+    .perf-dock {
+      right: 16px;
+      bottom: 16px;
+      width: calc(100vw - 328px);
+      min-width: 260px;
+      padding: 10px 12px;
+    }
+
+    .perf-header {
+      margin-bottom: 8px;
+    }
+
+    .perf-craft-title {
+      font-size: 13px;
+    }
+
+    .perf-grid {
+      gap: 8px;
+    }
+
+    .perf-value {
+      font-size: 15px;
+    }
+
+    .perf-label {
+      font-size: 8px;
+      letter-spacing: 0.04em;
+    }
+
+    .perf-delta {
+      font-size: 9px;
+    }
+
+    .confirm-flash {
+      top: 54px;
+      right: 16px;
+      font-size: 10px;
+    }
+
+    .race-top {
+      top: 14px;
+      left: 16px;
+      right: 16px;
+    }
+
+    .race-hud-bottom {
+      left: 16px;
+      right: 16px;
+      bottom: 16px;
+    }
+
+    .race-speedo {
+      min-width: 150px;
+      padding: 10px 14px;
+    }
+
+    .race-speed-num {
+      font-size: 30px;
+    }
+
+    .race-drift-meter {
+      min-width: 148px;
+      padding: 10px 12px;
+    }
+
+    .race-drift-val {
+      font-size: 20px;
+    }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="stage-canvas" aria-label="VELOCIDRIFT interactive stage"></canvas>
+
+  <!-- Global Top Architectural Rail -->
+  <header class="top-rail" id="top-rail">
+    <div class="brand-mark" aria-label="VELOCIDRIFT">
+      <svg class="brand-emblem" viewBox="0 0 28 28" aria-hidden="true">
+        <polygon points="2,24 11,4 16,4 7,24" fill="#111820"/>
+        <polygon points="14,24 21,4 26,4 19,24" fill="#DF2B1E"/>
+        <polygon points="9,18 22,18 20,21 7,21" fill="#111820"/>
+      </svg>
+      <div class="brand-wordmark">VELOCIDRIFT</div>
+    </div>
+
+    <nav class="view-switcher" role="tablist" aria-label="View switch">
+      <button type="button" class="view-tab active" id="tab-entry" role="tab" aria-selected="true" data-view="entry">Race Entry</button>
+      <button type="button" class="view-tab" id="tab-garage" role="tab" aria-selected="false" data-view="garage">Garage</button>
+    </nav>
+  </header>
+
+  <div class="confirm-flash" id="confirm-flash" aria-live="polite">Build Locked for Race Grid</div>
+
+  <!-- VIEW 1: TITLE / RACE ENTRY -->
+  <main class="view-layer active" id="view-entry" aria-label="Race Entry">
+    <section class="command-deck">
+      <div class="deck-stack">
+        <!-- Mode Selector -->
+        <div class="plate">
+          <div class="section-head">
+            <span class="section-label">Race Format</span>
+            <span class="section-meta" id="mode-tag">Solo Apex</span>
+          </div>
+          <div class="mode-grid" id="mode-grid" role="radiogroup" aria-label="Race Mode">
+            <button type="button" class="mode-btn is-selected" data-nav="mode-0" data-mode="time-attack" role="radio" aria-checked="true">Time Attack</button>
+            <button type="button" class="mode-btn" data-nav="mode-1" data-mode="drift-chain" role="radio" aria-checked="false">Drift Chain</button>
+            <button type="button" class="mode-btn" data-nav="mode-2" data-mode="elimination" role="radio" aria-checked="false">Elimination</button>
+          </div>
+          <p class="mode-rule" id="mode-rule">Pace against holographic apex split lines across three laps.</p>
+        </div>
+
+        <!-- Track Selector -->
+        <div class="plate">
+          <div class="section-head">
+            <span class="section-label">Circuit Selection</span>
+            <span class="section-meta" id="track-env-tag">Thermal Basin</span>
+          </div>
+          <div class="track-list" id="track-list" role="radiogroup" aria-label="Track">
+            <button type="button" class="track-card is-selected" data-nav="track-0" data-track="solar-spillway" role="radio" aria-checked="true">
+              <svg class="track-map" viewBox="0 0 60 40" aria-hidden="true">
+                <path d="M8,31 C8,14 20,7 34,9 C48,11 53,19 48,27 C42,35 28,23 21,29 C15,34 8,35 8,31 Z"/>
+              </svg>
+              <span>
+                <span class="track-name">Solar Spillway</span>
+                <span class="track-trait">High-Speed Chute</span>
+              </span>
+              <span class="track-dist">6.4 KM</span>
+            </button>
+
+            <button type="button" class="track-card" data-nav="track-1" data-track="monolith-loop" role="radio" aria-checked="false">
+              <svg class="track-map" viewBox="0 0 60 40" aria-hidden="true">
+                <path d="M12,29 L12,12 C12,7 26,7 30,14 L36,24 C40,31 51,29 51,21 L51,12 C51,7 39,9 33,19 L25,31 C20,36 12,35 12,29 Z"/>
+              </svg>
+              <span>
+                <span class="track-name">Monolith Loop</span>
+                <span class="track-trait">Banked Hairpins</span>
+              </span>
+              <span class="track-dist">5.2 KM</span>
+            </button>
+
+            <button type="button" class="track-card" data-nav="track-2" data-track="salt-flats-9" role="radio" aria-checked="false">
+              <svg class="track-map" viewBox="0 0 60 40" aria-hidden="true">
+                <path d="M7,25 L23,9 L49,9 C55,9 54,19 47,21 L29,21 L44,31 L14,31 C7,31 5,27 7,25 Z"/>
+              </svg>
+              <span>
+                <span class="track-name">Salt Flats 9</span>
+                <span class="track-trait">Supersonic Straight</span>
+              </span>
+              <span class="track-dist">8.1 KM</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="deck-footer">
+        <div class="entry-craft-summary" aria-label="Active Craft Loadout">
+          <div class="summary-left">
+            <span class="summary-kicker">Active Chassis</span>
+            <span class="summary-name" id="entry-craft-name">Kestrel 07</span>
+          </div>
+          <div class="summary-stats">
+            <span class="summary-stat">TOP <strong id="entry-craft-speed">834</strong></span>
+            <span class="summary-stat">DRIFT <strong id="entry-craft-ctrl">84</strong></span>
+          </div>
+        </div>
+
+        <button type="button" class="action-btn primary" id="btn-start-race" data-nav="start-race">
+          <span>Start Race</span>
+          <span class="action-sub" id="start-race-sub">Solar Spillway</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Live Stage Telemetry Ground Anchor -->
+    <aside class="stage-anchor" aria-live="off">
+      <div class="anchor-track">
+        <span class="anchor-label" id="anchor-mode-label">Time Attack</span>
+        <span class="anchor-title" id="anchor-track-title">Solar Spillway</span>
+      </div>
+      <div class="anchor-speed">
+        <span class="anchor-speed-val" id="anchor-speed-val">792</span><span class="anchor-speed-unit">KM/H</span>
+      </div>
+    </aside>
+  </main>
+
+  <!-- VIEW 2: GARAGE / CRAFT TUNER -->
+  <section class="view-layer" id="view-garage" aria-label="Garage and Craft Tuner">
+    <section class="command-deck">
+      <div class="deck-stack">
+        <!-- 4 Chassis Selector -->
+        <div class="plate">
+          <div class="section-head">
+            <span class="section-label">Chassis Frame</span>
+            <span class="section-meta" id="garage-chassis-code">AG-07</span>
+          </div>
+          <div class="chassis-grid" id="chassis-grid" role="radiogroup" aria-label="Anti-gravity craft chassis">
+            <button type="button" class="chassis-card is-selected is-confirmed" data-nav="craft-0" data-craft="kestrel" role="radio" aria-checked="true">
+              <div class="chassis-top">
+                <svg class="chassis-svg" viewBox="0 0 40 24" aria-hidden="true">
+                  <polygon points="38,12 18,8 6,2 11,10 3,12 11,14 6,22 18,16"/>
+                </svg>
+                <span class="chassis-dot" aria-hidden="true"></span>
+              </div>
+              <span class="chassis-name">Kestrel 07</span>
+              <span class="chassis-role">Interceptor</span>
+            </button>
+
+            <button type="button" class="chassis-card" data-nav="craft-1" data-craft="valkyrie" role="radio" aria-checked="false">
+              <div class="chassis-top">
+                <svg class="chassis-svg" viewBox="0 0 40 24" aria-hidden="true">
+                  <polygon points="37,6 10,4 4,8 4,10 17,10 17,14 4,14 4,16 10,20 37,18 26,14 26,10"/>
+                </svg>
+                <span class="chassis-dot" aria-hidden="true"></span>
+              </div>
+              <span class="chassis-name">Valkyrie M4</span>
+              <span class="chassis-role">Speedster</span>
+            </button>
+
+            <button type="button" class="chassis-card" data-nav="craft-2" data-craft="scimitar" role="radio" aria-checked="false">
+              <div class="chassis-top">
+                <svg class="chassis-svg" viewBox="0 0 40 24" aria-hidden="true">
+                  <polygon points="37,10 14,5 4,7 7,13 18,13 12,21 24,18 32,14"/>
+                </svg>
+                <span class="chassis-dot" aria-hidden="true"></span>
+              </div>
+              <span class="chassis-name">Scimitar 9</span>
+              <span class="chassis-role">Drift Blade</span>
+            </button>
+
+            <button type="button" class="chassis-card" data-nav="craft-3" data-craft="aether" role="radio" aria-checked="false">
+              <div class="chassis-top">
+                <svg class="chassis-svg" viewBox="0 0 40 24" aria-hidden="true">
+                  <polygon points="39,12 24,7 9,7 4,3 8,12 4,21 9,17 24,17"/>
+                </svg>
+                <span class="chassis-dot" aria-hidden="true"></span>
+              </div>
+              <span class="chassis-name">Aether V2</span>
+              <span class="chassis-role">Laminar</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 3 Parameter Vernier Tuner -->
+        <div class="plate">
+          <div class="section-head">
+            <span class="section-label">Drive Calibration</span>
+            <span class="section-meta">Wind Tunnel</span>
+          </div>
+          <div class="tuner-list">
+            <div class="tuner-row" data-nav="tune-boost" data-param="boost">
+              <div class="tuner-head">
+                <span class="tuner-name">Boost</span>
+                <span class="tuner-val" id="val-boost">62</span>
+              </div>
+              <div class="vernier-track" data-slider="boost" role="slider" aria-label="Boost" aria-valuemin="0" aria-valuemax="100" aria-valuenow="62" tabindex="-1">
+                <div class="vernier-rail">
+                  <div class="vernier-fill" id="fill-boost" style="width: 62%"></div>
+                  <div class="vernier-ticks"></div>
+                </div>
+                <div class="vernier-thumb" id="thumb-boost" style="left: 62%"></div>
+              </div>
+              <div class="tuner-poles"><span>Cruise</span><span>Overdrive</span></div>
+            </div>
+
+            <div class="tuner-row" data-nav="tune-grip" data-param="grip">
+              <div class="tuner-head">
+                <span class="tuner-name">Drift Grip</span>
+                <span class="tuner-val" id="val-grip">68</span>
+              </div>
+              <div class="vernier-track" data-slider="grip" role="slider" aria-label="Drift Grip" aria-valuemin="0" aria-valuemax="100" aria-valuenow="68" tabindex="-1">
+                <div class="vernier-rail">
+                  <div class="vernier-fill" id="fill-grip" style="width: 68%"></div>
+                  <div class="vernier-ticks"></div>
+                </div>
+                <div class="vernier-thumb" id="thumb-grip" style="left: 68%"></div>
+              </div>
+              <div class="tuner-poles"><span>Loose Slip</span><span>Mag Lock</span></div>
+            </div>
+
+            <div class="tuner-row" data-nav="tune-aero" data-param="aero">
+              <div class="tuner-head">
+                <span class="tuner-name">Aero Balance</span>
+                <span class="tuner-val" id="val-aero">48</span>
+              </div>
+              <div class="vernier-track" data-slider="aero" role="slider" aria-label="Aero Balance" aria-valuemin="0" aria-valuemax="100" aria-valuenow="48" tabindex="-1">
+                <div class="vernier-rail">
+                  <div class="vernier-fill" id="fill-aero" style="width: 48%"></div>
+                  <div class="vernier-ticks"></div>
+                </div>
+                <div class="vernier-thumb" id="thumb-aero" style="left: 48%"></div>
+              </div>
+              <div class="tuner-poles"><span>Nose Cut</span><span>Rear Wing</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="deck-footer">
+        <div class="garage-actions">
+          <button type="button" class="action-btn secondary" id="btn-test-rev" data-nav="test-rev">Test Rev</button>
+          <button type="button" class="action-btn primary" id="btn-confirm-build" data-nav="confirm-build">Confirm Build</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Live Performance Readout Dock -->
+    <aside class="perf-dock" aria-label="Craft Performance Telemetry">
+      <div class="perf-header">
+        <span class="perf-craft-title" id="perf-craft-title">Kestrel 07</span>
+        <span class="perf-status is-locked" id="perf-status">Active Race Build</span>
+      </div>
+      <div class="perf-grid">
+        <div class="perf-metric">
+          <div class="perf-label-row">
+            <span class="perf-label">Top Speed</span>
+            <span class="perf-delta zero" id="delta-speed">0</span>
+          </div>
+          <div class="perf-value"><span id="stat-speed">834</span><span class="perf-unit">KM/H</span></div>
+          <div class="perf-bar">
+            <div class="perf-bar-fill" id="bar-speed" style="width: 76%"></div>
+            <div class="perf-bar-ref" id="ref-speed" style="left: 76%"></div>
+          </div>
+        </div>
+
+        <div class="perf-metric">
+          <div class="perf-label-row">
+            <span class="perf-label">Drift Control</span>
+            <span class="perf-delta zero" id="delta-ctrl">0</span>
+          </div>
+          <div class="perf-value"><span id="stat-ctrl">84</span><span class="perf-unit">IDX</span></div>
+          <div class="perf-bar">
+            <div class="perf-bar-fill" id="bar-ctrl" style="width: 84%"></div>
+            <div class="perf-bar-ref" id="ref-ctrl" style="left: 84%"></div>
+          </div>
+        </div>
+
+        <div class="perf-metric">
+          <div class="perf-label-row">
+            <span class="perf-label">Acceleration</span>
+            <span class="perf-delta zero" id="delta-accel">0</span>
+          </div>
+          <div class="perf-value"><span id="stat-accel">2.46</span><span class="perf-unit">S</span></div>
+          <div class="perf-bar">
+            <div class="perf-bar-fill" id="bar-accel" style="width: 81%"></div>
+            <div class="perf-bar-ref" id="ref-accel" style="left: 81%"></div>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </section>
+
+  <!-- RACE LAUNCH / LIVE RUN OVERLAY -->
+  <section class="race-overlay" id="race-overlay" aria-label="Race Launch">
+    <div class="race-top">
+      <button type="button" class="race-back-btn" id="btn-race-back">
+        <span aria-hidden="true">&#8592;</span> Return to Entry
+      </button>
+      <div class="race-header-readout">
+        <div class="race-meta-block">
+          <span class="race-meta-k" id="race-hud-mode">Time Attack</span>
+          <span class="race-meta-v" id="race-hud-track">Solar Spillway</span>
+        </div>
+        <div class="race-meta-block">
+          <span class="race-meta-k">Craft</span>
+          <span class="race-meta-v" id="race-hud-craft">Kestrel 07</span>
+        </div>
+        <div class="race-meta-block">
+          <span class="race-meta-k">Clock</span>
+          <span class="race-meta-v" id="race-hud-clock">00:00.00</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="race-countdown" id="race-countdown">
+      <div class="gantry-lights">
+        <div class="gantry-lamp" id="lamp-1"></div>
+        <div class="gantry-lamp" id="lamp-2"></div>
+        <div class="gantry-lamp" id="lamp-3"></div>
+      </div>
+      <div class="countdown-word" id="countdown-word">MAG CLAMP</div>
+    </div>
+
+    <div class="race-hud-bottom">
+      <div class="race-speedo">
+        <div class="race-speed-num" id="race-speed-num">000</div>
+        <div class="race-speed-sub">
+          <span>KM/H</span>
+          <span id="race-steer-label">APEX LOCK</span>
+        </div>
+      </div>
+      <div class="race-drift-meter">
+        <div class="race-drift-val" id="race-drift-val">0.0&deg;</div>
+        <div class="race-drift-label" id="race-drift-label">SLIP ANGLE</div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================================
+     DATA DEFINITIONS: TRACKS, MODES, CHASSIS
+     ========================================================================= */
+  const MODES = {
+    'time-attack': {
+      id: 'time-attack',
+      name: 'Time Attack',
+      tag: 'Solo Apex',
+      rule: 'Pace against holographic apex split lines across three laps.'
+    },
+    'drift-chain': {
+      id: 'drift-chain',
+      name: 'Drift Chain',
+      tag: 'Slip Multiplier',
+      rule: 'Hold continuous lateral slip angles through linked corners to build charge.'
+    },
+    'elimination': {
+      id: 'elimination',
+      name: 'Elimination',
+      tag: 'Last Cut Out',
+      rule: 'Outrun rival interceptors as the trailing craft drops every twenty seconds.'
+    }
+  };
+
+  const TRACKS = {
+    'solar-spillway': {
+      id: 'solar-spillway',
+      name: 'Solar Spillway',
+      envTag: 'Thermal Basin',
+      dist: '6.4 KM',
+      skyTop: '#C9D8E4',
+      skyMid: '#E6ECEF',
+      skyHorizon: '#F7EFE2',
+      groundNear: '#DCE1E3',
+      groundFar: '#ECE6DA',
+      deckBase: '#D5DADE',
+      deckAlt: '#CBD2D8',
+      railColor: '#25313D',
+      stripeColor: '#DF2B1E',
+      pylonStyle: 'solar',
+      curveFreq: 0.42,
+      curveAmp: 0.72,
+      hillAmp: 0.45,
+      sunX: 0.72,
+      sunY: 0.24
+    },
+    'monolith-loop': {
+      id: 'monolith-loop',
+      name: 'Monolith Loop',
+      envTag: 'Alpine Viaduct',
+      dist: '5.2 KM',
+      skyTop: '#8EB0CE',
+      skyMid: '#C7DAE8',
+      skyHorizon: '#E7EEF3',
+      groundNear: '#B8C5D0',
+      groundFar: '#D4DFE8',
+      deckBase: '#3A4652',
+      deckAlt: '#313C47',
+      railColor: '#E8EEF2',
+      stripeColor: '#145CC8',
+      pylonStyle: 'monolith',
+      curveFreq: 0.68,
+      curveAmp: 1.05,
+      hillAmp: 0.75,
+      sunX: 0.62,
+      sunY: 0.20
+    },
+    'salt-flats-9': {
+      id: 'salt-flats-9',
+      name: 'Salt Flats 9',
+      envTag: 'Alkaline Basin',
+      dist: '8.1 KM',
+      skyTop: '#4A7AB3',
+      skyMid: '#A9CBE2',
+      skyHorizon: '#F2F7F9',
+      groundNear: '#E7F0F4',
+      groundFar: '#F3F8FA',
+      deckBase: '#E1EBEF',
+      deckAlt: '#D4E2E8',
+      railColor: '#1A2734',
+      stripeColor: '#DF2B1E',
+      pylonStyle: 'salt',
+      curveFreq: 0.28,
+      curveAmp: 0.48,
+      hillAmp: 0.14,
+      sunX: 0.78,
+      sunY: 0.28
+    }
+  };
+
+  const CRAFTS = {
+    kestrel: {
+      id: 'kestrel',
+      name: 'Kestrel 07',
+      code: 'AG-07',
+      role: 'Interceptor',
+      baseSpeed: 64,
+      baseControl: 70,
+      baseAccel: 66,
+      defaultTune: { boost: 60, grip: 66, aero: 48 },
+      hullMain: '#F5F7F9',
+      hullDark: '#26323E',
+      livery: '#DF2B1E',
+      canopy: '#152331'
+    },
+    valkyrie: {
+      id: 'valkyrie',
+      name: 'Valkyrie M4',
+      code: 'AG-M4',
+      role: 'Speedster',
+      baseSpeed: 76,
+      baseControl: 50,
+      baseAccel: 62,
+      defaultTune: { boost: 74, grip: 46, aero: 34 },
+      hullMain: '#EAEFF2',
+      hullDark: '#1E2833',
+      livery: '#145CC8',
+      canopy: '#111F2E'
+    },
+    scimitar: {
+      id: 'scimitar',
+      name: 'Scimitar 9',
+      code: 'AG-09',
+      role: 'Drift Blade',
+      baseSpeed: 58,
+      baseControl: 78,
+      baseAccel: 64,
+      defaultTune: { boost: 52, grip: 76, aero: 66 },
+      hullMain: '#F1F3F4',
+      hullDark: '#2A3138',
+      livery: '#E04318',
+      canopy: '#14202B'
+    },
+    aether: {
+      id: 'aether',
+      name: 'Aether V2',
+      code: 'AG-V2',
+      role: 'Laminar',
+      baseSpeed: 68,
+      baseControl: 62,
+      baseAccel: 76,
+      defaultTune: { boost: 70, grip: 58, aero: 54 },
+      hullMain: '#F7F9FA',
+      hullDark: '#202D3A',
+      livery: '#0F6B94',
+      canopy: '#10212F'
+    }
+  };
+
+  /* =========================================================================
+     COUPLED APPLICATION STATE
+     ========================================================================= */
+  const tunesByCraft = {};
+  Object.keys(CRAFTS).forEach((key) => {
+    tunesByCraft[key] = { ...CRAFTS[key].defaultTune };
+  });
+
+  const state = {
+    view: 'entry', // 'entry' | 'garage'
+    mode: 'time-attack',
+    track: 'solar-spillway',
+    previewCraft: 'kestrel',
+    confirmedCraft: 'kestrel',
+    confirmedTune: { ...CRAFTS.kestrel.defaultTune },
+
+    // Focus tracking per view
+    focusEntry: 'start-race',
+    focusGarage: 'craft-0',
+
+    // Stage animation blend (0 = entry track, 1 = garage wind tunnel)
+    garageBlend: 0,
+    garageTarget: 0,
+
+    // Wind-tunnel interactive orbit
+    orbitYaw: -0.62,
+    orbitPitch: 0.26,
+    orbitTargetYaw: -0.62,
+    orbitTargetPitch: 0.26,
+    isDraggingCanvas: false,
+    isHoveringCraft: false,
+    craftHitBounds: { cx: 0, cy: 0, rx: 0, ry: 0, minX: 0, minY: 0, maxX: 0, maxY: 0 },
+    dragStartX: 0,
+    dragStartY: 0,
+    dragBaseYaw: -0.62,
+    dragBasePitch: 0.26,
+
+    // Test rev kinetics
+    revIntensity: 0,
+    revTimer: 0,
+    turntablePulse: 0,
+
+    // Race launch / live run state
+    inRace: false,
+    racePhase: 'idle', // 'idle' | 'countdown' | 'running'
+    raceTime: 0,
+    raceSpeed: 0,
+    raceSteer: 0,
+    raceLane: 0,
+    raceSlip: 0,
+    steerKeys: { left: false, right: false, boost: false },
+
+    // Track flight simulation
+    trackDist: 0,
+    craftBank: 0,
+    craftYaw: 0,
+    craftX: 0,
+    displayedEntrySpeed: 792
+  };
+
+  /* =========================================================================
+     PERFORMANCE MODEL
+     ========================================================================= */
+  function clamp(v, min, max) {
+    return Math.max(min, Math.min(max, v));
+  }
+
+  function lerp(a, b, t) {
+    return a + (b - a) * t;
+  }
+
+  function computeMetrics(craftId, tune) {
+    const c = CRAFTS[craftId];
+    const b = tune.boost - 50;
+    const g = tune.grip - 50;
+    const a = tune.aero - 50;
+
+    const speedScore = clamp(Math.round(c.baseSpeed + b * 0.24 - a * 0.22 - g * 0.06), 18, 100);
+    const ctrlScore = clamp(Math.round(c.baseControl + g * 0.34 + a * 0.20 - b * 0.08), 18, 100);
+    const accelScore = clamp(Math.round(c.baseAccel + b * 0.30 + g * 0.14 - a * 0.05), 18, 100);
+
+    const topKmh = Math.round(610 + speedScore * 3.35);
+    const accelSec = Number((4.42 - accelScore * 0.024).toFixed(2));
+
+    return { speedScore, ctrlScore, accelScore, topKmh, accelSec };
+  }
+
+  function isCurrentBuildConfirmed() {
+    if (state.previewCraft !== state.confirmedCraft) return false;
+    const t = tunesByCraft[state.previewCraft];
+    return t.boost === state.confirmedTune.boost &&
+           t.grip === state.confirmedTune.grip &&
+           t.aero === state.confirmedTune.aero;
+  }
+
+  /* =========================================================================
+     DOM REFERENCES
+     ========================================================================= */
+  const appEl = document.getElementById('app');
+  const canvas = document.getElementById('stage-canvas');
+  const ctx = canvas.getContext('2d');
+
+  const topRail = document.getElementById('top-rail');
+  const tabEntry = document.getElementById('tab-entry');
+  const tabGarage = document.getElementById('tab-garage');
+  const viewEntry = document.getElementById('view-entry');
+  const viewGarage = document.getElementById('view-garage');
+  const confirmFlash = document.getElementById('confirm-flash');
+
+  // Entry DOM
+  const modeButtons = Array.from(document.querySelectorAll('.mode-btn'));
+  const trackCards = Array.from(document.querySelectorAll('.track-card'));
+  const modeTagEl = document.getElementById('mode-tag');
+  const modeRuleEl = document.getElementById('mode-rule');
+  const trackEnvTagEl = document.getElementById('track-env-tag');
+  const entryCraftNameEl = document.getElementById('entry-craft-name');
+  const entryCraftSpeedEl = document.getElementById('entry-craft-speed');
+  const entryCraftCtrlEl = document.getElementById('entry-craft-ctrl');
+  const btnStartRace = document.getElementById('btn-start-race');
+  const startRaceSub = document.getElementById('start-race-sub');
+  const anchorModeLabel = document.getElementById('anchor-mode-label');
+  const anchorTrackTitle = document.getElementById('anchor-track-title');
+  const anchorSpeedVal = document.getElementById('anchor-speed-val');
+
+  // Garage DOM
+  const chassisCards = Array.from(document.querySelectorAll('.chassis-card'));
+  const garageChassisCode = document.getElementById('garage-chassis-code');
+  const tunerRows = Array.from(document.querySelectorAll('.tuner-row'));
+  const sliderTracks = Array.from(document.querySelectorAll('.vernier-track'));
+  const btnTestRev = document.getElementById('btn-test-rev');
+  const btnConfirmBuild = document.getElementById('btn-confirm-build');
+  const perfCraftTitle = document.getElementById('perf-craft-title');
+  const perfStatus = document.getElementById('perf-status');
+  const statSpeed = document.getElementById('stat-speed');
+  const statCtrl = document.getElementById('stat-ctrl');
+  const statAccel = document.getElementById('stat-accel');
+  const barSpeed = document.getElementById('bar-speed');
+  const barCtrl = document.getElementById('bar-ctrl');
+  const barAccel = document.getElementById('bar-accel');
+  const refSpeed = document.getElementById('ref-speed');
+  const refCtrl = document.getElementById('ref-ctrl');
+  const refAccel = document.getElementById('ref-accel');
+  const deltaSpeed = document.getElementById('delta-speed');
+  const deltaCtrl = document.getElementById('delta-ctrl');
+  const deltaAccel = document.getElementById('delta-accel');
+
+  // Race Overlay DOM
+  const raceOverlay = document.getElementById('race-overlay');
+  const btnRaceBack = document.getElementById('btn-race-back');
+  const raceHudMode = document.getElementById('race-hud-mode');
+  const raceHudTrack = document.getElementById('race-hud-track');
+  const raceHudCraft = document.getElementById('race-hud-craft');
+  const raceHudClock = document.getElementById('race-hud-clock');
+  const raceCountdown = document.getElementById('race-countdown');
+  const countdownWord = document.getElementById('countdown-word');
+  const lamp1 = document.getElementById('lamp-1');
+  const lamp2 = document.getElementById('lamp-2');
+  const lamp3 = document.getElementById('lamp-3');
+  const raceSpeedNum = document.getElementById('race-speed-num');
+  const raceSteerLabel = document.getElementById('race-steer-label');
+  const raceDriftVal = document.getElementById('race-drift-val');
+  const raceDriftLabel = document.getElementById('race-drift-label');
+
+  let flashTimeout = null;
+
+  /* =========================================================================
+     UI SYNCHRONIZATION & FEEDBACK
+     ========================================================================= */
+  function triggerStageImpulse() {
+    appEl.classList.remove('impulse');
+    void appEl.offsetWidth;
+    appEl.classList.add('impulse');
+  }
+
+  function showConfirmFlash(text) {
+    confirmFlash.textContent = text;
+    confirmFlash.classList.add('show');
+    if (flashTimeout) clearTimeout(flashTimeout);
+    flashTimeout = setTimeout(() => {
+      confirmFlash.classList.remove('show');
+    }, 1500);
+  }
+
+  function formatDelta(el, diff, suffix, invertBetter) {
+    if (Math.abs(diff) < 0.005) {
+      el.textContent = '0';
+      el.className = 'perf-delta zero';
+      return;
+    }
+    const isGood = invertBetter ? diff < 0 : diff > 0;
+    const sign = diff > 0 ? '+' : '';
+    const formatted = Number.isInteger(diff) ? `${sign}${diff}${suffix}` : `${sign}${diff.toFixed(2)}${suffix}`;
+    el.textContent = formatted;
+    el.className = `perf-delta ${isGood ? 'pos' : 'neg'}`;
+  }
+
+  function syncRevTelemetry() {
+    const confirmedMetrics = computeMetrics(state.confirmedCraft, state.confirmedTune);
+    const tune = tunesByCraft[state.previewCraft];
+    const liveMetrics = computeMetrics(state.previewCraft, tune);
+    const revBoostVis = state.revIntensity > 0.02 ? Math.round(state.revIntensity * 14) : 0;
+
+    statSpeed.textContent = String(liveMetrics.topKmh + Math.round(state.revIntensity * 48));
+    statCtrl.textContent = String(liveMetrics.ctrlScore);
+    statAccel.textContent = Math.max(1.65, liveMetrics.accelSec - state.revIntensity * 0.22).toFixed(2);
+
+    barSpeed.style.width = `${clamp(liveMetrics.speedScore + revBoostVis, 0, 100)}%`;
+    barCtrl.style.width = `${liveMetrics.ctrlScore}%`;
+    barAccel.style.width = `${clamp(liveMetrics.accelScore + revBoostVis, 0, 100)}%`;
+
+    barSpeed.classList.toggle('surge', state.revIntensity > 0.08);
+    barAccel.classList.toggle('surge', state.revIntensity > 0.08);
+
+    refSpeed.style.left = `${confirmedMetrics.speedScore}%`;
+    refCtrl.style.left = `${confirmedMetrics.ctrlScore}%`;
+    refAccel.style.left = `${confirmedMetrics.accelScore}%`;
+
+    formatDelta(deltaSpeed, liveMetrics.topKmh - confirmedMetrics.topKmh, '', false);
+    formatDelta(deltaCtrl, liveMetrics.ctrlScore - confirmedMetrics.ctrlScore, '', false);
+    formatDelta(deltaAccel, Number((liveMetrics.accelSec - confirmedMetrics.accelSec).toFixed(2)), 's', true);
+
+    const locked = isCurrentBuildConfirmed();
+    if (state.revIntensity > 0.06) {
+      perfStatus.textContent = 'Turbine Full Surge';
+      perfStatus.className = 'perf-status is-revving';
+    } else if (locked) {
+      perfStatus.textContent = 'Active Race Build';
+      perfStatus.className = 'perf-status is-locked';
+    } else {
+      perfStatus.textContent = 'Unsaved Calibration';
+      perfStatus.className = 'perf-status';
+    }
+
+    btnTestRev.classList.toggle('revving', state.revIntensity > 0.06);
+    btnConfirmBuild.textContent = 'Confirm Build';
+    btnConfirmBuild.style.opacity = locked ? '0.88' : '1';
+  }
+
+  function syncUI() {
+    // View tabs & layers
+    const isGarage = state.view === 'garage';
+    tabEntry.classList.toggle('active', !isGarage);
+    tabEntry.setAttribute('aria-selected', String(!isGarage));
+    tabGarage.classList.toggle('active', isGarage);
+    tabGarage.setAttribute('aria-selected', String(isGarage));
+
+    viewEntry.classList.toggle('active', !isGarage && !state.inRace);
+    viewGarage.classList.toggle('active', isGarage && !state.inRace);
+    topRail.classList.toggle('hidden-for-race', state.inRace);
+    raceOverlay.classList.toggle('active', state.inRace);
+
+    canvas.classList.toggle('orbitable', isGarage && !state.inRace && state.isHoveringCraft && !state.isDraggingCanvas);
+    canvas.classList.toggle('orbiting', isGarage && !state.inRace && state.isDraggingCanvas);
+
+    // Mode sync
+    const modeObj = MODES[state.mode];
+    modeTagEl.textContent = modeObj.tag;
+    modeRuleEl.textContent = modeObj.rule;
+    anchorModeLabel.textContent = modeObj.name;
+    modeButtons.forEach((btn) => {
+      const sel = btn.dataset.mode === state.mode;
+      btn.classList.toggle('is-selected', sel);
+      btn.setAttribute('aria-checked', String(sel));
+    });
+
+    // Track sync
+    const trackObj = TRACKS[state.track];
+    trackEnvTagEl.textContent = trackObj.envTag;
+    startRaceSub.textContent = trackObj.name;
+    anchorTrackTitle.textContent = trackObj.name;
+    trackCards.forEach((card) => {
+      const sel = card.dataset.track === state.track;
+      card.classList.toggle('is-selected', sel);
+      card.setAttribute('aria-checked', String(sel));
+    });
+
+    // Confirmed build summary on Entry
+    const confirmedCraftObj = CRAFTS[state.confirmedCraft];
+    const confirmedMetrics = computeMetrics(state.confirmedCraft, state.confirmedTune);
+    entryCraftNameEl.textContent = confirmedCraftObj.name;
+    entryCraftSpeedEl.textContent = String(confirmedMetrics.topKmh);
+    entryCraftCtrlEl.textContent = String(confirmedMetrics.ctrlScore);
+
+    // Garage chassis cards
+    const previewCraftObj = CRAFTS[state.previewCraft];
+    garageChassisCode.textContent = previewCraftObj.code;
+    perfCraftTitle.textContent = previewCraftObj.name;
+
+    chassisCards.forEach((card) => {
+      const sel = card.dataset.craft === state.previewCraft;
+      const conf = card.dataset.craft === state.confirmedCraft;
+      card.classList.toggle('is-selected', sel);
+      card.classList.toggle('is-confirmed', conf);
+      card.setAttribute('aria-checked', String(sel));
+    });
+
+    // Garage sliders
+    const tune = tunesByCraft[state.previewCraft];
+    ['boost', 'grip', 'aero'].forEach((param) => {
+      const val = tune[param];
+      document.getElementById(`val-${param}`).textContent = String(val);
+      document.getElementById(`fill-${param}`).style.width = `${val}%`;
+      document.getElementById(`thumb-${param}`).style.left = `${val}%`;
+      const sliderEl = document.querySelector(`[data-slider="${param}"]`);
+      if (sliderEl) sliderEl.setAttribute('aria-valuenow', String(val));
+    });
+
+    syncRevTelemetry();
+    syncFocusVisuals();
+  }
+
+  function syncFocusVisuals() {
+    document.querySelectorAll('[data-nav]').forEach((el) => {
+      const targetFocus = state.view === 'entry' ? state.focusEntry : state.focusGarage;
+      const inActiveView = el.closest('.view-layer')?.id === (state.view === 'entry' ? 'view-entry' : 'view-garage');
+      el.classList.toggle('is-focused', Boolean(inActiveView && !state.inRace && el.dataset.nav === targetFocus));
+    });
+  }
+
+  /* =========================================================================
+     ACTIONS
+     ========================================================================= */
+  let activeSlider = null;
+  let activeSliderPointerId = null;
+  let activeCanvasPointerId = null;
+
+  function cancelActivePointerDrags() {
+    if (activeSlider && activeSliderPointerId !== null) {
+      try {
+        if (activeSlider.hasPointerCapture(activeSliderPointerId)) {
+          activeSlider.releasePointerCapture(activeSliderPointerId);
+        }
+      } catch (_) {}
+    }
+    activeSlider = null;
+    activeSliderPointerId = null;
+
+    if (state.isDraggingCanvas && activeCanvasPointerId !== null) {
+      try {
+        if (canvas.hasPointerCapture(activeCanvasPointerId)) {
+          canvas.releasePointerCapture(activeCanvasPointerId);
+        }
+      } catch (_) {}
+    }
+    activeCanvasPointerId = null;
+    state.isDraggingCanvas = false;
+    state.isHoveringCraft = false;
+    canvas.classList.remove('orbiting', 'orbitable');
+  }
+
+  function clearStaleTabFocus() {
+    if (document.activeElement && document.activeElement.classList.contains('view-tab')) {
+      document.activeElement.blur();
+    }
+  }
+
+  function setView(viewName) {
+    if (state.inRace) return;
+    if (state.view === viewName) return;
+    cancelActivePointerDrags();
+    clearStaleTabFocus();
+    state.view = viewName;
+    state.garageTarget = viewName === 'garage' ? 1 : 0;
+    if (viewName === 'garage') {
+      state.orbitTargetYaw = -0.62;
+      state.orbitTargetPitch = 0.26;
+    } else {
+      state.revTimer = 0;
+      state.revIntensity = 0;
+    }
+    syncUI();
+  }
+
+  function selectMode(modeId) {
+    if (!MODES[modeId]) return;
+    state.mode = modeId;
+    syncUI();
+  }
+
+  function selectTrack(trackId) {
+    if (!TRACKS[trackId]) return;
+    state.track = trackId;
+    syncUI();
+  }
+
+  function selectCraft(craftId) {
+    if (!CRAFTS[craftId]) return;
+    state.previewCraft = craftId;
+    state.turntablePulse = 1;
+    state.orbitTargetYaw = -0.62;
+    state.orbitTargetPitch = 0.26;
+    syncUI();
+  }
+
+  function setTuneParam(param, value) {
+    const clamped = clamp(Math.round(value), 0, 100);
+    tunesByCraft[state.previewCraft][param] = clamped;
+    syncUI();
+  }
+
+  function triggerTestRev() {
+    state.revTimer = 1.65;
+    state.revIntensity = 1.0;
+    triggerStageImpulse();
+    syncRevTelemetry();
+  }
+
+  function confirmBuild() {
+    state.confirmedCraft = state.previewCraft;
+    state.confirmedTune = { ...tunesByCraft[state.previewCraft] };
+    state.turntablePulse = 1.2;
+    triggerStageImpulse();
+    showConfirmFlash(`${CRAFTS[state.confirmedCraft].name} Locked for Race Grid`);
+    syncUI();
+  }
+
+  function startRace() {
+    if (state.inRace) return;
+    cancelActivePointerDrags();
+    clearStaleTabFocus();
+    state.inRace = true;
+    state.racePhase = 'countdown';
+    state.raceTime = 0;
+    state.raceSpeed = 0;
+    state.raceLane = 0;
+    state.raceSteer = 0;
+    state.raceSlip = 0;
+    state.craftX = 0;
+    state.craftBank = 0;
+    state.craftYaw = 0;
+    state.steerKeys.left = false;
+    state.steerKeys.right = false;
+    state.steerKeys.boost = false;
+    state.revTimer = 0;
+    state.revIntensity = 0;
+    state.garageTarget = 0;
+    state.view = 'entry';
+
+    raceHudMode.textContent = MODES[state.mode].name;
+    raceHudTrack.textContent = TRACKS[state.track].name;
+    raceHudCraft.textContent = CRAFTS[state.confirmedCraft].name;
+    raceHudClock.textContent = '00:00.00';
+    lamp1.className = 'gantry-lamp';
+    lamp2.className = 'gantry-lamp';
+    lamp3.className = 'gantry-lamp';
+    countdownWord.textContent = 'MAG CLAMP';
+    raceSpeedNum.textContent = '000';
+    raceSteerLabel.textContent = 'GRID CLAMP';
+    raceDriftVal.textContent = '0.0\u00B0';
+    raceDriftLabel.textContent = 'SLIP ANGLE';
+    raceCountdown.classList.remove('gone');
+
+    triggerStageImpulse();
+    syncUI();
+  }
+
+  function exitRace() {
+    if (!state.inRace) return;
+    state.inRace = false;
+    state.racePhase = 'idle';
+    state.steerKeys.left = false;
+    state.steerKeys.right = false;
+    state.steerKeys.boost = false;
+    raceCountdown.classList.remove('gone');
+    syncUI();
+  }
+
+  /* =========================================================================
+     MOUSE & POINTER BINDINGS (WITH HOVER-TO-FOCUS SYNC)
+     ========================================================================= */
+  tabEntry.addEventListener('click', () => setView('entry'));
+  tabGarage.addEventListener('click', () => setView('garage'));
+
+  modeButtons.forEach((btn) => {
+    btn.addEventListener('mouseenter', () => {
+      state.focusEntry = btn.dataset.nav;
+      syncFocusVisuals();
+    });
+    btn.addEventListener('click', () => {
+      state.focusEntry = btn.dataset.nav;
+      selectMode(btn.dataset.mode);
+    });
+  });
+
+  trackCards.forEach((card) => {
+    card.addEventListener('mouseenter', () => {
+      state.focusEntry = card.dataset.nav;
+      syncFocusVisuals();
+    });
+    card.addEventListener('click', () => {
+      state.focusEntry = card.dataset.nav;
+      selectTrack(card.dataset.track);
+    });
+  });
+
+  btnStartRace.addEventListener('mouseenter', () => {
+    state.focusEntry = 'start-race';
+    syncFocusVisuals();
+  });
+  btnStartRace.addEventListener('click', () => {
+    state.focusEntry = 'start-race';
+    startRace();
+  });
+
+  chassisCards.forEach((card) => {
+    card.addEventListener('mouseenter', () => {
+      state.focusGarage = card.dataset.nav;
+      syncFocusVisuals();
+    });
+    card.addEventListener('click', () => {
+      state.focusGarage = card.dataset.nav;
+      selectCraft(card.dataset.craft);
+    });
+  });
+
+  tunerRows.forEach((row) => {
+    row.addEventListener('mouseenter', () => {
+      state.focusGarage = row.dataset.nav;
+      syncFocusVisuals();
+    });
+  });
+
+  // Direct manipulation Vernier slider dragging
+  function updateSliderFromPointer(trackEl, clientX) {
+    const rect = trackEl.getBoundingClientRect();
+    if (rect.width <= 0) return;
+    const ratio = clamp((clientX - rect.left) / rect.width, 0, 1);
+    const param = trackEl.dataset.slider;
+    setTuneParam(param, Math.round(ratio * 100));
+  }
+
+  sliderTracks.forEach((trackEl) => {
+    trackEl.addEventListener('pointerdown', (e) => {
+      if (state.view !== 'garage' || state.inRace) return;
+      e.preventDefault();
+      activeSlider = trackEl;
+      activeSliderPointerId = e.pointerId;
+      const row = trackEl.closest('.tuner-row');
+      if (row) {
+        state.focusGarage = row.dataset.nav;
+        syncFocusVisuals();
+      }
+      try { trackEl.setPointerCapture(e.pointerId); } catch (_) {}
+      updateSliderFromPointer(trackEl, e.clientX);
+    });
+  });
+
+  window.addEventListener('pointermove', (e) => {
+    if (activeSlider) {
+      if (state.view !== 'garage' || state.inRace) {
+        cancelActivePointerDrags();
+        return;
+      }
+      updateSliderFromPointer(activeSlider, e.clientX);
+    }
+  });
+
+  const endSliderDrag = () => {
+    if (activeSlider && activeSliderPointerId !== null) {
+      try {
+        if (activeSlider.hasPointerCapture(activeSliderPointerId)) {
+          activeSlider.releasePointerCapture(activeSliderPointerId);
+        }
+      } catch (_) {}
+    }
+    activeSlider = null;
+    activeSliderPointerId = null;
+  };
+  window.addEventListener('pointerup', endSliderDrag);
+  window.addEventListener('pointercancel', endSliderDrag);
+
+  btnTestRev.addEventListener('mouseenter', () => {
+    state.focusGarage = 'test-rev';
+    syncFocusVisuals();
+  });
+  btnTestRev.addEventListener('click', () => {
+    state.focusGarage = 'test-rev';
+    triggerTestRev();
+  });
+
+  btnConfirmBuild.addEventListener('mouseenter', () => {
+    state.focusGarage = 'confirm-build';
+    syncFocusVisuals();
+  });
+  btnConfirmBuild.addEventListener('click', () => {
+    state.focusGarage = 'confirm-build';
+    confirmBuild();
+  });
+
+  btnRaceBack.addEventListener('click', exitRace);
+
+  // Direct Canvas Orbit in Garage (with exact projected craft + turntable bounds)
+  function isInsideCraftBounds(clientX, clientY) {
+    const b = state.craftHitBounds;
+    const inProjBox = b.maxX > b.minX && b.maxY > b.minY &&
+      clientX >= b.minX - 14 && clientX <= b.maxX + 14 &&
+      clientY >= b.minY - 14 && clientY <= b.maxY + 14;
+    if (inProjBox) return true;
+    if (b.rx <= 0 || b.ry <= 0) return false;
+    const nx = (clientX - b.cx) / b.rx;
+    const ny = (clientY - b.cy) / b.ry;
+    return nx * nx + ny * ny <= 1;
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    if (state.view !== 'garage' || state.inRace) return;
+    if (!isInsideCraftBounds(e.clientX, e.clientY)) return;
+    state.isDraggingCanvas = true;
+    activeCanvasPointerId = e.pointerId;
+    state.dragStartX = e.clientX;
+    state.dragStartY = e.clientY;
+    state.dragBaseYaw = state.orbitTargetYaw;
+    state.dragBasePitch = state.orbitTargetPitch;
+    try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+    canvas.classList.add('orbiting');
+    canvas.classList.remove('orbitable');
+  });
+
+  window.addEventListener('pointermove', (e) => {
+    if (state.isDraggingCanvas) {
+      if (state.view !== 'garage' || state.inRace) {
+        cancelActivePointerDrags();
+        return;
+      }
+      const dx = e.clientX - state.dragStartX;
+      const dy = e.clientY - state.dragStartY;
+      state.orbitTargetYaw = state.dragBaseYaw + dx * 0.009;
+      state.orbitTargetPitch = clamp(state.dragBasePitch + dy * 0.005, 0.10, 0.72);
+      return;
+    }
+    if (state.view === 'garage' && !state.inRace) {
+      const overCanvas = e.target === canvas;
+      const hit = overCanvas && isInsideCraftBounds(e.clientX, e.clientY);
+      if (hit !== state.isHoveringCraft) {
+        state.isHoveringCraft = hit;
+        canvas.classList.toggle('orbitable', hit);
+      }
+    }
+  });
+
+  const endCanvasOrbit = (e) => {
+    if (!state.isDraggingCanvas) return;
+    state.isDraggingCanvas = false;
+    if (e) {
+      try {
+        if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
+      } catch (_) {}
+    }
+    activeCanvasPointerId = null;
+    syncUI();
+  };
+  window.addEventListener('pointerup', endCanvasOrbit);
+  window.addEventListener('pointercancel', endCanvasOrbit);
+  window.addEventListener('blur', () => {
+    cancelActivePointerDrags();
+    state.steerKeys.left = false;
+    state.steerKeys.right = false;
+    state.steerKeys.boost = false;
+  });
+
+  /* =========================================================================
+     KEYBOARD NAVIGATION (W/S, ARROWS, A/D, ENTER, ESC, TAB)
+     ========================================================================= */
+  const MODE_NAV_IDS = ['mode-0', 'mode-1', 'mode-2'];
+  const MODE_KEYS = ['time-attack', 'drift-chain', 'elimination'];
+  const TRACK_NAV_IDS = ['track-0', 'track-1', 'track-2'];
+  const TRACK_KEYS = ['solar-spillway', 'monolith-loop', 'salt-flats-9'];
+  const CRAFT_NAV_IDS = ['craft-0', 'craft-1', 'craft-2', 'craft-3'];
+  const CRAFT_KEYS = ['kestrel', 'valkyrie', 'scimitar', 'aether'];
+  const TUNE_NAV_IDS = ['tune-boost', 'tune-grip', 'tune-aero'];
+  const TUNE_KEYS = ['boost', 'grip', 'aero'];
+
+  function handleEntryKey(key, code) {
+    const cur = state.focusEntry;
+    const isUp = key === 'ArrowUp' || code === 'KeyW';
+    const isDown = key === 'ArrowDown' || code === 'KeyS';
+    const isLeft = key === 'ArrowLeft' || code === 'KeyA';
+    const isRight = key === 'ArrowRight' || code === 'KeyD';
+
+    if (MODE_NAV_IDS.includes(cur)) {
+      const idx = MODE_NAV_IDS.indexOf(cur);
+      if (isLeft) {
+        const next = (idx + 2) % 3;
+        state.focusEntry = MODE_NAV_IDS[next];
+        selectMode(MODE_KEYS[next]);
+        return;
+      }
+      if (isRight) {
+        const next = (idx + 1) % 3;
+        state.focusEntry = MODE_NAV_IDS[next];
+        selectMode(MODE_KEYS[next]);
+        return;
+      }
+      if (isDown) {
+        state.focusEntry = `track-${TRACK_KEYS.indexOf(state.track)}`;
+        syncFocusVisuals();
+        return;
+      }
+      if (isUp) {
+        state.focusEntry = 'start-race';
+        syncFocusVisuals();
+        return;
+      }
+      if (key === 'Enter' || key === ' ') {
+        selectMode(MODE_KEYS[idx]);
+        return;
+      }
+    }
+
+    if (TRACK_NAV_IDS.includes(cur)) {
+      const idx = TRACK_NAV_IDS.indexOf(cur);
+      if (isUp) {
+        if (idx > 0) {
+          state.focusEntry = TRACK_NAV_IDS[idx - 1];
+          selectTrack(TRACK_KEYS[idx - 1]);
+        } else {
+          state.focusEntry = `mode-${MODE_KEYS.indexOf(state.mode)}`;
+          syncFocusVisuals();
+        }
+        return;
+      }
+      if (isDown) {
+        if (idx < 2) {
+          state.focusEntry = TRACK_NAV_IDS[idx + 1];
+          selectTrack(TRACK_KEYS[idx + 1]);
+        } else {
+          state.focusEntry = 'start-race';
+          syncFocusVisuals();
+        }
+        return;
+      }
+      if (key === 'Enter' || key === ' ') {
+        if (state.track !== TRACK_KEYS[idx]) {
+          selectTrack(TRACK_KEYS[idx]);
+        } else {
+          state.focusEntry = 'start-race';
+          syncFocusVisuals();
+        }
+        return;
+      }
+    }
+
+    if (cur === 'start-race') {
+      if (isUp) {
+        state.focusEntry = 'track-2';
+        syncFocusVisuals();
+        return;
+      }
+      if (isDown) {
+        state.focusEntry = `mode-${MODE_KEYS.indexOf(state.mode)}`;
+        syncFocusVisuals();
+        return;
+      }
+      if (key === 'Enter' || key === ' ') {
+        startRace();
+      }
+    }
+  }
+
+  function handleGarageKey(key, code, shiftKey) {
+    const cur = state.focusGarage;
+    const isUp = key === 'ArrowUp' || code === 'KeyW';
+    const isDown = key === 'ArrowDown' || code === 'KeyS';
+    const isLeft = key === 'ArrowLeft' || code === 'KeyA';
+    const isRight = key === 'ArrowRight' || code === 'KeyD';
+
+    if (CRAFT_NAV_IDS.includes(cur)) {
+      const idx = CRAFT_NAV_IDS.indexOf(cur);
+      if (isLeft) {
+        const next = idx % 2 === 1 ? idx - 1 : idx + 1;
+        state.focusGarage = CRAFT_NAV_IDS[next];
+        selectCraft(CRAFT_KEYS[next]);
+        return;
+      }
+      if (isRight) {
+        const next = idx % 2 === 0 ? idx + 1 : idx - 1;
+        state.focusGarage = CRAFT_NAV_IDS[next];
+        selectCraft(CRAFT_KEYS[next]);
+        return;
+      }
+      if (isDown) {
+        if (idx < 2) {
+          state.focusGarage = CRAFT_NAV_IDS[idx + 2];
+          selectCraft(CRAFT_KEYS[idx + 2]);
+        } else {
+          state.focusGarage = 'tune-boost';
+          syncFocusVisuals();
+        }
+        return;
+      }
+      if (isUp) {
+        if (idx >= 2) {
+          state.focusGarage = CRAFT_NAV_IDS[idx - 2];
+          selectCraft(CRAFT_KEYS[idx - 2]);
+        } else {
+          state.focusGarage = 'confirm-build';
+          syncFocusVisuals();
+        }
+        return;
+      }
+      if (key === 'Enter' || key === ' ') {
+        selectCraft(CRAFT_KEYS[idx]);
+        return;
+      }
+    }
+
+    if (TUNE_NAV_IDS.includes(cur)) {
+      const idx = TUNE_NAV_IDS.indexOf(cur);
+      const param = TUNE_KEYS[idx];
+      const step = shiftKey ? 8 : 3;
+      if (isLeft) {
+        setTuneParam(param, tunesByCraft[state.previewCraft][param] - step);
+        return;
+      }
+      if (isRight) {
+        setTuneParam(param, tunesByCraft[state.previewCraft][param] + step);
+        return;
+      }
+      if (isUp) {
+        if (idx > 0) {
+          state.focusGarage = TUNE_NAV_IDS[idx - 1];
+        } else {
+          state.focusGarage = `craft-${CRAFT_KEYS.indexOf(state.previewCraft)}`;
+        }
+        syncFocusVisuals();
+        return;
+      }
+      if (isDown) {
+        if (idx < 2) {
+          state.focusGarage = TUNE_NAV_IDS[idx + 1];
+        } else {
+          state.focusGarage = 'confirm-build';
+        }
+        syncFocusVisuals();
+        return;
+      }
+      if (key === 'Enter' || key === ' ') {
+        triggerTestRev();
+        return;
+      }
+    }
+
+    if (cur === 'test-rev' || cur === 'confirm-build') {
+      if (isLeft || isRight) {
+        state.focusGarage = cur === 'test-rev' ? 'confirm-build' : 'test-rev';
+        syncFocusVisuals();
+        return;
+      }
+      if (isUp) {
+        state.focusGarage = 'tune-aero';
+        syncFocusVisuals();
+        return;
+      }
+      if (isDown) {
+        state.focusGarage = `craft-${CRAFT_KEYS.indexOf(state.previewCraft)}`;
+        syncFocusVisuals();
+        return;
+      }
+      if (key === 'Enter' || key === ' ') {
+        if (cur === 'test-rev') triggerTestRev();
+        else confirmBuild();
+      }
+    }
+  }
+
+  window.addEventListener('keydown', (e) => {
+    const { key, code, shiftKey } = e;
+
+    if (state.inRace) {
+      if (key === 'Escape') {
+        e.preventDefault();
+        exitRace();
+        return;
+      }
+      if (key === 'ArrowLeft' || code === 'KeyA') {
+        e.preventDefault();
+        state.steerKeys.left = true;
+      }
+      if (key === 'ArrowRight' || code === 'KeyD') {
+        e.preventDefault();
+        state.steerKeys.right = true;
+      }
+      if (key === 'ArrowUp' || code === 'KeyW') {
+        e.preventDefault();
+        state.steerKeys.boost = true;
+      }
+      return;
+    }
+
+    if (key === 'Tab') {
+      e.preventDefault();
+      setView(state.view === 'entry' ? 'garage' : 'entry');
+      return;
+    }
+
+    if (key === 'Escape') {
+      e.preventDefault();
+      clearStaleTabFocus();
+      if (state.view === 'garage') {
+        setView('entry');
+      } else {
+        state.focusEntry = 'start-race';
+        syncFocusVisuals();
+      }
+      return;
+    }
+
+    const navKeys = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter', ' '];
+    const navCodes = ['KeyW', 'KeyA', 'KeyS', 'KeyD'];
+    if (navKeys.includes(key) || navCodes.includes(code)) {
+      e.preventDefault();
+      clearStaleTabFocus();
+      if (state.view === 'entry') {
+        handleEntryKey(key, code);
+      } else {
+        handleGarageKey(key, code, shiftKey);
+      }
+    }
+  });
+
+  window.addEventListener('keyup', (e) => {
+    if (e.key === 'ArrowLeft' || e.code === 'KeyA') state.steerKeys.left = false;
+    if (e.key === 'ArrowRight' || e.code === 'KeyD') state.steerKeys.right = false;
+    if (e.key === 'ArrowUp' || e.code === 'KeyW') state.steerKeys.boost = false;
+  });
+
+  /* =========================================================================
+     3D PARAMETRIC ANTI-GRAVITY CRAFT MESH ENGINE
+     ========================================================================= */
+  function shadeHex(hex, factor) {
+    const clean = hex.replace('#', '');
+    const r = parseInt(clean.slice(0, 2), 16);
+    const g = parseInt(clean.slice(2, 4), 16);
+    const b = parseInt(clean.slice(4, 6), 16);
+    const nr = clamp(Math.round(r * factor), 0, 255);
+    const ng = clamp(Math.round(g * factor), 0, 255);
+    const nb = clamp(Math.round(b * factor), 0, 255);
+    return `rgb(${nr},${ng},${nb})`;
+  }
+
+  function buildCraftFaces(craftId, tune) {
+    const c = CRAFTS[craftId];
+    const faces = [];
+    const gripOut = (tune.grip - 50) / 50; // -1..1
+    const aeroTilt = (tune.aero - 50) / 50; // -1..1
+    const boostScale = 0.72 + (tune.boost / 100) * 0.56;
+
+    const addPoly = (pts, color, stroke, opts = {}) => {
+      faces.push({
+        pts,
+        color,
+        stroke: stroke || null,
+        prismCenter: opts.prismCenter || null,
+        outNormal: opts.outNormal || null,
+        zBias: opts.zBias || 0,
+        flatShade: Boolean(opts.flatShade)
+      });
+    };
+
+    const addPrism = (pTop, pBot, topCol, sideCol, opts = {}) => {
+      const all = pTop.concat(pBot);
+      const center = [
+        all.reduce((s, p) => s + p[0], 0) / all.length,
+        all.reduce((s, p) => s + p[1], 0) / all.length,
+        all.reduce((s, p) => s + p[2], 0) / all.length
+      ];
+      const zBias = opts.zBias || 0;
+      addPoly(pTop, topCol, 'rgba(17,24,32,0.20)', { prismCenter: center, zBias });
+      addPoly([...pBot].reverse(), shadeHex(sideCol, 0.72), null, { prismCenter: center, zBias });
+      const n = pTop.length;
+      for (let i = 0; i < n; i++) {
+        const j = (i + 1) % n;
+        addPoly([pTop[i], pTop[j], pBot[j], pBot[i]], sideCol, 'rgba(17,24,32,0.16)', { prismCenter: center, zBias });
+      }
+    };
+
+    // Closed watertight 4-facet 3D cockpit dome (never splits or bleeds under hull)
+    const addCanopy = (cx0, baseY, peakY, zFront, zMid, zRear, halfW, col) => {
+      const pFront = [cx0, baseY + 0.03, zFront];
+      const pRight = [cx0 + halfW, baseY, zMid];
+      const pRear = [cx0, baseY + 0.04, zRear];
+      const pLeft = [cx0 - halfW, baseY, zMid];
+      const pPeak = [cx0, peakY, (zMid + zRear) * 0.48];
+      const center = [cx0, baseY - 0.04, (zFront + zRear) * 0.5];
+      const canopyStroke = 'rgba(240,246,252,0.18)';
+      addPoly([pFront, pRight, pPeak], col, canopyStroke, { prismCenter: center, zBias: 0.34 });
+      addPoly([pFront, pPeak, pLeft], shadeHex(col, 1.32), canopyStroke, { prismCenter: center, zBias: 0.34 });
+      addPoly([pRight, pRear, pPeak], shadeHex(col, 0.88), canopyStroke, { prismCenter: center, zBias: 0.34 });
+      addPoly([pRear, pLeft, pPeak], shadeHex(col, 1.12), canopyStroke, { prismCenter: center, zBias: 0.34 });
+    };
+
+    const wingLift = aeroTilt * 0.22;
+    const finSpread = 0.18 * gripOut;
+
+    if (craftId === 'kestrel') {
+      // Segmented needle fuselage: nose cone + main deck (prevents long-poly sorting overlap)
+      addPrism(
+        [[0, 0.21, 2.38], [0.40, 0.22, 0.58], [-0.40, 0.22, 0.58]],
+        [[0, -0.05, 2.18], [0.44, -0.12, 0.58], [-0.44, -0.12, 0.58]],
+        c.hullMain, '#CFD7DE'
+      );
+      addPrism(
+        [[-0.40, 0.22, 0.58], [0.40, 0.22, 0.58], [0.54, 0.27, -1.55], [-0.54, 0.27, -1.55]],
+        [[-0.44, -0.12, 0.58], [0.44, -0.12, 0.58], [0.58, -0.15, -1.55], [-0.58, -0.15, -1.55]],
+        c.hullMain, '#C6D0D8'
+      );
+      // Forward-swept dark graphite blades anchored flush into main deck
+      for (const s of [-1, 1]) {
+        addPrism(
+          [[s * 0.40, 0.15, 0.02], [s * (1.72 + finSpread), 0.10 + wingLift * 0.45, 0.92], [s * (1.56 + finSpread), 0.12 + wingLift * 0.45, 0.38], [s * 0.48, 0.17, -1.16]],
+          [[s * 0.40, -0.03, 0.02], [s * (1.72 + finSpread), -0.04 + wingLift * 0.45, 0.92], [s * (1.56 + finSpread), -0.03 + wingLift * 0.45, 0.38], [s * 0.48, -0.03, -1.16]],
+          c.hullDark, '#1B252F'
+        );
+        // Sculpted vertical wingtip stabilizers (thickened prism)
+        addPrism(
+          [[s * (1.64 + finSpread), 0.10 + wingLift * 0.45, 0.88], [s * (1.72 + finSpread), 0.10 + wingLift * 0.45, 0.88], [s * (1.78 + finSpread), 0.42 + wingLift, 0.44], [s * (1.70 + finSpread), 0.42 + wingLift, 0.44]],
+          [[s * (1.55 + finSpread), 0.08 + wingLift * 0.45, 0.40], [s * (1.63 + finSpread), 0.08 + wingLift * 0.45, 0.40], [s * (1.64 + finSpread), 0.36 + wingLift, 0.32], [s * (1.56 + finSpread), 0.36 + wingLift, 0.32]],
+          c.livery, shadeHex(c.livery, 0.84)
+        );
+      }
+      // Closed 4-facet canopy
+      addCanopy(0, 0.24, 0.50, 1.12, 0.14, -0.82, 0.30, c.canopy);
+      // Dorsal vermilion nose chevron + center spine telemetry stripe (normal-culled, never buried)
+      addPoly([[0, 0.225, 2.26], [0.14, 0.23, 1.18], [-0.14, 0.23, 1.18]], c.livery, null, { outNormal: [0, 1, 0], zBias: 0.36 });
+      addPoly([[-0.07, 0.265, -0.82], [0.07, 0.265, -0.82], [0.09, 0.275, -1.46], [-0.09, 0.275, -1.46]], c.livery, null, { outNormal: [0, 1, 0], zBias: 0.36 });
+      // Articulated rear aero spoiler wing on twin pylons
+      addPrism(
+        [[-0.50, 0.33 + wingLift * 0.55, -1.40], [0.50, 0.33 + wingLift * 0.55, -1.40], [0.54, 0.43 + wingLift * 1.35, -1.80], [-0.54, 0.43 + wingLift * 1.35, -1.80]],
+        [[-0.50, 0.28 + wingLift * 0.55, -1.40], [0.50, 0.28 + wingLift * 0.55, -1.40], [0.54, 0.38 + wingLift * 1.35, -1.80], [-0.54, 0.38 + wingLift * 1.35, -1.80]],
+        c.livery, shadeHex(c.livery, 0.82), { zBias: 0.24 }
+      );
+    } else if (craftId === 'valkyrie') {
+      // Twin catamaran forward sponsons (segmented nose + rear body)
+      for (const s of [-1, 1]) {
+        const xIn = 0.44 + finSpread * 0.35;
+        const xOutFront = 0.96 + finSpread * 0.45;
+        const xOutRear = 1.22 + finSpread * 0.55;
+        addPrism(
+          [[s * xIn, 0.18, 2.28], [s * xOutFront, 0.14, 1.48], [s * xOutRear, 0.20, -1.48], [s * xIn, 0.22, -1.48]],
+          [[s * xIn, -0.09, 2.12], [s * xOutFront, -0.11, 1.40], [s * xOutRear, -0.14, -1.48], [s * xIn, -0.12, -1.48]],
+          c.hullMain, '#C6D0D8'
+        );
+        // Full-length cobalt racing stripe flush on sponson top (normal-culled + zBias -> always crisp!)
+        addPoly([
+          [s * (xIn + 0.16), 0.195, 1.88],
+          [s * (xIn + 0.36), 0.185, 1.42],
+          [s * (xIn + 0.48), 0.215, -1.36],
+          [s * (xIn + 0.26), 0.225, -1.36]
+        ], c.livery, null, { outNormal: [0, 1, 0], zBias: 0.38 });
+        // Solid tail fin upright anchored cleanly to rear sponson
+        addPrism(
+          [[s * (xOutRear - 0.14), 0.20, -0.62], [s * (xOutRear - 0.04), 0.20, -0.62], [s * (xOutRear + 0.02), 0.62 + wingLift * 0.7, -1.48], [s * (xOutRear - 0.08), 0.62 + wingLift * 0.7, -1.48]],
+          [[s * (xOutRear - 0.14), 0.20, -1.52], [s * (xOutRear - 0.04), 0.20, -1.52], [s * (xOutRear + 0.02), 0.52 + wingLift * 0.7, -1.62], [s * (xOutRear - 0.08), 0.52 + wingLift * 0.7, -1.62]],
+          c.hullDark, '#1A242E', { zBias: 0.12 }
+        );
+      }
+      // Forward low-drag nose stabilizer bar joining both sponsons flush inside the inner channel
+      const xJoin = 0.43 + finSpread * 0.35;
+      addPrism(
+        [[-xJoin, 0.08, 1.22], [xJoin, 0.08, 1.22], [xJoin, 0.11, 0.88], [-xJoin, 0.11, 0.88]],
+        [[-xJoin, -0.02, 1.18], [xJoin, -0.02, 1.18], [xJoin, 0.00, 0.88], [-xJoin, 0.00, 0.88]],
+        c.hullDark, '#1B252F', { zBias: -0.06 }
+      );
+      // Aerodynamic sloped central cockpit pod (tapered prow, flush inside channel)
+      addPrism(
+        [[0, 0.20, 0.82], [xJoin, 0.21, 0.24], [xJoin + 0.03, 0.25, -1.55], [-(xJoin + 0.03), 0.25, -1.55], [-xJoin, 0.21, 0.24]],
+        [[0, -0.02, 0.68], [xJoin, -0.08, 0.24], [xJoin + 0.03, -0.12, -1.55], [-(xJoin + 0.03), -0.12, -1.55], [-xJoin, -0.08, 0.24]],
+        c.hullDark, '#1B252F'
+      );
+      // Closed 4-facet speedster canopy
+      addCanopy(0, 0.23, 0.48, 0.72, -0.06, -0.92, 0.34, c.canopy);
+      // Solid high-speed bridge spoiler spanning cleanly between both tail fins
+      const xWing = 1.20 + finSpread * 0.55;
+      addPrism(
+        [[-xWing, 0.50 + wingLift * 0.65, -1.24], [xWing, 0.50 + wingLift * 0.65, -1.24], [xWing, 0.58 + wingLift * 1.25, -1.62], [-xWing, 0.58 + wingLift * 1.25, -1.62]],
+        [[-xWing, 0.45 + wingLift * 0.65, -1.24], [xWing, 0.45 + wingLift * 0.65, -1.24], [xWing, 0.53 + wingLift * 1.25, -1.62], [-xWing, 0.53 + wingLift * 1.25, -1.62]],
+        c.livery, shadeHex(c.livery, 0.82), { zBias: 0.28 }
+      );
+    } else if (craftId === 'scimitar') {
+      // Asymmetric offset port main interceptor hull (nose + body)
+      addPrism(
+        [[-0.36, 0.20, 2.26], [0.20, 0.20, 0.74], [-0.84, 0.18, 0.64]],
+        [[-0.36, -0.06, 2.06], [0.20, -0.10, 0.74], [-0.84, -0.09, 0.64]],
+        c.hullMain, '#C8CFD6'
+      );
+      addPrism(
+        [[-0.84, 0.18, 0.64], [0.20, 0.20, 0.74], [0.32, 0.25, -1.52], [-0.82, 0.24, -1.52]],
+        [[-0.84, -0.09, 0.64], [0.20, -0.10, 0.74], [0.32, -0.14, -1.52], [-0.82, -0.14, -1.52]],
+        c.hullMain, '#C2CAD2'
+      );
+      // Port nose livery accent
+      addPoly([[-0.36, 0.21, 2.12], [-0.14, 0.21, 1.18], [-0.52, 0.20, 1.14]], c.livery, null, { outNormal: [0, 1, 0], zBias: 0.36 });
+      // Closed 4-facet offset canopy
+      addCanopy(-0.34, 0.22, 0.50, 1.16, 0.14, -0.82, 0.32, c.canopy);
+      // Tapered structural starboard shoulder + swept asymmetric drift blade (flush joined into main hull!)
+      addPrism(
+        [[0.16, 0.18, 0.44], [1.62 + finSpread * 0.85, 0.10 + wingLift * 0.5, -0.06], [1.82 + finSpread * 0.95, 0.14 + wingLift * 0.6, -1.28], [0.28, 0.20, -1.32]],
+        [[0.16, -0.05, 0.44], [1.62 + finSpread * 0.85, -0.04 + wingLift * 0.5, -0.06], [1.82 + finSpread * 0.95, -0.03 + wingLift * 0.6, -1.28], [0.28, -0.08, -1.32]],
+        c.hullDark, '#1A222B'
+      );
+      // Livery chevron across starboard drift deck
+      addPoly([
+        [0.44, 0.19, -0.10], [1.46 + finSpread * 0.75, 0.13 + wingLift * 0.5, -0.32],
+        [1.56 + finSpread * 0.80, 0.15 + wingLift * 0.55, -0.82], [0.46, 0.20, -0.68]
+      ], c.livery, null, { outNormal: [0, 1, 0], zBias: 0.36 });
+      // Tall articulated crescent vertical drift keel on starboard blade tip
+      addPrism(
+        [[1.58 + finSpread * 0.85, 0.12 + wingLift * 0.5, 0.24], [1.68 + finSpread * 0.85, 0.12 + wingLift * 0.5, 0.24], [1.86 + finSpread * 0.95, 0.58 + wingLift * 1.2, -0.62], [1.76 + finSpread * 0.95, 0.58 + wingLift * 1.2, -0.62]],
+        [[1.64 + finSpread * 0.85, 0.12 + wingLift * 0.5, -1.30], [1.74 + finSpread * 0.85, 0.12 + wingLift * 0.5, -1.30], [1.90 + finSpread * 0.95, 0.42 + wingLift * 1.0, -1.48], [1.80 + finSpread * 0.95, 0.42 + wingLift * 1.0, -1.48]],
+        c.livery, shadeHex(c.livery, 0.82), { zBias: 0.22 }
+      );
+      // Port compact counter-stabilizer anchored solidly to port flank
+      addPrism(
+        [[-0.78, 0.16, -0.14], [-1.36 - finSpread * 0.55, 0.08 + wingLift * 0.4, -0.96], [-0.78, 0.18, -1.42]],
+        [[-0.78, -0.02, -0.14], [-1.36 - finSpread * 0.55, -0.03 + wingLift * 0.4, -0.96], [-0.78, -0.02, -1.42]],
+        c.livery, shadeHex(c.livery, 0.82)
+      );
+    } else {
+      // Aether V2: laminar needle + structurally joined swept wing-roots + rear annular shroud arch
+      addPrism(
+        [[0, 0.19, 2.46], [0.50, 0.21, 0.58], [-0.50, 0.21, 0.58]],
+        [[0, -0.06, 2.26], [0.52, -0.11, 0.58], [-0.52, -0.11, 0.58]],
+        c.hullMain, '#CBD4DC'
+      );
+      addPrism(
+        [[-0.50, 0.21, 0.58], [0.50, 0.21, 0.58], [0.48, 0.24, -1.48], [-0.48, 0.24, -1.48]],
+        [[-0.52, -0.11, 0.58], [0.52, -0.11, 0.58], [0.50, -0.14, -1.48], [-0.50, -0.14, -1.48]],
+        c.hullMain, '#C4CFD8'
+      );
+      // Laminar teal nose spear
+      addPoly([[0, 0.205, 2.34], [0.16, 0.215, 1.24], [-0.16, 0.215, 1.24]], c.livery, null, { outNormal: [0, 1, 0], zBias: 0.36 });
+      // Closed 4-facet laminar canopy
+      addCanopy(0, 0.22, 0.46, 1.32, 0.24, -0.78, 0.30, c.canopy);
+
+      const rOuter = 1.16 + finSpread * 0.48;
+      // Structurally joined lower wing-root booms connecting fuselage (±0.46) directly to shroud base (±rOuter)
+      for (const s of [-1, 1]) {
+        addPrism(
+          [[s * 0.44, 0.12, -0.34], [s * rOuter, 0.10, -0.68], [s * rOuter, 0.12, -1.24], [s * 0.44, 0.14, -1.36]],
+          [[s * 0.44, -0.05, -0.34], [s * rOuter, -0.04, -0.68], [s * rOuter, -0.03, -1.24], [s * 0.44, -0.06, -1.36]],
+          c.hullDark, '#1B2632'
+        );
+        // Solid shroud arch upright rising cleanly out of wing-root tip to upper arch corner
+        addPrism(
+          [[s * rOuter, 0.10, -0.68], [s * (rOuter - 0.14), 0.10, -0.68], [s * 0.54, 0.58 + wingLift * 0.75, -0.94], [s * 0.66, 0.58 + wingLift * 0.75, -0.94]],
+          [[s * rOuter, 0.10, -1.22], [s * (rOuter - 0.14), 0.10, -1.22], [s * 0.54, 0.58 + wingLift * 0.75, -1.42], [s * 0.66, 0.58 + wingLift * 0.75, -1.42]],
+          c.hullDark, '#1A242F', { zBias: 0.18 }
+        );
+        // Forward laminar canards anchored cleanly into nose chines
+        addPrism(
+          [[s * 0.36, 0.10, 1.24], [s * (1.04 + finSpread * 0.38), 0.06 - wingLift * 0.35, 0.64], [s * 0.46, 0.11, 0.46]],
+          [[s * 0.36, -0.02, 1.24], [s * (1.04 + finSpread * 0.38), -0.03 - wingLift * 0.35, 0.64], [s * 0.46, -0.02, 0.46]],
+          c.livery, shadeHex(c.livery, 0.80)
+        );
+      }
+      // Top laminar arch crown spanning seamlessly between both uprights
+      addPrism(
+        [[-0.66, 0.58 + wingLift * 0.75, -0.94], [0.66, 0.58 + wingLift * 0.75, -0.94], [0.66, 0.64 + wingLift * 1.2, -1.42], [-0.66, 0.64 + wingLift * 1.2, -1.42]],
+        [[-0.66, 0.52 + wingLift * 0.75, -0.94], [0.66, 0.52 + wingLift * 0.75, -0.94], [0.66, 0.58 + wingLift * 1.2, -1.42], [-0.66, 0.58 + wingLift * 1.2, -1.42]],
+        c.livery, shadeHex(c.livery, 0.80), { zBias: 0.28 }
+      );
+    }
+
+    // Rear thruster nozzles (explicit rear outward normal + zBias so BOTH nozzles ALWAYS render cleanly from behind!)
+    const nozzleW = 0.21 * boostScale;
+    const nozzleH = 0.14 * boostScale;
+    const nozzleZ = craftId === 'aether' ? -1.49 : craftId === 'scimitar' ? -1.53 : -1.56;
+    const nozzleOffsets = craftId === 'scimitar'
+      ? [[-0.26, 0.05]]
+      : craftId === 'valkyrie'
+      ? [[-0.28, 0.05], [0.28, 0.05]]
+      : [[-0.25, 0.05], [0.25, 0.05]];
+
+    nozzleOffsets.forEach(([nx, ny]) => {
+      // Outer metallic collar
+      const cw = nozzleW * 1.18, ch = nozzleH * 1.20;
+      addPoly([
+        [nx - cw, ny + ch, nozzleZ],
+        [nx + cw, ny + ch, nozzleZ],
+        [nx + cw, ny - ch, nozzleZ],
+        [nx - cw, ny - ch, nozzleZ]
+      ], '#344250', 'rgba(17,24,32,0.45)', { outNormal: [0, 0, -1], zBias: 0.40, flatShade: true });
+      // Dark interior thruster bore
+      addPoly([
+        [nx - nozzleW, ny + nozzleH, nozzleZ - 0.005],
+        [nx + nozzleW, ny + nozzleH, nozzleZ - 0.005],
+        [nx + nozzleW, ny - nozzleH, nozzleZ - 0.005],
+        [nx - nozzleW, ny - nozzleH, nozzleZ - 0.005]
+      ], '#111922', null, { outNormal: [0, 0, -1], zBias: 0.44, flatShade: true });
+    });
+
+    return { faces, nozzleOffsets, nozzleZ, boostScale };
+  }
+
+  function rotatePoint(p, yaw, camPitch, roll, modelPitch) {
+    let [x, y, z] = p;
+    // 1. Model-space Roll (Z)
+    const cr = Math.cos(roll), sr = Math.sin(roll);
+    let x1 = x * cr - y * sr;
+    let y1 = x * sr + y * cr;
+    let z1 = z;
+    // 2. Subtle Model-space Aero Rake Pitch (X)
+    if (modelPitch) {
+      const cmp = Math.cos(modelPitch), smp = Math.sin(modelPitch);
+      const ny = y1 * cmp - z1 * smp;
+      const nz = y1 * smp + z1 * cmp;
+      y1 = ny;
+      z1 = nz;
+    }
+    // 3. Turntable / World Heading Yaw (Y)
+    const cy = Math.cos(yaw), sy = Math.sin(yaw);
+    let x2 = x1 * cy + z1 * sy;
+    let y2 = y1;
+    let z2 = -x1 * sy + z1 * cy;
+    // 4. Camera Elevation Pitch (X): positive camPitch looks down onto level craft
+    const cp = Math.cos(camPitch), sp = Math.sin(camPitch);
+    let x3 = x2;
+    let y3 = y2 * cp - z2 * sp;
+    let z3 = y2 * sp + z2 * cp;
+    return [x3, y3, z3];
+  }
+
+  function drawCraft3D(cx, cy, scale, craftId, tune, angles, thrusterPower, time) {
+    const { faces, nozzleOffsets, nozzleZ, boostScale } = buildCraftFaces(craftId, tune);
+    const { yaw, pitch, roll, modelPitch = 0 } = angles;
+    const camDist = 10.6;
+
+    const project = (pt) => {
+      const [rx, ry, rz] = rotatePoint(pt, yaw, pitch, roll, modelPitch);
+      const persp = camDist / (camDist - rz);
+      return {
+        x: cx + rx * scale * persp,
+        y: cy - ry * scale * persp,
+        z: rz,
+        persp
+      };
+    };
+
+    const lightDir = [0.42, 0.78, 0.46];
+    const lightLen = Math.hypot(...lightDir);
+    const lx = lightDir[0] / lightLen, ly = lightDir[1] / lightLen, lz = lightDir[2] / lightLen;
+
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    const projectedFaces = [];
+
+    for (const f of faces) {
+      const rPts = f.pts.map((p) => rotatePoint(p, yaw, pitch, roll, modelPitch));
+      const avgX = rPts.reduce((acc, p) => acc + p[0], 0) / rPts.length;
+      const avgY = rPts.reduce((acc, p) => acc + p[1], 0) / rPts.length;
+      const avgZ = rPts.reduce((acc, p) => acc + p[2], 0) / rPts.length;
+
+      let nx, ny, nz;
+      if (f.outNormal) {
+        const rn = rotatePoint(f.outNormal, yaw, pitch, roll, modelPitch);
+        const nLen = Math.hypot(rn[0], rn[1], rn[2]) || 1;
+        nx = rn[0] / nLen; ny = rn[1] / nLen; nz = rn[2] / nLen;
+        const viewDot = nx * (-avgX) + ny * (-avgY) + nz * (camDist - avgZ);
+        if (viewDot < 0.04) continue;
+      } else {
+        const a = rPts[0], b = rPts[1], c = rPts[2];
+        const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
+        const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+        nx = uy * vz - uz * vy;
+        ny = uz * vx - ux * vz;
+        nz = ux * vy - uy * vx;
+        const nLen = Math.hypot(nx, ny, nz) || 1;
+        nx /= nLen; ny /= nLen; nz /= nLen;
+
+        if (f.prismCenter) {
+          const rc = rotatePoint(f.prismCenter, yaw, pitch, roll, modelPitch);
+          const outX = avgX - rc[0], outY = avgY - rc[1], outZ = avgZ - rc[2];
+          if (nx * outX + ny * outY + nz * outZ < 0) {
+            nx = -nx; ny = -ny; nz = -nz;
+          }
+          const viewDot = nx * (-avgX) + ny * (-avgY) + nz * (camDist - avgZ);
+          if (viewDot < -0.02) continue;
+        }
+      }
+
+      const pPts = rPts.map(([rx, ry, rz]) => {
+        const persp = camDist / (camDist - rz);
+        const sx = cx + rx * scale * persp;
+        const sy = cy - ry * scale * persp;
+        if (sx < minX) minX = sx;
+        if (sx > maxX) maxX = sx;
+        if (sy < minY) minY = sy;
+        if (sy > maxY) maxY = sy;
+        return { x: sx, y: sy, z: rz };
+      });
+
+      const dot = (f.prismCenter || f.outNormal)
+        ? clamp(nx * lx + ny * ly + nz * lz, 0, 1)
+        : Math.abs(nx * lx + ny * ly + nz * lz);
+      const shade = f.flatShade ? 1 : (0.74 + dot * 0.32);
+
+      projectedFaces.push({
+        pPts,
+        sortZ: avgZ + f.zBias,
+        color: f.color.startsWith('#') ? shadeHex(f.color, shade) : f.color,
+        stroke: f.stroke
+      });
+    }
+
+    // Thruster plumes sorted strictly by camera-space rear normal (no popping or collapsed sideways triangles)
+    const rearDir = rotatePoint([0, 0, -1], yaw, pitch, roll, modelPitch);
+    const tailFacesCamera = rearDir[2] > 0.05;
+    const plumeLen = (0.72 + (tune.boost / 100) * 0.92) * thrusterPower * (0.94 + Math.sin(time * 42) * 0.06);
+    const plumes = [];
+    if (thrusterPower > 0.08) {
+      nozzleOffsets.forEach(([nx, ny]) => {
+        const base = project([nx, ny, nozzleZ - 0.02]);
+        const tip = project([nx, ny, nozzleZ - 0.02 - plumeLen * 1.85]);
+        const mid = project([nx, ny, nozzleZ - 0.02 - plumeLen * 0.82]);
+        plumes.push({ base, tip, mid, radius: 0.17 * boostScale * scale * base.persp });
+      });
+    }
+
+    projectedFaces.sort((a, b) => a.sortZ - b.sortZ);
+
+    const drawPlume = (pl) => {
+      const dx = pl.tip.x - pl.base.x;
+      const dy = pl.tip.y - pl.base.y;
+      const len2d = Math.hypot(dx, dy);
+      const w = pl.radius * (0.82 + thrusterPower * 0.24);
+
+      // Draw Mach plasma cone when plume projects clearly along screen
+      const minConeLen = tailFacesCamera ? w * 1.15 : w * 0.55;
+      if (len2d > minConeLen) {
+        const px = -dy / len2d;
+        const py = dx / len2d;
+
+        ctx.beginPath();
+        ctx.moveTo(pl.base.x + px * w, pl.base.y + py * w);
+        ctx.lineTo(pl.tip.x, pl.tip.y);
+        ctx.lineTo(pl.base.x - px * w, pl.base.y - py * w);
+        ctx.closePath();
+        const grad = ctx.createLinearGradient(pl.base.x, pl.base.y, pl.tip.x, pl.tip.y);
+        grad.addColorStop(0, 'rgba(20, 92, 200, 0.92)');
+        grad.addColorStop(0.52, 'rgba(223, 43, 30, 0.72)');
+        grad.addColorStop(1, 'rgba(223, 43, 30, 0)');
+        ctx.fillStyle = grad;
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.moveTo(pl.base.x + px * w * 0.46, pl.base.y + py * w * 0.46);
+        ctx.lineTo(pl.mid.x, pl.mid.y);
+        ctx.lineTo(pl.base.x - px * w * 0.46, pl.base.y - py * w * 0.46);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+        ctx.fill();
+      }
+
+      // Draw concentric nozzle core ignition ring when viewing rear bulkhead
+      if (tailFacesCamera) {
+        const coreR = w * (len2d < w * 1.4 ? 1.05 : 0.72);
+        const radGrad = ctx.createRadialGradient(pl.base.x, pl.base.y, coreR * 0.1, pl.base.x, pl.base.y, coreR);
+        radGrad.addColorStop(0, 'rgba(255, 255, 255, 0.96)');
+        radGrad.addColorStop(0.48, 'rgba(20, 92, 200, 0.85)');
+        radGrad.addColorStop(0.82, 'rgba(223, 43, 30, 0.48)');
+        radGrad.addColorStop(1, 'rgba(223, 43, 30, 0)');
+        ctx.fillStyle = radGrad;
+        ctx.beginPath();
+        ctx.ellipse(pl.base.x, pl.base.y, coreR * 1.08, coreR * 0.76, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    };
+
+    if (!tailFacesCamera) plumes.forEach(drawPlume);
+
+    for (const f of projectedFaces) {
+      ctx.beginPath();
+      ctx.moveTo(f.pPts[0].x, f.pPts[0].y);
+      for (let i = 1; i < f.pPts.length; i++) {
+        ctx.lineTo(f.pPts[i].x, f.pPts[i].y);
+      }
+      ctx.closePath();
+      ctx.fillStyle = f.color;
+      ctx.fill();
+      if (f.stroke) {
+        ctx.strokeStyle = f.stroke;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+    }
+
+    if (tailFacesCamera) plumes.forEach(drawPlume);
+
+    return { minX, minY, maxX, maxY };
+  }
+
+  /* =========================================================================
+     VIEW 1 RENDERER: LIVE ANIMATED TRACK & CRAFT BACKDROP
+     ========================================================================= */
+  function drawTrackStage(W, H, time, alpha) {
+    if (alpha <= 0.01) return;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+
+    const tr = TRACKS[state.track];
+    const craftId = state.confirmedCraft;
+    const tune = state.confirmedTune;
+    const metrics = computeMetrics(craftId, tune);
+
+    // Stage focal offset: shift horizon/center right on entry screen so left deck never covers craft
+    const isNarrow = W <= 960;
+    const centerShift = state.inRace ? 0.5 : (isNarrow ? 0.72 : 0.65);
+    const centerX = W * centerShift;
+    const horizonY = H * (state.inRace ? 0.40 : 0.43);
+
+    // 1. Daylight Sky Gradient
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
+    skyGrad.addColorStop(0, tr.skyTop);
+    skyGrad.addColorStop(0.65, tr.skyMid);
+    skyGrad.addColorStop(1, tr.skyHorizon);
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, W, horizonY + 2);
+
+    // 2. Crisp Solar Disc & Architectural Horizon Rings
+    const sx = W * tr.sunX;
+    const sy = H * tr.sunY;
+    ctx.fillStyle = 'rgba(255, 253, 246, 0.92)';
+    ctx.beginPath();
+    ctx.arc(sx, sy, Math.min(W, H) * 0.048, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = 'rgba(17, 24, 32, 0.08)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(sx, sy, Math.min(W, H) * 0.095, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // 3. Distant Biome Silhouettes on Horizon
+    ctx.fillStyle = state.track === 'monolith-loop'
+      ? 'rgba(72, 92, 112, 0.24)'
+      : state.track === 'solar-spillway'
+      ? 'rgba(150, 138, 122, 0.22)'
+      : 'rgba(110, 146, 174, 0.18)';
+
+    ctx.beginPath();
+    ctx.moveTo(0, horizonY);
+    if (state.track === 'monolith-loop') {
+      // Towering brutalist alpine slabs
+      const pillars = [0.18, 0.31, 0.47, 0.56, 0.74, 0.86, 0.94];
+      pillars.forEach((px, i) => {
+        const bx = W * px;
+        const bw = W * (0.03 + (i % 3) * 0.015);
+        const bh = H * (0.09 + ((i * 7) % 5) * 0.032);
+        ctx.rect(bx, horizonY - bh, bw, bh);
+      });
+    } else if (state.track === 'solar-spillway') {
+      // Dam canyon ridges
+      ctx.lineTo(W * 0.16, horizonY - H * 0.09);
+      ctx.lineTo(W * 0.34, horizonY - H * 0.05);
+      ctx.lineTo(W * 0.54, horizonY - H * 0.11);
+      ctx.lineTo(W * 0.76, horizonY - H * 0.06);
+      ctx.lineTo(W, horizonY - H * 0.12);
+      ctx.lineTo(W, horizonY);
+    } else {
+      // Flat distant salt-basin mesas
+      ctx.lineTo(W * 0.22, horizonY - H * 0.025);
+      ctx.lineTo(W * 0.38, horizonY - H * 0.025);
+      ctx.lineTo(W * 0.42, horizonY - H * 0.008);
+      ctx.lineTo(W * 0.68, horizonY - H * 0.032);
+      ctx.lineTo(W * 0.84, horizonY - H * 0.032);
+      ctx.lineTo(W * 0.90, horizonY);
+    }
+    ctx.closePath();
+    ctx.fill();
+
+    // 4. Ground Plane
+    const groundGrad = ctx.createLinearGradient(0, horizonY, 0, H);
+    groundGrad.addColorStop(0, tr.groundFar);
+    groundGrad.addColorStop(1, tr.groundNear);
+    ctx.fillStyle = groundGrad;
+    ctx.fillRect(0, horizonY, W, H - horizonY);
+
+    // Subtle salt-flat horizon lines or spillway contour grid
+    ctx.strokeStyle = 'rgba(17, 24, 32, 0.06)';
+    ctx.lineWidth = 1;
+    for (let i = 1; i <= 7; i++) {
+      const gy = horizonY + Math.pow(i / 7, 2.2) * (H - horizonY);
+      ctx.beginPath();
+      ctx.moveTo(0, gy);
+      ctx.lineTo(W, gy);
+      ctx.stroke();
+    }
+
+    // 5. Pseudo-3D Banked Magnetic Track Ribbon
+    const segCount = 46;
+    const baseRoadW = Math.min(W * 0.52, 540);
+    const dist = state.trackDist;
+    const driftFactor = state.mode === 'drift-chain' ? 1.45 : 1.0;
+
+    // Precompute track slices far -> near (monotonic horizon vanishing, zero horizontal fold)
+    const slices = [];
+    for (let i = segCount; i >= 0; i--) {
+      const t = i / segCount; // 1 = far horizon, 0 = near camera
+      const worldZ = dist + t * 22;
+
+      const curve = Math.sin(worldZ * tr.curveFreq) * tr.curveAmp * driftFactor
+                  + Math.cos(worldZ * tr.curveFreq * 0.48) * tr.curveAmp * 0.35;
+      const curveEnv = Math.pow(t, 1.35) * (1 - 0.38 * Math.pow(t, 3));
+      const hill = Math.sin(worldZ * 0.32) * tr.hillAmp * Math.sin(t * Math.PI);
+
+      const curveOffset = curve * curveEnv * W * 0.19 - state.raceLane * (1 - t) * W * 0.16;
+      const sxCenter = centerX + curveOffset;
+      const baseLineY = horizonY + (H - horizonY) * (0.015 + Math.pow(1 - t, 1.78) * 1.02);
+      const syLine = Math.max(horizonY + 2, baseLineY - hill * H * 0.045);
+      const halfW = baseRoadW * (0.032 + Math.pow(1 - t, 1.66) * 0.65);
+
+      slices.push({ i, t, worldZ, sxCenter, syLine, halfW, curve });
+    }
+    for (let s = 1; s < slices.length; s++) {
+      if (slices[s].syLine < slices[s - 1].syLine + 0.5) {
+        slices[s].syLine = slices[s - 1].syLine + 0.5;
+      }
+    }
+
+    // Render track segments back to front
+    for (let s = 0; s < slices.length - 1; s++) {
+      const far = slices[s];
+      const near = slices[s + 1];
+      const bandIdx = Math.floor(far.worldZ * 1.4);
+      const isAlt = bandIdx % 2 === 0;
+
+      // Track deck quad
+      ctx.beginPath();
+      ctx.moveTo(far.sxCenter - far.halfW, far.syLine);
+      ctx.lineTo(far.sxCenter + far.halfW, far.syLine);
+      ctx.lineTo(near.sxCenter + near.halfW, near.syLine);
+      ctx.lineTo(near.sxCenter - near.halfW, near.syLine);
+      ctx.closePath();
+      ctx.fillStyle = isAlt ? tr.deckBase : tr.deckAlt;
+      ctx.fill();
+
+      // Side magnetic rails
+      const railFar = far.halfW * 0.08;
+      const railNear = near.halfW * 0.08;
+      for (const side of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(far.sxCenter + side * far.halfW, far.syLine);
+        ctx.lineTo(far.sxCenter + side * (far.halfW + railFar), far.syLine - far.halfW * 0.05);
+        ctx.lineTo(near.sxCenter + side * (near.halfW + railNear), near.syLine - near.halfW * 0.05);
+        ctx.lineTo(near.sxCenter + side * near.halfW, near.syLine);
+        ctx.closePath();
+        ctx.fillStyle = isAlt ? tr.railColor : tr.stripeColor;
+        ctx.fill();
+      }
+
+      // Center induction channel + racing chevrons
+      const chFar = far.halfW * 0.14;
+      const chNear = near.halfW * 0.14;
+      ctx.beginPath();
+      ctx.moveTo(far.sxCenter - chFar, far.syLine);
+      ctx.lineTo(far.sxCenter + chFar, far.syLine);
+      ctx.lineTo(near.sxCenter + chNear, near.syLine);
+      ctx.lineTo(near.sxCenter - chNear, near.syLine);
+      ctx.closePath();
+      ctx.fillStyle = isAlt ? 'rgba(17, 24, 32, 0.12)' : 'rgba(20, 92, 200, 0.14)';
+      ctx.fill();
+
+      // Time Attack holographic apex line
+      if (state.mode === 'time-attack') {
+        const apexFar = far.sxCenter - far.curve * far.halfW * 0.25;
+        const apexNear = near.sxCenter - near.curve * near.halfW * 0.25;
+        ctx.strokeStyle = 'rgba(20, 92, 200, 0.55)';
+        ctx.lineWidth = Math.max(1.2, (1 - far.t) * 4);
+        ctx.beginPath();
+        ctx.moveTo(apexFar, far.syLine);
+        ctx.lineTo(apexNear, near.syLine);
+        ctx.stroke();
+      }
+
+      // Track-specific architectural props / gantries every 6 bands
+      if (bandIdx % 6 === 0 && Math.floor(near.worldZ * 1.4) !== bandIdx) {
+        const hProp = far.halfW * 1.15;
+        if (tr.pylonStyle === 'solar') {
+          // Sculpted parabolic solar-thermal mirror towers with metallic shadow rib
+          for (const side of [-1, 1]) {
+            const px = far.sxCenter + side * (far.halfW * 1.24);
+            const tipX = px + side * hProp * 0.30;
+            const tipY = far.syLine - hProp * 0.72;
+            ctx.fillStyle = '#F7F9FA';
+            ctx.strokeStyle = 'rgba(17, 24, 32, 0.22)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(px, far.syLine);
+            ctx.lineTo(tipX, tipY);
+            ctx.lineTo(px + side * hProp * 0.12, tipY - hProp * 0.06);
+            ctx.lineTo(px - side * hProp * 0.06, far.syLine);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Vermilion calibration tip bar
+            ctx.fillStyle = '#DF2B1E';
+            ctx.beginPath();
+            ctx.moveTo(tipX, tipY);
+            ctx.lineTo(px + side * hProp * 0.12, tipY - hProp * 0.06);
+            ctx.lineTo(px + side * hProp * 0.14, tipY + hProp * 0.04);
+            ctx.lineTo(tipX - side * hProp * 0.03, tipY + hProp * 0.07);
+            ctx.closePath();
+            ctx.fill();
+          }
+        } else if (tr.pylonStyle === 'monolith') {
+          // Solid cantilevered brutalist concrete-steel bridge arch
+          const lx = far.sxCenter - far.halfW * 1.14;
+          const rx = far.sxCenter + far.halfW * 1.14;
+          const topY = far.syLine - hProp * 0.86;
+          const thick = Math.max(2.5, (1 - far.t) * 14);
+          ctx.fillStyle = '#26323E';
+          ctx.fillRect(lx - thick * 0.5, topY, thick, far.syLine - topY);
+          ctx.fillRect(rx - thick * 0.5, topY, thick, far.syLine - topY);
+          ctx.fillStyle = '#1B2530';
+          ctx.fillRect(lx - thick * 0.5, topY, (rx - lx) + thick, thick * 0.82);
+          ctx.fillStyle = '#145CC8';
+          ctx.fillRect(lx + thick * 0.5, topY + thick * 0.82, (rx - lx) - thick, Math.max(1.2, thick * 0.22));
+        } else {
+          // Salt Flats supersonic red-white survey pylons + brine reflection
+          for (const side of [-1, 1]) {
+            const px = far.sxCenter + side * (far.halfW * 1.18);
+            const ph = hProp * 0.92;
+            ctx.strokeStyle = '#14202C';
+            ctx.lineWidth = Math.max(1.2, (1 - far.t) * 3.5);
+            ctx.beginPath();
+            ctx.moveTo(px, far.syLine);
+            ctx.lineTo(px, far.syLine - ph);
+            ctx.stroke();
+
+            ctx.fillStyle = '#DF2B1E';
+            ctx.fillRect(px - (1 - far.t) * 5, far.syLine - ph, (1 - far.t) * 10, (1 - far.t) * 12);
+
+            // Mirror brine reflection
+            ctx.strokeStyle = 'rgba(20, 32, 44, 0.14)';
+            ctx.beginPath();
+            ctx.moveTo(px, far.syLine);
+            ctx.lineTo(px, far.syLine + ph * 0.38);
+            ctx.stroke();
+          }
+        }
+      }
+    }
+
+    // 6. Mode-specific Rival Craft (Elimination)
+    if (state.mode === 'elimination') {
+      const clampedGrid = state.inRace && state.racePhase === 'countdown';
+      const rivalT = clampedGrid ? 0.36 : 0.42 + Math.sin(time * 1.1) * 0.08;
+      const rIdx = clamp(Math.floor((1 - rivalT) * (slices.length - 1)), 2, slices.length - 2);
+      const rSlice = slices[rIdx];
+      const rx = clampedGrid ? rSlice.sxCenter : rSlice.sxCenter + Math.sin(time * 1.8) * rSlice.halfW * 0.38;
+      const ry = rSlice.syLine - rSlice.halfW * 0.16;
+      const rScale = Math.max(13, rSlice.halfW * 0.17);
+      const rivalId = craftId === 'valkyrie' ? 'kestrel' : 'valkyrie';
+      drawCraft3D(rx, ry, rScale, rivalId, CRAFTS[rivalId].defaultTune, {
+        yaw: clampedGrid ? Math.PI : Math.PI + Math.cos(time * 1.8) * 0.22,
+        pitch: 0.30,
+        roll: clampedGrid ? 0 : Math.cos(time * 1.8) * 0.28
+      }, clampedGrid ? 0.38 : 0.92, time);
+    }
+
+    // 7. Player's Active Configured Craft Carving the Track
+    const isGridClamped = state.inRace && state.racePhase === 'countdown';
+    const clampJitter = isGridClamped && state.raceTime > 0.80 ? Math.sin(time * 75) * (state.raceTime > 1.35 ? 1.8 : 0.8) : 0;
+    const craftY = H * (state.inRace ? 0.73 : 0.72) + Math.sin(time * 4.5) * (isGridClamped ? 1.6 : 4);
+    const craftX = centerX + state.craftX * (isNarrow ? 54 : 112) + clampJitter;
+    const craftScale = clamp(Math.min(W, H) * (state.inRace ? 0.102 : 0.092), 46, 82);
+
+    // Slipstream drift ribbons behind craft
+    const slipMagnitude = Math.abs(state.craftYaw) + (state.mode === 'drift-chain' ? 0.28 : 0.08);
+    if (!state.inRace || state.racePhase === 'running') {
+      for (const side of [-1, 1]) {
+        ctx.beginPath();
+        const startX = craftX + side * craftScale * 0.92;
+        const startY = craftY + craftScale * 0.28;
+        ctx.moveTo(startX, startY);
+        ctx.quadraticCurveTo(
+          startX - state.craftBank * 46,
+          startY + 42,
+          startX - state.craftBank * 120 + side * 26,
+          H + 10
+        );
+        ctx.strokeStyle = state.mode === 'drift-chain'
+          ? `rgba(223, 43, 30, ${clamp(slipMagnitude * 0.75, 0.22, 0.65)})`
+          : 'rgba(20, 92, 200, 0.34)';
+        ctx.lineWidth = state.mode === 'drift-chain' ? 3.2 : 2;
+        ctx.stroke();
+      }
+    }
+
+    // Contact shadow + subtle salt reflection under craft
+    ctx.save();
+    ctx.translate(craftX, craftY + craftScale * 0.78);
+    ctx.scale(1.45, 0.34);
+    ctx.beginPath();
+    ctx.arc(0, 0, craftScale * 0.95, 0, Math.PI * 2);
+    ctx.fillStyle = state.track === 'monolith-loop' ? 'rgba(8, 12, 18, 0.44)' : 'rgba(17, 24, 32, 0.22)';
+    ctx.fill();
+    ctx.restore();
+
+    const activeThruster = isGridClamped
+      ? (0.28 + Math.min(0.65, state.raceTime * 0.35) + Math.sin(time * 28) * 0.08)
+      : (state.inRace && state.steerKeys.boost ? 1.52 : 1.05);
+    drawCraft3D(craftX, craftY, craftScale, craftId, tune, {
+      yaw: Math.PI + state.craftYaw,
+      pitch: 0.33,
+      roll: state.craftBank,
+      modelPitch: (50 - tune.aero) * 0.0012
+    }, activeThruster, time);
+
+    // Subtle speed airflow lines at viewport edges during race
+    if (state.inRace && state.racePhase === 'running') {
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.42)';
+      ctx.lineWidth = 1.5;
+      for (let k = 0; k < 10; k++) {
+        const ang = (k / 10) * Math.PI * 2 + Math.sin(time * 2 + k) * 0.04;
+        const r1 = Math.min(W, H) * (0.34 + ((time * 2.4 + k * 0.37) % 0.32));
+        const r2 = r1 + 44 + (state.raceSpeed / metrics.topKmh) * 52;
+        ctx.beginPath();
+        ctx.moveTo(centerX + Math.cos(ang) * r1, horizonY + Math.sin(ang) * r1 * 0.75);
+        ctx.lineTo(centerX + Math.cos(ang) * r2, horizonY + Math.sin(ang) * r2 * 0.75);
+        ctx.stroke();
+      }
+    }
+
+    ctx.restore();
+  }
+
+  /* =========================================================================
+     VIEW 2 RENDERER: SUNLIT WIND-TUNNEL GARAGE & LIVE CRAFT PREVIEW
+     ========================================================================= */
+  function drawGarageStage(W, H, time, alpha) {
+    if (alpha <= 0.01) return;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+
+    const craftId = state.previewCraft;
+    const tune = tunesByCraft[craftId];
+    const isNarrow = W <= 960;
+
+    // Studio backdrop: high-key sunlit aerospace wind tunnel
+    const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+    bgGrad.addColorStop(0, '#E4EAEF');
+    bgGrad.addColorStop(0.55, '#EFF3F6');
+    bgGrad.addColorStop(1, '#DCE3E9');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    // Compute right focal zone center cleanly clear of left console and bottom perf dock
+    const leftEdge = isNarrow ? 306 : 434;
+    const stageW = W - leftEdge;
+    const topSafe = isNarrow ? 54 : 66;
+    const bottomSafe = H - (isNarrow ? 124 : 148);
+    const cx = leftEdge + stageW * 0.5;
+    const cy = topSafe + (bottomSafe - topSafe) * 0.45;
+    const craftScale = clamp(Math.min(stageW * 0.21, (bottomSafe - topSafe) * 0.22), 52, 108);
+
+    // Record turntable hit bounds (exact craft projected box is merged right after drawCraft3D)
+    state.craftHitBounds.cx = cx;
+    state.craftHitBounds.cy = cy + craftScale * 0.32;
+    state.craftHitBounds.rx = craftScale * 2.08;
+    state.craftHitBounds.ry = craftScale * 1.12;
+
+    // Subtle architectural tunnel louver stripes on back wall
+    ctx.strokeStyle = 'rgba(17, 24, 32, 0.055)';
+    ctx.lineWidth = 1;
+    const louverStart = Math.max(0, leftEdge - 14);
+    for (let y = topSafe + 8; y < bottomSafe - 16; y += 26) {
+      ctx.beginPath();
+      ctx.moveTo(louverStart, y);
+      ctx.lineTo(W, y);
+      ctx.stroke();
+    }
+
+    // Wind-tunnel calibration crosshairs
+    ctx.strokeStyle = 'rgba(17, 24, 32, 0.09)';
+    ctx.beginPath();
+    ctx.moveTo(cx, topSafe);
+    ctx.lineTo(cx, bottomSafe);
+    ctx.moveTo(leftEdge + 16, cy + craftScale * 0.80);
+    ctx.lineTo(W - 24, cy + craftScale * 0.80);
+    ctx.stroke();
+
+    // Machined Turntable Plate beneath craft
+    const tableY = cy + craftScale * 0.94;
+    const tableRx = craftScale * 2.04;
+    const tableRy = craftScale * 0.50;
+
+    // Outer recessed turntable ring (with crisp outline highlight on craft hover/orbit)
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(cx, tableY, tableRx, tableRy, 0, 0, Math.PI * 2);
+    ctx.fillStyle = '#E1E8EE';
+    ctx.fill();
+    ctx.strokeStyle = (state.isHoveringCraft || state.isDraggingCanvas)
+      ? 'rgba(223, 43, 30, 0.72)'
+      : 'rgba(17, 24, 32, 0.24)';
+    ctx.lineWidth = (state.isHoveringCraft || state.isDraggingCanvas) ? 2.2 : 1.5;
+    ctx.stroke();
+
+    // Radial degree ticks rotating gently with orbitYaw
+    const tickCount = 36;
+    for (let i = 0; i < tickCount; i++) {
+      const ang = (i / tickCount) * Math.PI * 2 + state.orbitYaw;
+      const major = i % 3 === 0;
+      const rIn = major ? 0.85 : 0.92;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(ang) * tableRx * rIn, tableY + Math.sin(ang) * tableRy * rIn);
+      ctx.lineTo(cx + Math.cos(ang) * tableRx * 0.98, tableY + Math.sin(ang) * tableRy * 0.98);
+      ctx.strokeStyle = major ? 'rgba(17, 24, 32, 0.34)' : 'rgba(17, 24, 32, 0.14)';
+      ctx.lineWidth = major ? 1.5 : 1;
+      ctx.stroke();
+    }
+
+    // Magnetic Levitation Grounding Ring (scales with Drift Grip)
+    const magRatio = 0.42 + (tune.grip / 100) * 0.36;
+    ctx.beginPath();
+    ctx.ellipse(cx, tableY, tableRx * magRatio, tableRy * magRatio, 0, 0, Math.PI * 2);
+    ctx.strokeStyle = state.revIntensity > 0.1
+      ? `rgba(223, 43, 30, ${0.42 + state.revIntensity * 0.4})`
+      : 'rgba(20, 92, 200, 0.46)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Confirm / chassis swap pulse ring
+    if (state.turntablePulse > 0.02) {
+      const pScale = 0.55 + (1 - state.turntablePulse) * 0.72;
+      ctx.beginPath();
+      ctx.ellipse(cx, tableY, tableRx * pScale, tableRy * pScale, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(223, 43, 30, ${state.turntablePulse * 0.7})`;
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+    }
+
+    // Craft contact shadow
+    ctx.beginPath();
+    ctx.ellipse(cx, tableY, craftScale * 1.45, craftScale * 0.32, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(17, 24, 32, 0.18)';
+    ctx.fill();
+    ctx.restore();
+
+    // Live Laminar Wind-Tunnel Airflow Streamlines (respond directly to Aero Balance, Grip, Boost, Test Rev!)
+    const flowSpeed = 1.4 + (tune.boost / 100) * 1.6 + state.revIntensity * 5.2;
+    const aeroArch = 0.25 + (tune.aero / 100) * 1.15;
+    const gripTight = 1 - (tune.grip / 100) * 0.32;
+    const streamCount = 11;
+
+    ctx.save();
+    for (let s = 0; s < streamCount; s++) {
+      const frac = (s / (streamCount - 1)) - 0.5; // -0.5..0.5
+      const yBase = cy + frac * craftScale * 1.7 * gripTight;
+      const startX = leftEdge + 12;
+      const endX = W - 18;
+      const span = endX - startX;
+
+      ctx.beginPath();
+      for (let step = 0; step <= 28; step++) {
+        const u = step / 28;
+        const x = startX + u * span;
+        // Deflection around craft hull center
+        const distC = (x - cx) / (craftScale * 1.9);
+        const bell = Math.exp(-distC * distC);
+        const deflect = (frac < 0 ? -1 : 0.45) * bell * craftScale * 0.46 * aeroArch;
+        const wakeWave = distC > 0
+          ? Math.sin((distC * 5 - time * flowSpeed * 3.5) + s) * (2.5 + state.revIntensity * 7.5) * Math.min(1, distC)
+          : 0;
+        const y = yBase + deflect + wakeWave;
+        if (step === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+
+      const isAccentStream = s === 3 || s === 7;
+      ctx.strokeStyle = state.revIntensity > 0.15 && isAccentStream
+        ? `rgba(223, 43, 30, ${0.35 + state.revIntensity * 0.45})`
+        : isAccentStream
+        ? 'rgba(20, 92, 200, 0.34)'
+        : 'rgba(17, 24, 32, 0.10)';
+      ctx.lineWidth = isAccentStream ? 1.6 : 1;
+      ctx.setLineDash([18 + state.revIntensity * 26, 10]);
+      ctx.lineDashOffset = -time * 95 * flowSpeed - s * 22;
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    ctx.restore();
+
+    // Hover bobbing + Test Rev aerodynamic buffeting & magnetic squat
+    const revShakeX = state.revIntensity > 0.04 ? (Math.sin(time * 90) * 2.8 * state.revIntensity) : 0;
+    const revShakeY = state.revIntensity > 0.04 ? (Math.cos(time * 74) * 2.0 * state.revIntensity + state.revIntensity * 6) : 0;
+    const hoverY = Math.sin(time * 2.6) * 6;
+    const idleYawSway = state.isDraggingCanvas ? 0 : Math.sin(time * 0.48) * 0.14;
+    const aeroNosePitch = (50 - tune.aero) * 0.0028;
+
+    const projBounds = drawCraft3D(
+      cx + revShakeX,
+      cy + hoverY + revShakeY,
+      craftScale,
+      craftId,
+      tune,
+      {
+        yaw: state.orbitYaw + idleYawSway,
+        pitch: state.orbitPitch,
+        roll: Math.sin(time * 1.4) * 0.032,
+        modelPitch: aeroNosePitch - state.revIntensity * 0.055
+      },
+      0.28 + (tune.boost / 100) * 0.45 + state.revIntensity * 1.35,
+      time
+    );
+
+    if (Number.isFinite(projBounds.minX) && Number.isFinite(projBounds.maxX)) {
+      state.craftHitBounds.minX = projBounds.minX;
+      state.craftHitBounds.minY = projBounds.minY;
+      state.craftHitBounds.maxX = projBounds.maxX;
+      state.craftHitBounds.maxY = projBounds.maxY;
+
+      // Exact projected craft reticle highlight on hover / orbit
+      if (state.isHoveringCraft || state.isDraggingCanvas) {
+        const pad = 12;
+        const x1 = projBounds.minX - pad;
+        const y1 = projBounds.minY - pad;
+        const x2 = projBounds.maxX + pad;
+        const y2 = projBounds.maxY + pad;
+        const arm = 14;
+        ctx.save();
+        ctx.strokeStyle = state.isDraggingCanvas ? '#145CC8' : '#DF2B1E';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        // Top-left bracket
+        ctx.moveTo(x1, y1 + arm); ctx.lineTo(x1, y1); ctx.lineTo(x1 + arm, y1);
+        // Top-right bracket
+        ctx.moveTo(x2 - arm, y1); ctx.lineTo(x2, y1); ctx.lineTo(x2, y1 + arm);
+        // Bottom-right bracket
+        ctx.moveTo(x2, y2 - arm); ctx.lineTo(x2, y2); ctx.lineTo(x2 - arm, y2);
+        // Bottom-left bracket
+        ctx.moveTo(x1 + arm, y2); ctx.lineTo(x1, y2); ctx.lineTo(x1, y2 - arm);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    ctx.restore();
+  }
+
+  /* =========================================================================
+     MAIN SIMULATION & ANIMATION LOOP
+     ========================================================================= */
+  let lastTs = performance.now();
+  let speedTickAccum = 0;
+
+  function resizeCanvas() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  function tick(now) {
+    const dt = Math.min(0.05, (now - lastTs) / 1000);
+    lastTs = now;
+    const time = now * 0.001;
+
+    // 1. Smoothly blend stage transition (210ms choreographed pace)
+    const blendRate = 1 - Math.exp(-dt * 15);
+    state.garageBlend = lerp(state.garageBlend, state.garageTarget, blendRate);
+    if (Math.abs(state.garageBlend - state.garageTarget) < 0.003) {
+      state.garageBlend = state.garageTarget;
+    }
+
+    // 2. Smooth orbit damping in garage
+    state.orbitYaw = lerp(state.orbitYaw, state.orbitTargetYaw, 1 - Math.exp(-dt * 12));
+    state.orbitPitch = lerp(state.orbitPitch, state.orbitTargetPitch, 1 - Math.exp(-dt * 12));
+
+    // 3. Decay turntable pulse & test rev surge smoothly through entire tail
+    if (state.turntablePulse > 0) {
+      state.turntablePulse = Math.max(0, state.turntablePulse - dt * 2.2);
+    }
+    if (state.revTimer > 0) {
+      state.revTimer = Math.max(0, state.revTimer - dt);
+      const targetRev = state.revTimer > 0.30 ? 1.0 : state.revTimer / 0.30;
+      state.revIntensity = lerp(state.revIntensity, targetRev, 1 - Math.exp(-dt * 14));
+      syncRevTelemetry();
+    } else if (state.revIntensity > 0) {
+      state.revIntensity = lerp(state.revIntensity, 0, 1 - Math.exp(-dt * 10));
+      if (state.revIntensity <= 0.004) {
+        state.revIntensity = 0;
+      }
+      syncRevTelemetry();
+    }
+
+    // 4. Track flight / Race launch physics
+    const metrics = computeMetrics(state.confirmedCraft, state.confirmedTune);
+    const tr = TRACKS[state.track];
+
+    if (state.inRace) {
+      state.raceTime += dt;
+      if (state.racePhase === 'countdown') {
+        const t = state.raceTime;
+        lamp1.className = 'gantry-lamp' + (t > 0.25 ? (t > 1.85 ? ' go' : ' lit') : '');
+        lamp2.className = 'gantry-lamp' + (t > 0.80 ? (t > 1.85 ? ' go' : ' lit') : '');
+        lamp3.className = 'gantry-lamp' + (t > 1.35 ? (t > 1.85 ? ' go' : ' lit') : '');
+
+        if (t < 0.80) {
+          countdownWord.textContent = 'MAG CLAMP';
+          raceSteerLabel.textContent = 'GRID CLAMP';
+        } else if (t < 1.35) {
+          countdownWord.textContent = 'SPOOL UP';
+          raceSteerLabel.textContent = 'SPOOLING';
+        } else if (t < 1.85) {
+          countdownWord.textContent = 'IGNITE';
+          raceSteerLabel.textContent = 'FULL THRUST';
+        } else {
+          countdownWord.textContent = 'LAUNCH';
+          state.racePhase = 'running';
+          triggerStageImpulse();
+        }
+        raceSpeedNum.textContent = '000';
+        raceDriftVal.textContent = '0.0\u00B0';
+        raceDriftLabel.textContent = 'SLIP ANGLE';
+      } else {
+        const runTime = state.raceTime - 1.85;
+        if (runTime > 0.75) {
+          raceCountdown.classList.add('gone');
+        }
+        const boostBonus = state.steerKeys.boost ? (26 + state.confirmedTune.boost * 0.52) : 0;
+        const targetTop = metrics.topKmh + boostBonus;
+        const accelFactor = 1.6 + (metrics.accelScore / 100) * 1.45 + (state.steerKeys.boost ? 0.55 : 0);
+        state.raceSpeed = lerp(state.raceSpeed, targetTop, 1 - Math.exp(-dt * accelFactor));
+
+        const gripFactor = 0.72 + (metrics.ctrlScore / 100) * 0.56;
+        const steerInput = (state.steerKeys.right ? 1 : 0) - (state.steerKeys.left ? 1 : 0);
+        state.raceSteer = lerp(state.raceSteer, steerInput, 1 - Math.exp(-dt * (7.5 + gripFactor * 3.5)));
+        state.raceLane = clamp(state.raceLane + state.raceSteer * dt * (1.28 + gripFactor * 0.35), -0.82, 0.82);
+
+        const curveNow = Math.sin(state.trackDist * tr.curveFreq) * tr.curveAmp;
+        const slipAllowance = 1.24 - (state.confirmedTune.grip / 100) * 0.42;
+        const targetBank = state.raceSteer * 0.42 + curveNow * 0.16;
+        state.craftBank = lerp(state.craftBank, targetBank, 1 - Math.exp(-dt * 9));
+        state.craftYaw = lerp(state.craftYaw, state.raceSteer * 0.32 * slipAllowance, 1 - Math.exp(-dt * 9));
+        state.craftX = lerp(state.craftX, state.raceLane * 0.75, 1 - Math.exp(-dt * 8));
+        state.trackDist += dt * (state.raceSpeed / 48);
+
+        const slipDeg = Math.abs(state.craftYaw * 68) + Math.abs(curveNow * 8);
+        state.raceSlip = lerp(state.raceSlip, slipDeg, 1 - Math.exp(-dt * 8));
+
+        const mins = Math.floor(runTime / 60);
+        const secs = Math.floor(runTime % 60);
+        const cs = Math.floor((runTime * 100) % 100);
+        raceHudClock.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${String(cs).padStart(2, '0')}`;
+        raceSpeedNum.textContent = String(Math.round(state.raceSpeed)).padStart(3, '0');
+        raceSteerLabel.textContent = state.steerKeys.boost
+          ? 'OVERDRIVE'
+          : Math.abs(state.raceSteer) > 0.2
+          ? 'DRIFT CARVE'
+          : 'APEX LOCK';
+        raceDriftVal.textContent = `${state.raceSlip.toFixed(1)}\u00B0`;
+        raceDriftLabel.textContent = state.raceSlip > 14 ? 'HIGH SLIP' : 'SLIP ANGLE';
+      }
+    } else {
+      // Autonomous attract-mode track carving
+      const cruiseSpeed = metrics.topKmh * 0.92;
+      state.trackDist += dt * (cruiseSpeed / 56);
+      const curveNow = Math.sin(state.trackDist * tr.curveFreq) * tr.curveAmp;
+      const driftMul = state.mode === 'drift-chain' ? 1.65 : 1.0;
+
+      state.craftX = lerp(state.craftX, curveNow * 0.42, 1 - Math.exp(-dt * 4));
+      state.craftBank = lerp(state.craftBank, curveNow * 0.34 * driftMul, 1 - Math.exp(-dt * 5));
+      state.craftYaw = lerp(state.craftYaw, curveNow * 0.24 * driftMul, 1 - Math.exp(-dt * 5));
+      state.raceLane = lerp(state.raceLane, 0, 1 - Math.exp(-dt * 4));
+
+      speedTickAccum += dt;
+      if (speedTickAccum > 0.09) {
+        speedTickAccum = 0;
+        const cornerLoss = Math.abs(curveNow) * 34;
+        const liveSpeed = Math.round(cruiseSpeed - cornerLoss + Math.sin(time * 5) * 6);
+        if (liveSpeed !== state.displayedEntrySpeed) {
+          state.displayedEntrySpeed = liveSpeed;
+          anchorSpeedVal.textContent = String(liveSpeed);
+        }
+      }
+    }
+
+    // 5. Render Stage
+    const W = window.innerWidth;
+    const H = window.innerHeight;
+    ctx.clearRect(0, 0, W, H);
+
+    drawTrackStage(W, H, time, 1 - state.garageBlend);
+    drawGarageStage(W, H, time, state.garageBlend);
+
+    requestAnimationFrame(tick);
+  }
+
+  // Initial sync & start loop
+  syncUI();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

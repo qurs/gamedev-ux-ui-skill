@@ -2,7 +2,7 @@
 
 ## 1. Contrast Over Live Dynamic Scenes
 - Standard static contrast minimums (`>= 4.5:1` for body/labels, `>= 3:1` for large numerals and critical icons) MUST hold against **worst-case gameplay backdrops** (snow, bright sky, muzzle flash, fire VFX), not just dark mock backgrounds.
-- Protect floating HUD text with crisp localized scrims, subtle dark outline/drop shadows (`1px–2px` hard contrast backing, never hazy neon bloom), or solid matte backing plates where scene luminance fluctuates wildly.
+- Protect floating HUD text over shifting gameplay luminance using authored contrast backing native to the game's visual language (localized scrims, high-contrast outlines/shadows, solid plates, or diegetic frames) so numbers never wash out.
 - Keep readable font sizes: avoid sub-`11px` micro-text in desktop UI and sub-`14px` text in handheld/console UI.
 
 ## 2. Colorblind-Safe Multi-Cue Signaling

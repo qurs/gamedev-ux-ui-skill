@@ -3,7 +3,7 @@
 Specialized guidelines for custom voxel/Minecraft interfaces built in Rust (Horizon ecosystem and custom Rust-driven voxel UI clients/servers).
 
 ## 1. Authentic Voxel Craft Without Dated Clutter or Dark-Box Slop
-- **Tactile Beveled 9-Slice Architecture**: Render windows, panels, hotbars, and inventory cells with crisp pixel-aligned 9-slice textures (or procedural pixel bevels: recessed dark top/left inner edge, subtle light bottom/right lip inside slots; raised directional rim on window frames). Never flatten voxel inventories into sterile web-admin 1px gray tables.
+- **Pixel-Authentic Architecture (Zero Sterile Web-Admin Tables)**: Render windows, panels, hotbars, and inventory cells with crisp pixel-aligned custom frames/9-slice textures or bold authored pixel geometry — never flattening voxel inventories into generic web-admin gray tables.
 - **Integer Pixel Scaling**: Derive UI scale strictly as integer multiples (`1x`, `2x`, `3x`, `4x` based on viewport height and user GUI scale setting). Snap every slot coordinate, icon quad, and 9-slice border to whole physical pixels with nearest-neighbor sampling (`FilterMode::Nearest`) so sprites and borders stay razor-sharp.
 - **No Slop Telemetry Chrome**: Never decorate chunk/server overlays or chest headers with `HORIZON // CHUNK 48,-12` or `BIOME: BASALT · 20.0 TPS · 18MS` dot/slash chains. Group clean coordinates, TPS/ping badges, or container titles spatially with crisp icons and short labels.
 
@@ -20,6 +20,6 @@ Specialized guidelines for custom voxel/Minecraft interfaces built in Rust (Hori
   - Keep consistent horizontal padding, fixed max-width, and clean vertical cadence: `[Item Name + Rarity]` -> `[Concise Stat Lines / Equipped Delta]` -> `[Optional 1-line Note]`. Never jump height erratically or stuff long lore walls into common materials.
 
 ## 3. Rust Architecture & State Sync Hygiene
-- **Immediate Visual Feedback + Server Reconciliation**: Play crisp `80–100ms` slot select/pickup response locally on click, reconciling authoritative Rust server inventory diffs smoothly without snapping or flickering the hovered tooltip.
+- **Immediate Visual Feedback + Server Reconciliation**: Play immediate game-matched slot select/pickup response locally on click, reconciling authoritative Rust server inventory diffs smoothly without snapping or flickering the hovered tooltip.
 - **Zero-Alloc Hot Path**: Keep per-frame HUD and slot rendering allocation-free (pre-built icon atlas UV handles, cached glyph layouts for item counts, fixed-capacity slot state slices).
 - **Real Input Wiring**: Wire full keyboard + mouse ergonomics (`1–9` hotbar jump, `Shift+Click` quick transfer, `Right-Click` split stack, `Q` drop, `Esc`/`E` close, arrow/gamepad grid navigation) and never render a keybind prompt that isn't hooked into the input dispatcher.
